@@ -56,3 +56,11 @@ Parent `f67d572904b360c45f370e9c3fe69b1924608b30`. The initial candidate's impac
 V2-SEC-006 / SEC-003 / SEC-007: serialized JSON scanning missed a quote/backslash-containing credential in decoded values or keys. Exact-parent reproduction reached the injected transport. The broker now scans bounded parsed JSON leaf strings and keys plus model/system metadata before reservation, and decoded provider values/keys before publication. 10 isolated checks using the actual parser and broker with stubbed authorization, digest, secretLike and ASCII byte count passed. Three Node regressions cover input refusal, cross-vendor response keys/values and metadata. Unknown/failed reservations remain charged. Exact-literal detection across JSON encoding only, not arbitrary encoding, semantic exfiltration or DLP. No live requests.
 
 Canonical checklist counts and semantic and authority boundaries remain unchanged.
+
+## Phase 2 tranche — exact wire disclosure and host diagnostics
+
+Parent `6616abd4632dcce14577149ec02fa9b12552b141`. The parent broker admitted the caller's pre-serialization object rather than the actual user-message packet. A non-enumerable serialization hook could add a field not authorized for the research planner; exact-parent isolated reproduction reached the injected transport. Now both source and decoded transmitted packet are admitted, and serialization failure is generic and precedes reservation. 5 isolated checks passed with the actual parser and broker and stubbed authorization/transport. This protects the trusted-call boundary, not arbitrary untrusted JS execution.
+
+The local and mixed host runner diagnostics now expose the ledger's retained outcome histogram under budget.outcomes, while portable transfer remains limited to its existing pins and proof fields. The existing runner regressions assert settled totals. No change in execution authority or price/billing claims. This is still one-workspace accounting, not a distributed global budget or proof of remote cancellation. All gates remain open.
+
+Parent evidence: first tranche bounded inference step passed in job 141067159599 and independent browser/replay job 141067159670 completed successfully. The corrected classifier passed run 46173802300 on the second tranche. Neither transfers green status to this head.

@@ -9,6 +9,7 @@ import {createMixedModelExchange} from '../sutra-inference/mixed-model-exchange.
 import {createProtocolWorkspace} from '../sutra-inference/protocol-workspace.js';
 import {runExpressionCouncil} from './expression-council.js';
 import {createExpressionReviewReceipt} from './expression-review-receipt.js';
+const diagnosticBudget=workspace=>{const snapshot=workspace.budgetSnapshot();return Object.freeze({...snapshot.global,outcomes:snapshot.outcomes});};
 const fail=code=>{const e=new Error('Mixed council refused ('+code+').');e.code=code;throw e;};
 // The credential callback is host-controlled, but can hang or throw a secret-bearing
 // error. Abort the wait, not the host's underlying promise; observe late rejections.
@@ -83,7 +84,7 @@ async function runMixed({approvedPlanPin,approveDisclosure=false,approveHosted=f
    let checkpoint=null;
    if(!controller.signal.aborted){const cp=await createExecutionCheckpoint(result,events);checkpoint={text:cp.text,pin:cp.pin};}
    const cancelled=controller.signal.aborted;
-   const output={mode:'EXPLICIT_MIXED_HYBRID_HOST_CANDIDATE',planPin,versionDigest:hybrid.versionPin,contractPin:config.contractPin,hybridPlanPin:prepared.planPin,councilPlanPin:prepared.plan.councilPlanPin,status:cancelled?'INCOMPLETE_CANCELLED':result.status,result:cancelled?null:result,checkpoint:cancelled?null:checkpoint,budget:workspace.budgetSnapshot().global,decisionAuthority:'NONE',qualification:'Exact approved host routes; model proposals remain quarantined. Imported history cannot re-execute model calls. No authenticated model identity, billed currency, semantic or empirical authority.'};
+   const output={mode:'EXPLICIT_MIXED_HYBRID_HOST_CANDIDATE',planPin,versionDigest:hybrid.versionPin,contractPin:config.contractPin,hybridPlanPin:prepared.planPin,councilPlanPin:prepared.plan.councilPlanPin,status:cancelled?'INCOMPLETE_CANCELLED':result.status,result:cancelled?null:result,checkpoint:cancelled?null:checkpoint,budget:diagnosticBudget(workspace),decisionAuthority:'NONE',qualification:'Exact approved host routes; model proposals remain quarantined. Imported history cannot re-execute model calls. No authenticated model identity, billed currency, semantic or empirical authority.'};
    scanBounded(workspace,output);return Object.freeze(output);
   }
   const result=await runExpressionCouncil({contractText:config.contractText,contractPin:config.contractPin,disclosure:config.disclosure,routes,workspace,maxRounds:config.maxRounds,maxOutputTokens:config.maxOutputTokens,roundPolicy:config.roundPolicy,timeoutMs:config.timeoutMs,signal:controller.signal});
@@ -94,7 +95,7 @@ async function runMixed({approvedPlanPin,approveDisclosure=false,approveHosted=f
    if(!controller.signal.aborted)receipt={receiptText:r.receiptText,receiptPin:r.receiptPin};
   }
   // Do not export handles, route credentials or host-side transport objects.
-  const budget=workspace.budgetSnapshot().global;
+  const budget=diagnosticBudget(workspace);
   const output={mode:'EXPLICIT_MIXED_HOST_CANDIDATE',planPin,contractPin:config.contractPin,status:controller.signal.aborted?'INCOMPLETE_CANCELLED':result.state,result:controller.signal.aborted?null:result,receipt:controller.signal.aborted?null:receipt,budget,decisionAuthority:'NONE',qualification:'Hosted I/O is explicitly host-injected; no production activation, authenticated model identity, billed currency, semantic or empirical authority.'};
   scanBounded(workspace,output);return Object.freeze(output);
  }finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel);transport.close();}

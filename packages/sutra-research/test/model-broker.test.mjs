@@ -56,3 +56,17 @@ test('model metadata matching a credential cannot be dispatched',async()=>{
   assert.equal(contacts,0);assert.equal(a.usage().modelCalls,0);
  }finally{b.close();a.close();}
 });
+
+test('wire disclosure is validated even if a non-enumerable serialization hook changes the admitted object',async()=>{
+ const a=grant();let contacts=0;
+ const b=createResearchModelBroker({authorization:a,credentials:{openai:'fixture-openai',anthropic:'fixture-anthropic'},exchangeFactory:()=>({close(){},async exchange(){contacts++;throw Error('unexpected contact');}})});
+ try{
+  const packet=emptyBot('Compare battery storage costs');
+  Object.defineProperty(packet,'toJSON',{value:()=>({...packet,evidence:['not approved for bot']})});
+  await assert.rejects(b.consult('bot',packet),e=>e.code==='MODEL_PACKET');
+  assert.equal(contacts,0);assert.equal(a.usage().modelCalls,0);
+  Object.defineProperty(packet,'fault',{enumerable:true,get(){throw Error('fixture-openai');}});
+  await assert.rejects(b.consult('bot',packet),e=>e.code==='MODEL_PACKET'&&!e.message.includes('fixture-openai'));
+  assert.equal(contacts,0);assert.equal(a.usage().modelCalls,0);
+ }finally{b.close();a.close();}
+});

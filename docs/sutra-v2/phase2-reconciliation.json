@@ -1510,6 +1510,24 @@
         "docs/sutra-v2/CHECKLIST.md"
       ],
       "ci": "pending at creation"
+    },
+    {
+      "id": "phase2-exact-research-wire-and-host-outcomes",
+      "parent": "6616abd4632dcce14577149ec02fa9b12552b141",
+      "baselineDefectReproduced": true,
+      "isolatedChecks": 5,
+      "qualification": "Actual broker/parser with stub authorization, transport, digest, secretLike and ASCII byte count. Host output source changes tested in committed runner regressions; exact Node/browser CI pending.",
+      "changedFiles": [
+        "packages/sutra-research/model-broker.js",
+        "packages/sutra-research/test/model-broker.test.mjs",
+        "packages/sutra-knowledge/mixed-council-runner.js",
+        "apps/sutra-v2/local-council.mjs",
+        "packages/sutra-knowledge/test/mixed-council-runner.test.mjs",
+        "packages/sutra-knowledge/test/local-council-runner.test.mjs",
+        "docs/sutra-v2/phase2-reconciliation.json",
+        "docs/sutra-v2/workstreams/01-model-orchestration.md"
+      ],
+      "ci": "pending at creation"
     }
   ]
 }

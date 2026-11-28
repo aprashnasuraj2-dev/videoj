@@ -44,7 +44,7 @@ test('actual loopback TCP and injected hosted TLS route collaborate with exact a
  const s=await setup(t);
  assert.equal(s.plan.preview.hostedConnections,1);assert.equal(s.requests.length,0);assert.equal(s.dns.length,0);assert.equal(s.reads.length,0);
  const result=await runApprovedMixedCouncil(s.options);
- assert.equal(result.status,'DIVERGENT_CONDITIONAL_OUTCOMES');assert.equal(result.result.rounds.length,2);assert.equal(result.budget.used.calls,4);
+ assert.equal(result.status,'DIVERGENT_CONDITIONAL_OUTCOMES');assert.equal(result.result.rounds.length,2);assert.equal(result.budget.used.calls,4);assert.equal(result.budget.outcomes.settled,4);assert.equal(result.budget.outcomes['unknown-expired'],0);
  assert.deepEqual(s.reads,['SUTRA_LOCAL_TEST','SUTRA_HOSTED_TEST']);assert.equal(s.requests.filter(x=>x.type==='local').length,2);assert.equal(s.requests.filter(x=>x.type==='hosted').length,2);
  for(const x of s.requests){assert.equal(x.header,x.type==='local'?'Bearer '+B:A);assert.equal(JSON.stringify(x.body).includes(A),false);assert.equal(JSON.stringify(x.body).includes(B),false);}
  assert.equal(s.dns.length,2);
@@ -94,7 +94,7 @@ test('exact hybrid operator runs six-role DAG with actual loopback TCP and injec
  assert.equal(p.preview.tasks.length,8);assert.equal(s.requests.length,0);assert.equal(s.reads.length,0);
  const opts={...s.options,configText,approvedPlanPin:p.planPin};
  const r=await runApprovedHybridCouncil(opts);
- assert.equal(r.status,'completed');assert.equal(r.result.artifacts.length,8);assert.equal(r.budget.used.calls,4);
+ assert.equal(r.status,'completed');assert.equal(r.result.artifacts.length,8);assert.equal(r.budget.used.calls,4);assert.equal(r.budget.outcomes.settled,4);
  assert.equal(s.requests.filter(x=>x.type==='local').length,2);assert.equal(s.requests.filter(x=>x.type==='hosted').length,2);
  const consult=r.result.artifacts.find(x=>x.taskId==='consult').value;assert.equal(consult.candidates.length,2);assert.equal(consult.decisionAuthority,'NONE');
  const cp=await openExecutionCheckpoint(r.checkpoint.text,r.checkpoint.pin,version.digest);

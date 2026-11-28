@@ -90,11 +90,14 @@ export function createResearchModelBroker({authorization,credentials={},exchange
   async consult(role,input,{signal,beforeDispatch=async()=>{}}={}){
    assertModelAuthorization(authorization);if(closed||signal?.aborted)fail('MODEL_CANCELLED');const r=roles.get(role);if(!r||typeof beforeDispatch!=='function')fail('MODEL_ROLE');
    // Only trusted callers construct the role-specific disclosure packet.
-   const user=JSON.stringify(input);
+   let user;try{user=JSON.stringify(input);}catch{fail('MODEL_PACKET');}
    if(typeof user!=='string'||secretLike(user)||containsCredential(user,credentialValues))fail('MODEL_SENSITIVE');
    let decodedInput;try{decodedInput=parseUniqueJson(user,{maxChars:262144,maxDepth:32});}catch{fail('MODEL_PACKET');}
    if(containsCredential(decodedInput,credentialValues))fail('MODEL_SENSITIVE');
    admitDisclosure(role,input,authorization.plan.objective,authorization.plan.scope);
+   // A trusted caller's serialization hook can alter the actual wire packet.
+   // Validate the very bytes that will enter the model's user message as well.
+   admitDisclosure(role,decodedInput,authorization.plan.objective,authorization.plan.scope);
    const profile=MODEL_PROFILES[r.vendor],system=role==='bot'&&policy.webAccess==='on_demand'?onDemandPrompt:prompts[role],messages=profile.protocol==='anthropic-messages-json'?[{role:'user',content:user}]:[{role:'system',content:system},{role:'user',content:user}];
    if(containsCredential([r.model,system],credentialValues))fail('MODEL_SENSITIVE');
    const bodyText=JSON.stringify({model:r.model,messages,max_tokens:r.maxOutputTokens,stream:false,...(profile.protocol==='anthropic-messages-json'?{system}:{})});
