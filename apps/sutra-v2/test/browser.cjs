@@ -1093,7 +1093,23 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
      assert.match(await samplePage.locator('#review-acquisition-result').innerText(),/Without observation: 6/);assert.match(await samplePage.locator('#review-acquisition-result').innerText(),/With best declared policy: 2/);
      const dl=samplePage.waitForEvent('download');await samplePage.locator('#review-acquisition-export').click();const bytes=fs.readFileSync(await (await dl).path());fs.writeFileSync(path.join(output,'living-acquisition.json'),bytes);assert.equal(JSON.parse(bytes).result.decisionAuthority,'NONE');
      for(const [id,file] of [['snapshot','living-acquisition.sha256'],['version','living-acquisition-version.sha256'],['grid','living-acquisition-grid.sha256'],['policy','living-acquisition-policy.sha256']])fs.writeFileSync(path.join(output,file),(await samplePage.locator('#review-acquisition-'+id+'-pin').textContent())+'\n');
-     await samplePage.locator('#review-acquisition-failure').check();assert.equal(await samplePage.locator('#review-acquisition-export').isDisabled(),true);await samplePage.locator('#review-acquisition-run').click();await sampleState('acquisition_ready');assert.match(await samplePage.locator('#review-acquisition-result').innerText(),/With best declared policy: 6/);
+     await samplePage.locator('#review-acq-trace-panel > summary').click();
+     await samplePage.locator('#review-acq-trace-label').selectOption('value_2');
+     await samplePage.locator('#review-acq-trace-source').fill('測定: value_2');
+     await samplePage.locator('#review-acq-trace-source').evaluate(el=>el.setSelectionRange(4,11));
+     await samplePage.locator('#review-acq-trace-add').click();await sampleState('acquisition_trace_ready');
+     assert.match(await samplePage.locator('#review-acq-trace-result').innerText(),/DECLARED TERMINAL/);
+     assert.match(await samplePage.locator('#review-acq-trace-result').innerText(),/Accumulated upper cost: 2; exposure: 1/);
+     const pathDownload=samplePage.waitForEvent('download');await samplePage.locator('#review-acq-trace-export').click();
+     const pathBytes=fs.readFileSync(await (await pathDownload).path()),pathRecord=JSON.parse(pathBytes);
+     assert.equal(pathRecord.result.observationAuthentication,'NOT_ESTABLISHED');assert.equal(pathRecord.result.decisionAuthority,'NONE');
+     assert.equal(pathRecord.result.evidence[0].span.quote,'value_2');
+     fs.writeFileSync(path.join(output,'living-acquisition-path.json'),pathBytes);
+     const pathPinDownload=samplePage.waitForEvent('download');await samplePage.locator('#review-acq-trace-pin-export').click();
+     fs.copyFileSync(await (await pathPinDownload).path(),path.join(output,'living-acquisition-path.sha256'));
+     await samplePage.locator('#review-acq-trace-panel details > summary').click();
+     for(const [id,name] of [['path','trace'],['receipts','receipts']])fs.writeFileSync(path.join(output,'living-acquisition-'+name+'.sha256'),(await samplePage.locator('#review-acq-trace-'+id+'-pin').textContent())+'\n');
+     await samplePage.locator('#review-acquisition-failure').check();assert.equal(await samplePage.locator('#review-acq-trace-export').isDisabled(),true);assert.equal(await samplePage.locator('#review-acquisition-export').isDisabled(),true);await samplePage.locator('#review-acquisition-run').click();await sampleState('acquisition_ready');assert.match(await samplePage.locator('#review-acquisition-result').innerText(),/With best declared policy: 6/);
      await samplePage.locator('#review-world-values-1').fill('50,100,200');assert.equal(await samplePage.locator('#review-acquisition-export').isDisabled(),true);
     }
     if(domain==='finance'){

@@ -40,3 +40,7 @@ The parent client accepted an HTTPS request without common disclosure consent, s
 ## Phase 2 — independent expanded-plan resource ceiling
 
 A bounded memo table is not a bound on serialized tree expansion because one memoized child can occur repeatedly. Both JS and independent Python now refuse a selected policy above 4,096 expanded tree nodes before publishing it. The earlier Unicode receipt fixture used a different source ID than the declared action; align its positive fixture with the policy and retain the prior mismatch as an explicit refusal. Exact-head CI pending.
+
+## Phase 2 — integrated caller-declared acquisition receipt path
+
+The reviewed workspace advances the existing robust policy only through a selected exact source label for its current action, records separately pinned source/trace/receipt bytes, replays cumulative costs and exposure, and exports the surviving candidate-world cells. A policy or evidence change invalidates the trace; the next step is not an automatic physical action or a source revision. Independent Python reconstructs the policy, UTF-16 to UTF-8 span, all path transitions and exact report from actual browser bytes plus six retained pins, with repinned mutations. This is the offline/manual lane; authenticated external collection remains host-only and not wired to the browser. Exact-head CI pending.

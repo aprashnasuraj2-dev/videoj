@@ -284,7 +284,7 @@
       "id": "V2-ACQ-004",
       "queueState": "remaining",
       "acceptance": "Support failed/unknown observations and bounded retry/replanning without converting failure into evidence.",
-      "reconciliation": "uninspected at requirement level",
+      "reconciliation": "partial; implementation candidate",
       "implementation": [],
       "evidence": [],
       "missingAcceptance": "Support failed/unknown observations and bounded retry/replanning without converting failure into evidence."
@@ -338,7 +338,7 @@
       "id": "V2-ACQ-010",
       "queueState": "remaining",
       "acceptance": "Integrate acquisition planning and result admission into the unified workspace.",
-      "reconciliation": "uninspected at requirement level",
+      "reconciliation": "partial; implementation candidate",
       "implementation": [],
       "evidence": [],
       "missingAcceptance": "Integrate acquisition planning and result admission into the unified workspace."
@@ -374,7 +374,7 @@
       "id": "V2-VER-003",
       "queueState": "remaining",
       "acceptance": "Add independent semantic-record verification that checks structure/pins without pretending to certify meaning.",
-      "reconciliation": "uninspected at requirement level",
+      "reconciliation": "partial; implementation candidate",
       "implementation": [],
       "evidence": [],
       "missingAcceptance": "Add independent semantic-record verification that checks structure/pins without pretending to certify meaning."
@@ -640,7 +640,7 @@
       "id": "V2-UX-005",
       "queueState": "remaining",
       "acceptance": "Integrate #54 acquisition planning/receipt admission under explicit consent.",
-      "reconciliation": "uninspected at requirement level",
+      "reconciliation": "partial; implementation candidate",
       "implementation": [],
       "evidence": [],
       "missingAcceptance": "Integrate #54 acquisition planning/receipt admission under explicit consent."
@@ -658,7 +658,7 @@
       "id": "V2-UX-007",
       "queueState": "remaining",
       "acceptance": "Complete one coherent flow: question → evidence → interpretations → review → investigation → conclusion → challenge → revision → impact → export.",
-      "reconciliation": "uninspected at requirement level",
+      "reconciliation": "partial; implementation candidate",
       "implementation": [],
       "evidence": [],
       "missingAcceptance": "Complete one coherent flow: question → evidence → interpretations → review → investigation → conclusion → challenge → revision → impact → export."
@@ -1839,6 +1839,22 @@
         "docs/sutra-v2/phase2-reconciliation.json",
         "packages/sutra-knowledge/reference/verify_streaming_counterfactual.py",
         "packages/sutra-knowledge/reference/test_streaming_counterfactual.py"
+      ],
+      "ci": "pending"
+    },
+    {
+      "id": "phase2-integrated-manual-observation-path",
+      "parent": "1894760af43fe178eef19d863e261e0beb2b8466",
+      "qualification": "Manual receipt path with independent Python replay and actual browser export; remote authenticated path remains host-only, no automatic adoption.",
+      "changedFiles": [
+        "apps/sutra-v2/src/reviewed-workspace.js",
+        "apps/sutra-v2/index.html",
+        "apps/sutra-v2/test/browser.cjs",
+        ".github/workflows/sutra-v2-knowledge.yml",
+        "docs/sutra-v2/workstreams/04-evidence-acquisition.md",
+        "docs/sutra-v2/phase2-reconciliation.json",
+        "packages/sutra-knowledge/reference/verify_acquisition_path.py",
+        "packages/sutra-knowledge/reference/test_acquisition_path.py"
       ],
       "ci": "pending"
     }

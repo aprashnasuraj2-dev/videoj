@@ -18,6 +18,7 @@ import {evaluateReviewedFisher,FISHER_DESIGN} from '../../../packages/sutra-know
 import {evaluateReviewedBinomial,DESIGN_OBLIGATIONS} from '../../../packages/sutra-knowledge/reviewed-binomial.js';
 import {evaluateReviewedIntervals} from '../../../packages/sutra-knowledge/reviewed-interval.js';
 import {planRobustAcquisition} from '../../../packages/sutra-knowledge/robust-acquisition.js';
+import {replaySourceBoundAcquisitionPath} from '../../../packages/sutra-knowledge/acquisition-path.js';
 import {createInvestigationHistory,openInvestigationHistory} from '../../../packages/sutra-knowledge/investigation-history.js';
 import {inspectReviewedTable,addReviewedTable} from '../../../packages/sutra-knowledge/reviewed-table.js';
 import {compareSiblingInvestigations} from '../../../packages/sutra-knowledge/sibling-branch-contrast.js';
@@ -55,6 +56,7 @@ let tablePreview=null,tableSelections=[],history=null,acquisitionCurrent=null,in
 const historyHost=createHistoryHostClient();
 let historyComparison=null;
 let streamingCurrent=null,streamingController=null;
+let acquisitionTrace=null;
 const STREAM_LIMIT=4096,STREAM_CHUNKS=64;
 let historySaveUncertain=false,inspectedDurableHistory=null,previousLocalHistory=null,historyAdoptionPending=false,adoptedHistoryPin=null,historySaveController=null;
 // Use the existing canonical history object; recovery never alters evidence draft or baseline.
@@ -906,7 +908,7 @@ by('batch-run').onclick=()=>work(async ticket=>{
  batchCurrent=bytes;status('batch_ready','Conditional order relations computed. Unaligned expressions remain unclassified; semantic relevance and source truth are not established.');
 });
 by('batch-export').onclick=()=>{if(batchCurrent&&!busy)download(batchCurrent,'sutra-reviewed-order-contrast.json','application/json');};
-function clearAcquisition(){acquisitionCurrent=null;by('acquisition-result').textContent='';for(const id of ['acquisition-snapshot-pin','acquisition-version-pin','acquisition-grid-pin','acquisition-policy-pin'])by(id).textContent='';}
+function clearAcquisition(){acquisitionCurrent=null;acquisitionTrace=null;renderAcquisitionTrace();by('acquisition-result').textContent='';for(const id of ['acquisition-snapshot-pin','acquisition-version-pin','acquisition-grid-pin','acquisition-policy-pin'])by(id).textContent='';}
 function clearProbe(){probeCurrent=null;by('probe-summary').textContent='';by('probe-cards').replaceChildren();by('probe-result').textContent='';by('probe-disclosure').textContent='No probe report available.';by('probe-snapshot-pin').textContent='';by('probe-plan-pin').textContent='';}
 function clearStreaming(){streamingController?.abort();streamingCurrent=null;by('stream-result').textContent='';by('stream-domain-pin').textContent='';by('stream-chunks-pin').textContent='';}
 function clearGrid(){clearStreaming();clearProbe();clearAcquisition();gridCurrent=null;by('world-result').textContent='';by('world-plan-pin').textContent='';by('world-snapshot-pin').textContent='';}
@@ -945,6 +947,7 @@ function semanticControl(){
  by('stream-export').disabled=busy||!streamingCurrent;by('stream-export-pin').disabled=busy||!streamingCurrent;
  for(const id of ['acquisition-mistake','acquisition-abstain','acquisition-source-cost','acquisition-read-cost','acquisition-exposure','acquisition-budget','acquisition-failure','acquisition-run'])by(id).disabled=busy||!gridCurrent;
  by('acquisition-export').disabled=busy||!acquisitionCurrent;by('acquisition-export-pin').disabled=busy||!acquisitionCurrent;
+ acquisitionTraceControl();
  by('branch-file').disabled=busy;by('branch-pin').disabled=busy;by('branch-run').disabled=busy||!baseline||!semanticCurrent||!impactCurrent||!by('branch-file').files?.length||!by('branch-pin').value.trim();by('branch-export').disabled=busy||!branchCurrent;
  by('reuse-run').disabled=busy||!impactCurrent;by('reuse-export').disabled=busy||!reuseCurrent;
  by('clarification-answer-run').disabled=busy||!clarificationCurrent||!clarificationCurrent.plan.questions.length;
@@ -1302,6 +1305,43 @@ by('probe-run').onclick=()=>work(async ticket=>{
 by('probe-export').onclick=()=>{if(!busy&&probeCurrent)download(probeCurrent.text,'sutra-semantic-probe-suite.json','application/json');};
 by('probe-export-pin').onclick=()=>{if(!busy&&probeCurrent)download(probeCurrent.snapshot+'\n','sutra-semantic-probe-suite.sha256','text/plain');};
 by('probe-plan-pin-export').onclick=()=>{if(!busy&&probeCurrent)download(probeCurrent.planPin+'\n','sutra-semantic-probe-plan.sha256','text/plain');};
+function acquisitionTraceControl(){
+ const open=!!acquisitionTrace&&acquisitionTrace.node.kind==='observe';
+ for(const id of ['acq-trace-label','acq-trace-source','acq-trace-add'])by(id).disabled=busy||!open;
+ by('acq-trace-reset').disabled=busy||!acquisitionTrace||!acquisitionTrace.events.length;
+ by('acq-trace-export').disabled=busy||!acquisitionTrace?.export;by('acq-trace-pin-export').disabled=busy||!acquisitionTrace?.export;
+}
+function renderAcquisitionTrace(){
+ const t=acquisitionTrace,node=t?.node,select=by('acq-trace-label');select.replaceChildren();by('acq-trace-source').value='';
+ by('acq-trace-next').textContent=!node?'Compute a finite policy first.':node.kind==='observe'?'Next declared action: '+node.actionId+' · source: '+node.sourceId:'Declared stop: '+node.decision+' (not a recommendation).';
+ if(node?.kind==='observe')for(const b of node.branches){const o=document.createElement('option');o.value=b.outcome;o.textContent=b.outcome;select.append(o);}
+ by('acq-trace-result').textContent=t?.export?[t.export.result.path.status.replaceAll('_',' '),'Remaining candidate-world cells: '+t.export.result.path.survivingCells.join(', '),'Accumulated upper cost: '+t.export.result.path.costUpper+'; exposure: '+t.export.result.path.exposure,
+ ...t.export.result.path.steps.map(e=>e.actionId+' · '+e.outcome+' · '+e.beforeCells.length+' → '+e.afterCells.length+' cells'),
+ t.export.result.qualification,'Export digest: '+t.export.pin].join('\n'):'No observation admitted.';
+ by('acq-trace-pin').textContent=t?.export?.pin??'';by('acq-trace-path-pin').textContent=t?.export?.tracePin??'';by('acq-trace-receipts-pin').textContent=t?.export?.receiptsPin??'';
+ acquisitionTraceControl();
+}
+by('acq-trace-reset').onclick=()=>{if(busy||!acquisitionCurrent)return;const result=JSON.parse(acquisitionCurrent.text).result;if(!result.plan)return;acquisitionTrace={node:result.plan,events:[],receipts:[],export:null};renderAcquisitionTrace();};
+by('acq-trace-add').onclick=()=>work(async ticket=>{
+ const c=semanticCurrent,a=acquisitionCurrent,t=acquisitionTrace;if(!c||!a||!t||t.node.kind!=='observe')return;
+ const outcome=by('acq-trace-label').value,source=by('acq-trace-source'),sourceText=source.value,start=source.selectionStart,end=source.selectionEnd,node=t.node,branch=node.branches.find(b=>b.outcome===outcome);
+ if(!branch||typeof start!=='number'||typeof end!=='number'||sourceText.slice(start,end)!==outcome)throw Error('ACQUISITION_RECEIPT_SELECTION');
+ // Verify selection boundaries before hashing the caller-declared source.
+ selectedSpan(node.sourceId,sourceText,start,end);
+ const receipt={actionId:node.actionId,outcome,sourceId:node.sourceId,sourceText,sourcePin:await casePin(sourceText),start,end};
+ const events=[...t.events,{actionId:node.actionId,outcome}],receipts=[...t.receipts,receipt],data=JSON.parse(a.text);
+ const traceText=JSON.stringify({version:1,policyPin:data.policyDigest,events}),tracePin=await casePin(traceText);
+ const receiptsText=JSON.stringify({version:1,tracePin,receipts}),receiptsPin=await casePin(receiptsText);
+ const input={versionText:c.versionText,versionPin:c.digest,gridText:data.gridText,gridPin:data.gridDigest,policyText:data.policyText,policyPin:data.policyDigest,traceText,tracePin,receiptsText,receiptsPin};
+ const result=await replaySourceBoundAcquisitionPath(input);
+ if(result.path.nextAction!==(branch.next.kind==='observe'?branch.next.actionId:null))throw Error('ACQUISITION_PATH_DIVERGENCE');
+ const text=JSON.stringify({schema:'sutra-manual-acquisition-path/v1',...input,result}),pin=await casePin(text);
+ if(ticket!==epoch||c!==semanticCurrent||a!==acquisitionCurrent||t!==acquisitionTrace||sourceText!==source.value||outcome!==by('acq-trace-label').value)return;
+ acquisitionTrace={node:branch.next,events,receipts,export:{text,pin,tracePin,receiptsPin,result}};renderAcquisitionTrace();
+ status('acquisition_trace_ready','Caller-declared exact receipt replayed; no source authentication, evidence adoption or external action.');
+});
+by('acq-trace-export').onclick=()=>{if(!busy&&acquisitionTrace?.export)download(acquisitionTrace.export.text,'sutra-manual-acquisition-path.json','application/json');};
+by('acq-trace-pin-export').onclick=()=>{if(!busy&&acquisitionTrace?.export)download(acquisitionTrace.export.pin+'\n','sutra-manual-acquisition-path.sha256','text/plain');};
 const acquisitionInputs=['acquisition-mistake','acquisition-abstain','acquisition-source-cost','acquisition-read-cost','acquisition-exposure','acquisition-budget','acquisition-failure'];
 for(const id of acquisitionInputs)by(id).oninput=()=>{clearAcquisition();semanticControl();};
 by('acquisition-run').onclick=()=>work(async ticket=>{
@@ -1322,7 +1362,9 @@ by('acquisition-run').onclick=()=>work(async ticket=>{
  const result=await planRobustAcquisition(c.versionText,c.digest,data.planText,data.planDigest,policyText,policyDigest);
  const text=JSON.stringify({versionText:c.versionText,versionDigest:c.digest,gridText:data.planText,gridDigest:data.planDigest,policyText,policyDigest,result});
  const snapshot=await casePin(text);if(ticket!==epoch||g!==gridCurrent||c!==semanticCurrent)return;
- acquisitionCurrent={text,snapshot};by('acquisition-snapshot-pin').textContent=snapshot;by('acquisition-version-pin').textContent=c.digest;by('acquisition-grid-pin').textContent=data.planDigest;by('acquisition-policy-pin').textContent=policyDigest;
+ acquisitionCurrent={text,snapshot};
+ if(result.plan)acquisitionTrace={node:result.plan,events:[],receipts:[],export:null};renderAcquisitionTrace();
+ by('acquisition-snapshot-pin').textContent=snapshot;by('acquisition-version-pin').textContent=c.digest;by('acquisition-grid-pin').textContent=data.planDigest;by('acquisition-policy-pin').textContent=policyDigest;
  const render=(p,depth=0)=>{const prefix='  '.repeat(depth);return p.kind==='stop'?[prefix+'Stop: '+p.decision+' · worst loss '+p.worstObjective]:[prefix+'Observe '+p.actionId+' from '+p.sourceId+' · worst objective '+p.worstObjective,...p.branches.flatMap(b=>[prefix+'  '+b.outcome+':',...render(b.next,depth+2)])];};
  by('acquisition-result').textContent=[result.status.replaceAll('_',' '),...(result.plan?['Without observation: '+result.noObservation.worstObjective,'With best declared policy: '+result.plan.worstObjective,'Worst-case improvement: '+result.worstCaseImprovement,'Perfect-information lower bound: '+result.perfectInformationLowerBound,...render(result.plan)]:[]),result.qualification,'Snapshot digest: '+snapshot].join('\n');
  status('acquisition_ready','Hypothetical finite acquisition policy computed; no observation, payment, disclosure or action performed.');
