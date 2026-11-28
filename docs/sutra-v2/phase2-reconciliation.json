@@ -1597,7 +1597,22 @@
         "docs/sutra-v2/phase2-reconciliation.json",
         "docs/sutra-v2/workstreams/01-model-orchestration.md"
       ],
-      "ci": "pending at creation"
+      "ci": "pending at creation",
+      "ciObservation": {
+        "head": "cc75a42bfac54f6b5448e78e21f49bcb885f8128",
+        "failures": [
+          {
+            "run": 46175232578,
+            "job": 141072308243
+          },
+          {
+            "run": 46175232470,
+            "job": 141072308661
+          }
+        ],
+        "cause": "New strict equality fixture compared null-prototype sanitized policy to ordinary object; values equal. Knowledge artifact upload also failed because the preceding test aborted.",
+        "correction": "Assert sanitized prototype and immutability, then exact policy fields; rerun full CI."
+      }
     },
     {
       "id": "phase2-multigeneration-history-comparison",

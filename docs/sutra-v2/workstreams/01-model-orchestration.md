@@ -79,3 +79,6 @@ Node tests cover group and investigation contention, expired unknown settlement,
 scope conflicts and bounds, exact approved plan and wire isolation.
 No paid calls, deployment or semantic kernel change. No distributed or currency
 budget guarantee. CI at creation pending; no broad gate closure.
+
+### Scoped budget verification correction
+At `cc75a42bfac54f6b5448e78e21f49bcb885f8128`, runs 46175232578 and 46175232470 failed the new strict equality assertion on the intentional null-prototype plan policy (all four values matched). Retain this history; assert the prototype and immutability plus exact fields rather than require a different prototype. No resource/consent behavior or validation relaxed. The subsequent missing artifact was a consequence of the interrupted job. Fresh head CI is required.

@@ -98,7 +98,8 @@ test('distinct plans and providers for one investigation share a non-resettable 
  const f=fixture(undefined,limits),cap={maxCalls:1,maxInputBytes:100000,maxOutputTokens:128,maxConcurrent:1};
  const p=await prepareAuthorizedProviderTask({...f.config,investigationLimits:cap,routes:[f.config.routes[0]]});
  const q=await prepareAuthorizedProviderTask({...f.config,routes:[f.config.routes[1]]});
- assert.deepEqual(p.plan.investigationBudget,cap);assert.deepEqual(q.plan.investigationBudget,cap);
+ assert.equal(Object.getPrototypeOf(p.plan.investigationBudget),null);assert.ok(Object.isFrozen(p.plan.investigationBudget));
+ assert.deepEqual({...p.plan.investigationBudget},cap);assert.deepEqual({...q.plan.investigationBudget},cap);
  await assert.rejects(prepareAuthorizedProviderTask({...f.config,investigationLimits:limits}),e=>e.code==='INVESTIGATION_CONFLICT');
  const inspector=createDisclosureConsentInspector({decide:()=> 'allow'});
  const first=await p.execute({approvedPlanPin:p.planPin,consentInspector:inspector});
