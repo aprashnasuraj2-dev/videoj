@@ -411,7 +411,7 @@
       "id": "V2-VER-006",
       "queueState": "remaining",
       "acceptance": "Expand mutation corpus for stale pins, forged receipts, cycles, duplicate identities, semantic-envelope tampering and unsupported profiles.",
-      "reconciliation": "uninspected at requirement level",
+      "reconciliation": "partial; implementation candidate",
       "implementation": [],
       "evidence": [],
       "missingAcceptance": "Expand mutation corpus for stale pins, forged receipts, cycles, duplicate identities, semantic-envelope tampering and unsupported profiles."
@@ -447,7 +447,7 @@
       "id": "V2-CF-003",
       "queueState": "remaining",
       "acceptance": "Preserve everywhere the distinction between “no witness yet” and “no witness in the fully exhausted declared domain”.",
-      "reconciliation": "uninspected at requirement level",
+      "reconciliation": "partial; implementation candidate",
       "implementation": [],
       "evidence": [],
       "missingAcceptance": "Preserve everywhere the distinction between “no witness yet” and “no witness in the fully exhausted declared domain”."
@@ -465,7 +465,7 @@
       "id": "V2-CF-005",
       "queueState": "remaining",
       "acceptance": "Support multi-axis ambiguity while keeping bounded evaluation and explicit truncation.",
-      "reconciliation": "uninspected at requirement level",
+      "reconciliation": "partial; implementation candidate",
       "implementation": [],
       "evidence": [],
       "missingAcceptance": "Support multi-axis ambiguity while keeping bounded evaluation and explicit truncation."
@@ -474,7 +474,7 @@
       "id": "V2-CF-006",
       "queueState": "remaining",
       "acceptance": "Measure runtime/memory scaling by evaluated worlds and candidate count.",
-      "reconciliation": "uninspected at requirement level",
+      "reconciliation": "partial; implementation candidate",
       "implementation": [],
       "evidence": [],
       "missingAcceptance": "Measure runtime/memory scaling by evaluated worlds and candidate count."
@@ -982,7 +982,7 @@
       "id": "V2-LK06-SEMANTIC-WORLDS",
       "queueState": "remaining",
       "acceptance": "Bounded semantic/empirical worlds match brute force on small cases and expose truncation/completeness honestly.",
-      "reconciliation": "uninspected at requirement level",
+      "reconciliation": "partial; implementation candidate",
       "implementation": [],
       "evidence": [],
       "missingAcceptance": "Bounded semantic/empirical worlds match brute force on small cases and expose truncation/completeness honestly."
@@ -1784,6 +1784,18 @@
         "packages/sutra-runtime/bounded-response.js",
         "packages/sutra-knowledge/test/authenticated-acquisition.test.mjs",
         "docs/sutra-v2/workstreams/04-evidence-acquisition.md",
+        "docs/sutra-v2/phase2-reconciliation.json"
+      ],
+      "ci": "pending"
+    },
+    {
+      "id": "phase2-replay-bound-streaming-coverage",
+      "parent": "51b56b1fed058a69b5c0c7329c03923c3d35873b",
+      "qualification": "Actual local chunks only, bounded exact imported replay and separate unresolved pair coverage; no independent or empirical proof.",
+      "changedFiles": [
+        "packages/sutra-knowledge/streaming-counterfactual-search.js",
+        "packages/sutra-knowledge/test/streaming-counterfactual-search.test.mjs",
+        "docs/sutra-v2/workstreams/06-counterfactuals.md",
         "docs/sutra-v2/phase2-reconciliation.json"
       ],
       "ci": "pending"

@@ -33,3 +33,7 @@ Run 45757607945 failed because the regression incorrectly required a distinguish
 
 ### V2-183 root-cause correction
 Corrected run 45758730031 revealed a substantive implementation defect rather than a test issue: the streaming profile read dependency bindings from `compiled.target.bindings`, a field that does not exist. JavaScript `new Set(undefined)` silently produced an empty set, so all candidates were classified static and no counterfactual graph was recomputed. Bindings now come from the compiler target row in `compiled.nodes`; regression explicitly requires fresh counterfactual executions. Both prior failed revisions remain evidence. Corrected CI pending.
+
+## Phase 2 — replay-bound streaming coverage
+
+The original merge accepted mutable, caller-constructed chunk counters, pair sets and witnesses; arbitrary counters could falsely claim domain exhaustion. Local chunks are now deeply frozen, and only actual same-process evaluations enter the fast merge. Imported chunks require a separately retained digest, exact bounded fresh replay, and equality across all fields. Each pair now counts decisive and unresolved evaluations separately; complete enumeration with unresolved arithmetic cannot claim proof of absence. Added cancellation and replay work limits; no claim of independent verification or semantic equivalence. Exact-head CI pending.
