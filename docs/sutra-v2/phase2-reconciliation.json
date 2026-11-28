@@ -2134,6 +2134,19 @@
         "docs/sutra-v2/roadmap.json"
       ],
       "ci": "pending"
+    },
+    {
+      "id": "phase2-joint-observation-decision-profile",
+      "parent": "b2bb226a044ec05e15fb6a33f9dc55d3626878fc",
+      "qualification": "Declared joint support, per-cell marginal coverage, bounded cost intervals, exact minimax/regret/explicit-weight VOI, independent Python oracle. No empirical calibration or workspace integration claim.",
+      "changedFiles": [
+        "packages/sutra-knowledge/test/robust-acquisition.test.mjs",
+        "docs/sutra-v2/workstreams/04-evidence-acquisition.md",
+        "docs/sutra-v2/phase2-reconciliation.json",
+        "packages/sutra-knowledge/joint-acquisition.js",
+        "packages/sutra-knowledge/reference/verify_joint_acquisition.py"
+      ],
+      "ci": "pending"
     }
   ],
   "targetAudit": {

@@ -164,3 +164,57 @@ test('observation receipt binds exact Unicode source span without claiming measu
  await assert.rejects(run({...wire,receipts:[]}),/ACQUISITION_PATH_RECEIPT_SHAPE/);
  await assert.rejects(run({...wire,receipts:[{...receipt,sourceId:'measurement'}]}),/ACQUISITION_PATH_RECEIPT_MAPPING/);
 });
+
+import {planJointAcquisition} from '../joint-acquisition.js';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+async function jointFixture({weighted=false,correlated=true}={}){
+ const f=await fixture();
+ // Two individually uninformative noisy channels. Their parity encodes
+ // the declared world only in the correlated model; neither label alone does.
+ f.policy.sourceCosts[0].costUpper=1;f.policy.exposureBudget=2;
+ f.policy.actions=['first','second'].map(id=>({id,sourceId:'source',bindingId:'x',readCostUpper:1,exposure:1,outcomes:[{value:'2/1',labels:['low','high']},{value:'4/1',labels:['low','high']}]}));
+ const policyText=JSON.stringify(f.policy),policyPin=await casePin(policyText),base=await run(f),scenarios=[];
+ for(const cell of base.cells)for(const a of ['low','high'])for(const b of ['low','high']){
+  if(correlated&&((a===b)!==(cell.state==='constraint_satisfied')))continue;
+  scenarios.push({id:'s'+scenarios.length,cellId:cell.id,outcomes:[{actionId:'first',label:a},{actionId:'second',label:b}],weight:weighted?(cell.state==='constraint_satisfied'?3:1):null});
+ }
+ const joint={version:1,policyPin,sourceCostLower:[{id:'source',lower:0}],readCostLower:[{id:'first',lower:0},{id:'second',lower:0}],scenarios,weightBasis:weighted?{kind:'CALLER_DECLARED_JOINT_WEIGHTS',description:'Synthetic asymmetric prior and equal conditional noise patterns.'}:null};
+ return {input:{versionText:f.v.versionText,versionPin:f.v.digest,gridText:f.gridText,gridPin:f.gridPin,policyText,policyPin},joint};
+}
+async function jointRun(f){const jointText=JSON.stringify(f.joint),jointPin=await casePin(jointText),input={...f.input,jointText,jointPin};return {...input,result:await planJointAcquisition(input)};}
+test('joint noise correlation makes two marginally useless reads jointly valuable; independent product support does not',async()=>{
+ const c=(await jointRun(await jointFixture())).result,u=(await jointRun(await jointFixture({correlated:false}))).result;
+ const upper=r=>r.strategies.find(s=>s.criterion==='minimax'&&s.costBound==='upper');
+ assert.equal(c.unconstrainedUpperMinimax,6);assert.equal(upper(c).plan.objective,3);assert.equal(upper(c).plan.kind,'observe');assert.equal(upper(c).plan.exposure,2);
+ assert.equal(upper(u).plan.kind,'stop');assert.equal(upper(u).plan.objective,6);
+ assert.equal(c.strategies[0].plan.objective,0);assert.equal(c.strategies.length,4);
+});
+test('joint probability/VOI is opt-in, weighted exactly, and distinguishes minimax from regret',async()=>{
+ const f=await jointFixture({weighted:true}),r=(await jointRun(f)).result;
+ const expected=r.strategies.find(s=>s.criterion==='expected'&&s.costBound==='upper');
+ assert.equal(expected.objectiveDenominator,16);assert.equal(expected.noObservation,40);
+ assert.equal(expected.plan.kind,'stop');assert.equal(expected.netInformationValue,'0/1');
+ // Offset one state's best achievable loss without altering its regret.
+ const p=JSON.parse(f.input.policyText);for(const d of p.decisions)d.loss.constraint_refuted+=20;
+ f.input.policyText=JSON.stringify(p);f.input.policyPin=await casePin(f.input.policyText);f.joint.policyPin=f.input.policyPin;
+ const changed=(await jointRun(f)).result;
+ assert.notEqual(changed.strategies[1].plan.objective,changed.strategies[3].plan.objective);
+ assert.equal(changed.strategies[3].plan.objective,3);
+});
+test('joint profile refuses hidden cell/marginal removal, undeclared labels, weights, duplicate scenarios and invalid intervals',async()=>{
+ for(const edit of [j=>j.scenarios.shift(),j=>j.scenarios[0].outcomes[0].label='forged',j=>j.scenarios[0].weight=1,j=>j.scenarios.push({...j.scenarios[0],id:'duplicate'}),j=>j.sourceCostLower[0].lower=2,j=>j.readCostLower=[],j=>j.policyPin='sha256:'+'0'.repeat(64)]){
+  const f=await jointFixture();edit(f.joint);await assert.rejects(jointRun(f),/JOINT_ACQUISITION_/);
+ }
+});
+test('independent Python joint scenario oracle verifies exact plans and rejects repinned derived mutations',async()=>{
+ const cases=[];
+ for(const weighted of [false,true])for(const correlated of [false,true]){
+  const bundle=await jointRun(await jointFixture({weighted,correlated}));cases.push({bundle,expected:'VERIFIED'});
+  for(const change of [x=>x.result.strategies[0].plan.objective++,x=>x.result.strategies[1].objectiveDenominator++,x=>x.result.decisionAuthority='APPROVED',x=>x.result.strategies[0].plan.scenarioIds.pop()]){
+   const mutant=structuredClone(bundle);change(mutant);cases.push({bundle:mutant,expected:'REFUSED'});
+  }
+ }
+ const script='import json,sys\nfrom verify_joint_acquisition import verify\nrows=json.load(sys.stdin)\nresults=[verify(x["bundle"]) for x in rows]\nprint(json.dumps(results))\nsys.exit(0 if results==[x["expected"] for x in rows] else 1)';
+ const proc=spawnSync('python3',['-c',script],{cwd:fileURLToPath(new URL('../reference/',import.meta.url)),input:JSON.stringify(cases),encoding:'utf8',timeout:30000,maxBuffer:1048576});assert.equal(proc.status,0,proc.stderr||proc.stdout||String(proc.error));
+});
