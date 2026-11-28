@@ -2147,6 +2147,22 @@
         "packages/sutra-knowledge/reference/verify_joint_acquisition.py"
       ],
       "ci": "pending"
+    },
+    {
+      "id": "phase2-isolated-offline-new-proof-profiles",
+      "parent": "0016bb2fec1d41b0b674161b0be3eb3da1505e44",
+      "qualification": "Explicit standalone CLI profiles and pin admission, actual isolated zipapp replay of browser exports and joint policy; no external operator identity claim.",
+      "changedFiles": [
+        "packages/sutra-knowledge/reference/offline_main.py",
+        "packages/sutra-knowledge/reference/build_offline_verifier.py",
+        "packages/sutra-knowledge/reference/verify_joint_acquisition.py",
+        "packages/sutra-knowledge/reference/test_streaming_counterfactual.py",
+        "packages/sutra-knowledge/reference/test_acquisition_path.py",
+        "packages/sutra-knowledge/test/robust-acquisition.test.mjs",
+        "docs/sutra-v2/workstreams/05-independent-verification.md",
+        "docs/sutra-v2/phase2-reconciliation.json"
+      ],
+      "ci": "pending"
     }
   ],
   "targetAudit": {

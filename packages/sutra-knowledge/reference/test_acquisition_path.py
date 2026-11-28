@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import json,sys
+import json,sys,subprocess,tempfile
 from pathlib import Path
 from copy import deepcopy
 from verify_conflict import require,rawhash
@@ -25,5 +25,11 @@ def main():
         m['receiptsText']=compact(e);m['receiptsPin']=rawhash(m['receiptsText']);wire=compact(m)
         require(verify(wire.encode(),rawhash(wire),*pins[:-1],m['receiptsPin'])['status']=='REFUSED')
     require(verify(data+b' ',expected,*pins)['status']=='REFUSED')
+    archive=(root/'sutra-proof-verifier.pyz').resolve()
+    with tempfile.TemporaryDirectory() as cwd:
+        cmd=[sys.executable,'-I','-S',str(archive),str((root/'living-acquisition-path.json').resolve()),'--acquisition-path','--pin',expected]
+        for flag,p in zip(('--version-pin','--plan-pin','--policy-pin','--trace-pin','--receipts-pin'),pins):cmd.extend((flag,p))
+        good=subprocess.run(cmd,cwd=cwd,capture_output=True,text=True,timeout=30);require(good.returncode==0 and json.loads(good.stdout)['status']=='VERIFIED')
+        bad=subprocess.run(cmd[:-1]+['sha256:'+'0'*64],cwd=cwd,capture_output=True,text=True,timeout=30);require(bad.returncode==1 and json.loads(bad.stdout)['status']=='REFUSED')
     print('ACCEPTED actual browser Unicode source-bound observation and cumulative cost; REJECTED',len(mutants)+4,'repinned mutations and stale outer pin.')
 if __name__=='__main__':main()

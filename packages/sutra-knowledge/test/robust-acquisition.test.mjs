@@ -218,3 +218,20 @@ test('independent Python joint scenario oracle verifies exact plans and rejects 
  const script='import json,sys\nfrom verify_joint_acquisition import verify\nrows=json.load(sys.stdin)\nresults=[verify(x["bundle"]) for x in rows]\nprint(json.dumps(results))\nsys.exit(0 if results==[x["expected"] for x in rows] else 1)';
  const proc=spawnSync('python3',['-c',script],{cwd:fileURLToPath(new URL('../reference/',import.meta.url)),input:JSON.stringify(cases),encoding:'utf8',timeout:30000,maxBuffer:1048576});assert.equal(proc.status,0,proc.stderr||proc.stdout||String(proc.error));
 });
+
+import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+test('joint profile builds an isolated standard-library verifier and requires independently retained pins',async()=>{
+ const cwd=mkdtempSync(join(tmpdir(),'sutra-joint-verifier-'));
+ try{
+  const bundle=await jointRun(await jointFixture({weighted:true})),wire=JSON.stringify(bundle),pin=await casePin(wire),path=join(cwd,'report.json');
+  writeFileSync(path,wire);
+  const build=spawnSync('python3',['-I','-S',fileURLToPath(new URL('../reference/build_offline_verifier.py',import.meta.url)),cwd],{cwd,encoding:'utf8',timeout:30000});assert.equal(build.status,0,build.stderr);
+  const args=['-I','-S',join(cwd,'sutra-proof-verifier.pyz'),path,'--joint-acquisition','--pin',pin,'--version-pin',bundle.versionPin,'--plan-pin',bundle.gridPin,'--policy-pin',bundle.policyPin,'--joint-pin',bundle.jointPin];
+  const run=args=>spawnSync('python3',args,{cwd,encoding:'utf8',timeout:30000,maxBuffer:1048576});
+  const good=run(args);assert.equal(good.status,0,good.stderr||good.stdout);assert.equal(JSON.parse(good.stdout).status,'VERIFIED');
+  for(const i of [5,7,9,11,13]){const altered=args.slice();altered[i]='sha256:'+'0'.repeat(64);const r=run(altered);assert.equal(r.status,1,r.stderr||r.stdout);}
+  writeFileSync(path,'x'.repeat(262145));const oversized=run(args);assert.equal(oversized.status,1);assert.equal(JSON.parse(oversized.stdout).reason,'SIZE');
+ }finally{rmSync(cwd,{recursive:true,force:true});}
+});

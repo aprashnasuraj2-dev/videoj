@@ -79,3 +79,15 @@ def verify(b):
         result=compute(b);require(canonical(result)==canonical(b['result']))
         return 'VERIFIED'
     except ERRORS+(IndexError,StopIteration):return 'REFUSED'
+
+def verify_bytes(data,expected,version_pin,grid_pin,policy_pin,joint_pin):
+    pins=(expected,version_pin,grid_pin,policy_pin,joint_pin)
+    if not all(pin(p) for p in pins):return dict(status='REFUSED',reason='PIN_REQUIRED')
+    if not isinstance(data,bytes) or not 1<=len(data)<=262144:return dict(status='REFUSED',reason='SIZE')
+    try:
+        text=data.decode('utf-8',errors='strict');require(rawhash(text)==expected)
+        b=check_wire(text,40)
+        require([b[k] for k in ('versionPin','gridPin','policyPin','jointPin')]==list(pins[1:]))
+        require(verify(b)=='VERIFIED')
+        return dict(status='VERIFIED',profile='sutra-joint-acquisition/v1',decisionAuthority='NONE',qualification=QUAL)
+    except ERRORS+(IndexError,StopIteration):return dict(status='REFUSED',reason='REPLAY_REFUSED')

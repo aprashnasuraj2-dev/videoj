@@ -23,6 +23,11 @@ from verify_semantic_probe_suite import verify as verify_probe_suite, MAX_BYTES 
 from verify_evidence_recovery import verify as verify_recovery, MAX_BYTES as MAX_RECOVERY_BYTES
 from verify_structural_exposure import verify as verify_exposure, MAX_BYTES as MAX_EXPOSURE_BYTES
 
+from verify_joint_acquisition import verify_bytes as verify_joint
+from verify_streaming_counterfactual import verify as verify_stream
+from verify_acquisition_path import verify as verify_path
+MAX_NEW_PROFILE_BYTES=262144
+
 PIN_FILE = re.compile(rb'sha256:[a-f0-9]{64}(?:\r?\n)?', re.ASCII)
 
 
@@ -59,6 +64,13 @@ def main():
     profiles.add_argument('--evidence-recovery',action='store_true',help='Explicitly select exact immediately preceding evidence recovery replay')
     profiles.add_argument('--exposure',action='store_true',help='Explicitly select declared structural exposure replay')
     profiles.add_argument('--probe-suite',action='store_true',help='Explicitly select exact finite semantic probe review subset')
+    profiles.add_argument('--joint-acquisition',action='store_true',help='Replay declared joint outcome and decision profiles')
+    profiles.add_argument('--streaming-counterfactual',action='store_true',help='Replay bounded streaming counterfactual chunks')
+    profiles.add_argument('--acquisition-path',action='store_true',help='Replay manual source-bound observation path')
+    parser.add_argument('--joint-pin',help='Separately retained joint scenario model digest')
+    parser.add_argument('--chunks-pin',help='Separately retained counterfactual chunks digest')
+    parser.add_argument('--trace-pin',help='Separately retained observation trace digest')
+    parser.add_argument('--receipts-pin',help='Separately retained observation receipts digest')
     parser.add_argument('--child-pin',help='Optional separately retained final child digest for atomic revision or recovery replay')
     parser.add_argument('--ancestor-pin',help='Separately retained pre-revision ancestor digest')
     parser.add_argument('--revision-plan-pin',help='Separately retained preceding atomic revision plan digest')
@@ -74,13 +86,21 @@ def main():
     if args.case_pin is not None and not args.aligned:parser.error('--case-pin requires --aligned')
     if (args.source_pin is not None or args.after_source_pin is not None) and not args.trial:parser.error('trial source pins require --trial')
     if args.contract_pin is not None and not (args.reviewed or args.question):parser.error('--contract-pin requires --reviewed or --question')
-    if args.version_pin is not None and not (args.world_grid or args.acquisition or args.interval or args.binomial or args.fisher or args.roundtrip or args.withdrawal or args.evidence_transaction or args.evidence_recovery or args.exposure or args.probe_suite):parser.error('version pin requires an applicable profile')
-    if args.plan_pin is not None and not (args.world_grid or args.acquisition or args.interval or args.binomial or args.fisher or args.question or args.withdrawal or args.evidence_transaction or args.evidence_recovery or args.probe_suite):parser.error('plan pin requires an applicable profile')
+    if args.version_pin is not None and not (args.world_grid or args.acquisition or args.interval or args.binomial or args.fisher or args.roundtrip or args.withdrawal or args.evidence_transaction or args.evidence_recovery or args.exposure or args.probe_suite or args.joint_acquisition or args.streaming_counterfactual or args.acquisition_path):parser.error('version pin requires an applicable profile')
+    if args.plan_pin is not None and not (args.world_grid or args.acquisition or args.interval or args.binomial or args.fisher or args.question or args.withdrawal or args.evidence_transaction or args.evidence_recovery or args.probe_suite or args.joint_acquisition or args.streaming_counterfactual or args.acquisition_path):parser.error('plan pin requires an applicable profile')
     if (args.ancestor_pin is not None or args.revision_plan_pin is not None) and not args.evidence_recovery:parser.error('ancestor and revision plan pins require --evidence-recovery')
-    if args.policy_pin is not None and not args.acquisition:parser.error('--policy-pin requires --acquisition')
+    if args.policy_pin is not None and not (args.acquisition or args.joint_acquisition or args.acquisition_path):parser.error('--policy-pin requires acquisition profile')
+    if args.joint_pin is not None and not args.joint_acquisition:parser.error('--joint-pin requires --joint-acquisition')
+    if args.chunks_pin is not None and not args.streaming_counterfactual:parser.error('--chunks-pin requires --streaming-counterfactual')
+    if (args.trace_pin is not None or args.receipts_pin is not None) and not args.acquisition_path:parser.error('trace and receipts pins require --acquisition-path')
     try:
         pin=args.pin if args.pin is not None else load_pin(args.pin_file)
-        if args.exposure:
+        if args.joint_acquisition or args.streaming_counterfactual or args.acquisition_path:
+            with Path(args.capsule).open('rb') as f:data=f.read(MAX_NEW_PROFILE_BYTES+1)
+            if args.joint_acquisition:result=verify_joint(data,pin,args.version_pin,args.plan_pin,args.policy_pin,args.joint_pin)
+            elif args.streaming_counterfactual:result=verify_stream(data,pin,args.version_pin,args.plan_pin,args.chunks_pin)
+            else:result=verify_path(data,pin,args.version_pin,args.plan_pin,args.policy_pin,args.trace_pin,args.receipts_pin)
+        elif args.exposure:
             with Path(args.capsule).open('rb') as f:data=f.read(MAX_EXPOSURE_BYTES+1)
             result=verify_exposure(data,pin,args.version_pin)
         elif args.probe_suite:

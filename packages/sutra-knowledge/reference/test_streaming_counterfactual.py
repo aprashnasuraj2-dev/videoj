@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import json,sys
+import json,sys,subprocess,tempfile
 from copy import deepcopy
 from pathlib import Path
 from verify_conflict import require,rawhash
@@ -23,5 +23,10 @@ def main():
     for pins in [(expected,version,domain,'sha256:'+'0'*64),(expected,version,'sha256:'+'0'*64,chunks),(expected,'sha256:'+'0'*64,domain,chunks)]:
         require(verify(data,*pins)['status']=='REFUSED')
     require(verify(data+b' ',expected,version,domain,chunks)['status']=='REFUSED')
+    archive=(root/'sutra-proof-verifier.pyz').resolve()
+    with tempfile.TemporaryDirectory() as cwd:
+        cmd=[sys.executable,'-I','-S',str(archive),str((root/'living-streaming-counterfactual.json').resolve()),'--streaming-counterfactual','--pin',expected,'--version-pin',version,'--plan-pin',domain,'--chunks-pin',chunks]
+        good=subprocess.run(cmd,cwd=cwd,capture_output=True,text=True,timeout=30);require(good.returncode==0 and json.loads(good.stdout)['status']=='VERIFIED')
+        bad=subprocess.run(cmd[:-1]+['sha256:'+'0'*64],cwd=cwd,capture_output=True,text=True,timeout=30);require(bad.returncode==1 and json.loads(bad.stdout)['status']=='REFUSED')
     print('ACCEPTED actual browser streaming domain (2 chunks, 4 worlds); REJECTED',len(mutants),'repinned mutations and 4 pin controls.')
 if __name__=='__main__':main()
