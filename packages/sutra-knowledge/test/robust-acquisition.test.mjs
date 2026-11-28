@@ -235,3 +235,34 @@ test('joint profile builds an isolated standard-library verifier and requires in
   writeFileSync(path,'x'.repeat(262145));const oversized=run(args);assert.equal(oversized.status,1);assert.equal(JSON.parse(oversized.stdout).reason,'SIZE');
  }finally{rmSync(cwd,{recursive:true,force:true});}
 });
+
+import {replanJointAcquisition} from '../joint-acquisition.js';
+test('failed unknown attempt preserves every world, charges full upper cost and cannot reuse a consumed action',async()=>{
+ const f=await jointFixture(),base=await jointRun(f),{result,...input}=base;
+ const run=async attempts=>{const attemptText=JSON.stringify({version:1,jointPin:input.jointPin,attempts});return replanJointAcquisition({...input,attemptText,attemptPin:await casePin(attemptText)});};
+ const failed={actionId:'first',status:'FAILED_UNKNOWN',outcome:null},r=await run([failed]);
+ assert.equal(r.survivingScenarioIds.length,result.scenarioCount);assert.deepEqual(r.steps[0].beforeScenarioIds,r.steps[0].afterScenarioIds);
+ assert.equal(r.committedUpperCost,2);assert.equal(r.remainingExposure,1);assert.deepEqual(r.confirmedAcquiredSources,[]);assert.deepEqual(r.consumedActions,['first']);
+ assert.ok(r.strategies.every(s=>s.plan.kind==='stop'));
+ await assert.rejects(run([failed,failed]),/ATTEMPT_REUSE/);
+ await assert.rejects(run([{...failed,outcome:'high'}]),/ATTEMPT/);
+ await assert.rejects(run([{actionId:'first',status:'OBSERVED',outcome:'unlisted'}]),/INCOMPATIBLE_OBSERVATION/);
+ const observed=await run([{actionId:'first',status:'OBSERVED',outcome:'high'}]);
+ assert.equal(observed.survivingScenarioIds.length,result.scenarioCount/2);assert.deepEqual(observed.confirmedAcquiredSources,['source']);
+ assert.equal(observed.strategies[1].plan.actionId,'second');assert.equal(observed.strategies[1].plan.sourceCost,0);
+ const done=await run([{actionId:'first',status:'OBSERVED',outcome:'high'},{actionId:'second',status:'OBSERVED',outcome:'high'}]);
+ assert.equal(done.committedUpperCost,3);assert.equal(done.remainingExposure,0);assert.ok(done.strategies.every(s=>s.plan.decision==='choose_true'));
+});
+test('declared distinct retry can recover a failed reading without pretending the failure was evidence',async()=>{
+ const f=await jointFixture();const p=JSON.parse(f.input.policyText);
+ p.actions.push({...p.actions[0],id:'retry'});p.exposureBudget=3;f.input.policyText=JSON.stringify(p);f.input.policyPin=await casePin(f.input.policyText);
+ f.joint.policyPin=f.input.policyPin;f.joint.readCostLower.push({id:'retry',lower:0});
+ for(const s of f.joint.scenarios)s.outcomes.push({actionId:'retry',label:s.outcomes[0].label});
+ const base=await jointRun(f),{result,...input}=base;
+ const trace={version:1,jointPin:input.jointPin,attempts:[{actionId:'first',status:'FAILED_UNKNOWN',outcome:null}]},attemptText=JSON.stringify(trace);
+ const r=await replanJointAcquisition({...input,attemptText,attemptPin:await casePin(attemptText)});
+ assert.equal(r.survivingScenarioIds.length,result.scenarioCount);assert.equal(r.remainingExposure,2);
+ const next=r.strategies.find(s=>s.criterion==='minimax'&&s.costBound==='upper');
+ assert.equal(next.plan.objective,3);assert.notEqual(next.plan.actionId,'first');
+ assert.equal(next.plan.sourceCost,1);assert.equal(r.decisionAuthority,'NONE');
+});

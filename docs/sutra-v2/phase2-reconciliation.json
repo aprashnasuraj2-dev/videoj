@@ -2163,6 +2163,18 @@
         "docs/sutra-v2/phase2-reconciliation.json"
       ],
       "ci": "pending"
+    },
+    {
+      "id": "phase2-failure-aware-joint-replanning",
+      "parent": "81bafc5403f25b5f4d26b3b040f0b911d42b28a6",
+      "qualification": "Pinned attempt trace, unknown non-evidence, no action reuse, conservative exposure and cost, distinct declared retry. Host execution and independent trace replay pending.",
+      "changedFiles": [
+        "packages/sutra-knowledge/joint-acquisition.js",
+        "packages/sutra-knowledge/test/robust-acquisition.test.mjs",
+        "docs/sutra-v2/workstreams/04-evidence-acquisition.md",
+        "docs/sutra-v2/phase2-reconciliation.json"
+      ],
+      "ci": "pending"
     }
   ],
   "targetAudit": {

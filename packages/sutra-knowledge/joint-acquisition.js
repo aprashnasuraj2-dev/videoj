@@ -39,12 +39,12 @@ function admit(base,p,j){
  rows.sort((a,b)=>sort(a.id,b.id));
  return {rows,actions,sources,sl,rl,weighted};
 }
-function solve(p,m,criterion,bound){
+function solve(p,m,criterion,bound,resume=null){
  const {rows,actions,sources,sl,rl}=m,weight=indices=>indices.reduce((s,i)=>s+rows[i].weight,0),memo=new Map();
  const sourceIndex=new Map(sources.map((s,i)=>[s.id,i]));
- const initial=p.initiallyAcquired.reduce((a,s)=>a|(1<<sourceIndex.get(s)),0);
+ const initial=resume?.acquired??p.initiallyAcquired.reduce((a,s)=>a|(1<<sourceIndex.get(s)),0);
  const loss=(i,d)=>d.loss[rows[i].cell.state]-(criterion==='regret'?Math.min(...p.decisions.map(x=>x.loss[rows[i].cell.state])):0);
- const expected=criterion==='expected',mass=weight(rows.map((_,i)=>i));
+ const indices=resume?.indices??rows.map((_,i)=>i),expected=criterion==='expected',mass=weight(indices);
  const aggregate=(indices,d)=>expected?indices.reduce((s,i)=>s+rows[i].weight*loss(i,d),0):Math.max(...indices.map(i=>loss(i,d)));
  const render=(indices)=>indices.map(i=>rows[i].id);
  function visit(indices,used,acquired,left){
@@ -67,7 +67,7 @@ function solve(p,m,criterion,bound){
   }
   memo.set(key,best);return best;
  }
- const indices=rows.map((_,i)=>i),plan=visit(indices,0,initial,p.exposureBudget),stack=[plan];let expanded=0;
+ const plan=visit(indices,resume?.used??0,initial,resume?.left??p.exposureBudget),stack=[plan];let expanded=0;
  while(stack.length){const node=stack.pop();if(++expanded>4096)fail('PLAN_LIMIT');if(node.kind==='observe')stack.push(...node.branches.map(b=>b.next));}
  const noObservation=Math.min(...p.decisions.map(d=>aggregate(indices,d)));
  const oracle=expected?indices.reduce((n,i)=>n+rows[i].weight*Math.min(...p.decisions.map(d=>loss(i,d))),0):Math.max(...indices.map(i=>Math.min(...p.decisions.map(d=>loss(i,d)))));
@@ -81,5 +81,39 @@ export async function planJointAcquisition({versionText,versionPin,gridText,grid
  const p=parse(policyText),m=admit(base,p,j),strategies=[];
  for(const criterion of ['minimax','regret',...(m.weighted?['expected']:[])])for(const bound of ['lower','upper'])strategies.push(solve(p,m,criterion,bound));
  const result={version:VERSION,versionPin,gridPin,policyPin,jointPin,status:'DECLARED_JOINT_SCENARIO_POLICY',scenarioCount:m.rows.length,weightBasis:j.weightBasis,unconstrainedUpperMinimax:base.plan.worstObjective,strategies,decisionAuthority:'NONE',qualification:'Finite caller-declared joint outcome support and nonnegative cost intervals. Regret is relative to a clairvoyant terminal decision, not a policy oracle. Expected value uses only explicitly declared joint weights; those weights are not calibrated probabilities. Cost endpoints optimize separately, not one fixed policy interval. No empirical validity or action authority.'};
+ if(!bounded(JSON.stringify(result)))fail('RESULT_SIZE');return freeze(result);
+}
+
+// Every attempt is charged once at its declared upper ceiling, regardless of
+// outcome. A transport failure is NOT an observed label and cannot filter
+// worlds, even if a caller thinks it is correlated with the result. A retry
+// must be a distinct, predeclared action and consume its own exposure budget.
+export async function replanJointAcquisition(input={}){
+ const {versionText,versionPin,gridText,gridPin,policyText,policyPin,jointText,jointPin,attemptText,attemptPin}=input;
+ if(!bounded(jointText)||typeof jointPin!=='string'||await casePin(jointText)!==jointPin||!bounded(attemptText)||typeof attemptPin!=='string'||await casePin(attemptText)!==attemptPin)fail('PIN');
+ const j=parse(jointText),trace=parse(attemptText);
+ if(j?.policyPin!==policyPin||!keys(trace,['version','jointPin','attempts'])||trace.version!==1||trace.jointPin!==jointPin||!Array.isArray(trace.attempts)||trace.attempts.length>6)fail('TRACE');
+ const base=await planRobustAcquisition(versionText,versionPin,gridText,gridPin,policyText,policyPin);
+ if(base.status!=='FINITE_DECLARED_POLICY')fail('UNRESOLVED_GRID');
+ const p=parse(policyText),m=admit(base,p,j),{rows,actions,sources}=m;
+ const sourceIndex=new Map(sources.map((s,i)=>[s.id,i]));
+ let indices=rows.map((_,i)=>i),used=0,acquired=p.initiallyAcquired.reduce((a,s)=>a|(1<<sourceIndex.get(s)),0),left=p.exposureBudget,committedUpperCost=0;
+ const steps=[];
+ for(const a of trace.attempts){
+  if(!keys(a,['actionId','status','outcome'])||!['OBSERVED','FAILED_UNKNOWN'].includes(a.status)||a.status==='FAILED_UNKNOWN'&&a.outcome!==null||a.status==='OBSERVED'&&!id(a.outcome))fail('ATTEMPT');
+  const i=actions.findIndex(x=>x.id===a.actionId),bit=1<<i;if(i<0||used&bit)fail('ATTEMPT_REUSE');
+  const action=actions[i];if(action.exposure>left)fail('EXPOSURE');
+  const before=indices.map(i=>rows[i].id),si=sourceIndex.get(action.sourceId),sb=1<<si;
+  committedUpperCost+=(acquired&sb?0:sources[si].costUpper)+action.readCostUpper;left-=action.exposure;used|=bit;
+  if(a.status==='OBSERVED'){
+   indices=indices.filter(i=>rows[i].labels.get(action.id)===a.outcome);if(!indices.length)fail('INCOMPATIBLE_OBSERVATION');
+   acquired|=sb;
+  }
+  // A failed acquisition may have incurred cost but cannot prove source reuse.
+  steps.push({...a,beforeScenarioIds:before,afterScenarioIds:indices.map(i=>rows[i].id),committedUpperCost,remainingExposure:left});
+ }
+ const strategies=[];
+ for(const criterion of ['minimax','regret',...(m.weighted?['expected']:[])])for(const bound of ['lower','upper'])strategies.push(solve(p,m,criterion,bound,{indices,used,acquired,left}));
+ const result={version:'sutra-joint-acquisition-replan/v1',versionPin,gridPin,policyPin,jointPin,attemptPin,status:'DECLARED_REPLAN',steps,survivingScenarioIds:indices.map(i=>rows[i].id),committedUpperCost,remainingExposure:left,consumedActions:actions.filter((_,i)=>used&(1<<i)).map(a=>a.id),confirmedAcquiredSources:sources.filter((_,i)=>acquired&(1<<i)).map(s=>s.id),strategies,decisionAuthority:'NONE',qualification:'Recorded attempts are caller declarations, not authenticated measurements. Failed or unknown contact never narrows scenarios or establishes source reuse. Prior upper cost and exposure are committed conservatively; plan objectives cover additional cost only. Every retry is a distinct declared action with fresh consent outside this planner.'};
  if(!bounded(JSON.stringify(result)))fail('RESULT_SIZE');return freeze(result);
 }
