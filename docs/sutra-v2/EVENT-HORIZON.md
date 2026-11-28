@@ -1,6 +1,6 @@
 # SUTRA — EVENT HORIZON V2: adaptive frontend enhancement register
 
-**Created:** 2026-11-28. **Integration baseline:** PR #66, `2dfd08284d101ea809facef065672729ad1851a3` (not released). **Status:** 100 enhancement gates remain open; 77 carry recorded scoped partial implementation evidence; zero formally accepted. **Production decision:** unchanged NO-GO.
+**Created:** 2026-11-28. **Integration baseline:** PR #66, `2dfd08284d101ea809facef065672729ad1851a3` (not released). **Status:** 100 enhancement gates remain open; 91 carry recorded scoped partial implementation evidence; zero formally accepted. **Production decision:** unchanged NO-GO.
 
 **Mandate:** Intelligence takes the shape of the problem. The objective selects required capabilities; agents, tools, roles, models, publishers, task graphs and views remain independent. Zero, one, six or ten participants are valid when the admitted plan warrants them. No global cast, fixed station count or forced planner. Preserve and enhance inherited engineering rather than rebuild SUTRA from zero.
 
@@ -8,7 +8,7 @@ This is the authoritative *frontend enhancement detail* for the existing [engine
 
 ## Implementation checkpoint — 2026-11-28
 
-[Implementation journal](EVENT-HORIZON-IMPLEMENTATION.md) · [workspace browser pass](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774) · [latest implementation CI](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128941298). Five implementation commits through `9255a1d33d3763f9c5a1bb81f51ea94c923b10cb`: +1,432/−14 lines across 26 files, including tests and documentation. This does not reach the requested 20,000 lines; no padded code or fictional progress. Partial evidence is mapped per gate in the JSON mirror. No gate is accepted just because a component exists or a prior revision passed. The later implementation journal and structured register record 77 partial gates; the initial 55- and 72-gate observations are historical. Current new evidence covers scoped local verification only; full gate acceptance remains open.
+[Implementation journal](EVENT-HORIZON-IMPLEMENTATION.md) · [workspace browser pass](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774) · [latest implementation CI](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128941298). Five implementation commits through `9255a1d33d3763f9c5a1bb81f51ea94c923b10cb`: +1,432/−14 lines across 26 files, including tests and documentation. This does not reach the requested 20,000 lines; no padded code or fictional progress. Partial evidence is mapped per gate in the JSON mirror. No gate is accepted just because a component exists or a prior revision passed. The later implementation journal and structured register record 91 partial gates; the initial 55- and 72-gate observations are historical. Current new evidence covers scoped local verification only; full gate acceptance remains open.
 
 ## Existing assets to preserve
 
@@ -292,7 +292,7 @@ Reuse areas: `orbit.js; orbit.css; master.css; frame-driver.js; investigation-gr
   - **Depends on:** EH-A07, EH-C05.
   - **Enhance/reuse:** existing demand-driven frame driver.
   - **Acceptance:** Only real recorded execution triggers pulses; unknown/denial/cancel distinct; stop idle/hidden and reduced-motion loops; inspect event ID from pulse.
-  - **Evidence:** none for this new gate. Exact-head engineering evidence required.
+  - **Evidence:** partial implementation only; [run 46170661371](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46170661371), `16788a6`. Finite observed-start pulse bound to recorded task/span event; reduced-motion Chromium fixture verifies no pulses, retained event inspection works. Non-reduced-motion/hidden-tab acceptance not complete. Full acceptance remains open.
 
 - [ ] **EH-C08 — Contextual inspector** (P1; milestone 2)
   - **Depends on:** EH-A09, EH-C03.
@@ -310,13 +310,13 @@ Reuse areas: `orbit.js; orbit.css; master.css; frame-driver.js; investigation-gr
   - **Depends on:** EH-C06, EH-C08.
   - **Enhance/reuse:** existing orbit, dependency traversal, evidence views.
   - **Acceptance:** Navigate publisher → run → participant/task → operation → exact evidence/proof with breadcrumb and back; missing links explicitly unavailable.
-  - **Evidence:** none for this new gate. Exact-head engineering evidence required.
+  - **Evidence:** partial implementation only; [run 46170661371](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46170661371), `16788a6`. Bounded run-to-selected-entity breadcrumb navigation and linked retained event inspection tested in Chromium. No fabricated links; publisher-to-proof navigation incomplete. Full acceptance remains open.
 
 - [ ] **EH-C11 — Visual modes and polish** (P1; milestone 2)
   - **Depends on:** EH-C01, EH-C07.
   - **Enhance/reuse:** existing dark/1997/offline preferences.
   - **Acceptance:** Refine scientific paper, dark observatory and optional retro; consistent state meanings, opt-in sound, no decorative fake metrics or compulsory effects.
-  - **Evidence:** none for this new gate. Exact-head engineering evidence required.
+  - **Evidence:** partial implementation only; [run 46170733607](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46170733607), `8d03739`. Three actual palettes, 27 foreground/surface contrast assertions and retained screenshot artifact 15273672281; manual paper screenshot inspected. Full theme/state/human acceptance open. Full acceptance remains open.
 
 - [ ] **EH-C12 — Cross-view visual regression** (P1; milestone 2)
   - **Depends on:** EH-C08, EH-C09, EH-C10, EH-C11.
@@ -344,13 +344,13 @@ Reuse areas: `main.js; master.js; reviewed-workspace.js; index.html; autonomous-
   - **Depends on:** EH-D01, EH-B01.
   - **Enhance/reuse:** existing DOM panels and reviewed workspace.
   - **Acceptance:** Closed typed component IDs, input schemas and commands; unsupported requests get accessible fallback; never execute model-generated HTML/JS.
-  - **Evidence:** none for this new gate. Exact-head engineering evidence required.
+  - **Evidence:** partial implementation only; [run 46170579134](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46170579134), `29ea073`. Eight closed host-owned domain descriptors and exact stage-domain command; reject unknown IDs, execute requests and extra fields. Actual component registry coverage remains incomplete. Full acceptance remains open.
 
 - [ ] **EH-D04 — Domain-specific layouts** (P1; milestone 4)
   - **Depends on:** EH-D03.
   - **Enhance/reuse:** existing quantity, economics, semantic, research and proof panels.
   - **Acceptance:** At least math, engineering, finance, academic, historical, software, medical-literature and general research fixture layouts; unsupported domain widgets honestly unavailable.
-  - **Evidence:** none for this new gate. Exact-head engineering evidence required.
+  - **Evidence:** partial implementation only; [run 46170579134](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46170579134), `29ea073`. Eight objective/domain lenses with different capabilities and limitations; Node checks all eight, Chromium stages math. These are lens-specific presentation, not eight complete specialist workspaces. Full acceptance remains open.
 
 - [ ] **EH-D05 — Shared read model and selection** (P1; milestone 4)
   - **Depends on:** EH-A09, EH-C03, EH-D03.
@@ -388,7 +388,7 @@ Reuse areas: `main.js; master.js; reviewed-workspace.js; index.html; autonomous-
   - **Depends on:** EH-D07, EH-D08, EH-D09.
   - **Enhance/reuse:** demo-guide.mjs and worked fixtures.
   - **Acceptance:** Narrated/stepwise retained fixture or real receipt replay, with clear mode labels and no external actions; new user completes one meaningful proof export.
-  - **Evidence:** none for this new gate. Exact-head engineering evidence required.
+  - **Evidence:** partial implementation only; [run 46170579134](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46170579134), `29ea073`. Separate guided six-declaration synthetic proof session evaluates, retains, stages correction, recomputes, and replays local export; Node and Chromium pass. Actual user and independent-language replay of this export remain open. Full acceptance remains open.
 
 ### E. Open web discovery and interoperability (12)
 
@@ -456,7 +456,7 @@ Reuse areas: `public/agents; peer/agents; browser-investigation.js; packages/sut
   - **Depends on:** EH-A04, EH-E09.
   - **Enhance/reuse:** execution feeds and browser-run receipts.
   - **Acceptance:** Visualize observed calls, artifact receipt and failure; never show discovered peer as executing without trace; preserve model vs tool vs peer counts.
-  - **Evidence:** none for this new gate. Exact-head engineering evidence required.
+  - **Evidence:** partial implementation only; [run 46170661371](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46170661371), `16788a6`. Recorded model/tool/search/document operations and peer consent counts separated; denied consent not classified as execution. Actual three-request Chromium fixture; cross-origin peer artifact receipt integration incomplete. Full acceptance remains open.
 
 - [ ] **EH-E11 — Neutral interoperability journey** (P1; milestone 5)
   - **Depends on:** EH-E07, EH-E09.
@@ -519,7 +519,7 @@ Reuse areas: `execution-events.js; execution-recovery.js; role-review-checkpoint
   - **Depends on:** EH-F03, EH-F04.
   - **Enhance/reuse:** existing role artifact sealing and reuse panels.
   - **Acceptance:** Only reuse with validated input/dependency/version compatibility; invalidation transitively propagates; old pins remain retained.
-  - **Evidence:** none for this new gate. Exact-head engineering evidence required.
+  - **Evidence:** partial implementation only; [run 46170579134](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46170579134), `29ea073`. Exact guided revision uses canonical verifier and retains unrelated control receipt; test checks affected closure and actual reuse. General dynamic task/plan artifact reuse still open. Full acceptance remains open.
 
 - [ ] **EH-F08 — Versioned dynamic recovery** (P0; milestone 6)
   - **Depends on:** EH-F05, EH-F07, EH-A08.
@@ -569,7 +569,7 @@ Reuse areas: `investigation-graph.js; impact-projection.js; pinned-workspace.js;
   - **Depends on:** EH-G03.
   - **Enhance/reuse:** existing semantic triage and report.
   - **Acceptance:** Side-by-side competing candidates with supporting/contradicting evidence, assumptions and limitations; no forced consensus.
-  - **Evidence:** none for this new gate. Exact-head engineering evidence required.
+  - **Evidence:** partial implementation only; [run 46170661371](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46170661371), `16788a6`. Side-by-side retained candidate meaning/status/dependency UI; unit fixture preserves distinct candidates and missing source links, actual knowledge view mounts. Supporting vs contradicting direction and assumptions remain incomplete. Full acceptance remains open.
 
 - [ ] **EH-G05 — Knowledge dependency debugger** (P1; milestone 7)
   - **Depends on:** EH-G01, EH-F07.
@@ -610,7 +610,7 @@ Reuse areas: `investigation-graph.js; impact-projection.js; pinned-workspace.js;
   - **Depends on:** EH-G04, EH-G06, EH-G09.
   - **Enhance/reuse:** guided debugger and research-revision tests.
   - **Acceptance:** Question → sources → competing interpretations → conditional result → correction/withdrawal → changed/retained outcome → independent replay; actual browser plus separate verifier.
-  - **Evidence:** none for this new gate. Exact-head engineering evidence required.
+  - **Evidence:** partial implementation only; [run 46170733607](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46170733607), `8d03739`. Guided conditional correction and local replay plus existing research-disagreement/revision and independent Python capsule steps passed. These are separate verified paths, not one completed end-to-end signature demonstration. Full acceptance remains open.
 
 ### H. Mobile, accessibility and human experience (8)
 
@@ -626,7 +626,7 @@ Reuse areas: `workspace-accessibility.cjs; orbit.css; master.css; style.css; exi
   - **Depends on:** EH-C06, EH-H01.
   - **Enhance/reuse:** existing pan/zoom and controls.
   - **Acceptance:** 44px preferred touch targets, bottom/sheet navigation, no mandatory hover, explicit zoom/reset and list alternative; physical-device check separate.
-  - **Evidence:** none for this new gate. Exact-head engineering evidence required.
+  - **Evidence:** partial implementation only; [run 46170894385](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46170894385), `893ba84`. 44px explicit graph controls and list alternatives; actual 390px browser assertions verify both primary investigation actions above fold. Physical touch-device and gesture acceptance open. Full acceptance remains open.
 
 - [ ] **EH-H03 — Keyboard and focus** (P1; milestone 8)
   - **Depends on:** EH-D08, EH-H01.
@@ -640,7 +640,7 @@ Reuse areas: `workspace-accessibility.cjs; orbit.css; master.css; style.css; exi
   - **Depends on:** EH-C08, EH-H03.
   - **Enhance/reuse:** existing aria-live and graph lists.
   - **Acceptance:** Named landmarks, headings, controls, status announcements and text equivalents for nodes/edges; avoid event flood; automated plus actual human screen reader.
-  - **Evidence:** none for this new gate. Exact-head engineering evidence required.
+  - **Evidence:** partial implementation only; [run 46170733607](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46170733607), `8d03739`. Named observed-runtime and topology regions, named entity group and event detail controls; automated workspace accessibility/keyboard step passed. Actual screen reader and human acceptance absent. Full acceptance remains open.
 
 - [ ] **EH-H05 — Contrast and reduced motion** (P1; milestone 8)
   - **Depends on:** EH-C11, EH-H01.
@@ -688,7 +688,7 @@ Reuse areas: `workspace-performance.cjs; build.mjs; Vite config; frame-driver.js
   - **Depends on:** EH-I02, EH-C09.
   - **Enhance/reuse:** existing performance harness.
   - **Acceptance:** Measure LCP ≤2.5s, INP ≤200ms, CLS ≤0.1 p75 targets with stated sample/device; lab proxies labeled; no production field claim without field data.
-  - **Evidence:** none for this new gate. Exact-head engineering evidence required.
+  - **Evidence:** partial implementation only; [run 46170733607](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46170733607), `8d03739`. Actual six-run cold lab report artifact 15273638057: LCP p75 124ms desktop / 740ms emulated phone, observed interaction proxy 32ms both, CLS 0.9222 / 0.9361 FAILED target. No field INP claim. Startup fix at later 677c9551 requires new measurement. Full acceptance remains open.
 
 - [ ] **EH-I04 — Demand-driven animation and graph load** (P1; milestone 8)
   - **Depends on:** EH-C07, EH-C09, EH-I01.

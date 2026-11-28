@@ -1022,7 +1022,16 @@
       ],
       "reuse": "existing demand-driven frame driver",
       "acceptance": "Only real recorded execution triggers pulses; unknown/denial/cancel distinct; stop idle/hidden and reduced-motion loops; inspect event ID from pulse.",
-      "evidence": [],
+      "evidence": [
+        {
+          "kind": "partial_implementation",
+          "commit": "16788a6ce753de3b199e7199731a036964df442e",
+          "runId": 46170661371,
+          "jobId": 141058117684,
+          "scope": "Finite observed-start pulse bound to recorded task/span event; reduced-motion Chromium fixture verifies no pulses, retained event inspection works. Non-reduced-motion/hidden-tab acceptance not complete.",
+          "acceptance": "not accepted"
+        }
+      ],
       "limitations": "Existing components are starting points, not acceptance credit."
     },
     {
@@ -1091,7 +1100,16 @@
       ],
       "reuse": "existing orbit, dependency traversal, evidence views",
       "acceptance": "Navigate publisher → run → participant/task → operation → exact evidence/proof with breadcrumb and back; missing links explicitly unavailable.",
-      "evidence": [],
+      "evidence": [
+        {
+          "kind": "partial_implementation",
+          "commit": "16788a6ce753de3b199e7199731a036964df442e",
+          "runId": 46170661371,
+          "jobId": 141058117684,
+          "scope": "Bounded run-to-selected-entity breadcrumb navigation and linked retained event inspection tested in Chromium. No fabricated links; publisher-to-proof navigation incomplete.",
+          "acceptance": "not accepted"
+        }
+      ],
       "limitations": "Existing components are starting points, not acceptance credit."
     },
     {
@@ -1108,7 +1126,16 @@
       ],
       "reuse": "existing dark/1997/offline preferences",
       "acceptance": "Refine scientific paper, dark observatory and optional retro; consistent state meanings, opt-in sound, no decorative fake metrics or compulsory effects.",
-      "evidence": [],
+      "evidence": [
+        {
+          "kind": "partial_implementation",
+          "commit": "8d0373944ae026600741677ef28dfbbc9c5f40fe",
+          "runId": 46170733607,
+          "jobId": 141058353855,
+          "scope": "Three actual palettes, 27 foreground/surface contrast assertions and retained screenshot artifact 15273672281; manual paper screenshot inspected. Full theme/state/human acceptance open.",
+          "acceptance": "not accepted"
+        }
+      ],
       "limitations": "Existing components are starting points, not acceptance credit."
     },
     {
@@ -1206,7 +1233,16 @@
       ],
       "reuse": "existing DOM panels and reviewed workspace",
       "acceptance": "Closed typed component IDs, input schemas and commands; unsupported requests get accessible fallback; never execute model-generated HTML/JS.",
-      "evidence": [],
+      "evidence": [
+        {
+          "kind": "partial_implementation",
+          "commit": "29ea07315ebbd93c1623c941bc46dd7c1748f05e",
+          "runId": 46170579134,
+          "jobId": 141057852778,
+          "scope": "Eight closed host-owned domain descriptors and exact stage-domain command; reject unknown IDs, execute requests and extra fields. Actual component registry coverage remains incomplete.",
+          "acceptance": "not accepted"
+        }
+      ],
       "limitations": "Existing components are starting points, not acceptance credit."
     },
     {
@@ -1222,7 +1258,16 @@
       ],
       "reuse": "existing quantity, economics, semantic, research and proof panels",
       "acceptance": "At least math, engineering, finance, academic, historical, software, medical-literature and general research fixture layouts; unsupported domain widgets honestly unavailable.",
-      "evidence": [],
+      "evidence": [
+        {
+          "kind": "partial_implementation",
+          "commit": "29ea07315ebbd93c1623c941bc46dd7c1748f05e",
+          "runId": 46170579134,
+          "jobId": 141057852778,
+          "scope": "Eight objective/domain lenses with different capabilities and limitations; Node checks all eight, Chromium stages math. These are lens-specific presentation, not eight complete specialist workspaces.",
+          "acceptance": "not accepted"
+        }
+      ],
       "limitations": "Existing components are starting points, not acceptance credit."
     },
     {
@@ -1371,7 +1416,16 @@
       ],
       "reuse": "demo-guide.mjs and worked fixtures",
       "acceptance": "Narrated/stepwise retained fixture or real receipt replay, with clear mode labels and no external actions; new user completes one meaningful proof export.",
-      "evidence": [],
+      "evidence": [
+        {
+          "kind": "partial_implementation",
+          "commit": "29ea07315ebbd93c1623c941bc46dd7c1748f05e",
+          "runId": 46170579134,
+          "jobId": 141057852778,
+          "scope": "Separate guided six-declaration synthetic proof session evaluates, retains, stages correction, recomputes, and replays local export; Node and Chromium pass. Actual user and independent-language replay of this export remain open.",
+          "acceptance": "not accepted"
+        }
+      ],
       "limitations": "Existing components are starting points, not acceptance credit."
     },
     {
@@ -1626,7 +1680,16 @@
       ],
       "reuse": "execution feeds and browser-run receipts",
       "acceptance": "Visualize observed calls, artifact receipt and failure; never show discovered peer as executing without trace; preserve model vs tool vs peer counts.",
-      "evidence": [],
+      "evidence": [
+        {
+          "kind": "partial_implementation",
+          "commit": "16788a6ce753de3b199e7199731a036964df442e",
+          "runId": 46170661371,
+          "jobId": 141058117684,
+          "scope": "Recorded model/tool/search/document operations and peer consent counts separated; denied consent not classified as execution. Actual three-request Chromium fixture; cross-origin peer artifact receipt integration incomplete.",
+          "acceptance": "not accepted"
+        }
+      ],
       "limitations": "Existing components are starting points, not acceptance credit."
     },
     {
@@ -1855,7 +1918,16 @@
       ],
       "reuse": "existing role artifact sealing and reuse panels",
       "acceptance": "Only reuse with validated input/dependency/version compatibility; invalidation transitively propagates; old pins remain retained.",
-      "evidence": [],
+      "evidence": [
+        {
+          "kind": "partial_implementation",
+          "commit": "29ea07315ebbd93c1623c941bc46dd7c1748f05e",
+          "runId": 46170579134,
+          "jobId": 141057852778,
+          "scope": "Exact guided revision uses canonical verifier and retains unrelated control receipt; test checks affected closure and actual reuse. General dynamic task/plan artifact reuse still open.",
+          "acceptance": "not accepted"
+        }
+      ],
       "limitations": "Existing components are starting points, not acceptance credit."
     },
     {
@@ -2044,7 +2116,16 @@
       ],
       "reuse": "existing semantic triage and report",
       "acceptance": "Side-by-side competing candidates with supporting/contradicting evidence, assumptions and limitations; no forced consensus.",
-      "evidence": [],
+      "evidence": [
+        {
+          "kind": "partial_implementation",
+          "commit": "16788a6ce753de3b199e7199731a036964df442e",
+          "runId": 46170661371,
+          "jobId": 141058117684,
+          "scope": "Side-by-side retained candidate meaning/status/dependency UI; unit fixture preserves distinct candidates and missing source links, actual knowledge view mounts. Supporting vs contradicting direction and assumptions remain incomplete.",
+          "acceptance": "not accepted"
+        }
+      ],
       "limitations": "Existing components are starting points, not acceptance credit."
     },
     {
@@ -2208,7 +2289,16 @@
       ],
       "reuse": "guided debugger and research-revision tests",
       "acceptance": "Question → sources → competing interpretations → conditional result → correction/withdrawal → changed/retained outcome → independent replay; actual browser plus separate verifier.",
-      "evidence": [],
+      "evidence": [
+        {
+          "kind": "partial_implementation",
+          "commit": "8d0373944ae026600741677ef28dfbbc9c5f40fe",
+          "runId": 46170733607,
+          "jobId": 141058353855,
+          "scope": "Guided conditional correction and local replay plus existing research-disagreement/revision and independent Python capsule steps passed. These are separate verified paths, not one completed end-to-end signature demonstration.",
+          "acceptance": "not accepted"
+        }
+      ],
       "limitations": "Existing components are starting points, not acceptance credit."
     },
     {
@@ -2251,7 +2341,16 @@
       ],
       "reuse": "existing pan/zoom and controls",
       "acceptance": "44px preferred touch targets, bottom/sheet navigation, no mandatory hover, explicit zoom/reset and list alternative; physical-device check separate.",
-      "evidence": [],
+      "evidence": [
+        {
+          "kind": "partial_implementation",
+          "commit": "893ba84f63f244ef9c97f666c15a43af89c6c334",
+          "runId": 46170894385,
+          "jobId": 141058838836,
+          "scope": "44px explicit graph controls and list alternatives; actual 390px browser assertions verify both primary investigation actions above fold. Physical touch-device and gesture acceptance open.",
+          "acceptance": "not accepted"
+        }
+      ],
       "limitations": "Existing components are starting points, not acceptance credit."
     },
     {
@@ -2310,7 +2409,16 @@
       ],
       "reuse": "existing aria-live and graph lists",
       "acceptance": "Named landmarks, headings, controls, status announcements and text equivalents for nodes/edges; avoid event flood; automated plus actual human screen reader.",
-      "evidence": [],
+      "evidence": [
+        {
+          "kind": "partial_implementation",
+          "commit": "8d0373944ae026600741677ef28dfbbc9c5f40fe",
+          "runId": 46170733607,
+          "jobId": 141058353855,
+          "scope": "Named observed-runtime and topology regions, named entity group and event detail controls; automated workspace accessibility/keyboard step passed. Actual screen reader and human acceptance absent.",
+          "acceptance": "not accepted"
+        }
+      ],
       "limitations": "Existing components are starting points, not acceptance credit."
     },
     {
@@ -2477,7 +2585,16 @@
       ],
       "reuse": "existing performance harness",
       "acceptance": "Measure LCP ≤2.5s, INP ≤200ms, CLS ≤0.1 p75 targets with stated sample/device; lab proxies labeled; no production field claim without field data.",
-      "evidence": [],
+      "evidence": [
+        {
+          "kind": "partial_implementation",
+          "commit": "8d0373944ae026600741677ef28dfbbc9c5f40fe",
+          "runId": 46170733607,
+          "jobId": 141058353855,
+          "scope": "Actual six-run cold lab report artifact 15273638057: LCP p75 124ms desktop / 740ms emulated phone, observed interaction proxy 32ms both, CLS 0.9222 / 0.9361 FAILED target. No field INP claim. Startup fix at later 677c9551 requires new measurement.",
+          "acceptance": "not accepted"
+        }
+      ],
       "limitations": "Existing components are starting points, not acceptance credit."
     },
     {
@@ -2549,7 +2666,16 @@
       ],
       "reuse": "REL-S14 and C11, static build",
       "acceptance": "Verify zero unapproved external requests locally; after approved deployment measure static browsing Worker invocations (target zero), CDN cache and actual ingress costs; no deployment claim from build.",
-      "evidence": [],
+      "evidence": [
+        {
+          "kind": "partial_implementation",
+          "commit": "8d0373944ae026600741677ef28dfbbc9c5f40fe",
+          "runId": 46170733607,
+          "jobId": 141058353855,
+          "scope": "Six cold lab runs each zero external requests, 398217 transferred bytes and zero idle frames. No production CDN/cache, Worker invocation or ingress cost evidence.",
+          "acceptance": "not accepted"
+        }
+      ],
       "limitations": "External portion must remain open until observed; no fabricated approval or evidence."
     },
     {
@@ -2778,7 +2904,7 @@
   ],
   "implementation": {
     "asOf": "2026-11-28",
-    "implementationHead": "b6301e2afe3a91e8957c90ab843709bdf0903e9f",
+    "implementationHead": "677c9551bc875c481bf00c808cc53b798c5a889e",
     "scope": "Incremental frontend implementation. Evidence is scoped to exact tested revisions; no release or live-inference authority is conferred.",
     "observations": [
       {
@@ -2842,9 +2968,37 @@
         "jobId": 141055045667,
         "result": "partial",
         "scope": "Node suite and canonical build passed; publisher-specific Chromium step in progress at observation. No deployment or live inference."
+      },
+      {
+        "commit": "29ea07315ebbd93c1623c941bc46dd7c1748f05e",
+        "runId": 46170579134,
+        "jobId": 141057852778,
+        "result": "passed",
+        "scope": "16/16 workflows passed; domain lenses and guided local proof Node/Chromium evidence."
+      },
+      {
+        "commit": "16788a6ce753de3b199e7199731a036964df442e",
+        "runId": 46170661371,
+        "jobId": 141058117684,
+        "result": "partial",
+        "scope": "Full workspace workflow passed; independent Cloudflare ingress workflow failed (local Workerd quota/lost-response step). No claim of complete CI."
+      },
+      {
+        "commit": "8d0373944ae026600741677ef28dfbbc9c5f40fe",
+        "runId": 46170733607,
+        "jobId": 141058353855,
+        "result": "partial",
+        "scope": "Full workspace workflow passed; three palettes, contrast tokens, accessibility, cold lab report. CLS target failed on both profiles; 15/16 CI passed at observation."
+      },
+      {
+        "commit": "893ba84f63f244ef9c97f666c15a43af89c6c334",
+        "runId": 46170894385,
+        "jobId": 141058838836,
+        "result": "partial",
+        "scope": "Node, canonical build, adaptive Chromium, independent replay and research revision steps passed; actual desktop/mobile screenshots inspected. Remaining workspace job pending; Cloudflare ingress workflow failed."
       }
     ],
-    "partialGates": 77,
+    "partialGates": 91,
     "formalAccepted": 0,
     "journal": "EVENT-HORIZON-IMPLEMENTATION.md"
   }
