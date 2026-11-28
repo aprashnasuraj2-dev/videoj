@@ -413,12 +413,15 @@
       "reconciliation": "partial; implementation candidate",
       "implementation": [
         "packages/sutra-knowledge/test/structural-exposure.test.mjs",
-        "packages/sutra-knowledge/test/source-provenance.test.mjs"
+        "packages/sutra-knowledge/test/source-provenance.test.mjs",
+        "packages/sutra-knowledge/authenticated-acquisition.js",
+        "packages/sutra-knowledge/joint-acquisition-host.mjs",
+        "packages/sutra-knowledge/test/authenticated-acquisition.test.mjs"
       ],
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
       ],
-      "missingAcceptance": "Signed observation provenance needs explicit cross-action ancestry uncertainty; source-ID mismatch now refuses."
+      "missingAcceptance": "Exact candidate CI and source-bound acceptance reconciliation for the new signed ancestry profile remain pending."
     },
     {
       "id": "V2-ACQ-010",
@@ -451,18 +454,20 @@
     },
     {
       "id": "V2-VER-001",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Extend independent interval verification across the supported expression/profile surface and document unsupported operations.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-knowledge/test/reviewed-interval.test.mjs",
         ".github/workflows/sutra-v2-knowledge.yml"
       ],
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46190117633/job/141118761238"
       ],
-      "missingAcceptance": "Maintain explicit supported-operator profile; unsupported affine/statistical uncertainty is not interval certification."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Independent Python interval replay covers all twenty admitted arithmetic/comparator combinations over three distinct ranges, sixty candidate results and four repinned unsupported-operation mutations. Supported interval semantics and unsupported operations are explicitly documented; affine/statistical uncertainty is not claimed."
     },
     {
       "id": "V2-VER-002",
@@ -2297,8 +2302,8 @@
   "targetAudit": {
     "schema": "sutra-phase2-target-audit/v1",
     "baseline": "c5feac5af48b97e420a1cd958ef525c5cabaa3a4",
-    "latestVerifiedSource": "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d",
-    "currentCandidate": "98eec0a9e9cd0f48bdf16da0725c5f272bd068ce",
+    "latestVerifiedSource": "98eec0a9e9cd0f48bdf16da0725c5f272bd068ce",
+    "currentCandidate": "20093f8973d50cd694921a78555646a3d7f2eb2f",
     "targetCount": 50,
     "canonicalClosures": 0,
     "qualification": "Exact candidate acceptances are individually pinned to completed 16/16 workflow source revisions, not inherited by newer heads; canonical main and release acceptance remain unchanged.",
@@ -2623,8 +2628,8 @@
       {
         "id": "V2-ACQ-009",
         "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Source exposure groups exact duplicate bytes and declared common roots; signer alone is not evidence independence.",
-        "missingAcceptance": "Signed observation provenance needs explicit cross-action ancestry uncertainty; source-ID mismatch now refuses.",
+        "observation": "Signed receipt ancestry now represents repeated source IDs, exact bytes, stable public-key fingerprints across aliases and host-observed endpoints; absent overlap still does not establish independent origin.",
+        "missingAcceptance": "Exact candidate CI and source-bound acceptance reconciliation for the new signed ancestry profile remain pending.",
         "evidence": [
           {
             "job": "knowledge",
@@ -2640,7 +2645,8 @@
           }
         ],
         "changedInSession": [
-          "51b56b1fed058a69b5c0c7329c03923c3d35873b"
+          "51b56b1fed058a69b5c0c7329c03923c3d35873b",
+          "20093f8973d50cd694921a78555646a3d7f2eb2f"
         ]
       },
       {
@@ -2686,9 +2692,9 @@
       },
       {
         "id": "V2-VER-001",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Independent Fraction replay spans strict/equality, sign, dependency and zero-divisor interval controls; actual browser export independently replayed.",
-        "missingAcceptance": "Maintain explicit supported-operator profile; unsupported affine/statistical uncertainty is not interval certification.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "Independent Python interval replay covers all twenty admitted arithmetic/comparator combinations over three distinct ranges, sixty candidate results and four repinned unsupported-operation mutations. Supported interval semantics and unsupported operations are explicitly documented; affine/statistical uncertainty is not claimed.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -2703,7 +2709,9 @@
             "anchor": "Independently replay actual browser continuous interval enclosure"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [
+          "98eec0a9e9cd0f48bdf16da0725c5f272bd068ce"
+        ]
       },
       {
         "id": "V2-VER-002",
@@ -3417,7 +3425,7 @@
         "changedInSession": []
       }
     ],
-    "candidateClosures": 18,
+    "candidateClosures": 19,
     "promotions": [
       {
         "id": "V2-ORCH-002",
@@ -3562,6 +3570,14 @@
         "job": 141117761586,
         "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761586",
         "description": "Streaming search and reviewed workspace distinguish partial, exhausted-with-unresolved and decisive exhaustion. Actual browser chunks and mutation controls independently replay in Python; a prefix without a witness never establishes equivalence."
+      },
+      {
+        "id": "V2-VER-001",
+        "sourceRevision": "98eec0a9e9cd0f48bdf16da0725c5f272bd068ce",
+        "run": 46190117633,
+        "job": 141118761238,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46190117633/job/141118761238",
+        "description": "Independent Python interval replay covers all twenty admitted arithmetic/comparator combinations over three distinct ranges, sixty candidate results and four repinned unsupported-operation mutations. Supported interval semantics and unsupported operations are explicitly documented; affine/statistical uncertainty is not claimed."
       }
     ],
     "acceptanceSources": {
@@ -3625,6 +3641,38 @@
           {
             "run": 46189798408,
             "job": 141117761586,
+            "conclusion": "success"
+          }
+        ]
+      },
+      "98eec0a9e9cd0f48bdf16da0725c5f272bd068ce": {
+        "successfulRuns": [
+          46190117683,
+          46190117766,
+          46190117671,
+          46190117657,
+          46190117747,
+          46190117800,
+          46190117674,
+          46190117673,
+          46190117642,
+          46190117819,
+          46190117728,
+          46190117827,
+          46190117822,
+          46190117630,
+          46190117633,
+          46190117817
+        ],
+        "jobs": [
+          {
+            "run": 46190117633,
+            "job": 141118761238,
+            "conclusion": "success"
+          },
+          {
+            "run": 46190117633,
+            "job": 141118761278,
             "conclusion": "success"
           }
         ]
