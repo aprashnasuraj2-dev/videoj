@@ -29,7 +29,7 @@ export function projectTaskRun(run,events=[]){
   const target=tasks.get(t.id);if(!target||!Array.isArray(t.dependsOn))continue;
   for(const id of t.dependsOn){const source=tasks.get(id);if(source)edges.push(relation(source.key,target.key,'dependency','admitted manifest'));}
  }
- const journal=events.slice(-120).filter(e=>e.runId===run.runId&&e.version===run.version&&e.origin===run.origin).map(e=>Object.freeze({sequence:e.sequence,label:safe(e.type),detail:[e.payload?.taskId,e.payload?.agentId,e.payload?.phase,e.payload?.status].filter(valid).join(' · ')}));
+ const journal=events.slice(-120).filter(e=>e.runId===run.runId&&e.version===run.version&&e.origin===run.origin).map(e=>Object.freeze({sequence:e.sequence,label:safe(e.type),detail:[e.payload?.taskId,e.payload?.agentId,e.payload?.phase,e.payload?.status].filter(valid).join(' · '),entityKey:tasks.get(e.payload?.taskId)?.key??null,motion:e.type==='task.state'&&e.payload?.status==='executing'}));
  return freezeGraph({id:key('task',run.runId),label:origins[run.origin],runId:run.runId,version:run.version,journalBacked:true,status:state(run.status),nodes,edges,events:journal,agentCount:agents.size,invocationCount:null,qualification:'Recorded task manifest and validated journal. Assignment and dependency edges are not observed messages. Deterministic task owners are logical scheduler assignments, not live AI models. Model independence and factual truth are not established.'});
 }
 export function createResearchProjection({maxNodes=512,maxEvents=120}={}){
@@ -53,8 +53,8 @@ export function createResearchProjection({maxNodes=512,maxEvents=120}={}){
   const e=relation(a.key,b.key,kind,authority);if(edges.size>=maxNodes*2&&!edges.has(e.key)){overflow=true;return;}
   edges.set(e.key,e);
  }
- function log(label,detail){
-  observed++;events.push(Object.freeze({sequence:observed,label,detail}));
+ function log(label,detail,entityKey=null,motion=false){
+  observed++;events.push(Object.freeze({sequence:observed,label,detail,entityKey,motion}));
   if(events.length>maxEvents)events.shift();
  }
  function browser(e){
@@ -68,19 +68,19 @@ export function createResearchProjection({maxNodes=512,maxEvents=120}={}){
   if(e.operation==='start'){
    if(prior||spans.size>=maxNodes){if(!prior)overflow=true;return false;}
    const label=kind==='invocation'?safe(e.agent,'Unidentified agent'):kind==='tool'?safe(e.tool,'Registered tool'):'Model call';
-   const n=add(kind,e.id,label,'executing',{definitionLabel:kind==='invocation'?label:null,parentId:valid(e.parent)?e.parent:null});
+   const n=add(kind,e.id,label,'executing',{definitionLabel:kind==='invocation'?label:null,operationKind:kind==='operation'?'model':kind==='tool'?'tool':null,parentId:valid(e.parent)?e.parent:null});
    if(!n)return false;
    spans.set(e.id,{key:n.key,kind,label,parent:valid(e.parent)?e.parent:null,closed:false});
    const parent=spans.get(e.parent);if(parent)link(nodes.get(parent.key),n,'invocation ancestry','recorded span parent');
    // An unmatched parent remains unknown; never assign a fictitious root.
-   log('Invocation start',label+' · '+e.id);return true;
+   log('Invocation start',label+' · '+e.id,n.key,true);return true;
   }
   if(!prior||prior.closed||prior.kind!==kind)return false;
   if((valid(e.parent)?e.parent:null)!==prior.parent)return false;
   if(kind==='invocation'&&valid(e.agent)&&e.agent!==prior.label)return false;
   if(kind==='tool'&&valid(e.tool)&&e.tool!==prior.label)return false;
   prior.closed=true;update(nodes.get(prior.key),e.status==='ok'?'completed':'stopped');
-  log('Invocation end',prior.label+' · '+safe(e.status));return true;
+  log('Invocation end',prior.label+' · '+safe(e.status),prior.key);return true;
  }
  function host(e){
   // Host protocol currently reports sequential role/operation labels, not unique agent IDs.
@@ -94,7 +94,7 @@ export function createResearchProjection({maxNodes=512,maxEvents=120}={}){
    const label={search:'Public search',document:'Document retrieval',model:'Model transport'}[e.operation];
    if(e.kind==='operation.pending'){
     if(pending){const old=nodes.get(pending.key);if(old)update(old,'unknown');}
-    const n=add('operation','op-'+seq,label,'executing',{reportedRole:safe(e.role),sourceSequence:seq});
+    const n=add('operation','op-'+seq,label,'executing',{reportedRole:safe(e.role),operationKind:e.operation,sourceSequence:seq});
     pending=n?{key:n.key,operation:e.operation,role:e.role}:null;
    }else if(pending&&pending.operation===e.operation&&pending.role===e.role){
     const old=nodes.get(pending.key);if(old)update(old,e.kind==='operation.completed'?'completed':'failed');pending=null;
@@ -102,7 +102,7 @@ export function createResearchProjection({maxNodes=512,maxEvents=120}={}){
     // A retained cursor may start after a dispatch. A terminal receipt is not proof of a matched start.
     add('operation','receipt-'+seq,label+' receipt',e.kind==='operation.completed'?'completed':'failed',{reportedRole:safe(e.role),startUnknown:true,sourceSequence:seq});
    }
-   log(e.kind,label+(valid(e.reason)?' · '+e.reason:''));return true;
+   log(e.kind,label+(valid(e.reason)?' · '+e.reason:''),e.kind==='operation.pending'?pending?.key??null:null,e.kind==='operation.pending');return true;
   }
   if(e.kind==='evidence.admitted'&&valid(e.sourceId)){
    add('evidence',e.sourceId,e.sourceId,'completed',{passages:Number.isSafeInteger(e.passages)&&e.passages>=0?e.passages:null});
@@ -141,4 +141,17 @@ export function localToolGraph({id,label,status}){
  if(!valid(id)||typeof label!=='string'||label.length>120||!['executing','completed','refused'].includes(status))return null;
  const n=entity(id,'tool','exact_quantity',label,status);
  return freezeGraph({id:key('local-tool',id),runId:id,label:'Direct local computation',status,nodes:[n],edges:[],events:[],agentCount:0,invocationCount:0,qualification:'Actual local tool operation; no AI agent, model request or external contact. Exact proof is available in the computation view; this display is not itself a proof receipt.'});
+}
+
+// A retained observation is not an invoice, total dispatch count, or claim
+// of peer execution. Only records with explicit operation kinds are counted.
+export function observedOperations(graph){
+ const nodes=graph?.nodes??[],events=graph?.events??[];
+ return Object.freeze({model:nodes.filter(n=>n.operationKind==='model').length,tools:nodes.filter(n=>n.kind==='tool').length,
+ search:nodes.filter(n=>n.operationKind==='search').length,documents:nodes.filter(n=>n.operationKind==='document').length,
+ peerConsent:events.filter(e=>e.label==='Peer consent').length,
+ qualification:'Retained observation counts only; peer consent events are not peer calls. Billing, dropped observations and unreported contacts remain unknown.'});
+}
+export function relatedEvent(graph,sequence){
+ return graph?.events?.find(e=>e.sequence===sequence&&Number.isSafeInteger(sequence))??null;
 }

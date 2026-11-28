@@ -1,4 +1,4 @@
-import {emptyGraph,projectTaskRun,createResearchProjection,localToolGraph} from './projection.js';
+import {emptyGraph,projectTaskRun,createResearchProjection,localToolGraph,observedOperations,relatedEvent} from './projection.js';
 import {identityStyle,incrementalLayout,layouts} from './layout.js';
 import './workspace.css';
 import {mountKnowledgeView,mountComputationView} from './explorers.js';
@@ -54,6 +54,9 @@ export function mountAdaptiveWorkspace(root,{feed,openTool,openWorkflow}){
  counters.append(agents.wrap,invocations.wrap,entities.wrap,links.wrap);
  const status=E('p','No recorded execution.','eh-status');status.id='eh-status';status.setAttribute('role','status');
  const qualification=E('p',undefined,'eh-copy');
+ const observation=E('p','','eh-observation');observation.id='eh-observation-summary';
+ const trail=E('nav',undefined,'eh-trail');trail.setAttribute('aria-label','Runtime inspection path');
+ const eventInspector=E('div',undefined,'eh-event-inspector');eventInspector.hidden=true;
  const split=E('div',undefined,'eh-split'),left=E('div',undefined,'eh-left'),right=E('aside',undefined,'eh-right');right.setAttribute('aria-label','Selected entity details');
  const canvas=E('div',undefined,'eh-canvas');canvas.setAttribute('aria-label','Visual topology; equivalent interactive list below');
  const roster=E('div',undefined,'eh-roster');roster.setAttribute('aria-label','Runtime entities');
@@ -66,12 +69,13 @@ export function mountAdaptiveWorkspace(root,{feed,openTool,openWorkflow}){
  const objectiveSlot=E('div',undefined,'eh-objective-slot');objectiveSlot.id='eh-objective-slot';objectiveSlot.hidden=true;
  const navSlot=E('div',undefined,'eh-navigation-slot');
  const runtime=E('div');runtime.id='eh-runtime';const runtimeOptions=E('details',undefined,'eh-runtime-options');runtimeOptions.append(E('summary','Run selection, layout and filters'),controls);
- runtime.append(status,counters,split,runtimeOptions,qualification,timeline,footer);
+ runtime.append(status,counters,observation,trail,split,runtimeOptions,qualification,timeline,eventInspector,footer);
  section.append(head,objectiveSlot,navSlot,runtime);root.prepend(section);
  let selection=null,selectedRun='empty',latestObservedId=null,autoFollow=true,graph=emptyGraph(),destroyed=false,active=true,viewMode='runtime',localSequence=0;
  const localRuns=new Map(),designedRuns=new Map(),placements=[];
  let designedSequence=0;
- let layoutMemory=null,layoutContext=null,selectionNotice='';
+ let layoutMemory=null,layoutContext=null,selectionNotice='',inspectionTrail=[],trailRun=null;
+ const seenMotion=new Map();
  let pageIndex=0,viewport=null,currentSvg=null,viewportKey=null,currentPositions=new Map(),drag=null,replaySequence=null,replayEvents=[],liveGraph=emptyGraph();
  const research=createResearchProjection();
  const snapshots=()=>{const list=feed.runs().map(r=>projectTaskRun(r,feed.events(r.runId))).filter(Boolean);const trace=research.snapshot();if(trace)list.push(trace);list.push(...localRuns.values(),...[...designedRuns.values()].map(r=>r.snapshot()));return list;};
@@ -87,6 +91,7 @@ export function mountAdaptiveWorkspace(root,{feed,openTool,openWorkflow}){
  const goLive=button('Return to current run state',()=>{replaySequence=null;refresh();});replayControls.append(goLive);
  replayInput.addEventListener('input',()=>{if(!replayEvents.length)return;autoFollow=false;replaySequence=Number(replayInput.value);selection=null;pageIndex=0;refresh();});
  function inspect(){
+  renderTrail();
   const n=graph.nodes.find(n=>n.key===selection);right.replaceChildren(E('p','ENTITY INSPECTOR','eh-kicker'));
   if(!n){right.append(E('h3','Select an entity'),E('p',selectionNotice||'Inspect a recorded agent, invocation, task, tool or evidence node. No activity is inferred from the visual layout.','eh-copy'));return;}
   right.append(E('h3',n.label),E('p',label(n.kind)+' · '+label(n.status),'eh-state'));
@@ -94,14 +99,34 @@ export function mountAdaptiveWorkspace(root,{feed,openTool,openWorkflow}){
   const pairs=[['Identifier',n.id],['Run',graph.runId??'Unknown'],['Version',graph.version??'Not supplied'],['Task kind',n.taskKind],['Assigned agent',n.agentId],['Active tasks',n.activeCount],['Assigned tasks',n.taskCount],['Waiting for',n.waitingFor?.join(', ')],['Reported host role (not instance)',n.reportedRole],['Recorded parent span',n.parentId],['Admitted passages',n.passages],['Start receipt',n.startUnknown?'Unknown':undefined]];
   for(const [k,v] of pairs)if(v!==undefined&&v!==null&&v!==''){dl.append(E('dt',k),E('dd',String(v)));}
   right.append(dl);
+  const observed=graph.events.filter(e=>e.entityKey===n.key);if(observed.length)right.append(button('Inspect latest recorded event #'+observed.at(-1).sequence,()=>showEvent(observed.at(-1).sequence)));
+  else right.append(E('p','No linked retained event or proof artifact is available for this entity.','eh-copy'));
   if(n.routeAttempts?.length||n.consultationSlots?.length){right.append(E('h4','Recorded transport phases'));for(const a of n.routeAttempts??[])right.append(E('p',a.routeId+' · '+a.phase,'eh-copy'));for(const a of n.consultationSlots??[])right.append(E('p',a.slotId+' · '+a.phase,'eh-copy'));right.append(E('p','Phase receipt is not billing or truth verification.','eh-copy'));}
   right.append(E('h4','Recorded relationships'));
   const rel=graph.edges.filter(e=>e.from===n.key||e.to===n.key);
   if(!rel.length)right.append(E('p','No recorded relationship.','eh-copy'));
   for(const e of rel){const other=graph.nodes.find(x=>x.key===(e.from===n.key?e.to:e.from));if(!other)continue;const b=button((e.from===n.key?'To ':'From ')+other.label,()=>choose(other.key,true));right.append(b,E('small',e.kind+' · '+e.authority,'eh-copy'));}
  }
- function choose(id,focus=false){
+ function renderTrail(){
+  if(trailRun!==graph.id){inspectionTrail=[];trailRun=graph.id;}
+  inspectionTrail=inspectionTrail.filter(id=>graph.nodes.some(n=>n.key===id));
+  trail.replaceChildren();
+  const rootButton=button(graph.runId?'Run '+graph.runId:'Runtime',()=>{selection=null;inspectionTrail=[];render();});
+  trail.append(rootButton);
+  for(const [i,id] of inspectionTrail.entries()){const node=graph.nodes.find(n=>n.key===id);if(node){const crumb=button(node.label,()=>{inspectionTrail=inspectionTrail.slice(0,i+1);choose(id,true,false);});if(id===selection)crumb.setAttribute('aria-current','location');trail.append(crumb);}}
+  if(inspectionTrail.length>1)trail.append(button('Back',()=>{inspectionTrail.pop();choose(inspectionTrail.at(-1),true,false);}));
+ }
+ function showEvent(sequence){
+  const event=relatedEvent(graph,sequence);if(!event)return;
+  timeline.open=true;eventInspector.hidden=false;eventInspector.replaceChildren(E('h4','Recorded event #'+event.sequence),E('p',event.label+' · '+event.detail,'eh-copy'));
+  if(event.entityKey&&graph.nodes.some(n=>n.key===event.entityKey))eventInspector.append(button('Inspect recorded entity',()=>choose(event.entityKey,true)));
+  else eventInspector.append(E('p','No retained entity link for this event.','eh-copy'));
+  eventInspector.append(button('Close event detail',()=>{eventInspector.hidden=true;}));
+ }
+ function choose(id,focus=false,record=true){
   if(!graph.nodes.some(n=>n.key===id))return;selection=id;selectionNotice='';
+  if(trailRun!==graph.id){inspectionTrail=[];trailRun=graph.id;}
+  if(record&&inspectionTrail.at(-1)!==id)inspectionTrail=[...inspectionTrail,id].slice(-8);
   let view=visibleGraph(),index=view.nodes.findIndex(n=>n.key===id);
   if(index<0&&focus){filter.value='';kindFilter.value='all';relationFilter.value='all';view=visibleGraph();index=view.nodes.findIndex(n=>n.key===id);pageIndex=Math.floor(index/32);render();}
   if(index>=0&&Math.floor(index/32)!==pageIndex){pageIndex=Math.floor(index/32);render();}
@@ -127,8 +152,10 @@ export function mountAdaptiveWorkspace(root,{feed,openTool,openWorkflow}){
   svg.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const box=svg.getBoundingClientRect();if(!box.width||!box.height)return;viewport=panViewport(viewport,(drag.x-e.clientX)*viewport.width/box.width,(drag.y-e.clientY)*viewport.height/box.height);drag.x=e.clientX;drag.y=e.clientY;applyViewport();});
   for(const type of ['pointerup','pointercancel','lostpointercapture'])svg.addEventListener(type,()=>{drag=null;});
   for(const e of view.edges){const a=pos.get(e.from),b=pos.get(e.to);if(!a||!b)continue;const line=S('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:e.kind==='assignment'?'#59727E':'#A5C5BD','stroke-width':1.2,'stroke-dasharray':e.kind==='assignment'?'2 5':'none'});const title=S('title');title.textContent=e.kind+' · '+e.authority;line.append(title);svg.append(line);}
-  for(const n of view.nodes){const p=pos.get(n.key);if(!p)continue;const g=glyph(n,p);g.dataset.entity=n.key;g.setAttribute('data-selected',String(selection===n.key));g.addEventListener('click',()=>choose(n.key,true));svg.append(g);}
+  for(const n of view.nodes){const p=pos.get(n.key);if(!p)continue;const g=glyph(n,p);g.dataset.entity=n.key;g.dataset.status=n.status;g.setAttribute('data-selected',String(selection===n.key));g.addEventListener('click',()=>choose(n.key,true));svg.append(g);}
   canvas.append(svg);applyViewport();
+  const latest=graph.events.at(-1);const prior=seenMotion.get(graph.id)??0;
+  if(latest&&latest.sequence>prior&&replaySequence===null){seenMotion.set(graph.id,latest.sequence);if(seenMotion.size>32)seenMotion.delete(seenMotion.keys().next().value);if(latest.motion&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const target=[...svg.querySelectorAll('[data-entity]')].find(x=>x.dataset.entity===latest.entityKey);if(target)target.dataset.pulse='true';}}
  }
  function render(){
   if(destroyed||!active||viewMode!=='runtime')return;
@@ -139,6 +166,7 @@ export function mountAdaptiveWorkspace(root,{feed,openTool,openWorkflow}){
   const summary=graph.label+' · '+label(graph.status);
   if(status.textContent!==summary)status.textContent=summary;
   qualification.textContent=graph.qualification;
+  const counts=observedOperations(graph);observation.textContent=counts.model+' model operations · '+counts.tools+' tools · '+counts.search+' search · '+counts.documents+' document · '+counts.peerConsent+' peer consent events (retained only)';observation.title=counts.qualification;
   if(selection&&!graph.nodes.some(n=>n.key===selection)){selection=null;selectionNotice='The selected entity is no longer retained in this run or replay. Select another recorded entity.';}
   draw(view);roster.replaceChildren();
   const page=entityPage(view.nodes,pageIndex);pageIndex=page.index;pageControls.hidden=page.pages<=1;prevPage.disabled=page.index===0;nextPage.disabled=page.index===page.pages-1;pageText.textContent=page.total?(page.start+1)+'–'+page.end+' of '+page.total:'0 entities';
@@ -149,12 +177,13 @@ export function mountAdaptiveWorkspace(root,{feed,openTool,openWorkflow}){
   if(!view.nodes.length)roster.append(E('p','No entities to inspect.','eh-copy'));
   inspect();eventList.replaceChildren();
   replayControls.hidden=!replayEvents.length;replayInput.max=String(replayEvents.length);replayInput.value=String(replaySequence??replayEvents.length);replayText.textContent=replaySequence===null?'Current retained state · '+replayEvents.length+' events':'Historical prefix · '+replaySequence+' / '+replayEvents.length+' events · no execution';goLive.disabled=replaySequence===null;
-  for(const e of [...graph.events].reverse()){const li=E('li');li.append(E('strong','#'+e.sequence+' '+e.label),E('span',e.detail));eventList.append(li);}
+  for(const e of [...graph.events].reverse()){const li=E('li');li.append(button('#'+e.sequence+' '+e.label,()=>showEvent(e.sequence)),E('span',e.detail));eventList.append(li);}
   if(!graph.events.length)eventList.append(E('li','No retained events.'));
   if(focused)[...roster.querySelectorAll('button[data-entity]')].find(b=>b.dataset.entity===focused)?.focus({preventScroll:true});
  }
  function refresh(preferred){
   if(preferred)latestObservedId=preferred;
+  eventInspector.hidden=true;
   if(autoFollow&&preferred){if(selectedRun!==preferred){selection=null;selectionNotice='';pageIndex=0;replaySequence=null;}selectedRun=preferred;}
   if(!active)return;
   const all=snapshots(),options=[emptyGraph(),...all];
@@ -179,7 +208,7 @@ export function mountAdaptiveWorkspace(root,{feed,openTool,openWorkflow}){
   {id:'batch',name:'Task workshop',panelId:'eh-batch',mount:()=>mountBatchWorkshop(section,{publish:publishTaskExecution,onObserve(runId){autoFollow=false;selectedRun='task/'+encodeURIComponent(runId);selection=null;pageIndex=0;replaySequence=null;switchView('runtime');}})},
   {id:'proof',name:'Proof workbench',panelId:'eh-proof',mount:()=>mountProofView(section,{onScenario(nodes){const v=registry.ensure('scenarios');if(v?.stage(nodes,'Current proof workbench declarations'))switchView('scenarios');}})},
   {id:'designer',name:'Network designer',panelId:'eh-network-designer',mount:()=>mountNetworkDesigner(section,{
-   onStart(){const id='designed_'+(++designedSequence),p=createResearchProjection();p.begin();const record={projection:p,snapshot(){const g=p.snapshot();const remap=k=>id+'/'+k;return {...g,id,runId:id,label:'Designed network trace',nodes:g.nodes.map(n=>({...n,key:remap(n.key)})),edges:g.edges.map(e=>({...e,key:remap(e.key),from:remap(e.from),to:remap(e.to)}))};}};designedRuns.set(id,record);if(designedRuns.size>8)designedRuns.delete(designedRuns.keys().next().value);refresh(id);return id;},
+   onStart(){const id='designed_'+(++designedSequence),p=createResearchProjection();p.begin();const record={projection:p,snapshot(){const g=p.snapshot();const remap=k=>id+'/'+k;return {...g,id,runId:id,label:'Designed network trace',nodes:g.nodes.map(n=>({...n,key:remap(n.key)})),edges:g.edges.map(e=>({...e,key:remap(e.key),from:remap(e.from),to:remap(e.to)})),events:g.events.map(e=>({...e,entityKey:e.entityKey?remap(e.entityKey):null}))};}};designedRuns.set(id,record);if(designedRuns.size>8)designedRuns.delete(designedRuns.keys().next().value);refresh(id);return id;},
    onEvent(id,e){const p=designedRuns.get(id)?.projection;if(p?.accept({...e,kind:'browser.'+e.kind,operation:e.phase},'browser_runtime'))refresh(id);},
    onEnd(id,status){const p=designedRuns.get(id)?.projection;if(p){p.end(status);refresh(id);}},
    onObserve:observeDesigned,onState:state=>missionDock.update(state)

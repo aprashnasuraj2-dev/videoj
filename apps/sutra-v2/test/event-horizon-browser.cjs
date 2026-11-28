@@ -55,7 +55,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    await page.locator('#eh-guided-journey').getByRole('button',{name:'Stage corrected capacity',exact:true}).click();
    await page.locator('#eh-guided-journey').getByRole('button',{name:'Recompute corrected graph',exact:true}).click();
    await page.locator('#eh-guided-journey').getByRole('button',{name:'Replay proof archive',exact:true}).click();
-   await page.waitForFunction(()=>!document.querySelector('#eh-guided-journey').querySelector('button:nth-child(2)')?.disabled||document.querySelector('#eh-guided-journey').textContent.includes('Export bytes replayed'));
+   await page.waitForFunction(()=>document.querySelector('#eh-guided-journey').textContent.includes('Export bytes replayed'));
    assert.match(await page.locator('#eh-guided-journey').innerText(),/3 affected · 3 unaffected/);
    assert.match(await page.locator('#eh-guided-journey').innerText(),/constraint refuted/);
    assert.equal(await page.locator('#eh-guided-journey').getByRole('button',{name:'Download replayed proof',exact:true}).isDisabled(),false);
@@ -167,6 +167,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    await page.waitForFunction(()=>document.querySelector('#eh-status').textContent.includes('Designed network trace · completed'));
    const finalTransform=await page.locator('#eh-workspace .eh-canvas').evaluate((canvas,key)=>[...canvas.querySelectorAll('[data-entity]')].find(e=>e.dataset.entity===key)?.getAttribute('transform'),selectedKey);
    assert.equal(finalTransform,previousTransform);
+   assert.match(await page.locator('#eh-observation-summary').innerText(),/3 model operations/);
+   assert.equal(await page.locator('#eh-workspace .eh-canvas [data-pulse=true]').count(),0);
+   assert.ok(await page.locator('.eh-trail [aria-current=location]').isVisible());
+   await page.locator('#eh-workspace .eh-right').getByRole('button',{name:/Inspect latest recorded event/}).click();
+   assert.match(await page.locator('.eh-event-inspector').innerText(),/Recorded event #/);
    assert.equal(await page.locator('#eh-workspace .eh-roster').evaluate((roster,key)=>[...roster.querySelectorAll('[data-entity]')].find(e=>e.dataset.entity===key)?.getAttribute('aria-pressed'),selectedKey),'true');
    await page.locator('.eh-tabs').getByRole('button',{name:'Network designer',exact:true}).click();
    assert.equal(modelPosts,3);

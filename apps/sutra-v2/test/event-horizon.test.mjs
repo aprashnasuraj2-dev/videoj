@@ -662,3 +662,24 @@ test('guided journey executes exact correction, preserves unrelated receipts and
  await g.advance();assert.equal(g.snapshot().phase,4);assert.ok((await inspectProofArchive(g.exportArchive())).replayed);
  await assert.rejects(g.advance());
 });
+
+import {observedOperations,relatedEvent} from '../src/event-horizon/projection.js';
+import {competingCandidates} from '../src/event-horizon/knowledge-model.js';
+test('observed events identify actual retained entity and never turn peer consent into execution',()=>{
+ const p=createResearchProjection();p.begin();
+ const send=(kind,id,operation,fields={})=>p.accept({kind,id,operation,...fields},'browser_runtime');
+ assert.equal(send('browser.agent','a','start',{agent:'alpha'}),true);
+ assert.equal(send('browser.model_call','m','start',{parent:'a'}),true);
+ assert.equal(send('browser.tool','t','start',{parent:'a',tool:'source_read'}),true);
+ assert.equal(send('browser.peer_consent',null,'peer_manifest',{status:'denied'}),true);
+ const graph=p.snapshot();assert.equal(observedOperations(graph).model,1);assert.equal(observedOperations(graph).tools,1);assert.equal(observedOperations(graph).peerConsent,1);
+ assert.equal(relatedEvent(graph,2).entityKey,graph.nodes.find(n=>n.id==='m').key);
+ assert.equal(relatedEvent(graph,2).motion,true);assert.equal(relatedEvent(graph,4).entityKey,null);
+ assert.equal(relatedEvent(graph,99),null);
+});
+test('comparison retains competing candidate meanings and only recorded evidence dependencies',()=>{
+ const nodes=[{key:'a',label:'a',kind:'evidence'},{key:'b',label:'b',kind:'evidence'},{key:'c1',label:'First',candidate:{meaning:'Interpretation A',status:'SATISFIED'}},{key:'c2',label:'Second',candidate:{meaning:'Interpretation B',status:'REFUSED'}}];
+ const graph={nodes:nodes.map(n=>({id:n.key})),edges:[{dependency:'a',dependent:'c1'}]};
+ const result=competingCandidates({nodes,graph,edges:[{from:'a',to:'c1'}]});
+ assert.equal(result.length,2);assert.deepEqual(result[0].dependencies,[{key:'a',label:'a',kind:'evidence'}]);assert.deepEqual(result[1].dependencies,[]);assert.equal(result[1].status,'REFUSED');
+});

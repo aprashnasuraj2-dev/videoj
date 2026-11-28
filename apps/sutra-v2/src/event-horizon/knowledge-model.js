@@ -26,3 +26,13 @@ export function declaredLineageGroups(model){
  const map=new Map();for(const n of model?.nodes??[]){if(!n.source)continue;const name=n.source.lineage;if(!map.has(name))map.set(name,[]);map.get(name).push(n.source.id);}
  return [...map].map(([lineage,sources])=>({lineage,sources}));
 }
+
+// Compare retained candidates using only recorded dependency links. A missing
+// source link is unknown, not negative evidence. No vote or consensus score.
+export function competingCandidates(model){
+ return (model?.nodes??[]).filter(n=>n.candidate).map(n=>{
+  const r=knowledgeRelations(model,n.key);
+  const dependencies=model.nodes.filter(x=>r.upstream.has(x.key)&&['evidence','reviewed_quantity','declared_lineage'].includes(x.kind));
+  return {key:n.key,label:n.label,...n.candidate,dependencies:dependencies.map(x=>({key:x.key,label:x.label,kind:x.kind})),qualification:'Recorded dependencies only; supporting or contradicting direction is unavailable unless separately reviewed.'};
+ });
+}

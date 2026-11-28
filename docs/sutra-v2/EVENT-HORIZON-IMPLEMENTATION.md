@@ -87,3 +87,7 @@ Next: verify actual CI; expand legacy inventory, active-run selection semantics,
 ## Domain lenses and guided conditional proof — 2026-11-28
 
 - Eight closed domain profiles, explicit capability staging and scope limitations; no model-generated UI or execution on navigation. Separate guided proof session walks a synthetic capacity correction from 120 to 90 against 100, retains unaffected control receipts, replays exact export locally and enables a download. Existing workbench declarations stay untouched. Node and Chromium assertions added; exact-head acceptance pending. No independent-language replay or human usability claim. Rollback: revert this commit only.
+
+## Evidence observatory and semantic inspection — 2026-11-28
+
+- Attach event-to-entity links only from exact recorded task/span identities; single finite CSS pulse for an observed execution start (no recurring animation, reduced-motion suppresses), distinguish terminal states, expose recorded event details and bounded inspection breadcrumbs. Count retained model, tool, search, document and peer consent records separately; no peer call or billing inference. Side-by-side competing candidates show recorded dependencies and explicit unavailable direction of evidence; no consensus or truth claim. Touch controls remain explicit. Node and actual Chromium assertions added; full acceptance remains open. Rollback: revert this commit.

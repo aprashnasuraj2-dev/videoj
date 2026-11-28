@@ -951,3 +951,20 @@
 #eh-workspace .eh-guide-results article{padding:12px;border:1px solid var(--eh-line);border-radius:8px;display:grid;gap:4px}
 #eh-workspace .eh-guide-results strong{font:700 clamp(1.2rem,3vw,2.5rem) ui-monospace,monospace;color:var(--eh-accent)}
 @media(max-width:390px){#eh-workspace .eh-guide-results{grid-template-columns:1fr}}
+
+#eh-workspace .eh-observation{color:var(--eh-muted);font-size:.8rem;margin:6px 0 12px}
+#eh-workspace .eh-trail{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:8px 0}
+#eh-workspace .eh-trail button{font-size:.76rem;overflow-wrap:anywhere;max-width:100%}
+#eh-workspace .eh-trail button[aria-current=location]{border-color:var(--eh-accent);color:var(--eh-accent)}
+#eh-workspace .eh-event-inspector{padding:12px;border:1px solid var(--eh-line);border-radius:8px;margin:10px 0}
+#eh-workspace .eh-timeline li button{text-align:left;margin-bottom:3px}
+#eh-workspace .eh-canvas [data-status=failed]>circle:first-child,#eh-workspace .eh-canvas [data-status=refused]>circle:first-child{stroke:#f3a69a;stroke-width:3}
+#eh-workspace .eh-canvas [data-status=cancelled]>circle:first-child,#eh-workspace .eh-canvas [data-status=unknown]>circle:first-child{stroke:#f4ce85;stroke-width:2;stroke-dasharray:4 4}
+@keyframes eh-recorded-pulse{0%{opacity:1;stroke-width:5}100%{opacity:.25;stroke-width:1}}
+#eh-workspace .eh-canvas [data-pulse=true]>circle:first-child{animation:eh-recorded-pulse 650ms ease-out 1}
+@media(prefers-reduced-motion:reduce){#eh-workspace .eh-canvas [data-pulse=true]>circle:first-child{animation:none}}
+#eh-workspace .eh-candidate-comparison{margin:14px 0;padding:12px;border:1px solid var(--eh-line);border-radius:10px}
+#eh-workspace .eh-candidate-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:8px}
+#eh-workspace .eh-candidate-grid article{padding:12px;border:1px solid var(--eh-line);background:var(--eh-panel);border-radius:8px;display:grid;gap:6px;align-content:start}
+#eh-workspace .eh-candidate-grid button{text-align:left}
+@media(max-width:600px){#eh-workspace .eh-viewport-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}#eh-workspace .eh-viewport-controls button,#eh-workspace .eh-trail button{min-height:44px}#eh-workspace .eh-roster{max-height:400px}}

@@ -1,5 +1,5 @@
 import {quantityUnits,convertQuantity,conversionGraph} from './local-computation.js';
-import {knowledgeProjection,knowledgeRelations,declaredLineageGroups} from './knowledge-model.js';
+import {knowledgeProjection,knowledgeRelations,declaredLineageGroups,competingCandidates} from './knowledge-model.js';
 const E=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const human=s=>String(s??'Unknown').replaceAll('_',' ').toLowerCase();
 function button(text,fn){const b=E('button',text);b.type='button';b.addEventListener('click',fn);return b;}
@@ -50,7 +50,8 @@ export function mountKnowledgeView(root,{openTool}){
  const grid=E('div',undefined,'eh-knowledge-grid'),columns=E('div',undefined,'eh-knowledge-columns'),inspector=E('aside',undefined,'eh-right');inspector.setAttribute('aria-label','Evidence inspector');grid.append(columns,inspector);
  const lineages=E('details',undefined,'eh-timeline'),lineageList=E('div');lineages.append(E('summary','Declared source lineages'),lineageList);
  const qualification=E('p',undefined,'eh-copy');
- section.append(band,actions,grid,lineages,qualification);root.append(section);
+ const comparison=E('section',undefined,'eh-candidate-comparison');comparison.id='eh-candidate-comparison';
+ section.append(band,actions,comparison,grid,lineages,qualification);root.append(section);
  let current=null,model=null,selected=null,active=false,dirty=true;
  const categories=[['Question and sources',['question','declared_lineage','evidence']],['Reviewed quantities',['reviewed_quantity']],['Interpretations',['candidate_interpretation']]];
  function inspect(){
@@ -87,10 +88,18 @@ export function mountKnowledgeView(root,{openTool}){
  }
  function render(){
   if(!active||!dirty)return;dirty=false;model=knowledgeProjection(current);
-  if(!model){question.textContent='No reviewed investigation';triage.textContent='Not evaluated';version.textContent='No retained version';columns.replaceChildren();lineageList.replaceChildren();inspect();return;}
+  if(!model){question.textContent='No reviewed investigation';triage.textContent='Not evaluated';version.textContent='No retained version';columns.replaceChildren();lineageList.replaceChildren();comparison.replaceChildren();inspect();return;}
   const focused=document.activeElement?.dataset?.knowledgeKey;
   question.textContent=model.question||'No question selected';triage.textContent=model.triage?human(model.triage):'Draft · not evaluated';
   version.textContent='Version '+(model.version??'Not retained')+' · baseline '+(model.baseline??'Not retained');qualification.textContent=model.qualification;
+  comparison.replaceChildren(E('h3','Competing interpretations'),E('p','Compare conditional conclusions side by side. No majority vote, source independence or empirical truth is inferred.','eh-copy'));
+  const candidateGrid=E('div',undefined,'eh-candidate-grid');const candidates=competingCandidates(model);
+  if(!candidates.length)candidateGrid.append(E('p','No evaluated alternatives recorded. Review interpretations first.','eh-copy'));
+  for(const c of candidates){const card=E('article');card.append(E('h4',c.label),E('p',c.meaning),E('strong',human(c.status),'eh-state'),pairs([['Admission',human(c.admission)],['Question coverage',human(c.coverage)],['Meaning status',human(c.meaningStatus)]]));
+   card.append(E('h4','Recorded evidence dependencies'));if(!c.dependencies.length)card.append(E('p','No retained evidence links.','eh-copy'));
+   for(const dep of c.dependencies)card.append(button(dep.label+' · '+human(dep.kind),()=>select(dep.key,true)));
+   card.append(E('p',c.qualification,'eh-copy'),button('Inspect interpretation',()=>select(c.key,true)));candidateGrid.append(card);
+  }comparison.append(candidateGrid);
   columns.replaceChildren();const known=new Set();
   function group(name,nodes){
    const col=E('section',undefined,'eh-knowledge-col');col.append(E('h3',name));if(!nodes.length)col.append(E('p','None recorded.','eh-copy'));
