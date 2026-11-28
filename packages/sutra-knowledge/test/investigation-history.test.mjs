@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {casePin} from '../pinned-investigation.js';
 import {livingFixture} from '../examples/living-investigation.mjs';
 import {createHistoryHostClient} from '../../../apps/sutra-v2/src/history-host.js';
-import {createInvestigationHistory,openInvestigationHistory,replayInvestigationHistory} from '../investigation-history.js';
+import {createInvestigationHistory,openInvestigationHistory,replayInvestigationHistory,replayHistoryComparison} from '../investigation-history.js';
 const append=(h,s,branch,head,v)=>h.append({expectedHistoryPin:s.digest,branch,expectedHead:head,versionText:v.versionText,versionPin:v.digest});
 test('multi-generation history, explicit historical fork, sibling conflict and exact restore',async()=>{
  const a=await livingFixture(),b=await livingFixture('finance',{revised:true,previousDigest:a.digest}),c=await livingFixture('finance',{withdraw:true,previousDigest:a.digest}),d=await livingFixture('finance',{irrelevant:true,previousDigest:b.digest});
@@ -70,4 +70,44 @@ test('history host independently replays views and refuses getters, forged field
   await assert.rejects(client(view).append(s.digest,s),/OUTCOME_UNKNOWN/);
  }
  assert.equal(accessed,0);
+});
+
+test('deep branch comparison derives lowest common ancestor and preserves intermediate reversals',async()=>{
+ const a=await livingFixture(),b=await livingFixture('finance',{revised:true,previousDigest:a.digest}),
+  c=await livingFixture('finance',{previousDigest:b.digest}),d=await livingFixture('finance',{withdraw:true,previousDigest:a.digest}),
+  e=await livingFixture('finance',{withdraw:true,irrelevant:true,previousDigest:d.digest});
+ const h=await createInvestigationHistory(a.versionText,a.digest);
+ let s=await append(h,h.snapshot(),'main',a.digest,b);s=await append(h,s,'main',b.digest,c);
+ s=await h.fork({expectedHistoryPin:s.digest,branch:'alternative',fromDigest:a.digest});
+ s=await append(h,s,'alternative',a.digest,d);s=await append(h,s,'alternative',d.digest,e);
+ const args={expectedHistoryPin:s.digest,leftVersionPin:c.digest,rightVersionPin:e.digest};
+ const compared=await h.compareVersions(args);
+ assert.equal(compared.baseDigest,a.digest);assert.equal(compared.relation,'DIVERGED');
+ assert.deepEqual(compared.paths,{left:[a.digest,b.digest,c.digest],right:[a.digest,d.digest,e.digest]});
+ assert.equal(compared.steps.left.length,2);
+ assert.deepEqual(compared.steps.left.map(x=>x.candidates.find(y=>y.id==='secondary_view').outcome),['CONDITIONAL_RESULT_REVERSED','CONDITIONAL_RESULT_REVERSED']);
+ assert.equal(compared.outcomes.find(x=>x.id==='secondary_view').base,compared.outcomes.find(x=>x.id==='secondary_view').left);
+ assert.equal(compared.changes.some(x=>x.kind==='sources'&&x.id==='secondary'&&x.classification==='LEFT_ONLY'),false);
+ assert.equal(compared.decisionAuthority,'NONE');
+ assert.deepEqual(h.snapshot(),s);
+ assert.deepEqual(await replayHistoryComparison(s.historyText,s.digest,c.digest,e.digest),compared);
+ const ancestor=await h.compareVersions({...args,leftVersionPin:b.digest,rightVersionPin:c.digest});
+ assert.equal(ancestor.relation,'LEFT_ANCESTOR');assert.deepEqual(ancestor.paths.left,[b.digest]);assert.deepEqual(ancestor.steps.left,[]);
+ const reversed=await h.compareVersions({...args,leftVersionPin:c.digest,rightVersionPin:b.digest});
+ assert.equal(reversed.relation,'RIGHT_ANCESTOR');
+ await assert.rejects(h.compareVersions({...args,rightVersionPin:c.digest}),/HISTORY_COMPARISON_IDENTICAL/);
+ await assert.rejects(h.compareVersions({...args,leftVersionPin:'sha256:'+'0'.repeat(64)}),/HISTORY_UNKNOWN_VERSION/);
+ await assert.rejects(h.compareVersions({...args,expectedHistoryPin:a.digest}),/HISTORY_STALE_HISTORY/);
+ await assert.rejects(replayHistoryComparison(s.historyText+' ',s.digest,c.digest,e.digest),/HISTORY_PIN/);
+});
+test('comparison never returns a current-head receipt after concurrent history mutation',async()=>{
+ const a=await livingFixture(),b=await livingFixture('finance',{revised:true,previousDigest:a.digest});
+ const h=await createInvestigationHistory(a.versionText,a.digest),s=await append(h,h.snapshot(),'main',a.digest,b);
+ // The comparison may finish before the fork or detect the stale state. Both
+ // outcomes must refer to the captured history; no silently rewritten receipt.
+ const [compare,fork]=await Promise.allSettled([h.compareVersions({expectedHistoryPin:s.digest,leftVersionPin:a.digest,rightVersionPin:b.digest}),h.fork({expectedHistoryPin:s.digest,branch:'alternate',fromDigest:a.digest})]);
+ assert.equal(fork.status,'fulfilled');
+ if(compare.status==='fulfilled')assert.equal(compare.value.historyDigest,s.digest);
+ else assert.match(compare.reason.message,/HISTORY_STALE_HISTORY/);
+ assert.equal(h.snapshot().view.branches.length,2);
 });

@@ -1127,6 +1127,16 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
      const archive=samplePage.waitForEvent('download');await samplePage.locator('#review-history-export').click();const historyBytes=fs.readFileSync(await (await archive).path());
      fs.writeFileSync(path.join(output,'living-history.json'),historyBytes);fs.writeFileSync(path.join(output,'living-history.sha256'),historyPin+'\n');
      const savedHistory=JSON.parse(historyBytes);assert.equal(savedHistory.versions.length,3);assert.equal(savedHistory.branches.length,2);
+     await samplePage.locator('#review-history-compare').locator('xpath=ancestor::details[1]/summary').click();
+     await samplePage.locator('#review-history-version').selectOption(savedHistory.versions[1].digest);
+     await samplePage.locator('#review-history-compare-right').selectOption(savedHistory.versions[2].digest);
+     await samplePage.locator('#review-history-compare').click();await sampleState('history_compare_ready');
+     assert.match(await samplePage.locator('#review-history-compare-result').innerText(),/DIVERGED/);
+     assert.equal(await samplePage.locator('#review-history-digest').innerText(),historyPin);
+     const comparisonDownload=samplePage.waitForEvent('download');await samplePage.locator('#review-history-compare-export').click();
+     const comparisonBytes=fs.readFileSync(await (await comparisonDownload).path());fs.writeFileSync(path.join(output,'living-history-comparison.json'),comparisonBytes);
+     const comparison=JSON.parse(comparisonBytes);assert.equal(comparison.historyDigest,historyPin);assert.equal(comparison.baseDigest,savedHistory.versions[0].digest);assert.equal(comparison.decisionAuthority,'NONE');
+     await samplePage.locator('#review-history-compare-right').selectOption(savedHistory.versions[0].digest);assert.equal(await samplePage.locator('#review-history-compare-export').isDisabled(),true);
      // A second, independent browser context and filesystem host publish the
      // exact same proposed history from the retained root. Its append ack is lost.
      const secondContext=await browser.newContext({viewport:{width:360,height:800}});

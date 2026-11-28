@@ -70,3 +70,20 @@ Do **not** close HIST-008 from the prior denylist: accepting unknown Linux files
 Exact V2-202 `d87414e463e396be3672e63f774de77b2ab6136d` [run 45794383708](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/45794383708) passed knowledge, full browser journey and accessibility. Close SEM-004 and UX-003: real mapping-review API is exposed in the browser, alternatives default unresolved, explicit judgments produce a pinned replay snapshot, changes invalidate it, and semantic interpretation remains UNVERIFIED with no decision authority.
 
 HIST-010 is active. Extend the real durable adapter with exact portable snapshot initialize/append operations. The standalone browser still has **no filesystem authority**: a host must explicitly inject a versioned capability. Browser-side `history-host.js` independently replays input and returned snapshots; writes use a separately retained expected head; there is no write timeout/retry that could duplicate an ambiguous commit; a successful read never replaces browser history. Exact Chromium test injects a local host backed by the real Linux CAS store, initializes the root, advances the host out-of-band, proves the stale browser CAS fails without retry or local mutation, then verifies the independently retained current head. No network request is used for the host bridge. HIST-010 and UX-002 remain open until exact new CI. Physical power-loss HIST-009 remains unavailable and unclaimed.
+
+## Phase 2 — arbitrary retained-version lineage comparison
+
+Parent `cc75a42bfac54f6b5448e78e21f49bcb885f8128`. Direct sibling comparison remains unchanged in format. The
+history instance now resolves the exact lowest common ancestor of any two retained
+versions, replays each forward edge using the existing impact engine, and reuses
+the admitted object comparison to expose net endpoint differences. Intermediate
+reversals and withdrawals remain visible even when net differences vanish. Exact
+history CAS fences comparison publication. A durable read adapter and the existing
+reviewed workspace expose this read-only operation; neither restores permissions,
+changes a draft, merges branches, nor publishes a host write.
+The portable report requires the separately retained exact history pin. Independent
+Python reconstruction checks ancestry, edge reports, endpoint changes, hashes and
+conditional outcomes; browser export and seven mutated report controls are in the
+existing history verification workflow. Bounded to existing 12 versions/8 branches.
+No claim of physical durability, empirical truth, or generalized semantic correctness.
+Exact-head Node/browser/Python evidence pending.

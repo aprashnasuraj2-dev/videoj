@@ -379,10 +379,20 @@
       "id": "V2-VER-005",
       "queueState": "remaining",
       "acceptance": "Publish clean build/replay instructions and verify them outside the primary JS implementation path.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-knowledge/investigation-history.js",
+        "packages/sutra-knowledge/durable-investigation-history.mjs",
+        "packages/sutra-knowledge/sibling-branch-contrast.js",
+        "packages/sutra-knowledge/test/investigation-history.test.mjs",
+        "packages/sutra-knowledge/test/durable-investigation-history.test.mjs",
+        "apps/sutra-v2/src/reviewed-workspace.js",
+        "apps/sutra-v2/index.html",
+        "apps/sutra-v2/test/browser.cjs",
+        "packages/sutra-knowledge/reference/verify_investigation_history.py"
+      ],
       "evidence": [],
-      "missingAcceptance": "Publish clean build/replay instructions and verify them outside the primary JS implementation path."
+      "missingAcceptance": "Publish clean build/replay instructions and verify them outside the primary JS implementation path.; deep history comparison candidate added; exact-head independent and browser evidence required."
     },
     {
       "id": "V2-VER-006",
@@ -976,28 +986,58 @@
       "id": "V2-LK09-REVISION",
       "queueState": "remaining",
       "acceptance": "Incremental correction/withdrawal equals full recompute under shared descendants, concurrency, stale cache and interrupted writes.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-knowledge/investigation-history.js",
+        "packages/sutra-knowledge/durable-investigation-history.mjs",
+        "packages/sutra-knowledge/sibling-branch-contrast.js",
+        "packages/sutra-knowledge/test/investigation-history.test.mjs",
+        "packages/sutra-knowledge/test/durable-investigation-history.test.mjs",
+        "apps/sutra-v2/src/reviewed-workspace.js",
+        "apps/sutra-v2/index.html",
+        "apps/sutra-v2/test/browser.cjs",
+        "packages/sutra-knowledge/reference/verify_investigation_history.py"
+      ],
       "evidence": [],
-      "missingAcceptance": "Incremental correction/withdrawal equals full recompute under shared descendants, concurrency, stale cache and interrupted writes."
+      "missingAcceptance": "Incremental correction/withdrawal equals full recompute under shared descendants, concurrency, stale cache and interrupted writes.; deep history comparison candidate added; exact-head independent and browser evidence required."
     },
     {
       "id": "V2-LK10-VERSION-CONTROL",
       "queueState": "remaining",
       "acceptance": "Branch/diff/restore/merge preserves conflicting empirical claims and exact history.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-knowledge/investigation-history.js",
+        "packages/sutra-knowledge/durable-investigation-history.mjs",
+        "packages/sutra-knowledge/sibling-branch-contrast.js",
+        "packages/sutra-knowledge/test/investigation-history.test.mjs",
+        "packages/sutra-knowledge/test/durable-investigation-history.test.mjs",
+        "apps/sutra-v2/src/reviewed-workspace.js",
+        "apps/sutra-v2/index.html",
+        "apps/sutra-v2/test/browser.cjs",
+        "packages/sutra-knowledge/reference/verify_investigation_history.py"
+      ],
       "evidence": [],
-      "missingAcceptance": "Branch/diff/restore/merge preserves conflicting empirical claims and exact history."
+      "missingAcceptance": "Branch/diff/restore/merge preserves conflicting empirical claims and exact history.; deep history comparison candidate added; exact-head independent and browser evidence required."
     },
     {
       "id": "V2-LK11-IMPACT-REPORT",
       "queueState": "remaining",
       "acceptance": "Two independent domains produce replayable change-impact reports with old snapshots retained.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-knowledge/investigation-history.js",
+        "packages/sutra-knowledge/durable-investigation-history.mjs",
+        "packages/sutra-knowledge/sibling-branch-contrast.js",
+        "packages/sutra-knowledge/test/investigation-history.test.mjs",
+        "packages/sutra-knowledge/test/durable-investigation-history.test.mjs",
+        "apps/sutra-v2/src/reviewed-workspace.js",
+        "apps/sutra-v2/index.html",
+        "apps/sutra-v2/test/browser.cjs",
+        "packages/sutra-knowledge/reference/verify_investigation_history.py"
+      ],
       "evidence": [],
-      "missingAcceptance": "Two independent domains produce replayable change-impact reports with old snapshots retained."
+      "missingAcceptance": "Two independent domains produce replayable change-impact reports with old snapshots retained.; deep history comparison candidate added; exact-head independent and browser evidence required."
     },
     {
       "id": "V2-LK12-ACQUISITION",
@@ -1556,6 +1596,26 @@
         "packages/sutra-inference/README.md",
         "docs/sutra-v2/phase2-reconciliation.json",
         "docs/sutra-v2/workstreams/01-model-orchestration.md"
+      ],
+      "ci": "pending at creation"
+    },
+    {
+      "id": "phase2-multigeneration-history-comparison",
+      "parent": "cc75a42bfac54f6b5448e78e21f49bcb885f8128",
+      "qualification": "Arbitrary retained-version comparison with actual path replay and independent Python consumer candidate; no automatic merge or durable authority.",
+      "changedFiles": [
+        "packages/sutra-knowledge/investigation-history.js",
+        "packages/sutra-knowledge/durable-investigation-history.mjs",
+        "packages/sutra-knowledge/sibling-branch-contrast.js",
+        "packages/sutra-knowledge/test/investigation-history.test.mjs",
+        "packages/sutra-knowledge/test/durable-investigation-history.test.mjs",
+        "apps/sutra-v2/src/reviewed-workspace.js",
+        "apps/sutra-v2/index.html",
+        "apps/sutra-v2/test/browser.cjs",
+        "packages/sutra-knowledge/reference/verify_investigation_history.py",
+        "packages/sutra-knowledge/reference/test_investigation_history.py",
+        "docs/sutra-v2/phase2-reconciliation.json",
+        "docs/sutra-v2/workstreams/02-persistent-knowledge.md"
       ],
       "ci": "pending at creation"
     }

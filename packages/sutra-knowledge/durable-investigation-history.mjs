@@ -57,6 +57,10 @@ async function bind(store){
    const reopened=await openInvestigationHistory(committed.historyText,committed.digest);
    return reopened.snapshot();
   },
+  async compareVersions({expectedHistoryPin,leftVersionPin,rightVersionPin}={}){
+   const {history}=await open(expectedHistoryPin);
+   return history.compareVersions({expectedHistoryPin,leftVersionPin,rightVersionPin});
+  },
   async compareSiblings({expectedHistoryPin,baseVersionPin,leftVersionPin,rightVersionPin}={}){
    const {history}=await open(expectedHistoryPin);
    return history.compareSiblings(baseVersionPin,leftVersionPin,rightVersionPin);

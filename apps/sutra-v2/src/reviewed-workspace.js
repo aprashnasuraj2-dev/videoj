@@ -52,6 +52,7 @@ const questionMode=()=>by('question-path-mode').value==='change';
 const activeQuestionSides=()=>questionMode()?questionSides:questionSides.slice(0,2);
 let tablePreview=null,tableSelections=[],history=null,acquisitionCurrent=null,intervalCurrent=null,binomialCurrent=null,fisherCurrent=null;
 const historyHost=createHistoryHostClient();
+let historyComparison=null;
 let historySaveUncertain=false,inspectedDurableHistory=null,previousLocalHistory=null,historyAdoptionPending=false,adoptedHistoryPin=null,historySaveController=null;
 // Use the existing canonical history object; recovery never alters evidence draft or baseline.
 function markHistorySaveUnknown(attempted){
@@ -1415,24 +1416,51 @@ function historyControl(){
  for(const id of ['history-branch','history-version','history-fork-name','history-fork','history-restore','history-export','history-export-pin','history-clear'])by(id).disabled=busy||!history;
  for(const id of ['history-file','history-pin','history-import'])by(id).disabled=busy||!!history;
  if(!busy&&!history)by('history-import').disabled=!by('history-file').files?.length||!by('history-pin').value.trim();
+ const right=by('history-compare-right').value,left=by('history-version').value;
+ by('history-compare-right').disabled=busy||!history;
+ by('history-compare').disabled=busy||!s||!left||!right||left===right;
+ const fresh=historyComparison?.historyDigest===s?.digest&&historyComparison?.leftDigest===left&&historyComparison?.rightDigest===right;
+ by('history-compare-export').disabled=busy||!historyComparison||!fresh;
  durableHistoryControl();
 }
+function clearHistoryComparison(){
+ historyComparison=null;
+ by('history-compare-result').textContent='No lineage comparison prepared.';
+ historyControl();
+}
 function renderHistory(){
- const branch=by('history-branch'),version=by('history-version'),oldBranch=branch.value,oldVersion=version.value;
- branch.replaceChildren();version.replaceChildren();
+ const branch=by('history-branch'),version=by('history-version'),right=by('history-compare-right'),oldBranch=branch.value,oldVersion=version.value,oldRight=right.value;
+ historyComparison=null;by('history-compare-result').textContent='No lineage comparison prepared.';
+ branch.replaceChildren();version.replaceChildren();right.replaceChildren();
  const s=history?.snapshot();
  by('history-digest').textContent=s?.digest??'No history retained.';
  if(!s){by('history-result').textContent='';historyControl();return;}
  for(const b of s.view.branches){const o=document.createElement('option');o.value=b.name;o.textContent=b.name+' · '+b.head.slice(7,19);branch.append(o);}
- for(const v of s.view.versions){const o=document.createElement('option');o.value=v.digest;o.textContent=v.digest.slice(7,19)+' · '+v.triage.replaceAll('_',' ');version.append(o);}
+ for(const v of s.view.versions){const o=document.createElement('option');o.value=v.digest;o.textContent=v.digest.slice(7,19)+' · '+v.triage.replaceAll('_',' ');version.append(o);right.append(o.cloneNode(true));}
  if(s.view.branches.some(b=>b.name===oldBranch))branch.value=oldBranch;
  else if(s.view.branches.some(b=>b.name==='main'))branch.value='main';
  if(s.view.versions.some(v=>v.digest===oldVersion))version.value=oldVersion;
+ if(s.view.versions.some(v=>v.digest===oldRight))right.value=oldRight;else right.value=s.view.versions.at(-1).digest;
  by('history-result').textContent=[s.view.versions.length+' exact version(s) · '+s.view.branches.length+' branch(es)',...s.view.branches.map(b=>b.name+' → '+b.head),
  ...s.view.versions.map(v=>v.digest.slice(7,19)+' · parent '+(v.parent?.slice(7,19)??'root')+' · '+v.triage.replaceAll('_',' ')),s.view.qualification].join('\n');
  historyControl();
 }
 by('history-branch').onchange=historyControl;
+by('history-version').addEventListener('change',clearHistoryComparison);
+by('history-compare-right').addEventListener('change',clearHistoryComparison);
+by('history-compare').onclick=()=>work(async ticket=>{
+ const h=history,s=h?.snapshot(),left=by('history-version').value,right=by('history-compare-right').value;
+ if(!s||left===right)return;
+ const result=await h.compareVersions({expectedHistoryPin:s.digest,leftVersionPin:left,rightVersionPin:right});
+ if(ticket!==epoch||h!==history||h.snapshot().digest!==s.digest||by('history-version').value!==left||by('history-compare-right').value!==right)return;
+ historyComparison=result;
+ by('history-compare-result').textContent=[result.relation.replaceAll('_',' '),'Common ancestor: '+result.baseDigest,
+  result.steps.left.length+' left revision(s) · '+result.steps.right.length+' right revision(s)',result.conflicts.length+' conflicting endpoint object change(s)',
+  ...result.outcomes.map(x=>x.id+': '+x.base+' → left '+x.left+' / right '+x.right),
+  ...['left','right'].flatMap(side=>result.steps[side].map((step,i)=>side+' revision '+(i+1)+': '+step.candidates.map(c=>c.id+' '+c.outcome.replaceAll('_',' ')).join('; '))),result.qualification].join('\n');
+ status('history_compare_ready','Exact retained lineage replayed; no history, draft or permission changed.');historyControl();
+});
+by('history-compare-export').onclick=()=>{if(historyComparison&&!by('history-compare-export').disabled)download(JSON.stringify(historyComparison),'sutra-history-lineage-comparison.json','application/json');};
 for(const id of ['history-file','history-pin'])by(id).addEventListener('input',historyControl);
 by('history-file').addEventListener('change',historyControl);
 by('history-durable-pin').addEventListener('input',()=>{inspectedDurableHistory=null;durableHistoryStatus(historySaveUncertain?'unknown':'idle',historySaveUncertain?'Save outcome remains unknown. Read the retained digest to verify it before another write.':'Retained durable digest edited. Host not contacted.');historyControl();});

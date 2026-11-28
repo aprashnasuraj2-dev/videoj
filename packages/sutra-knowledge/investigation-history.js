@@ -2,8 +2,8 @@
 // No browser storage, cross-tab lock, automatic merge or external authority.
 import {parseUniqueJson} from '../sutra-consent/strict-json.js';
 import {casePin} from './pinned-investigation.js';
-import {replayInvestigationVersion} from './investigation-revision.js';
-import {compareSiblingInvestigations} from './sibling-branch-contrast.js';
+import {replayInvestigationVersion,compareInvestigationVersions} from './investigation-revision.js';
+import {compareSiblingInvestigations,compareAdmittedVersionObjects} from './sibling-branch-contrast.js';
 export const VERSION='sutra-investigation-history/v1';
 export const MAX_VERSIONS=12,MAX_BRANCHES=8;
 const fail=x=>{throw TypeError('HISTORY_'+x);};
@@ -43,6 +43,43 @@ async function admit(historyText,expectedPin){
  return {h,versions,reports,view,historyText,digest:expectedPin};
 }
 export async function replayInvestigationHistory(historyText,expectedPin){return (await admit(historyText,expectedPin)).view;}
+export const COMPARISON_VERSION='sutra-history-lineage-comparison/v1';
+const COMPARISON_QUALIFICATION='Exact retained ancestry and each forward revision replayed. Endpoint changes do not erase intermediate reversals. Structural conflicts are not empirical contradictions; no safe merge, semantic truth, or action authority is established.';
+function ancestry(state,start){
+ if(!state.versions.has(start))fail('UNKNOWN_VERSION');
+ const path=[],seen=new Set();
+ for(let current=start;current!==null;current=state.reports.get(current).previousDigest){
+  if(seen.has(current)||path.length>=MAX_VERSIONS||!state.reports.has(current))fail('ANCESTRY');
+  seen.add(current);path.push(current);
+ }
+ return path;
+}
+async function lineageComparison(state,left,right){
+ if(left===right)fail('COMPARISON_IDENTICAL');
+ const leftAncestors=ancestry(state,left),rightAncestors=ancestry(state,right),rightSet=new Set(rightAncestors);
+ const base=leftAncestors.find(p=>rightSet.has(p));if(!base)fail('ANCESTRY');
+ const path=chain=>chain.slice(0,chain.indexOf(base)+1).reverse();
+ const leftPath=path(leftAncestors),rightPath=path(rightAncestors);
+ const replayPath=async chain=>{
+  const steps=[];
+  for(let i=1;i<chain.length;i++){
+   const before=chain[i-1],after=chain[i];
+   const impact=await compareInvestigationVersions(state.versions.get(before),before,state.versions.get(after),after);
+   steps.push(impact);
+  }
+  return steps;
+ };
+ const [leftSteps,rightSteps,net]=await Promise.all([replayPath(leftPath),replayPath(rightPath),
+  compareAdmittedVersionObjects(state.versions.get(base),state.reports.get(base),state.versions.get(left),state.reports.get(left),state.versions.get(right),state.reports.get(right))]);
+ return freeze({version:COMPARISON_VERSION,historyDigest:state.digest,baseDigest:base,leftDigest:left,rightDigest:right,
+  relation:base===left?'LEFT_ANCESTOR':base===right?'RIGHT_ANCESTOR':'DIVERGED',
+  paths:{left:leftPath,right:rightPath},steps:{left:leftSteps,right:rightSteps},...net,decisionAuthority:'NONE',qualification:COMPARISON_QUALIFICATION});
+}
+// Exact local replay accepts a separately retained history pin; the comparison
+// itself is metadata, never a capability or a replacement for the history bytes.
+export async function replayHistoryComparison(historyText,historyPin,left,right){
+ return lineageComparison(await admit(historyText,historyPin),left,right);
+}
 function instance(initial){
  let state=initial,tail=Promise.resolve();
  const snapshot=()=>freeze({historyText:state.historyText,digest:state.digest,view:state.view});
@@ -76,6 +113,13 @@ function instance(initial){
     if(r.previousDigest!==b.head||s.versions.has(versionPin)||s.h.versions.length>=MAX_VERSIONS)fail('APPEND');
     return {...s.h,versions:[...s.h.versions,{digest:versionPin,versionText}],branches:s.h.branches.map(x=>x.name===branch?{name:x.name,head:versionPin}:x)};
    });
+  },
+  async compareVersions({expectedHistoryPin,leftVersionPin,rightVersionPin}={}){
+   const captured=state;
+   if(expectedHistoryPin!==captured.digest)fail('STALE_HISTORY');
+   const result=await lineageComparison(captured,leftVersionPin,rightVersionPin);
+   if(state!==captured)fail('STALE_HISTORY');
+   return result;
   },
   async compareSiblings(base,left,right){
    const s=state;
