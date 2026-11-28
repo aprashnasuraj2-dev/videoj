@@ -2187,6 +2187,18 @@
         "docs/sutra-v2/phase2-reconciliation.json"
       ],
       "ci": "pending"
+    },
+    {
+      "id": "phase2-explicit-joint-observation-host",
+      "parent": "cb4af5d6c84f5a281daaefe6733057681f5d6299",
+      "qualification": "Actual loopback signed observation host, exact fresh approval and consent for distinct retries, failure preserves declared scenarios. Ephemeral host scope; no browser or remote egress claims.",
+      "changedFiles": [
+        "packages/sutra-knowledge/test/robust-acquisition.test.mjs",
+        "docs/sutra-v2/workstreams/04-evidence-acquisition.md",
+        "docs/sutra-v2/phase2-reconciliation.json",
+        "packages/sutra-knowledge/joint-acquisition-host.mjs"
+      ],
+      "ci": "pending"
     }
   ],
   "targetAudit": {

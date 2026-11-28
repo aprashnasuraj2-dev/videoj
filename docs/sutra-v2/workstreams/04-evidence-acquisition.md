@@ -56,3 +56,7 @@ Pinned attempt history distinguishes OBSERVED from FAILED_UNKNOWN. Unknown conta
 ### Independent failure-aware trace replay
 
 Python independently reconstructs the consumed actions, committed upper cost, remaining exposure, surviving joint scenario support and exact posterior-weighted strategies from pinned attempt history. Twenty repinned report mutations and four valid traces are exercised in the Node/Python differential regression. Same-project independent implementation, not independent operation or remote measurement. Exact CI pending.
+
+### Explicit trusted host execution of replanned observation
+
+The Node-only joint host captures exact route endpoints, recomputes the current attempt pin and chosen strategy, requires a one-use outer approval, and delegates actual request-specific disclosure to the common consent inspector. It checks current authority immediately before trusted transport entry. A refusal before contact does not consume the modeled action; failure after transport entry conservatively commits the precomputed unknown state. Signed outcomes can narrow the declared scenarios only after exact source/action/challenge checks and full replan. Actual loopback HTTP signer regression requires separate approvals, proves denial has zero contact, exercises an HTTP failure and distinct retry, and records receipt bytes without source mutation. No process-restart persistence, verified external egress, calibration or browser bridge is claimed. Exact CI pending.

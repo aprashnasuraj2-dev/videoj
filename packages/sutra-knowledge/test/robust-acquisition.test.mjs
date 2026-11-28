@@ -279,3 +279,40 @@ test('independent replan oracle checks prior cost, unknown non-evidence, posteri
  const script='import json,sys\nfrom verify_joint_acquisition import verify_replan\nrows=json.load(sys.stdin)\nresults=[verify_replan(x["bundle"]) for x in rows]\nprint(json.dumps(results))\nsys.exit(0 if results==[x["expected"] for x in rows] else 1)';
  const proc=spawnSync('python3',['-c',script],{cwd:fileURLToPath(new URL('../reference/',import.meta.url)),input:JSON.stringify(cases),encoding:'utf8',timeout:30000,maxBuffer:1048576});assert.equal(proc.status,0,proc.stderr||proc.stdout||String(proc.error));
 });
+
+import {createJointAcquisitionHost} from '../joint-acquisition-host.mjs';
+import {createDisclosureConsentInspector} from '../../sutra-consent/index.js';
+import {createServer} from 'node:http';
+import {generateKeyPairSync,createHash,sign} from 'node:crypto';
+test('actual loopback signed observation host requires fresh exact approval, records failure, and replans distinct retry',async()=>{
+ const f=await jointFixture();const p=JSON.parse(f.input.policyText);p.actions.push({...p.actions[0],id:'retry'});p.exposureBudget=3;
+ f.input.policyText=JSON.stringify(p);f.input.policyPin=await casePin(f.input.policyText);f.joint.policyPin=f.input.policyPin;f.joint.readCostLower.push({id:'retry',lower:0});
+ for(const row of f.joint.scenarios)row.outcomes.push({actionId:'retry',label:row.outcomes[0].label});
+ const bundle=await jointRun(f),{result,...input}=bundle,keys=generateKeyPairSync('ed25519'),seen=[],intents=[];
+ const pin=s=>'sha256:'+createHash('sha256').update(s).digest('hex');
+ const server=createServer(async(req,res)=>{
+  let body='';for await(const c of req)body+=c;const q=JSON.parse(body);seen.push(q.actionId);
+  if(q.actionId==='first'){res.writeHead(503);return res.end();}
+  const sourceText='high',bodyText=JSON.stringify({version:'sutra-authenticated-observation-body/v1',challenge:q.challenge,actionId:q.actionId,outcome:'high',sourceId:q.sourceId,sourceText,sourcePin:pin(sourceText),start:0,end:4}),bodyPin=pin(bodyText);
+  const receipt={version:'sutra-authenticated-observation/v1',keyId:'sensor',bodyText,bodyPin,signature:sign(null,Buffer.from('SUTRA/authenticated-observation/v1\0sensor\0'+bodyPin),keys.privateKey).toString('base64url')};
+  res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify(receipt));
+ });
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const endpoint='http://127.0.0.1:'+server.address().port+'/observe';
+ try{
+  let allowed=false;const inspector=createDisclosureConsentInspector({decide:i=>{intents.push(i);return allowed?'allow':'deny';}});
+  const host=await createJointAcquisitionHost({input,routes:p.actions.map(a=>({actionId:a.id,endpoint})),trustedKeys:[{keyId:'sensor',publicKey:keys.publicKey.export({format:'pem',type:'spki'}).toString()}],consentInspector:inspector});
+  const old=await host.prepareNext(),next=await host.prepareNext();assert.notEqual(old.planPin,next.planPin);assert.equal(next.plan.actionId,'first');
+  await assert.rejects(host.executeNext({approvedPlanPin:old.planPin}),e=>e.code==='PLAN_PIN');
+  assert.equal((await host.executeNext({approvedPlanPin:next.planPin})).status,'REFUSED_BEFORE_CONTACT');assert.deepEqual(seen,[]);assert.equal(host.snapshot().result.committedUpperCost,0);
+  allowed=true;const first=await host.prepareNext(),failure=await host.executeNext({approvedPlanPin:first.planPin});
+  assert.equal(failure.status,'FAILED_UNKNOWN');assert.equal(failure.snapshot.result.survivingScenarioIds.length,result.scenarioCount);assert.equal(failure.snapshot.result.committedUpperCost,2);assert.deepEqual(seen,['first']);
+  await assert.rejects(host.executeNext({approvedPlanPin:first.planPin}),e=>e.code==='PLAN_PIN');
+  const retry=await host.prepareNext();assert.notEqual(retry.plan.actionId,'first');assert.equal(seen.length,1);
+  const observed=await host.executeNext({approvedPlanPin:retry.planPin});assert.equal(observed.status,'OBSERVED');assert.equal(observed.snapshot.receipts.length,1);
+  const last=await host.prepareNext();assert.notEqual(last.plan.actionId,retry.plan.actionId);
+  const final=await host.executeNext({approvedPlanPin:last.planPin});assert.equal(final.status,'OBSERVED');assert.equal(final.snapshot.result.remainingExposure,0);assert.equal(final.snapshot.result.committedUpperCost,5);
+  assert.equal(final.snapshot.receipts.length,2);assert.equal(final.snapshot.result.strategies[1].plan.decision,'choose_true');assert.equal(await host.prepareNext(),null);
+  assert.equal(new Set(seen).size,3);assert.equal(intents.length,4);assert.equal(new Set(intents.map(i=>i.planPin)).size,4);
+  assert.equal(final.snapshot.decisionAuthority,'NONE');
+ }finally{server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
+});
