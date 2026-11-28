@@ -2250,6 +2250,17 @@
           "job": 141116625231
         }
       ]
+    },
+    {
+      "id": "phase2-complete-interval-operator-matrix",
+      "parent": "ed2fddf93a7d186d5cf056fa72992602f3cfb3ce",
+      "qualification": "All 20 admitted arithmetic/comparator combinations with 3 ranges and independent Python plus sample controls; unsupported operations documented.",
+      "changedFiles": [
+        "packages/sutra-knowledge/test/reviewed-interval.test.mjs",
+        "docs/sutra-v2/workstreams/05-independent-verification.md",
+        "docs/sutra-v2/phase2-reconciliation.json"
+      ],
+      "ci": "pending"
     }
   ],
   "targetAudit": {
