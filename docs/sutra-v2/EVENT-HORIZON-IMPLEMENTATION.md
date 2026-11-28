@@ -91,3 +91,7 @@ Next: verify actual CI; expand legacy inventory, active-run selection semantics,
 ## Evidence observatory and semantic inspection — 2026-11-28
 
 - Attach event-to-entity links only from exact recorded task/span identities; single finite CSS pulse for an observed execution start (no recurring animation, reduced-motion suppresses), distinguish terminal states, expose recorded event details and bounded inspection breadcrumbs. Count retained model, tool, search, document and peer consent records separately; no peer call or billing inference. Side-by-side competing candidates show recorded dependencies and explicit unavailable direction of evidence; no consensus or truth claim. Touch controls remain explicit. Node and actual Chromium assertions added; full acceptance remains open. Rollback: revert this commit.
+
+## Presentation modes and lab measurements — 2026-11-28
+
+- Add three local presentation palettes (dark observatory, scientific paper, phosphor/retro) using shared foreground/surface/focus/state tokens. Retain dark graph canvas for glyph contrast. Chromium checks nine foreground/surface contrast pairs per palette at 4.5:1 and preserves screenshots; no human WCAG certification. Named runtime region, graph region and entity group improve navigation. Extend existing cold desktop/emulated phone performance report with LCP, CLS session-window calculation and Event Timing maximum proxy plus p75 lab summary; no field INP or production measurements. No runtime changes or contacts. Exact-head evidence required.

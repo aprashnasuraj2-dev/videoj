@@ -40,7 +40,7 @@ function glyph(n,p){
  g.append(name,status);return g;
 }
 export function mountAdaptiveWorkspace(root,{feed,openTool,openWorkflow}){
- const section=E('section',undefined,'eh-shell');section.id='eh-workspace';section.setAttribute('aria-labelledby','eh-title');
+ const section=E('section',undefined,'eh-shell');section.id='eh-workspace';section.dataset.palette='observatory';section.setAttribute('aria-labelledby','eh-title');
  const head=E('div',undefined,'eh-head'),heading=E('h2','Intelligence takes the shape of the problem.');heading.id='eh-title';
  const lead=E('div');lead.append(E('p','EVENT HORIZON / ADAPTIVE WORKSPACE','eh-kicker'),heading,E('p','Observe the actual task graph and research activity. Participants appear only from recorded runtime state.','eh-copy'));
  const mark=E('span','Read-only runtime projection','eh-mark');head.append(lead,mark);
@@ -58,8 +58,8 @@ export function mountAdaptiveWorkspace(root,{feed,openTool,openWorkflow}){
  const trail=E('nav',undefined,'eh-trail');trail.setAttribute('aria-label','Runtime inspection path');
  const eventInspector=E('div',undefined,'eh-event-inspector');eventInspector.hidden=true;
  const split=E('div',undefined,'eh-split'),left=E('div',undefined,'eh-left'),right=E('aside',undefined,'eh-right');right.setAttribute('aria-label','Selected entity details');
- const canvas=E('div',undefined,'eh-canvas');canvas.setAttribute('aria-label','Visual topology; equivalent interactive list below');
- const roster=E('div',undefined,'eh-roster');roster.setAttribute('aria-label','Runtime entities');
+ const canvas=E('div',undefined,'eh-canvas');canvas.setAttribute('role','region');canvas.setAttribute('aria-label','Visual topology; equivalent interactive list below');
+ const roster=E('div',undefined,'eh-roster');roster.setAttribute('role','group');roster.setAttribute('aria-label','Runtime entities');
  const rosterTitle=E('h3','Participants and operations');
  const viewportControls=E('div',undefined,'eh-viewport-controls'),zoomText=E('small','100%');
  const pageControls=E('div',undefined,'eh-page-controls'),pageText=E('small');
@@ -68,7 +68,7 @@ export function mountAdaptiveWorkspace(root,{feed,openTool,openWorkflow}){
  const footer=E('p','Visualization does not execute agents, grant consent, or verify factual truth. Use the existing research, review and proof controls to perform operations.','eh-copy');
  const objectiveSlot=E('div',undefined,'eh-objective-slot');objectiveSlot.id='eh-objective-slot';objectiveSlot.hidden=true;
  const navSlot=E('div',undefined,'eh-navigation-slot');
- const runtime=E('div');runtime.id='eh-runtime';const runtimeOptions=E('details',undefined,'eh-runtime-options');runtimeOptions.append(E('summary','Run selection, layout and filters'),controls);
+ const runtime=E('div');runtime.id='eh-runtime';runtime.setAttribute('role','region');runtime.setAttribute('aria-label','Observed runtime');const runtimeOptions=E('details',undefined,'eh-runtime-options');runtimeOptions.append(E('summary','Run selection, layout and filters'),controls);
  runtime.append(status,counters,observation,trail,split,runtimeOptions,qualification,timeline,eventInspector,footer);
  section.append(head,objectiveSlot,navSlot,runtime);root.prepend(section);
  let selection=null,selectedRun='empty',latestObservedId=null,autoFollow=true,graph=emptyGraph(),destroyed=false,active=true,viewMode='runtime',localSequence=0;
@@ -218,6 +218,10 @@ export function mountAdaptiveWorkspace(root,{feed,openTool,openWorkflow}){
   {id:'notebook',name:'Notebook',panelId:'eh-notebook',mount:()=>{const instance=mountNotebook(section);if(latestKnowledge)instance.update(latestKnowledge);return instance;}}
  ];
  const navigation=mountWorkspaceNavigation(navSlot,viewDefinitions,{onSelect:switchView});
+ const palette=E('select');palette.id='eh-palette';
+ for(const [id,name] of [['observatory','Dark observatory'],['paper','Scientific paper'],['retro','Phosphor / retro']]){const option=E('option',name);option.value=id;palette.append(option);}
+ palette.addEventListener('change',()=>{if(['observatory','paper','retro'].includes(palette.value))section.dataset.palette=palette.value;});
+ navigation.nav.querySelector('.eh-nav-directory').append(field('Workspace appearance',palette));
  const missionDock=mountMissionDock(navSlot,{onOpen:()=>switchView('designer'),onObserve:observeDesigned,onCancel:()=>registry.instance('designer')?.cancel()});
  const viewError=E('p','','eh-state');viewError.hidden=true;viewError.setAttribute('role','status');navSlot.after(viewError);
  const registry=createLazyViews(viewDefinitions,{

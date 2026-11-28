@@ -12,7 +12,7 @@
 #eh-workspace input,#eh-workspace select,#eh-workspace button{max-width:100%;min-height:44px;background:var(--eh-panel);color:var(--eh-ink);border:1px solid var(--eh-line);border-radius:6px;padding:8px;font:inherit}
 #eh-workspace button{cursor:pointer;font-size:.84rem}
 #eh-workspace button:hover,#eh-workspace button[aria-pressed=true]{border-color:var(--eh-accent);color:var(--eh-accent)}
-#eh-workspace :is(button,input,select,summary):focus-visible{outline:3px solid #f6c779;outline-offset:2px}
+#eh-workspace :is(button,input,select,summary):focus-visible{outline:3px solid var(--eh-focus);outline-offset:2px}
 #eh-workspace .eh-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
 #eh-workspace .eh-metric{padding:10px 8px;border-top:1px solid var(--eh-line)}
 #eh-workspace .eh-metric strong{display:block;color:var(--eh-accent);font:700 clamp(1rem,2vw,1.5rem) ui-monospace,monospace;margin-top:5px}
@@ -53,8 +53,8 @@
 #eh-workspace [hidden]{display:none!important}
 #eh-workspace .eh-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--eh-line);padding:10px 0;margin:0 0 12px}
 #eh-workspace .eh-tabs button{flex:1 1 92px}
-#eh-workspace .eh-tabs button[aria-pressed=true]{background:#244139;color:#d5f7c8}
-#eh-workspace .eh-objective-slot{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end;border:1px solid var(--eh-line);background:#0d1921;border-radius:8px;padding:10px;margin:12px 0 0}
+#eh-workspace .eh-tabs button[aria-pressed=true]{background:var(--eh-selected);color:var(--eh-accent)}
+#eh-workspace .eh-objective-slot{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end;border:1px solid var(--eh-line);background:var(--eh-inset);border-radius:8px;padding:10px;margin:12px 0 0}
 #eh-workspace .eh-objective-slot .orb-field{color:var(--eh-muted);margin:0}
 #eh-workspace .eh-objective-slot textarea{width:100%;max-width:100%;min-height:68px;resize:vertical;background:var(--eh-panel);color:var(--eh-ink);border:1px solid var(--eh-line);border-radius:5px;font:inherit;padding:8px}
 #eh-workspace .eh-objective-slot button.orb-primary{background:#21634c;border-color:#548770;color:#f0f9f3}
@@ -73,8 +73,8 @@
 #eh-workspace .eh-knowledge-node[data-relation=selected]{border-color:var(--eh-accent)}
 #eh-workspace .eh-knowledge-node[data-relation=upstream]{border-left-color:#87C9EA}
 #eh-workspace .eh-knowledge-node[data-relation=downstream]{border-left-color:#F2BD7C}
-#eh-workspace .eh-rel{color:#d7e7d6}
-#eh-workspace .eh-quote{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;background:#0c161e;color:#e3ecea;border:1px solid var(--eh-line);padding:10px;border-radius:5px;font-size:.79rem}
+#eh-workspace .eh-rel{color:var(--eh-muted)}
+#eh-workspace .eh-quote{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;background:var(--eh-inset);color:var(--eh-ink);border:1px solid var(--eh-line);padding:10px;border-radius:5px;font-size:.79rem}
 #eh-workspace .eh-compute-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 #eh-workspace .eh-compute-value{display:block;font:700 clamp(1.4rem,4vw,2.3rem) ui-monospace,monospace;color:var(--eh-accent);overflow-wrap:anywhere}
 #eh-workspace .eh-compute-result:not(:empty){padding:14px;border:1px solid var(--eh-line);border-radius:7px;background:var(--eh-panel)}
@@ -83,7 +83,7 @@
 
 #eh-workspace .eh-capability-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:8px}
 #eh-workspace .eh-check{display:flex;align-items:flex-start;gap:10px;padding:10px;border:1px solid var(--eh-line);border-radius:6px;background:var(--eh-panel);color:var(--eh-ink)}
-#eh-workspace .eh-check input[type=checkbox]{min-height:0;width:18px;height:18px;flex:0 0 18px;margin:3px 0;accent-color:#a9e5b3}
+#eh-workspace .eh-check input[type=checkbox]{min-height:0;width:18px;height:18px;flex:0 0 18px;margin:3px 0;accent-color:var(--eh-accent)}
 #eh-workspace .eh-check span{display:grid;gap:4px}
 #eh-workspace .eh-check strong{font-size:.85rem}
 #eh-workspace .eh-check small{font-size:.73rem}
@@ -91,9 +91,9 @@
 #eh-workspace .eh-boundaries legend{color:var(--eh-muted);font-size:.85rem;padding:0 5px}
 #eh-workspace .eh-alternatives,#eh-workspace .eh-atlas-index,#eh-workspace .eh-atlas-passport{display:grid;gap:10px;margin:12px 0}
 #eh-workspace .eh-alternative,#eh-workspace .eh-index-card,#eh-workspace .eh-atlas-passport:not(:empty){padding:14px;background:var(--eh-panel);border:1px solid var(--eh-line);border-radius:8px}
-#eh-workspace .eh-gap{padding:12px;border:1px dashed #c79c65;color:#f5d1a0;border-radius:7px}
+#eh-workspace .eh-gap{padding:12px;border:1px dashed var(--eh-warn);color:var(--eh-warn);border-radius:7px}
 #eh-workspace .eh-workflow-lanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:8px;margin:10px 0}
-#eh-workspace .eh-workflow-lanes>div,#eh-workspace .eh-definition{display:grid;gap:6px;padding:10px;background:#101d26;border:1px solid var(--eh-line);border-radius:6px}
+#eh-workspace .eh-workflow-lanes>div,#eh-workspace .eh-definition{display:grid;gap:6px;padding:10px;background:var(--eh-inset);border:1px solid var(--eh-line);border-radius:6px}
 #eh-workspace .eh-alternative ul{color:var(--eh-muted);font-size:.83rem;padding-left:22px}
 #eh-workspace .eh-atlas-definitions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:8px}
 #eh-workspace .eh-index-card button{display:block;margin-top:8px}
@@ -216,7 +216,7 @@
  margin:12px 0;
  border:1px solid var(--eh-line);
  border-radius:8px;
- background:#101e25;
+ background:var(--eh-inset);
  overflow:auto;
 }
 #eh-workspace .eh-proof-canvas svg{
@@ -271,7 +271,7 @@
  justify-content:space-between;
 }
 #eh-workspace .eh-design-graph{
- background:#101e25;
+ background:var(--eh-inset);
  border:1px solid var(--eh-line);
  border-radius:8px;
  min-height:120px;
@@ -311,7 +311,7 @@
 }
 #eh-workspace .eh-design-inspector textarea,#eh-workspace #eh-network-designer textarea{
  resize:vertical;
- background:#101d25;
+ background:var(--eh-inset);
  border:1px solid var(--eh-line);
  border-radius:6px;
  color:var(--eh-ink);
@@ -366,7 +366,7 @@
  resize:vertical;
  border:1px solid var(--eh-line);
  border-radius:6px;
- background:#101d25;
+ background:var(--eh-inset);
  color:var(--eh-ink);
  font:inherit;
  font-size:.85rem;
@@ -411,7 +411,7 @@
 #eh-workspace .eh-objective-intake textarea{
  width:100%;
  resize:vertical;
- background:#101d25;
+ background:var(--eh-inset);
  border:1px solid var(--eh-line);
  border-radius:6px;
  color:var(--eh-ink);
@@ -427,7 +427,7 @@
  gap:5px;
  border:1px solid var(--eh-line);
  border-radius:7px;
- background:#101d25;
+ background:var(--eh-inset);
  padding:10px;
 }
 
@@ -440,7 +440,7 @@
 #eh-workspace .eh-scenario-fields textarea{
  width:100%;
  resize:vertical;
- background:#101d25;
+ background:var(--eh-inset);
  border:1px solid var(--eh-line);
  color:var(--eh-ink);
  border-radius:6px;
@@ -490,19 +490,19 @@
  font-size:.75rem;
 }
 #eh-workspace .eh-scenario-table button[data-state=satisfied]{
- background:#244939;
- border-color:#79b694;
+ background:var(--eh-positive-bg);
+ border-color:var(--eh-accent);
 }
 #eh-workspace .eh-scenario-table button[data-state=refuted]{
- background:#52352e;
- border-color:#e8a78d;
+ background:var(--eh-negative-bg);
+ border-color:var(--eh-warn);
 }
 #eh-workspace .eh-scenario-table button[data-state=blocked]{
- background:#514229;
- border-color:#e6c37a;
+ background:var(--eh-warning-bg);
+ border-color:var(--eh-warn);
 }
 #eh-workspace .eh-scenario-table button[aria-pressed=true]{
- outline:2px solid #f6cc80;
+ outline:2px solid var(--eh-focus);
  outline-offset:-2px;
 }
 @media(max-width:760px){
@@ -638,7 +638,7 @@
  padding:7px;
  border:1px solid var(--eh-line);
  border-radius:8px;
- background:#12212a;
+ background:var(--eh-inset);
 }
 #eh-workspace .eh-nav-label{
  font:600 .67rem ui-monospace,monospace;
@@ -706,7 +706,7 @@
 }
 #eh-workspace .eh-command-item[data-highlight=true]{
  border-color:var(--eh-accent);
- background:#244139;
+ background:var(--eh-selected);
 }
 #eh-workspace .eh-command-dialog:not([open]){
  display:none;
@@ -716,7 +716,7 @@
 }
 #eh-workspace .eh-metric{
  padding:8px;
- background:#13232c;
+ background:var(--eh-panel);
  border:1px solid var(--eh-line);
  border-radius:7px;
 }
@@ -789,7 +789,7 @@
  display:grid;
  gap:7px;
  padding:10px;
- background:#101d25;
+ background:var(--eh-inset);
  border:1px solid var(--eh-line);
  border-radius:8px;
 }
@@ -836,7 +836,7 @@
 }
 #eh-workspace .eh-mission-dock{
  border:1px solid var(--eh-line);
- background:#172a31;
+ background:var(--eh-panel);
  border-radius:8px;
  padding:10px;
  margin:8px 0;
@@ -968,3 +968,16 @@
 #eh-workspace .eh-candidate-grid article{padding:12px;border:1px solid var(--eh-line);background:var(--eh-panel);border-radius:8px;display:grid;gap:6px;align-content:start}
 #eh-workspace .eh-candidate-grid button{text-align:left}
 @media(max-width:600px){#eh-workspace .eh-viewport-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}#eh-workspace .eh-viewport-controls button,#eh-workspace .eh-trail button{min-height:44px}#eh-workspace .eh-roster{max-height:400px}}
+
+/* Palette changes are local presentation only. The SVG observatory keeps its
+   independent dark canvas so identity glyph contrast is invariant. */
+#eh-workspace{--eh-inset:#101d25;--eh-selected:#244139;--eh-focus:#f6c779;--eh-warn:#f5d1a0;--eh-positive-bg:#244939;--eh-negative-bg:#52352e;--eh-warning-bg:#514229;color-scheme:dark}
+#eh-workspace[data-palette=paper]{--eh-bg:#f4f1e9;--eh-panel:#fffdf7;--eh-line:#8a948d;--eh-ink:#172724;--eh-muted:#435b54;--eh-accent:#166044;--eh-inset:#eaece4;--eh-selected:#dcece0;--eh-focus:#124f99;--eh-warn:#824819;--eh-positive-bg:#dbefe0;--eh-negative-bg:#fbe0dc;--eh-warning-bg:#f3e6c9;color-scheme:light}
+#eh-workspace[data-palette=retro]{--eh-bg:#101c13;--eh-panel:#19291b;--eh-line:#658a57;--eh-ink:#e3f6d4;--eh-muted:#b8d7a7;--eh-accent:#bafc7c;--eh-inset:#142217;--eh-selected:#2a4422;--eh-focus:#f9d782;--eh-warn:#f3cf88;--eh-positive-bg:#27412b;--eh-negative-bg:#49332a;--eh-warning-bg:#44391e}
+#eh-workspace[data-palette=paper] .eh-kicker,#eh-workspace[data-palette=paper] .eh-head h2{letter-spacing:.025em}
+#eh-workspace[data-palette=retro] :is(.eh-kicker,.eh-state,.eh-metric strong,.eh-nav-current>strong){font-family:ui-monospace,monospace}
+#eh-workspace .eh-nav-directory>.eh-field{margin-top:10px}
+#eh-workspace .eh-nav-directory>.eh-field select{width:100%}
+#eh-workspace :is(.eh-candidate-grid article,.eh-guide-results article,.eh-domain-detail){box-shadow:0 1px 0 color-mix(in srgb,var(--eh-line) 30%,transparent)}
+#eh-workspace button:disabled{opacity:.62;cursor:not-allowed}
+#eh-workspace button:focus-visible,#eh-workspace a:focus-visible{outline-offset:3px}

@@ -14,10 +14,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   assert.equal(await page.locator('#orb-map').isVisible(),false);
   assert.match(await page.locator('#eh-status').innerText(),/No recorded execution/);
   assert.equal(await page.locator('#eh-workspace .eh-entity').count(),0);
+  assert.equal(await page.locator('#eh-workspace').getAttribute('data-palette'),'observatory');
   assert.equal(await page.locator('#eh-workspace [data-lazy-view=pending]').count(),10);
   assert.equal(await page.locator('#eh-proof-evaluate').count(),0);
   assert.equal(await page.locator('#eh-notebook-save').count(),0);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  const runtime=page.locator('#eh-runtime');assert.equal(await runtime.getAttribute('aria-label'),'Observed runtime');
   if(width===390)assert.ok(await page.locator('#orb-autonomous-objective').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight),'objective visible within 390 × 844 viewport');
   await page.screenshot({path:path.join(out,'event-horizon-'+width+'.png'),fullPage:false});
   if(width<1000){assert.equal(await page.locator('.eh-nav-directory').getAttribute('open'),null);await page.locator('.eh-nav-directory > summary').click();}
@@ -34,6 +36,20 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await page.locator('.eh-tabs').getByRole('button',{name:'Compose',exact:true}).click();await page.locator('#eh-domain-launchpad').getByRole('button',{name:'Mathematics',exact:true}).click();assert.match(await page.locator('#eh-domain-launchpad').innerText(),/Symbolic algebra/);await page.locator('#eh-domain-launchpad').getByRole('button',{name:'Compare suggested capabilities',exact:true}).click();await page.locator('#eh-compose').getByRole('button',{name:'Exact calculation',exact:true}).click();assert.match(await page.locator('#eh-compose-status').innerText(),/1 candidate composition/);await page.locator('#eh-compose').getByRole('button',{name:'Open Direct quantity kernel',exact:true}).click();assert.equal(await page.locator('#eh-compute-value').innerText(),'1 m');
   await page.locator('.eh-tabs').getByRole('button',{name:'Agent Atlas',exact:true}).click();assert.match(await page.locator('#eh-atlas-status').innerText(),/No publisher has been contacted/);await page.locator('#eh-atlas-read').click();await page.waitForFunction(()=>document.querySelector('#eh-atlas-status').textContent.includes('declared networks found'));await page.locator('#eh-atlas').getByRole('button',{name:'Inspect investigation',exact:true}).click();await page.waitForFunction(()=>document.querySelector('#eh-atlas-status').textContent.includes('Network definition inspected'));assert.equal(await page.locator('#eh-atlas .eh-definition').count(),2);assert.match(await page.locator('#eh-atlas .eh-atlas-passport').innerText(),/None instantiated by inspection/);await page.screenshot({path:path.join(out,'event-horizon-atlas-'+width+'.png'),fullPage:false});
   if(width===1440){
+   // Test real palette tokens in the rendered application, not a design mock.
+   for(const palette of ['paper','retro','observatory']){
+    await page.locator('#eh-palette').selectOption(palette);
+    assert.equal(await page.locator('#eh-workspace').getAttribute('data-palette'),palette);
+    const ratios=await page.locator('#eh-workspace').evaluate(el=>{
+     const styles=getComputedStyle(el);
+     const rgb=h=>h.trim().replace('#','').match(/.{2}/g).map(x=>parseInt(x,16)/255);
+     const luminance=h=>rgb(h).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0);
+     const ratio=(a,b)=>{const x=luminance(styles.getPropertyValue(a)),y=luminance(styles.getPropertyValue(b));return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
+     return ['--eh-ink','--eh-muted','--eh-accent'].flatMap(f=>['--eh-bg','--eh-panel','--eh-inset'].map(bg=>ratio(f,bg)));
+    });
+    assert.ok(ratios.every(x=>x>=4.5),'palette contrast '+palette+' '+ratios.join(','));
+    await page.screenshot({path:path.join(out,'event-horizon-palette-'+palette+'.png'),fullPage:false});
+   }
    await page.locator('#eh-workspace-launcher').click();
    await page.getByLabel('Search workspace tools').fill('receipt');
    await page.getByLabel('Search workspace tools').press('Enter');
