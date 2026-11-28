@@ -69,21 +69,29 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    assert.equal(await page.locator('#eh-scenarios [data-state=refuted]').count(),1);
    await page.screenshot({path:path.join(out,'event-horizon-scenario-matrix.png'),fullPage:false});
    await page.locator('.eh-tabs').getByRole('button',{name:'Network designer',exact:true}).click();
+   await page.locator('#eh-network-designer').getByText('Compare against a retained local draft',{exact:true}).click();
+   await page.locator('#eh-network-designer').getByRole('button',{name:'Retain current definition as baseline',exact:true}).click();
+   await page.waitForFunction(()=>document.querySelector('#eh-network-designer .eh-revision-diff').textContent.includes('Retained definition digest: sha256:'));
+   assert.match(await page.locator('#eh-network-designer .eh-revision-diff').innerText(),/Unchanged declarations\s+specialist/);
    await page.locator('#eh-network-designer').getByLabel('New definition ID').fill('evidence');
    await page.locator('#eh-network-designer').getByRole('button',{name:'Add definition',exact:true}).click();
    await page.locator('[data-definition=specialist]').click();
    await page.locator('#eh-network-designer').getByLabel('Delegate to').selectOption('evidence');
    await page.locator('#eh-network-designer').getByRole('button',{name:'Connect selected definition',exact:true}).click();
    assert.match(await page.locator('#eh-design-status').innerText(),/delegation admitted/);
+   assert.match(await page.locator('#eh-network-designer .eh-revision-diff').innerText(),/Added definitions\s+evidence/);
+   assert.match(await page.locator('#eh-network-designer .eh-revision-diff').innerText(),/New delegation links\s+specialist → evidence/);
    await page.locator('[data-definition=evidence]').click();
    await page.locator('#eh-network-designer').getByLabel('Delegate to').selectOption('specialist');
    await page.locator('#eh-network-designer').getByRole('button',{name:'Connect selected definition',exact:true}).click();
    assert.match(await page.locator('#eh-design-status').innerText(),/CYCLE/);
    await page.screenshot({path:path.join(out,'event-horizon-network-designer.png'),fullPage:false});
-   let modelPosts=0;
+   let modelPosts=0,releaseSecond,notifySecond;
+   const holdSecond=new Promise(resolve=>{releaseSecond=resolve;}),secondStarted=new Promise(resolve=>{notifySecond=resolve;});
    await page.route(origin+'/api/status',r=>r.fulfill({json:{inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted',provider:'groq',model:'fixture-model',inferenceContractId:'a'.repeat(64)}}));
-   await page.route(origin+'/api/v1/chat/completions',r=>{
+   await page.route(origin+'/api/v1/chat/completions',async r=>{
     modelPosts++;
+    if(modelPosts===2){notifySecond();await holdSecond;}
     assert.equal(r.request().headers()['x-sutra-inference-contract'],'a'.repeat(64));
     const body=r.request().postDataJSON();
     assert.equal(body.model,'fixture-model');
@@ -105,6 +113,17 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    assert.equal(await page.locator('#eh-mission-dock').getAttribute('data-phase'),'previewed');
    assert.equal(await page.locator('#eh-designed-run').isDisabled(),true);
    await page.locator('#eh-designed-execution input[type=checkbox]').check();
+   await page.locator('#eh-network-designer').getByText('Network metadata and limits',{exact:true}).click();
+   await page.locator('#eh-network-designer').getByLabel('Public network description').fill('Unapplied metadata must revoke the preview.');
+   assert.equal(await page.locator('#eh-designed-run').isDisabled(),true);
+   assert.equal(await page.locator('#eh-designed-prepare').isDisabled(),true);
+   assert.equal(modelPosts,0);
+   await page.locator('[data-definition=evidence]').click();
+   assert.equal(await page.locator('#eh-network-designer').getByLabel('Public network description').inputValue(),'A local, declarative network. Define capabilities before selecting a model.');
+   assert.equal(await page.locator('#eh-designed-run').isDisabled(),true);
+   await page.locator('#eh-designed-prepare').click();
+   await page.waitForFunction(()=>document.querySelector('#eh-designed-execution').dataset.phase==='previewed');
+   await page.locator('#eh-designed-execution input[type=checkbox]').check();
    await page.locator('[data-definition=evidence]').click();
    await page.locator('#eh-network-designer').getByLabel('Public instructions').fill('Return a revised evidence assessment.');
    await page.locator('#eh-network-designer').getByRole('button',{name:'Apply definition fields',exact:true}).click();
@@ -114,7 +133,23 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    await page.waitForFunction(()=>document.querySelector('#eh-designed-execution').dataset.phase==='previewed');
    await page.locator('#eh-designed-execution input[type=checkbox]').check();
    await page.locator('#eh-designed-run').click();
+   // Hold an actual injected child request to inspect the graph while events are still arriving.
+   let selectedKey,previousTransform;
+   try{
+    let timer;try{await Promise.race([secondStarted,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Second model request did not start')),15000);})]);}finally{clearTimeout(timer);}
+    await page.locator('#eh-mission-dock').getByRole('button',{name:'Inspect runtime trace',exact:true}).click();
+    const entity=page.locator('#eh-workspace .eh-roster button[data-entity]').first();
+    await entity.click();
+    selectedKey=await entity.getAttribute('data-entity');
+    previousTransform=await page.locator('#eh-workspace .eh-canvas').evaluate((canvas,key)=>[...canvas.querySelectorAll('[data-entity]')].find(e=>e.dataset.entity===key)?.getAttribute('transform'),selectedKey);
+    assert.ok(previousTransform);
+   }finally{releaseSecond();}
    await page.waitForFunction(()=>document.querySelector('#eh-designed-execution').dataset.phase==='completed');
+   await page.waitForFunction(()=>document.querySelector('#eh-status').textContent.includes('Designed network trace · completed'));
+   const finalTransform=await page.locator('#eh-workspace .eh-canvas').evaluate((canvas,key)=>[...canvas.querySelectorAll('[data-entity]')].find(e=>e.dataset.entity===key)?.getAttribute('transform'),selectedKey);
+   assert.equal(finalTransform,previousTransform);
+   assert.equal(await page.locator('#eh-workspace .eh-roster').evaluate((roster,key)=>[...roster.querySelectorAll('[data-entity]')].find(e=>e.dataset.entity===key)?.getAttribute('aria-pressed'),selectedKey),'true');
+   await page.locator('.eh-tabs').getByRole('button',{name:'Network designer',exact:true}).click();
    assert.equal(modelPosts,3);
    assert.equal(await page.locator('#eh-mission-dock').getAttribute('data-phase'),'completed');
    assert.match(await page.locator('#eh-designed-execution').innerText(),/Fixture candidate from custom network/);
