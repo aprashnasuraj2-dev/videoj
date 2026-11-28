@@ -429,7 +429,7 @@
       "id": "V2-CF-001",
       "queueState": "remaining",
       "acceptance": "Wire counterfactual challenge into the unified investigation workspace.",
-      "reconciliation": "uninspected at requirement level",
+      "reconciliation": "partial; implementation candidate",
       "implementation": [],
       "evidence": [],
       "missingAcceptance": "Wire counterfactual challenge into the unified investigation workspace."
@@ -438,7 +438,7 @@
       "id": "V2-CF-002",
       "queueState": "remaining",
       "acceptance": "Create practical review UI for found witnesses, searched coverage and unresolved search.",
-      "reconciliation": "uninspected at requirement level",
+      "reconciliation": "partial; implementation candidate",
       "implementation": [],
       "evidence": [],
       "missingAcceptance": "Create practical review UI for found witnesses, searched coverage and unresolved search."
@@ -492,7 +492,7 @@
       "id": "V2-CF-008",
       "queueState": "remaining",
       "acceptance": "Connect counterfactual evidence to ambiguity review and benchmark artifacts without automatic semantic adoption.",
-      "reconciliation": "uninspected at requirement level",
+      "reconciliation": "partial; implementation candidate",
       "implementation": [],
       "evidence": [],
       "missingAcceptance": "Connect counterfactual evidence to ambiguity review and benchmark artifacts without automatic semantic adoption."
@@ -631,7 +631,7 @@
       "id": "V2-UX-004",
       "queueState": "remaining",
       "acceptance": "Integrate #56 counterfactual challenge and coverage state.",
-      "reconciliation": "uninspected at requirement level",
+      "reconciliation": "partial; implementation candidate",
       "implementation": [],
       "evidence": [],
       "missingAcceptance": "Integrate #56 counterfactual challenge and coverage state."
@@ -667,7 +667,7 @@
       "id": "V2-UX-008",
       "queueState": "remaining",
       "acceptance": "Implement cancellation/error/recovery UX that distinguishes refused, failed, unknown and recoverable states.",
-      "reconciliation": "uninspected at requirement level",
+      "reconciliation": "partial; implementation candidate",
       "implementation": [],
       "evidence": [],
       "missingAcceptance": "Implement cancellation/error/recovery UX that distinguishes refused, failed, unknown and recoverable states."
@@ -1809,6 +1809,19 @@
         "packages/sutra-knowledge/robust-acquisition.js",
         "packages/sutra-knowledge/reference/verify_robust_acquisition.py",
         "docs/sutra-v2/workstreams/04-evidence-acquisition.md",
+        "docs/sutra-v2/phase2-reconciliation.json"
+      ],
+      "ci": "pending"
+    },
+    {
+      "id": "phase2-integrated-resumable-counterfactual-review",
+      "parent": "92ed084473ccb140e3258238bec9ff0424bd0679",
+      "qualification": "Browser bounded streaming search and exact export; no independent streaming oracle or human acceptance.",
+      "changedFiles": [
+        "apps/sutra-v2/src/reviewed-workspace.js",
+        "apps/sutra-v2/index.html",
+        "apps/sutra-v2/test/browser.cjs",
+        "docs/sutra-v2/workstreams/06-counterfactuals.md",
         "docs/sutra-v2/phase2-reconciliation.json"
       ],
       "ci": "pending"

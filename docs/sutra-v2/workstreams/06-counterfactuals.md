@@ -37,3 +37,7 @@ Corrected run 45758730031 revealed a substantive implementation defect rather th
 ## Phase 2 — replay-bound streaming coverage
 
 The original merge accepted mutable, caller-constructed chunk counters, pair sets and witnesses; arbitrary counters could falsely claim domain exhaustion. Local chunks are now deeply frozen, and only actual same-process evaluations enter the fast merge. Imported chunks require a separately retained digest, exact bounded fresh replay, and equality across all fields. Each pair now counts decisive and unresolved evaluations separately; complete enumeration with unresolved arithmetic cannot claim proof of absence. Added cancellation and replay work limits; no claim of independent verification or semantic equivalence. Exact-head CI pending.
+
+## Phase 2 — integrated resumable challenge review
+
+The existing reviewed-investigation surface now offers streaming search over the same explicitly selected quantities, local chunk cancellation and resumption, separate pair-level decisive/unresolved coverage, actual witness assignments and exact export digests. A bounded session refuses more than 4,096 assignments/64 chunks and 256 KiB chunk data. Changing the version or axes invalidates coverage/export; no hypothetical value is adopted. Browser regression checks prefix versus exhausted domain, retained version, actual export and invalidation. Imported records require fresh replay through the existing kernel API; no new independent streaming oracle or human usability claim. Exact-head CI pending.

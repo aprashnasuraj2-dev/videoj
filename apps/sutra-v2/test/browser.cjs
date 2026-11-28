@@ -895,6 +895,21 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   const gridPin=await reviewPage.locator('#review-world-snapshot-pin').innerText(),planPin=await reviewPage.locator('#review-world-plan-pin').innerText();
   fs.writeFileSync(path.join(output,'living-world-grid.sha256'),gridPin+'\n');fs.writeFileSync(path.join(output,'living-world-plan.sha256'),planPin+'\n');
   assert.equal(gridPin,'sha256:'+require('node:crypto').createHash('sha256').update(gridBytes).digest('hex'));
+  await reviewPage.locator('#review-stream-panel > summary').click();
+  await reviewPage.locator('#review-stream-chunk-size').selectOption('1');
+  await reviewPage.locator('#review-stream-run').click();await reviewState('stream_ready');
+  assert.match(await reviewPage.locator('#review-stream-result').innerText(),/1 \/ 4 assignments evaluated · incomplete search/);
+  const streamVersion=await reviewPage.locator('#review-semantic-pin').innerText();
+  await reviewPage.locator('#review-stream-chunk-size').selectOption('4');
+  await reviewPage.locator('#review-stream-run').click();await reviewState('stream_ready');
+  assert.match(await reviewPage.locator('#review-stream-result').innerText(),/4 \/ 4 assignments evaluated · domain exhausted/);
+  assert.equal(await reviewPage.locator('#review-stream-run').isDisabled(),true);
+  const streamDownload=reviewPage.waitForEvent('download');await reviewPage.locator('#review-stream-export').click();
+  const streamBytes=fs.readFileSync(await (await streamDownload).path()),stream=JSON.parse(streamBytes);
+  assert.equal(stream.versionPin,streamVersion);assert.equal(JSON.parse(stream.chunksText).length,2);
+  assert.equal(stream.chunksPin,'sha256:'+require('node:crypto').createHash('sha256').update(stream.chunksText).digest('hex'));
+  fs.writeFileSync(path.join(output,'living-streaming-counterfactual.json'),streamBytes);
+  assert.equal(await reviewPage.locator('#review-semantic-pin').innerText(),streamVersion);
   await reviewPage.locator('#review-probe-panel > summary').click();
   await reviewPage.locator('#review-probe-budget').selectOption('1');await reviewPage.locator('#review-probe-run').click();await reviewState('probe_ready');
   assert.match(await reviewPage.locator('#review-probe-summary').innerText(),/1 \/ 1 discovered structural differences covered by 1 review assignment/);
@@ -908,7 +923,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   fs.writeFileSync(path.join(output,'living-probe-suite.json'),probeBytes);fs.writeFileSync(path.join(output,'living-probe-suite.sha256'),probePin+'\n');fs.writeFileSync(path.join(output,'living-probe-plan.sha256'),probePlan+'\n');
   await reviewPage.locator('#review-probe-budget').selectOption('2');assert.equal(await reviewPage.locator('#review-probe-export').isDisabled(),true);
   await reviewPage.locator('#review-probe-run').click();await reviewState('probe_ready');
-  await reviewFill('world-values-2','41/4, 25/2, 0');assert.equal(await reviewPage.locator('#review-world-export').isDisabled(),true);assert.equal(await reviewPage.locator('#review-probe-export').isDisabled(),true);
+  await reviewFill('world-values-2','41/4, 25/2, 0');assert.equal(await reviewPage.locator('#review-stream-export').isDisabled(),true);assert.equal(await reviewPage.locator('#review-world-export').isDisabled(),true);assert.equal(await reviewPage.locator('#review-probe-export').isDisabled(),true);
   }
   const livingPin=await reviewPage.locator('#review-semantic-pin').innerText();assert.match(livingPin,/^sha256:[a-f0-9]{64}$/);
   const livingDownload=reviewPage.waitForEvent('download');await reviewPage.locator('#review-semantic-export').click();

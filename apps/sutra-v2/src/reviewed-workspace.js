@@ -24,6 +24,7 @@ import {compareSiblingInvestigations} from '../../../packages/sutra-knowledge/si
 import {guidedLivingCase} from '../../../packages/sutra-knowledge/examples/guided-living-case.js';
 import {exportStructuralExposure} from '../../../packages/sutra-knowledge/structural-exposure.js';
 import {evaluateSemanticWorldGrid} from '../../../packages/sutra-knowledge/semantic-world-grid.js';
+import {searchSemanticCounterfactualChunk,mergeSemanticCounterfactualChunks} from '../../../packages/sutra-knowledge/streaming-counterfactual-search.js';
 import {compileReviewedExpression} from '../../../packages/sutra-knowledge/reviewed-expression.js';
 import {restoreReviewedSourceDraft,reviseReviewedSourceDraft,withdrawReviewedSourceDraft} from '../../../packages/sutra-knowledge/source-draft-restore.js';
 import {planInvestigationClarifications} from '../../../packages/sutra-knowledge/clarification-plan.js';
@@ -53,6 +54,8 @@ const activeQuestionSides=()=>questionMode()?questionSides:questionSides.slice(0
 let tablePreview=null,tableSelections=[],history=null,acquisitionCurrent=null,intervalCurrent=null,binomialCurrent=null,fisherCurrent=null;
 const historyHost=createHistoryHostClient();
 let historyComparison=null;
+let streamingCurrent=null,streamingController=null;
+const STREAM_LIMIT=4096,STREAM_CHUNKS=64;
 let historySaveUncertain=false,inspectedDurableHistory=null,previousLocalHistory=null,historyAdoptionPending=false,adoptedHistoryPin=null,historySaveController=null;
 // Use the existing canonical history object; recovery never alters evidence draft or baseline.
 function markHistorySaveUnknown(attempted){
@@ -905,7 +908,8 @@ by('batch-run').onclick=()=>work(async ticket=>{
 by('batch-export').onclick=()=>{if(batchCurrent&&!busy)download(batchCurrent,'sutra-reviewed-order-contrast.json','application/json');};
 function clearAcquisition(){acquisitionCurrent=null;by('acquisition-result').textContent='';for(const id of ['acquisition-snapshot-pin','acquisition-version-pin','acquisition-grid-pin','acquisition-policy-pin'])by(id).textContent='';}
 function clearProbe(){probeCurrent=null;by('probe-summary').textContent='';by('probe-cards').replaceChildren();by('probe-result').textContent='';by('probe-disclosure').textContent='No probe report available.';by('probe-snapshot-pin').textContent='';by('probe-plan-pin').textContent='';}
-function clearGrid(){clearProbe();clearAcquisition();gridCurrent=null;by('world-result').textContent='';by('world-plan-pin').textContent='';by('world-snapshot-pin').textContent='';}
+function clearStreaming(){streamingController?.abort();streamingCurrent=null;by('stream-result').textContent='';by('stream-domain-pin').textContent='';by('stream-chunks-pin').textContent='';}
+function clearGrid(){clearStreaming();clearProbe();clearAcquisition();gridCurrent=null;by('world-result').textContent='';by('world-plan-pin').textContent='';by('world-snapshot-pin').textContent='';}
 function clearBranch(){branchCurrent=null;by('branch-result').textContent='';}
 function invalidateSemantic(){
  clearTransaction();clearWithdrawalPreview();clearWithdrawalExport();clearBranch();clearIntervals();clearBinomial();clearFisher();
@@ -934,6 +938,11 @@ function semanticControl(){
  by('probe-budget').disabled=busy||!gridCurrent;by('probe-run').disabled=busy||!gridCurrent;for(const id of ['probe-export','probe-export-pin','probe-plan-pin-export'])by(id).disabled=busy||!probeCurrent;
  by('world-run').disabled=busy||!semanticCurrent;by('world-export').disabled=busy||!gridCurrent;by('world-export-pin').disabled=busy||!gridCurrent;
  for(const e of by('world-fields').querySelectorAll('input,select'))e.disabled=busy||!semanticCurrent;
+ const canResume=!!streamingCurrent&&!streamingCurrent.result.coverage.complete&&streamingCurrent.result.coverage.evaluatedAssignments<STREAM_LIMIT&&streamingCurrent.chunks.length<STREAM_CHUNKS;
+ by('stream-run').disabled=busy||!semanticCurrent||!!streamingCurrent&&!canResume;
+ by('stream-chunk-size').disabled=busy||!semanticCurrent;by('stream-reset').disabled=busy||!streamingCurrent;
+ by('stream-cancel').disabled=!streamingController||streamingController.signal.aborted;
+ by('stream-export').disabled=busy||!streamingCurrent;by('stream-export-pin').disabled=busy||!streamingCurrent;
  for(const id of ['acquisition-mistake','acquisition-abstain','acquisition-source-cost','acquisition-read-cost','acquisition-exposure','acquisition-budget','acquisition-failure','acquisition-run'])by(id).disabled=busy||!gridCurrent;
  by('acquisition-export').disabled=busy||!acquisitionCurrent;by('acquisition-export-pin').disabled=busy||!acquisitionCurrent;
  by('branch-file').disabled=busy;by('branch-pin').disabled=busy;by('branch-run').disabled=busy||!baseline||!semanticCurrent||!impactCurrent||!by('branch-file').files?.length||!by('branch-pin').value.trim();by('branch-export').disabled=busy||!branchCurrent;
@@ -1123,7 +1132,7 @@ function renderWorldAxes(){
   select.id='review-world-axis-'+i;label.htmlFor=select.id;label.textContent='Axis '+i+' binding (optional)';
   const empty=document.createElement('option');empty.value='';empty.textContent='Not used';select.append(empty);
   for(const b of bindings){const s=sources.find(s=>s.id===b.sourceId),o=document.createElement('option');o.value=b.id;o.textContent=b.id+' · '+s.text.slice(b.start,b.end);select.append(o);}
-  input.id='review-world-values-'+i;input.maxLength=400;input.placeholder='e.g. 2/1, 4/1';input.autocomplete='off';valueLabel.htmlFor=input.id;valueLabel.textContent='Two to four exact rational values, comma-separated';
+  input.id='review-world-values-'+i;input.maxLength=3200;input.placeholder='e.g. 2/1, 4/1';input.autocomplete='off';valueLabel.htmlFor=input.id;valueLabel.textContent='Exact rational values, comma-separated (2–4 for grid; 2–32 for streaming)';
   const change=()=>{clearGrid();semanticControl();};select.onchange=change;input.oninput=change;row.append(label,select,valueLabel,input);panel.append(row);
  }
 }
@@ -1199,8 +1208,7 @@ by('interval-run').onclick=()=>work(async ticket=>{
 });
 by('interval-export').onclick=()=>{if(intervalCurrent&&!busy)download(intervalCurrent.text,'sutra-reviewed-interval.json','application/json');};
 by('interval-export-pin').onclick=()=>{if(intervalCurrent&&!busy)download(intervalCurrent.snapshot+'\n','sutra-reviewed-interval.sha256','text/plain');};
-by('world-run').onclick=()=>work(async ticket=>{
- const c=semanticCurrent;if(!c)return;clearGrid();semanticControl();
+function selectedWorldAxes(){
  const axes=[];
  for(let i=1;i<=4;i++){
   const bindingId=by('world-axis-'+i).value,raw=by('world-values-'+i).value.trim();
@@ -1208,6 +1216,45 @@ by('world-run').onclick=()=>work(async ticket=>{
   const values=raw.split(',').map(s=>s.trim()).map(s=>/^-?(?:0|[1-9][0-9]{0,47})$/.test(s)?s+'/1':s);
   axes.push({bindingId,values});
  }
+ return axes;
+}
+by('stream-reset').onclick=()=>{if(!busy){clearStreaming();semanticControl();}};
+by('stream-cancel').onclick=()=>{streamingController?.abort();semanticControl();};
+by('stream-run').onclick=()=>work(async ticket=>{
+ const c=semanticCurrent;if(!c)return;
+ const domainText=JSON.stringify({version:1,versionDigest:c.digest,axes:selectedWorldAxes()}),domainPin=await casePin(domainText);
+ const previous=streamingCurrent;
+ if(previous&&(previous.domainPin!==domainPin||previous.versionPin!==c.digest))throw Error('COUNTERFACTUAL_SEARCH_DOMAIN_CHANGED');
+ const cursor=previous?.result.coverage.evaluatedAssignments??0,remaining=STREAM_LIMIT-cursor;
+ if(remaining<1||previous?.result.coverage.complete||previous?.chunks.length>=STREAM_CHUNKS)return;
+ const size=Number(by('stream-chunk-size').value);if(![1,4,16,64,128].includes(size))throw Error('COUNTERFACTUAL_SEARCH_REQUEST');
+ const controller=new AbortController();streamingController=controller;semanticControl();
+ status('stream_running','Evaluating one bounded local counterfactual chunk.');
+ try{
+  const chunk=await searchSemanticCounterfactualChunk({versionText:c.versionText,versionPin:c.digest,domainText,domainPin,cursor,maxEvaluations:Math.min(size,remaining),signal:controller.signal});
+  if(controller.signal.aborted||ticket!==epoch||c!==semanticCurrent||streamingCurrent!==previous)return;
+  const chunks=[...(previous?.chunks??[]),chunk],result=mergeSemanticCounterfactualChunks(chunks),chunksText=JSON.stringify(chunks),chunksPin=await casePin(chunksText);
+  if(new TextEncoder().encode(chunksText).length>262144)throw Error('COUNTERFACTUAL_SEARCH_IMPORT_LIMIT');
+  if(controller.signal.aborted||ticket!==epoch||c!==semanticCurrent||streamingCurrent!==previous)return;
+  const text=JSON.stringify({schema:'sutra-streaming-review/v1',versionText:c.versionText,versionPin:c.digest,domainText,domainPin,chunksText,chunksPin});
+  const pin=await casePin(text);
+  if(controller.signal.aborted||ticket!==epoch||c!==semanticCurrent||streamingCurrent!==previous)return;
+  streamingCurrent={versionPin:c.digest,domainPin,chunks,result,text,pin};
+  by('stream-domain-pin').textContent=domainPin;by('stream-chunks-pin').textContent=chunksPin;
+  by('stream-result').textContent=[result.coverage.evaluatedAssignments+' / '+result.coverage.totalAssignments+' assignments evaluated'+(result.coverage.complete?' · domain exhausted':' · incomplete search'),
+   ...result.pairCoverage.map(p=>p.left+' / '+p.right+' · '+p.status.replaceAll('_',' ')+' · '+p.decisive+' decisive, '+p.unresolved+' unresolved'),
+   ...result.witnesses.map(w=>'Witness at assignment '+w.index+' · '+w.left+' / '+w.right+' · '+w.assignment.map(a=>a.bindingId+'='+a.value).join(', ')+' · '+w.leftState+' / '+w.rightState),
+   'Fresh computations: '+result.executions.fresh+'; baseline reuses: '+result.executions.baselineReused,
+   result.qualification,(!result.coverage.complete&&(chunks.length>=STREAM_CHUNKS||result.coverage.evaluatedAssignments>=STREAM_LIMIT))?'Session evaluation limit reached; coverage remains incomplete.':'', 'Export digest: '+pin].filter(Boolean).join('\n');
+  status('stream_ready',result.coverage.complete?'Declared domain exhausted; inspect pair coverage and unresolved evaluations.':'Chunk complete. Resume to extend coverage; no witness does not establish equivalence.');
+ }catch(e){if(controller.signal.aborted){if(ticket===epoch)status('stream_cancelled','Chunk cancelled; prior completed coverage retained.');return;}throw e;}
+ finally{if(streamingController===controller)streamingController=null;}
+});
+by('stream-export').onclick=()=>{if(streamingCurrent&&!busy)download(streamingCurrent.text,'sutra-streaming-review.json','application/json');};
+by('stream-export-pin').onclick=()=>{if(streamingCurrent&&!busy)download(streamingCurrent.pin+'\n','sutra-streaming-review.sha256','text/plain');};
+by('world-run').onclick=()=>work(async ticket=>{
+ const c=semanticCurrent;if(!c)return;clearGrid();semanticControl();
+ const axes=selectedWorldAxes();
  const planText=JSON.stringify({version:1,versionDigest:c.digest,axes,maxAssignments:16}),planDigest=await casePin(planText);
  const result=await evaluateSemanticWorldGrid(c.versionText,c.digest,planText,planDigest);
  const text=JSON.stringify({versionText:c.versionText,versionDigest:c.digest,planText,planDigest,result}),snapshot=await casePin(text);
