@@ -30,10 +30,13 @@ export async function replaySourceBoundAcquisitionPath(input={}){
  if(await casePin(receiptsText)!==receiptsPin||await casePin(traceText)!==tracePin)fail('RECEIPT_PIN');
  const envelope=parseUniqueJson(receiptsText,{maxChars:131072,maxDepth:7}),trace=parseUniqueJson(traceText,{maxChars:8192,maxDepth:4});
  if(!keys(envelope,['version','tracePin','receipts'])||envelope.version!==1||envelope.tracePin!==tracePin||!Array.isArray(envelope.receipts)||!Array.isArray(trace.events)||envelope.receipts.length!==trace.events.length||envelope.receipts.length>6)fail('RECEIPT_SHAPE');
+ const policy=parseUniqueJson(input.policyText,{maxChars:262144,maxDepth:10});
+ if(!Array.isArray(policy?.actions))fail('RECEIPT_POLICY');
+ const byAction=new Map(policy.actions.map(a=>[a?.id,a?.sourceId]));
  const evidence=[];
  for(let i=0;i<envelope.receipts.length;i++){
   const r=envelope.receipts[i],e=trace.events[i];
-  if(!keys(r,['actionId','outcome','sourceId','sourceText','sourcePin','start','end'])||r.actionId!==e?.actionId||r.outcome!==e?.outcome||typeof r.sourceId!=='string'||!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(r.sourceId)||typeof r.sourceText!=='string'||r.sourceText.length>16384||!Number.isInteger(r.start)||!Number.isInteger(r.end)||r.start<0||r.end<=r.start||r.end>r.sourceText.length||r.sourceText.slice(r.start,r.end)!==r.outcome)fail('RECEIPT_MAPPING');
+  if(!keys(r,['actionId','outcome','sourceId','sourceText','sourcePin','start','end'])||r.actionId!==e?.actionId||r.outcome!==e?.outcome||byAction.get(r.actionId)!==r.sourceId||typeof r.sourceId!=='string'||!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(r.sourceId)||typeof r.sourceText!=='string'||r.sourceText.length>16384||!Number.isInteger(r.start)||!Number.isInteger(r.end)||r.start<0||r.end<=r.start||r.end>r.sourceText.length||r.sourceText.slice(r.start,r.end)!==r.outcome)fail('RECEIPT_MAPPING');
   if(await casePin(r.sourceText)!==r.sourcePin)fail('RECEIPT_SOURCE_PIN');
   const span=selectedSpan(r.sourceId,r.sourceText,r.start,r.end);
   evidence.push({actionId:r.actionId,outcome:r.outcome,sourceId:r.sourceId,sourcePin:r.sourcePin,span});

@@ -266,7 +266,7 @@
       "id": "V2-ACQ-002",
       "queueState": "remaining",
       "acceptance": "Separate source authentication, measurement calibration, applicability and real-world truth in the receipt model.",
-      "reconciliation": "uninspected at requirement level",
+      "reconciliation": "partial; implementation candidate",
       "implementation": [],
       "evidence": [],
       "missingAcceptance": "Separate source authentication, measurement calibration, applicability and real-world truth in the receipt model."
@@ -320,7 +320,7 @@
       "id": "V2-ACQ-008",
       "queueState": "remaining",
       "acceptance": "Integrate actual consent before any external observation/source contact.",
-      "reconciliation": "uninspected at requirement level",
+      "reconciliation": "partial; implementation candidate",
       "implementation": [],
       "evidence": [],
       "missingAcceptance": "Integrate actual consent before any external observation/source contact."
@@ -329,7 +329,7 @@
       "id": "V2-ACQ-009",
       "queueState": "remaining",
       "acceptance": "Add source ancestry/independence representation so repeated URLs or signer identity do not imply independent evidence.",
-      "reconciliation": "uninspected at requirement level",
+      "reconciliation": "partial; implementation candidate",
       "implementation": [],
       "evidence": [],
       "missingAcceptance": "Add source ancestry/independence representation so repeated URLs or signer identity do not imply independent evidence."
@@ -595,7 +595,7 @@
       "id": "V2-SEC-008",
       "queueState": "remaining",
       "acceptance": "Enforce disclosure budgets consistently across model, peer and acquisition flows.",
-      "reconciliation": "uninspected at requirement level",
+      "reconciliation": "partial; implementation candidate",
       "implementation": [],
       "evidence": [],
       "missingAcceptance": "Enforce disclosure budgets consistently across model, peer and acquisition flows."
@@ -1201,7 +1201,7 @@
       "id": "V2-P04-CONSENT",
       "queueState": "remaining",
       "acceptance": "Bind exact operation/destination/lifetime/disclosure to revocable approval.",
-      "reconciliation": "uninspected at requirement level",
+      "reconciliation": "partial; implementation candidate",
       "implementation": [],
       "evidence": [],
       "missingAcceptance": "Bind exact operation/destination/lifetime/disclosure to revocable approval."
@@ -1770,6 +1770,20 @@
         "packages/sutra-research/test/postgres-provider.integration.mjs",
         "packages/sutra-inference/README.md",
         "docs/sutra-v2/workstreams/01-model-orchestration.md",
+        "docs/sutra-v2/phase2-reconciliation.json"
+      ],
+      "ci": "pending"
+    },
+    {
+      "id": "phase2-authenticated-observation-consent-bounds",
+      "parent": "c5feac5af48b97e420a1cd958ef525c5cabaa3a4",
+      "qualification": "Exact one-shot consent and bounded transport plus source association; no hosted egress verification or empirical authority.",
+      "changedFiles": [
+        "packages/sutra-knowledge/authenticated-acquisition.js",
+        "packages/sutra-knowledge/acquisition-path.js",
+        "packages/sutra-runtime/bounded-response.js",
+        "packages/sutra-knowledge/test/authenticated-acquisition.test.mjs",
+        "docs/sutra-v2/workstreams/04-evidence-acquisition.md",
         "docs/sutra-v2/phase2-reconciliation.json"
       ],
       "ci": "pending"

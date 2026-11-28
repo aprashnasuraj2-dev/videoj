@@ -6,8 +6,11 @@ export class BoundedResponseError extends Error{
 }
 const bad=code=>{throw new BoundedResponseError(code);};
 const cancelBody=body=>{try{void Promise.resolve(body?.cancel()).catch(()=>{});}catch{}};
-export async function readBoundedResponse({url,fetchImpl=fetch,init={},signal,maxBytes,inspect}={}){
- if(typeof url!=='string'||typeof fetchImpl!=='function'||typeof inspect!=='function'||!Number.isSafeInteger(maxBytes)||maxBytes<0||maxBytes>65536)bad('CONFIG');
+export function readBoundedResponse(options){return readResponse(options,65536);}
+// Dedicated authenticated observation envelope: existing peer/MCP limits are unchanged.
+export function readBoundedObservationResponse(options){return readResponse(options,131072);}
+async function readResponse({url,fetchImpl=fetch,init={},signal,maxBytes,inspect}={},ceiling){
+ if(typeof url!=='string'||typeof fetchImpl!=='function'||typeof inspect!=='function'||!Number.isSafeInteger(maxBytes)||maxBytes<0||maxBytes>ceiling)bad('CONFIG');
  const check=()=>{if(signal?.aborted)bad('ABORTED');};check();
  let stop,received,reader,finished=false;
  const stopped=new Promise((_,reject)=>{stop=()=>reject(new BoundedResponseError('ABORTED'));signal?.addEventListener('abort',stop,{once:true});});
