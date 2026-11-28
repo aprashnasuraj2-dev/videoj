@@ -80,3 +80,6 @@ results include immutable request/response wire digests and reported usage.
 No raw wire body or credential is exported; a digest alone does not prove
 provider identity, empirical truth or billed cost. Legacy unscoped requests
 remain supported; their receipts are diagnostic, not execution authorization.
+
+### Optional durable local invocation fence
+Configure a trusted protocol workspace with `dispatchGuard: fence.claim` from `local-invocation-fence.mjs`. Stable version/invocation keys are exclusive markers on a trusted private Linux EXT2/3/4 directory; inode and directory fsync precede contact. Partial markers consume keys. Unscoped guarded calls refuse. No retry after uncertainty; cancellation, staleness, rotation and lease expiry during the guard prevent contact. This is not shared persistent budgeting, provider idempotency, cross-host protection or hardware power-loss evidence. Retain the directory independently; external deletion/rollback or changing IDs defeats the scope. Host owns storage quotas and path trust.

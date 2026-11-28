@@ -27,3 +27,7 @@ Run 45751715482, job 139680814020 failed on the new test's incorrect immediate-r
 
 ## V2-182 candidate — downstream publication fence
 Capture an opaque credential-set generation across council setup, dispatch, decoded output, asynchronous verification, peer rounds and final triage publication; source suggestion plan and final preview use the same guard. No credential retained in fence. Actual scheduler test changes enrollment while verification awaits; all publication refused, no subsequent round. Entire affected council refused rather than leaking prior artifacts. Not remote cancellation or protection after completed publication; exact child CI pending.
+
+## Phase 2 — durable invocation fence
+
+Parent `60239e527b4897d9d49121f6dd9ccc81108c22f6` passed 16/16 workflows. Exclusive local host claim before credential release; actual process contention, killed host, malformed markers and stale authority tests. In-memory budgets remain separate. Exact-head CI pending.

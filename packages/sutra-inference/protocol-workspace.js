@@ -72,7 +72,7 @@ function endpoint(input,transportClass){
  }else stop('TRANSPORT_CLASS');
  return url.href;
 }
-export function createProtocolWorkspace({connections,adapters=[],exchange,globalLimits,defaultProfileLimits,providerLimits,leaseTicks,randomBytes,clock}={}){
+export function createProtocolWorkspace({connections,adapters=[],exchange,globalLimits,defaultProfileLimits,providerLimits,dispatchGuard,leaseTicks,randomBytes,clock}={}){
  if(!Array.isArray(connections)||connections.length<1||connections.length>8||!dense(connections)||!Array.isArray(adapters)||adapters.length>8||!dense(adapters)||typeof exchange!=='function')stop('CONFIG');
  const registry=new Map(builtin.map(x=>[x.id,Object.freeze({...x})]));
  for(const a of adapters){
@@ -101,7 +101,7 @@ export function createProtocolWorkspace({connections,adapters=[],exchange,global
   const wireReceipt={schema:'sutra-provider-wire-receipt/v1',providerId,protocol:connection.protocol,endpoint:connection.endpoint,model,requestDigest,responseDigest,inputBytes:bytes(operation.wireText),reportedOutputTokens:decoded.outputTokens,authority:'NONE'};
   return {actualInputBytes:wireReceipt.inputBytes,actualOutputTokens:decoded.outputTokens,value:{text:decoded.text,wireReceipt}};
  }}));
- const workspace=createProviderWorkspace({catalog:[...map.values()].map(({id,label,models,capabilities})=>({id,label,models,...(capabilities===undefined?{}:{capabilities})})),transports,globalLimits,defaultProfileLimits,providerLimits,leaseTicks,randomBytes,clock});
+ const workspace=createProviderWorkspace({catalog:[...map.values()].map(({id,label,models,capabilities})=>({id,label,models,...(capabilities===undefined?{}:{capabilities})})),transports,globalLimits,defaultProfileLimits,providerLimits,dispatchGuard,leaseTicks,randomBytes,clock});
  // Trusted host preflight: encode exactly once without reserving or contacting a provider.
  // The retained request is private, single-use and bound to the current credential generation.
  function prepareRequest(input,{investigationVersion,invocationId}={}){
@@ -125,11 +125,11 @@ export function createProtocolWorkspace({connections,adapters=[],exchange,global
    const metadata=workspace.admitOperation({endpoint:c.endpoint,protocol:c.protocol,model,requestDigest:await wireDigest(wireText),inputBytes});
    fence();return metadata;
   };
-  return Object.freeze({inputBytes,...(investigationVersion!==undefined?{describeWire}:{}),async execute({signal}={}){
+  return Object.freeze({inputBytes,...(investigationVersion!==undefined?{describeWire}:{}),async execute({signal,assertDispatchCurrent}={}){
    if(signal?.aborted)stop('CANCELLED');
    if(consumed)stop('CONSUMED');
    fence();consumed=true;
-   const result=await workspace.execute({handle,model,inputBytes,maxOutputTokens,operation:{wireText,outputCap:maxOutputTokens}},{signal,investigationVersion,invocationId});
+   const result=await workspace.execute({handle,model,inputBytes,maxOutputTokens,operation:{wireText,outputCap:maxOutputTokens}},{signal,investigationVersion,invocationId,assertDispatchCurrent});
    if(signal?.aborted)stop('CANCELLED');fence();
    const {text,wireReceipt}=result.value;
    if(!wireReceipt||wireReceipt.providerId!==profile.providerId||wireReceipt.endpoint!==c.endpoint||wireReceipt.protocol!==c.protocol||wireReceipt.model!==model||wireReceipt.inputBytes!==inputBytes)stop('WIRE_RECEIPT');
@@ -139,9 +139,9 @@ export function createProtocolWorkspace({connections,adapters=[],exchange,global
  return Object.freeze({...workspace,transportMode:'injected-protocol-laboratory',
   connections:Object.freeze([...map.values()].map(({id,label,protocol,transportClass,models})=>Object.freeze({id,label,protocol,transportClass,models}))),
   prepareRequest,
-  async execute(input,{signal,investigationVersion,invocationId}={}){
+  async execute(input,{signal,investigationVersion,invocationId,assertDispatchCurrent}={}){
    if(signal?.aborted)stop('CANCELLED');
-   return prepareRequest(input,{investigationVersion,invocationId}).execute({signal});
+   return prepareRequest(input,{investigationVersion,invocationId}).execute({signal,assertDispatchCurrent});
   }
  });
 }

@@ -82,7 +82,8 @@ function sanitizeProviderValue(value,isSecret,{depth=0,budget={chars:0,nodes:0}}
  return Object.freeze(out);
 }
 
-export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimits,providerLimits=[],leaseTicks=45000,randomBytes,transports=[],clock=()=>Math.floor(globalThis.performance?.now()??Date.now())}={}){
+export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimits,providerLimits=[],dispatchGuard,leaseTicks=45000,randomBytes,transports=[],clock=()=>Math.floor(globalThis.performance?.now()??Date.now())}={}){
+ if(dispatchGuard!==undefined&&typeof dispatchGuard!=='function')stop('CONFIG');
  const normalizedCatalog=normalizeCapabilityCatalog(catalog);
  const vault=createEphemeralCredentialVault({catalog:normalizedCatalog.map(x=>x.vault),randomBytes});
  const capabilitiesByProvider=new Map(normalizedCatalog.map(x=>[x.vault.id,x.declared]));
@@ -127,6 +128,7 @@ export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimi
 
  return Object.freeze({
   mode:'provider-workspace-laboratory',
+  dispatchPolicy:dispatchGuard?'HOST_GUARDED':'IN_PROCESS',
   providers:vault.providers,
   addProfile(input={}){
    if(!plain(input))stop('PROFILE');
@@ -185,8 +187,11 @@ export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimi
   // A host-held fence spans downstream decoding and asynchronous computation.
   // It captures only an opaque generation, never a credential or handle.
   capturePublicationFence(){const observed=profileSetToken;return ()=>{if(observed!==profileSetToken)stop('PROFILE_SET_CHANGED');};},
-  async execute(input={}, {signal,investigationVersion,invocationId}={}){
+  async execute(input={}, {signal,investigationVersion,invocationId,assertDispatchCurrent=()=>{}}={}){
    if(signal?.aborted)stop('CANCELLED');
+   if(typeof assertDispatchCurrent!=='function')stop('REQUEST');
+   if(dispatchGuard&&(investigationVersion===undefined||invocationId===undefined))stop('INVOCATION');
+   assertDispatchCurrent();
    if(!closed(input,['handle','model','inputBytes','maxOutputTokens','operation']))stop('REQUEST');
    const {handle,model,inputBytes,maxOutputTokens,operation}=input;
    const profile=profileMeta(handle);
@@ -198,10 +203,32 @@ export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimi
    let lease;
    try{lease=ledger.reserve({profileId:profile.profileId,inputBytes,maxOutputTokens,now:readClock(),investigationVersion,invocationId});}
    catch(error){if(error instanceof BudgetLedgerError)stop(['PROFILE_DISABLED','DUPLICATE_DISPATCH','INVOCATION'].includes(error.code)?error.code:'BUDGET');throw error;}
+   let contacted=false;
+   const checkDispatch=()=>{
+    if(signal?.aborted)stop('CANCELLED');
+    if(observedProfileSet!==profileSetToken)stop('PROFILE_SET_CHANGED');
+    assertDispatchCurrent();vault.describe(handle);
+   };
    try{
-    const raw=await raceTransport(()=>vault.use(handle,profile.providerId,(secret,meta)=>transport(Object.freeze({
-     providerId:meta.providerId,model,credential:secret,leaseId:lease.leaseId,operation:checkedOperation
-    }),{signal})),signal);
+    if(dispatchGuard){
+     checkDispatch();
+     let admitted;
+     try{admitted=await raceTransport(()=>dispatchGuard(Object.freeze({version:investigationVersion,invocationId})),signal);}
+     catch(e){if(e instanceof ProviderWorkspaceError)throw e;stop('DISPATCH_GUARD_UNKNOWN');}
+     if(admitted===false)stop('DUPLICATE_DISPATCH');
+     if(admitted!==true)stop('DISPATCH_GUARD_UNKNOWN');
+    }
+    checkDispatch();
+    const raw=await raceTransport(()=>{
+     checkDispatch();
+     // Never release credentials with an expired reservation.
+     ledger.prune(readClock());
+     if(ledger.inspectLease(lease.leaseId).state!=='active')stop('LEASE_EXPIRED');
+     return vault.use(handle,profile.providerId,(secret,meta)=>{
+      contacted=true;
+      return transport(Object.freeze({providerId:meta.providerId,model,credential:secret,leaseId:lease.leaseId,operation:checkedOperation}),{signal});
+     });
+    },signal);
     if(signal?.aborted)stop('CANCELLED');
     // A removed profile may not publish a late result. No asynchronous gap
     // between the handle check, all-profile canary scan, settlement and return.
@@ -213,7 +240,7 @@ export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimi
     catch(error){if(error instanceof BudgetLedgerError)stop('USAGE');throw error;}
     return Object.freeze({profile,model,lease:ledger.inspectLease(lease.leaseId),value});
    }catch(error){
-    try{let now;try{now=readClock();}catch{now=lastTick;}ledger.markUnknown(lease.leaseId,{now});}catch{}
+    try{let now;try{now=readClock();}catch{now=lastTick;}if(contacted)ledger.markUnknown(lease.leaseId,{now});else ledger.abandonKnown(lease.leaseId,{now});}catch{}
     if(error instanceof ProviderWorkspaceError)throw error;
     stop('PROVIDER_UNKNOWN');
    }

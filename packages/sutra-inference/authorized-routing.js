@@ -49,7 +49,7 @@ export async function prepareAuthorizedProviderTask({workspace,routes,capability
   if(destination.length>1024)routeFail('DESTINATION');
   prepared.set(route.id,request);wires.set(route.id,Object.freeze({...wire,destination}));
  }
- const plan=workspace.admitOperation({schema:'sutra-provider-task/v1',version,investigationBudget,invocationId:invocation,capability,operation:payload,disclosure:[...disclosure],maxOutputTokens,timeoutMs,localFirst,routes:eligible.map(({handle,...meta})=>({...meta,...wires.get(meta.id)})),qualification:'Host-declared capability; capacity is a hint. Each selected exact destination and wire request needs separate consent. No retry after dispatch.'});
+ const plan=workspace.admitOperation({schema:'sutra-provider-task/v1',version,investigationBudget,invocationId:invocation,dispatchPolicy:workspace.dispatchPolicy,capability,operation:payload,disclosure:[...disclosure],maxOutputTokens,timeoutMs,localFirst,routes:eligible.map(({handle,...meta})=>({...meta,...wires.get(meta.id)})),qualification:'Host-declared capability; capacity is a hint. Each selected exact destination and wire request needs separate consent. No retry after dispatch.'});
  const bytes=new TextEncoder().encode(JSON.stringify(plan)),digest=await crypto.subtle.digest('SHA-256',bytes);
  const planPin='sha256:'+Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
  check();let consumed=false;
@@ -88,7 +88,7 @@ export async function prepareAuthorizedProviderTask({workspace,routes,capability
      if(recheck!=='CAPACITY_HINT')return {skipped:recheck};
      decisions.push(Object.freeze({routeId:route.id,decision:'DISPATCHED'}));note(route,'dispatch-attempt');stage='dispatch-attempt';
      if(dispatchSignal.aborted)routeFail('CANCELLED');assertLive();
-     const result=await prepared.get(route.id).execute({signal:dispatchSignal});
+     const result=await prepared.get(route.id).execute({signal:dispatchSignal,assertDispatchCurrent:assertLive});
      if(dispatchSignal.aborted)routeFail('CANCELLED');assertLive();
      const receipt=result.wireReceipt,wire=wires.get(route.id);
      if(result.profile?.profileId!==route.profileId||result.profile?.providerId!==route.providerId||result.model!==route.model||result.lease?.investigationVersion!==version||result.lease?.invocationId!==invocation||receipt?.requestDigest!==wire.requestDigest||receipt?.endpoint!==wire.endpoint||receipt?.protocol!==route.protocol)routeFail('RESULT');

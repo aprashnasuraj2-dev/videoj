@@ -1695,6 +1695,22 @@
         "docs/sutra-v2/phase2-reconciliation.json"
       ],
       "ci": "pending at creation"
+    },
+    {
+      "id": "phase2-durable-local-invocation-fence",
+      "parent": "60239e527b4897d9d49121f6dd9ccc81108c22f6",
+      "qualification": "Opt-in local host exclusive claim before contact; process-death and independent-workspace adversaries. No distributed billing or physical durability claim.",
+      "changedFiles": [
+        "packages/sutra-inference/provider-workspace.js",
+        "packages/sutra-inference/protocol-workspace.js",
+        "packages/sutra-inference/authorized-routing.js",
+        "packages/sutra-inference/README.md",
+        "docs/sutra-v2/workstreams/07-security-recovery.md",
+        "docs/sutra-v2/phase2-reconciliation.json",
+        "packages/sutra-inference/local-invocation-fence.mjs",
+        "packages/sutra-inference/test/local-invocation-fence.test.mjs"
+      ],
+      "ci": "pending"
     }
   ]
 }
