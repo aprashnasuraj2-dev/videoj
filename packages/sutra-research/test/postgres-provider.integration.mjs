@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {spawn} from 'node:child_process';
 import pg from 'pg';
 import {createPostgresDispatchAuthority} from '../../sutra-inference/storage/postgres-dispatch-authority.mjs';
 import {createProtocolWorkspace} from '../../sutra-inference/protocol-workspace.js';
@@ -67,8 +68,8 @@ test('namespace isolation and unknown outcome survive authority reconstruction',
  await assert.rejects(restarted.claim(key(2),resources()),e=>e.code==='QUOTA_OR_POLICY');
  assert.equal(await authority(other).claim(key(1),resources()),true);
 });
-function workspace(a,seen,unknown=false){
- const limits={maxCalls:5,maxInputBytes:100000,maxOutputTokens:512,maxConcurrent:2};let seed=1;
+function workspace(a,seen,unknown=false,seedStart=1){
+ const limits={maxCalls:5,maxInputBytes:100000,maxOutputTokens:512,maxConcurrent:2};let seed=seedStart;
  const w=createProtocolWorkspace({connections:[{id:'local',label:'Local',protocol:'openai-compatible-json',endpoint:'http://127.0.0.1:11434/api',transportClass:'local',models:['m']}],exchange:async()=>{seen.push('contact');if(unknown)throw Error('unknown');return {status:200,bodyText:JSON.stringify({choices:[{index:0,finish_reason:'stop',message:{role:'assistant',content:'proposal'}}],usage:{completion_tokens:1}})};},dispatchGuard:a.claim,dispatchReconcile:a.reconcile,dispatchRelease:a.releaseUncontacted,globalLimits:limits,defaultProfileLimits:limits,randomBytes:n=>new Uint8Array(n).fill(seed++),clock:()=>0});
  const p=w.addProfile({providerId:'local',label:'Local',credential:'SYNTHETIC_PRIVATE_KEY'});
  return {workspace:w,routes:[{id:'local',handle:p.handle,model:'m',capabilities:['expression'],priority:0}],capability:'expression',operation:{q:'bounded question'},disclosure:['q'],version,maxOutputTokens:32};
@@ -155,4 +156,58 @@ test('unknown guard acknowledgement keeps durable reservation; no automatic rele
 test('known response cannot later be relabelled as uncontacted',async()=>{
  const ns=await provision(),a=authority(ns);await a.claim(key(1),resources());await a.reconcile(key(1),actual);
  await assert.rejects(a.releaseUncontacted(key(1)),e=>e.code==='SETTLEMENT_CONFLICT');
+});
+
+function worker(namespace,identity,{hold=false}={}){
+ const moduleUrl=new URL('../../sutra-inference/storage/postgres-dispatch-authority.mjs',import.meta.url).href;
+ const script='import pg from '+JSON.stringify(import.meta.resolve('pg'))+';import {createPostgresDispatchAuthority} from '+JSON.stringify(moduleUrl)+';const pool=new pg.Pool({connectionString:process.env.SUTRA_TEST_POSTGRES});const a=createPostgresDispatchAuthority(pool,{namespace:process.argv[1]});const admitted=await a.claim(JSON.parse(process.argv[2]),{providerId:"local",inputBytes:10,maxOutputTokens:10});console.log(admitted);if(process.argv[3]==="hold")setInterval(()=>{},1000);else await pool.end();';
+ const p=spawn(process.execPath,['--input-type=module','-e',script,namespace,JSON.stringify(identity),hold?'hold':'exit'],{stdio:['ignore','pipe','pipe']});
+ let out='',err='';
+ let readyResolve,readyReject;
+ const ready=new Promise((resolve,reject)=>{readyResolve=resolve;readyReject=reject;});
+ const exited=new Promise((resolve,reject)=>{
+  p.on('error',e=>{readyReject(e);reject(e);});
+  p.stdout.on('data',x=>{out+=x;if(out.includes('\n'))readyResolve(out.trim());});
+  p.stderr.on('data',x=>err+=x);
+  p.on('close',(code,signal)=>{if(!out.includes('\n'))readyReject(Error('worker exited before acknowledgement: '+err));resolve({code,signal});});
+ });
+ return {p,ready,exited};
+}
+test('separate operating-system workers share the same PostgreSQL invocation fence',{timeout:15000},async t=>{
+ const ns=await provision(),children=Array.from({length:6},()=>worker(ns,key(1)));
+ t.after(()=>{for(const w of children)if(w.p.exitCode===null&&w.p.signalCode===null)w.p.kill('SIGKILL');});
+ const outcomes=await Promise.all(children.map(w=>w.ready));
+ assert.equal(outcomes.filter(x=>x==='true').length,1);assert.equal(outcomes.filter(x=>x==='false').length,5);
+ for(const w of children)assert.equal((await w.exited).code,0);
+ assert.equal((await view(ns)).filter(r=>r.used_calls===1&&r.active===1).length,3);
+});
+test('killed worker cannot reissue committed PostgreSQL invocation or release its unknown active slot',{timeout:15000},async t=>{
+ const ns=await provision({global:[3,100000,1000,1]}),w=worker(ns,key(1),{hold:true});
+ t.after(()=>{if(w.p.exitCode===null&&w.p.signalCode===null)w.p.kill('SIGKILL');});
+ assert.equal(await w.ready,'true');w.p.kill('SIGKILL');assert.equal((await w.exited).signal,'SIGKILL');
+ const a=authority(ns);assert.equal(await a.claim(key(1),resources()),false);
+ await assert.rejects(a.claim(key(2),resources()),e=>e.code==='QUOTA_OR_POLICY');
+ await assert.rejects(a.releaseUncontacted(key(1)),e=>e.code==='CLAIM_CAPABILITY');
+ const rows=await view(ns);assert.equal(rows.filter(r=>r.used_calls===1&&r.active===1).length,3);
+});
+test('profile-bound approved workspaces share stable durable budget across different ephemeral credentials',async()=>{
+ const ns=await provision({global:[10,100000,1000,4]}),seen=[],a=authority(ns),b=authority(ns);
+ await requireProfile(ns);
+ const f=workspace(a,seen,true,1),g=workspace(b,seen,false,20);
+ const pa=f.workspace.describeRoute(f.routes[0].handle),pb=g.workspace.describeRoute(g.routes[0].handle);
+ assert.notEqual(pa.profileId,pb.profileId);
+ a.bindProfile({profileId:pa.profileId,providerId:'local',alias:'primary'});
+ b.bindProfile({profileId:pb.profileId,providerId:'local',alias:'primary'});
+ const p=await prepareAuthorizedProviderTask({...f,invocationId:key(1).invocationId});
+ await assert.rejects(dispatch(p));assert.deepEqual(seen,['contact']);
+ const q=await prepareAuthorizedProviderTask({...g,invocationId:key(2).invocationId});
+ await assert.rejects(dispatch(q));assert.deepEqual(seen,['contact']);
+ const rows=await view(ns);assert.equal(rows.filter(r=>r.used_calls===1&&r.active===1).length,4);
+ assert.equal(rows.find(r=>r.scope_key==='local:primary').active,1);
+});
+test('unbound approved workspace fails before contact when database requires stable profile policy',async()=>{
+ const ns=await provision(),seen=[],a=authority(ns);await requireProfile(ns);
+ const f=workspace(a,seen),p=await prepareAuthorizedProviderTask({...f,invocationId:key(1).invocationId});
+ await assert.rejects(dispatch(p));assert.deepEqual(seen,[]);
+ assert.ok((await view(ns)).every(r=>r.used_calls===0&&r.active===0));
 });
