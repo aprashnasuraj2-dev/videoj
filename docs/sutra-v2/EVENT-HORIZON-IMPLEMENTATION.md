@@ -95,3 +95,7 @@ Next: verify actual CI; expand legacy inventory, active-run selection semantics,
 ## Presentation modes and lab measurements — 2026-11-28
 
 - Add three local presentation palettes (dark observatory, scientific paper, phosphor/retro) using shared foreground/surface/focus/state tokens. Retain dark graph canvas for glyph contrast. Chromium checks nine foreground/surface contrast pairs per palette at 4.5:1 and preserves screenshots; no human WCAG certification. Named runtime region, graph region and entity group improve navigation. Extend existing cold desktop/emulated phone performance report with LCP, CLS session-window calculation and Event Timing maximum proxy plus p75 lab summary; no field INP or production measurements. No runtime changes or contacts. Exact-head evidence required.
+
+## First-fold refinement from actual screenshots — 2026-11-28
+
+- Inspected 1440px and 390px screenshots and the guided journey from actual Chromium artifact 15273513204 at 16788a6c. Initial desktop canvas was below fold and mobile duplicated lengthy introductory copy. Compact legacy mast and adaptive heading; keep objective/actions and original navigation intact. Empty workspace now prioritizes domain lenses and the guided proof rather than four zero counters and an unused inspector. No fictional activity; live metrics remain in nonempty runs. Correct completion marker in guided journey. Added stronger above-fold assertions, not weaker existing assertions. Fresh browser acceptance pending.

@@ -981,3 +981,37 @@
 #eh-workspace :is(.eh-candidate-grid article,.eh-guide-results article,.eh-domain-detail){box-shadow:0 1px 0 color-mix(in srgb,var(--eh-line) 30%,transparent)}
 #eh-workspace button:disabled{opacity:.62;cursor:not-allowed}
 #eh-workspace button:focus-visible,#eh-workspace a:focus-visible{outline-offset:3px}
+
+/* First-fold hierarchy: the legacy mast remains accessible; the adaptive
+   workspace owns the primary objective and empty-state entry actions. */
+#sutra-orbit[data-mode=universe] .orb-mast{padding:12px 16px;gap:10px}
+#sutra-orbit[data-mode=universe] .orb-mast h1{font-size:clamp(1.45rem,2.5vw,2.15rem)}
+#sutra-orbit[data-mode=universe] .orb-mast .orb-lede{font-size:.78rem;margin:4px 0;line-height:1.3}
+#sutra-orbit[data-mode=universe] .orb-entry-actions{margin-top:5px}
+#sutra-orbit[data-mode=universe] .orb-question-band{padding:5px 16px}
+#sutra-orbit[data-mode=universe] .orb-visual{padding:10px}
+#eh-workspace .eh-head h2{font-size:clamp(1.1rem,2vw,1.55rem);margin:1px 0 3px}
+#eh-workspace .eh-head .eh-copy{font-size:.78rem;margin:2px 0}
+#eh-workspace .eh-head .eh-mark{font-size:.68rem;padding:5px 8px}
+#eh-workspace #eh-runtime[data-empty=true] .eh-metrics,#eh-workspace #eh-runtime[data-empty=true] .eh-observation,#eh-workspace #eh-runtime[data-empty=true] .eh-trail{display:none}
+#eh-workspace #eh-runtime[data-empty=true] .eh-split{grid-template-columns:minmax(0,1fr)}
+#eh-workspace #eh-runtime[data-empty=true] .eh-right,#eh-workspace #eh-runtime[data-empty=true] .eh-roster,#eh-workspace #eh-runtime[data-empty=true] .eh-left>h3{display:none}
+#eh-workspace #eh-runtime[data-empty=true] .eh-canvas{background:radial-gradient(ellipse at center,#223c3c 0%,#152831 45%,#0b121a 90%);color:#e8f1ef}
+#eh-workspace #eh-runtime[data-empty=true] .eh-canvas h3{color:#e8f1ef;font-size:clamp(1.05rem,2vw,1.45rem)}
+#eh-workspace #eh-runtime[data-empty=true] .eh-canvas p{color:#bdcdd0}
+#eh-workspace #eh-runtime[data-empty=true] .eh-empty{min-height:220px;gap:4px}
+#eh-workspace .eh-empty-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}
+#eh-workspace .eh-empty-actions button{min-height:44px;background:#244139;color:#e8f1ef;border-color:#62847a}
+#eh-workspace .eh-empty-actions button:first-child{background:#28654e;color:#fff}
+@media(max-width:760px){
+ #sutra-orbit[data-mode=universe] .orb-mast{padding:8px 10px}
+ #sutra-orbit[data-mode=universe] .orb-mast .orb-lede{display:none}
+ #sutra-orbit[data-mode=universe] .orb-top-actions{margin-top:3px}
+ #sutra-orbit[data-mode=universe] #orb-preferences>summary{padding:4px 0}
+ #sutra-orbit[data-mode=universe] .orb-question-band{padding:5px 8px}
+ #sutra-orbit[data-mode=universe] .orb-visual{padding:6px}
+ #eh-workspace .eh-head .eh-mark{display:none}
+ #eh-workspace .eh-head h2{font-size:1.04rem}
+ #eh-workspace .eh-head .eh-copy{font-size:.72rem}
+ #eh-workspace .eh-empty-actions{display:grid;grid-template-columns:minmax(0,1fr);width:100%}
+}

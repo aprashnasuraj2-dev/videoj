@@ -39,7 +39,7 @@ export function mountGuidedJourney(root,{download}){
  const reset=E('button','Restart guided example');reset.type='button';reset.addEventListener('click',()=>{if(pending)return;guide=createGuidedJourney();status.textContent='Separate example reset.';render();});
  const save=E('button','Download replayed proof');save.type='button';save.addEventListener('click',()=>{if(guide.snapshot().archiveReady)download('sutra-guided-proof.json',guide.exportArchive());});
  function render(){
-  const s=guide.snapshot();steps.replaceChildren();for(const [i,label] of labels.entries()){const li=E('li',label);li.dataset.state=i<s.phase?'complete':i===s.phase?'current':'pending';if(i===s.phase)li.setAttribute('aria-current','step');steps.append(li);}
+  const s=guide.snapshot();steps.replaceChildren();for(const [i,label] of labels.entries()){const li=E('li',label);li.dataset.state=s.phase===4||i<s.phase?'complete':i===s.phase?'current':'pending';if(s.phase<4&&i===s.phase)li.setAttribute('aria-current','step');steps.append(li);}
   content.replaceChildren(E('h4','Can declared capacity meet the requirement?'),E('p','Synthetic example, not retrieved or verified real-world evidence. Requirement: 100. Initial capacity: 120. Corrected capacity: 90. Unrelated control: 7.','eh-copy'));
   const results=E('div',undefined,'eh-guide-results');
   for(const [label,r] of [['Retained baseline',s.baseline],['Current version',s.current]]){const card=E('article');card.append(E('small',label),E('strong',show(value(r,'margin'))),E('p','Margin · '+show(value(r,'sufficient')),'eh-copy'));if(r)card.append(E('small',r.report.graphDigest));results.append(card);}content.append(results);

@@ -42,8 +42,8 @@ function glyph(n,p){
 export function mountAdaptiveWorkspace(root,{feed,openTool,openWorkflow}){
  const section=E('section',undefined,'eh-shell');section.id='eh-workspace';section.dataset.palette='observatory';section.setAttribute('aria-labelledby','eh-title');
  const head=E('div',undefined,'eh-head'),heading=E('h2','Intelligence takes the shape of the problem.');heading.id='eh-title';
- const lead=E('div');lead.append(E('p','EVENT HORIZON / ADAPTIVE WORKSPACE','eh-kicker'),heading,E('p','Observe the actual task graph and research activity. Participants appear only from recorded runtime state.','eh-copy'));
- const mark=E('span','Read-only runtime projection','eh-mark');head.append(lead,mark);
+ const lead=E('div');lead.append(E('p','EVENT HORIZON / ADAPTIVE WORKSPACE','eh-kicker'),heading,E('p','Start with a question, inspect the actual execution, and revise what the evidence supports.','eh-copy'));
+ const mark=E('span','No activity is simulated','eh-mark');head.append(lead,mark);
  const controls=E('div',undefined,'eh-controls'),runSelect=E('select'),layoutSelect=E('select'),filter=E('input'),kindFilter=E('select'),relationFilter=E('select');
  filter.type='search';filter.placeholder='Filter names and types';filter.maxLength=100;
  for(const mode of layouts){const o=E('option',mode==='auto'?'Adaptive layout':label(mode));o.value=mode;layoutSelect.append(o);}
@@ -142,7 +142,11 @@ export function mountAdaptiveWorkspace(root,{feed,openTool,openWorkflow}){
   if(context!==layoutContext){layoutMemory=null;layoutContext=context;}
   const layout=incrementalLayout(view,layoutSelect.value,layoutMemory);layoutMemory=layout;
   viewportControls.hidden=layout.mode==='list'||!view.nodes.length;
-  if(!view.nodes.length){const empty=E('div',undefined,'eh-empty');empty.append(E('span','◌','eh-empty-glyph'),E('h3',graph.nodes.length?'No matching entities':'A universe begins with an objective.'),E('p',graph.nodes.length?'Change or clear the filter.':'No synthetic agents, metrics or activity are displayed.','eh-copy'));canvas.append(empty);return;}
+  if(!view.nodes.length){
+   const empty=E('div',undefined,'eh-empty');empty.append(E('span','◌','eh-empty-glyph'),E('h3',graph.nodes.length?'No matching entities':'A universe begins with an objective.'),E('p',graph.nodes.length?'Change or clear the filter.':'Choose a domain or try a guided local example. Real activity appears here only after execution.','eh-copy'));
+   if(!graph.nodes.length){const actions=E('div',undefined,'eh-empty-actions');actions.append(button('Choose an investigation lens',()=>switchView('composition')),button('Try a guided proof',()=>{switchView('proof');const guide=section.querySelector('#eh-guided-journey');if(guide){guide.open=true;guide.querySelector('summary')?.focus({preventScroll:true});}}));empty.append(actions);}
+   canvas.append(empty);return;
+  }
   if(layout.mode==='list'){canvas.append(E('p','List projection selected. Every retained entity remains inspectable below.','eh-copy'));return;}
   const signature=graph.id+'|'+layout.mode+'|'+layout.width+'|'+layout.height;
   if(!viewport||viewportKey!==signature){viewport=fitViewport(layout.width,layout.height);viewportKey=signature;}
@@ -160,6 +164,7 @@ export function mountAdaptiveWorkspace(root,{feed,openTool,openWorkflow}){
  function render(){
   if(destroyed||!active||viewMode!=='runtime')return;
   const view=visibleGraph(),focused=document.activeElement?.dataset?.entity;
+  runtime.dataset.empty=String(graph.id==='empty');
   agents.value.textContent=graph.agentCount===null?'Unknown':String(graph.agentCount);
   invocations.value.textContent=graph.invocationCount===null?'Unknown':String(graph.invocationCount);
   entities.value.textContent=String(graph.nodes.length);links.value.textContent=String(graph.edges.length);

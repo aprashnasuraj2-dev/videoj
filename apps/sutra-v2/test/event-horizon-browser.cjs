@@ -20,7 +20,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   assert.equal(await page.locator('#eh-notebook-save').count(),0);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   const runtime=page.locator('#eh-runtime');assert.equal(await runtime.getAttribute('aria-label'),'Observed runtime');
-  if(width===390)assert.ok(await page.locator('#orb-autonomous-objective').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight),'objective visible within 390 × 844 viewport');
+  if(width===390){assert.ok(await page.locator('#orb-autonomous-objective').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight),'objective visible within 390 × 844 viewport');assert.ok(await page.locator('#orb-autonomous-browser-prepare').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight),'both primary actions visible on mobile');}
+  if(width===1440)assert.ok(await page.locator('.eh-empty-actions').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight),'desktop primary entry actions above fold');
   await page.screenshot({path:path.join(out,'event-horizon-'+width+'.png'),fullPage:false});
   if(width<1000){assert.equal(await page.locator('.eh-nav-directory').getAttribute('open'),null);await page.locator('.eh-nav-directory > summary').click();}
   await page.locator('#orb-nav').getByRole('button',{name:'Ring map',exact:true}).click();
@@ -50,6 +51,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
     assert.ok(ratios.every(x=>x>=4.5),'palette contrast '+palette+' '+ratios.join(','));
     await page.screenshot({path:path.join(out,'event-horizon-palette-'+palette+'.png'),fullPage:false});
    }
+   await page.locator('.eh-tabs').getByRole('button',{name:'Runtime',exact:true}).click();
+   // A local computation has already executed; empty entry is covered at first load.
    await page.locator('#eh-workspace-launcher').click();
    await page.getByLabel('Search workspace tools').fill('receipt');
    await page.getByLabel('Search workspace tools').press('Enter');
