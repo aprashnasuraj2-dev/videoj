@@ -1,5 +1,5 @@
 import {emptyGraph,projectTaskRun,createResearchProjection,localToolGraph} from './projection.js';
-import {identityStyle,layoutGraph,layouts} from './layout.js';
+import {identityStyle,incrementalLayout,layouts} from './layout.js';
 import './workspace.css';
 import {mountKnowledgeView,mountComputationView} from './explorers.js';
 import {mountCompositionView} from './composition-view.js';
@@ -71,6 +71,7 @@ export function mountAdaptiveWorkspace(root,{feed,openTool,openWorkflow}){
  let selection=null,selectedRun='empty',latestObservedId=null,autoFollow=true,graph=emptyGraph(),destroyed=false,active=true,viewMode='runtime',localSequence=0;
  const localRuns=new Map(),designedRuns=new Map(),placements=[];
  let designedSequence=0;
+ let layoutMemory=null,layoutContext=null,selectionNotice='';
  let pageIndex=0,viewport=null,currentSvg=null,viewportKey=null,currentPositions=new Map(),drag=null,replaySequence=null,replayEvents=[],liveGraph=emptyGraph();
  const research=createResearchProjection();
  const snapshots=()=>{const list=feed.runs().map(r=>projectTaskRun(r,feed.events(r.runId))).filter(Boolean);const trace=research.snapshot();if(trace)list.push(trace);list.push(...localRuns.values(),...[...designedRuns.values()].map(r=>r.snapshot()));return list;};
@@ -79,14 +80,15 @@ export function mountAdaptiveWorkspace(root,{feed,openTool,openWorkflow}){
  function fit(){if(!viewport)return;viewport=fitViewport(viewport.extentWidth,viewport.extentHeight);applyViewport();}
  function zoom(factor){if(!viewport)return;viewport=zoomViewport(viewport,factor);applyViewport();}
  function pan(dx,dy){if(!viewport)return;viewport=panViewport(viewport,dx*viewport.width,dy*viewport.height);applyViewport();}
- const viewportButtons=[button('Zoom in',()=>zoom(1.35)),button('Zoom out',()=>zoom(1/1.35)),button('Fit graph',fit),button('Pan left',()=>pan(-.2,0)),button('Pan right',()=>pan(.2,0)),button('Pan up',()=>pan(0,-.2)),button('Pan down',()=>pan(0,.2))];
+ const reorganize=button('Reorganize graph',()=>{layoutMemory=null;viewportKey=null;render();});
+ const viewportButtons=[reorganize,button('Zoom in',()=>zoom(1.35)),button('Zoom out',()=>zoom(1/1.35)),button('Fit graph',fit),button('Pan left',()=>pan(-.2,0)),button('Pan right',()=>pan(.2,0)),button('Pan up',()=>pan(0,-.2)),button('Pan down',()=>pan(0,.2))];
  viewportControls.append(...viewportButtons,zoomText);
  const prevPage=button('Previous entities',()=>{pageIndex--;render();}),nextPage=button('Next entities',()=>{pageIndex++;render();});pageControls.append(prevPage,pageText,nextPage);
  const goLive=button('Return to current run state',()=>{replaySequence=null;refresh();});replayControls.append(goLive);
  replayInput.addEventListener('input',()=>{if(!replayEvents.length)return;autoFollow=false;replaySequence=Number(replayInput.value);selection=null;pageIndex=0;refresh();});
  function inspect(){
   const n=graph.nodes.find(n=>n.key===selection);right.replaceChildren(E('p','ENTITY INSPECTOR','eh-kicker'));
-  if(!n){right.append(E('h3','Select an entity'),E('p','Inspect a recorded agent, invocation, task, tool or evidence node. No activity is inferred from the visual layout.','eh-copy'));return;}
+  if(!n){right.append(E('h3','Select an entity'),E('p',selectionNotice||'Inspect a recorded agent, invocation, task, tool or evidence node. No activity is inferred from the visual layout.','eh-copy'));return;}
   right.append(E('h3',n.label),E('p',label(n.kind)+' · '+label(n.status),'eh-state'));
   const dl=E('dl',undefined,'eh-details');
   const pairs=[['Identifier',n.id],['Run',graph.runId??'Unknown'],['Version',graph.version??'Not supplied'],['Task kind',n.taskKind],['Assigned agent',n.agentId],['Active tasks',n.activeCount],['Assigned tasks',n.taskCount],['Waiting for',n.waitingFor?.join(', ')],['Reported host role (not instance)',n.reportedRole],['Recorded parent span',n.parentId],['Admitted passages',n.passages],['Start receipt',n.startUnknown?'Unknown':undefined]];
@@ -99,9 +101,9 @@ export function mountAdaptiveWorkspace(root,{feed,openTool,openWorkflow}){
   for(const e of rel){const other=graph.nodes.find(x=>x.key===(e.from===n.key?e.to:e.from));if(!other)continue;const b=button((e.from===n.key?'To ':'From ')+other.label,()=>choose(other.key,true));right.append(b,E('small',e.kind+' · '+e.authority,'eh-copy'));}
  }
  function choose(id,focus=false){
-  if(!graph.nodes.some(n=>n.key===id))return;selection=id;
+  if(!graph.nodes.some(n=>n.key===id))return;selection=id;selectionNotice='';
   let view=visibleGraph(),index=view.nodes.findIndex(n=>n.key===id);
-  if(index<0&&focus){filter.value='';kindFilter.value='all';view=visibleGraph();index=view.nodes.findIndex(n=>n.key===id);pageIndex=Math.floor(index/32);render();}
+  if(index<0&&focus){filter.value='';kindFilter.value='all';relationFilter.value='all';view=visibleGraph();index=view.nodes.findIndex(n=>n.key===id);pageIndex=Math.floor(index/32);render();}
   if(index>=0&&Math.floor(index/32)!==pageIndex){pageIndex=Math.floor(index/32);render();}
   if(focus&&viewport&&currentPositions.has(id)&&viewport.zoom>1){const p=currentPositions.get(id);viewport=centerViewport(viewport,p.x,p.y);applyViewport();}
   for(const b of roster.querySelectorAll('button[data-entity]'))b.setAttribute('aria-pressed',String(b.dataset.entity===id));
@@ -110,7 +112,10 @@ export function mountAdaptiveWorkspace(root,{feed,openTool,openWorkflow}){
   if(focus)[...roster.querySelectorAll('button[data-entity]')].find(b=>b.dataset.entity===id)?.focus({preventScroll:true});
  }
  function draw(view){
-  canvas.replaceChildren();currentSvg=null;drag=null;currentPositions=new Map();const layout=layoutGraph(view,layoutSelect.value);
+  canvas.replaceChildren();currentSvg=null;drag=null;currentPositions=new Map();
+  const context=JSON.stringify([graph.id,replaySequence,layoutSelect.value,filter.value,kindFilter.value,relationFilter.value]);
+  if(context!==layoutContext){layoutMemory=null;layoutContext=context;}
+  const layout=incrementalLayout(view,layoutSelect.value,layoutMemory);layoutMemory=layout;
   viewportControls.hidden=layout.mode==='list'||!view.nodes.length;
   if(!view.nodes.length){const empty=E('div',undefined,'eh-empty');empty.append(E('span','◌','eh-empty-glyph'),E('h3',graph.nodes.length?'No matching entities':'A universe begins with an objective.'),E('p',graph.nodes.length?'Change or clear the filter.':'No synthetic agents, metrics or activity are displayed.','eh-copy'));canvas.append(empty);return;}
   if(layout.mode==='list'){canvas.append(E('p','List projection selected. Every retained entity remains inspectable below.','eh-copy'));return;}
@@ -134,7 +139,7 @@ export function mountAdaptiveWorkspace(root,{feed,openTool,openWorkflow}){
   const summary=graph.label+' · '+label(graph.status);
   if(status.textContent!==summary)status.textContent=summary;
   qualification.textContent=graph.qualification;
-  if(selection&&!graph.nodes.some(n=>n.key===selection))selection=null;
+  if(selection&&!graph.nodes.some(n=>n.key===selection)){selection=null;selectionNotice='The selected entity is no longer retained in this run or replay. Select another recorded entity.';}
   draw(view);roster.replaceChildren();
   const page=entityPage(view.nodes,pageIndex);pageIndex=page.index;pageControls.hidden=page.pages<=1;prevPage.disabled=page.index===0;nextPage.disabled=page.index===page.pages-1;pageText.textContent=page.total?(page.start+1)+'–'+page.end+' of '+page.total:'0 entities';
   for(const n of page.nodes){
@@ -150,7 +155,7 @@ export function mountAdaptiveWorkspace(root,{feed,openTool,openWorkflow}){
  }
  function refresh(preferred){
   if(preferred)latestObservedId=preferred;
-  if(autoFollow&&preferred){if(selectedRun!==preferred){selection=null;pageIndex=0;replaySequence=null;}selectedRun=preferred;}
+  if(autoFollow&&preferred){if(selectedRun!==preferred){selection=null;selectionNotice='';pageIndex=0;replaySequence=null;}selectedRun=preferred;}
   if(!active)return;
   const all=snapshots(),options=[emptyGraph(),...all];
   if(!options.some(g=>g.id===selectedRun)){selectedRun=all.at(-1)?.id??'empty';selection=null;pageIndex=0;replaySequence=null;}
@@ -161,8 +166,8 @@ export function mountAdaptiveWorkspace(root,{feed,openTool,openWorkflow}){
   if(runSelect.dataset.signature!==signature){runSelect.replaceChildren();for(const g of options){const o=E('option',g.label+(g.runId?' · '+g.runId:''));o.value=g.id;runSelect.append(o);}runSelect.dataset.signature=signature;}
   runSelect.value=selectedRun;render();
  }
- runSelect.addEventListener('change',()=>{autoFollow=false;selectedRun=runSelect.value;selection=null;pageIndex=0;replaySequence=null;refresh();});
- layoutSelect.addEventListener('change',()=>{viewportKey=null;render();});filter.addEventListener('input',()=>{pageIndex=0;render();});for(const select of [kindFilter,relationFilter])select.addEventListener('change',()=>{pageIndex=0;viewportKey=null;render();});
+ runSelect.addEventListener('change',()=>{autoFollow=false;selectedRun=runSelect.value;selection=null;selectionNotice='';pageIndex=0;replaySequence=null;refresh();});
+ layoutSelect.addEventListener('change',()=>{layoutMemory=null;viewportKey=null;render();});filter.addEventListener('input',()=>{pageIndex=0;render();});for(const select of [kindFilter,relationFilter])select.addEventListener('change',()=>{pageIndex=0;viewportKey=null;render();});
  const follow=button('Follow latest activity',()=>{autoFollow=true;selection=null;pageIndex=0;replaySequence=null;const list=snapshots();selectedRun=list.some(g=>g.id===latestObservedId)?latestObservedId:list.at(-1)?.id??'empty';refresh();});controls.append(follow);
  let latestKnowledge=null;
  const viewDefinitions=[

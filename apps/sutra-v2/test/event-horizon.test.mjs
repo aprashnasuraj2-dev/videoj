@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {projectTaskRun,createResearchProjection,emptyGraph} from '../src/event-horizon/projection.js';
-import {layoutGraph,identityStyle} from '../src/event-horizon/layout.js';
+import {layoutGraph,incrementalLayout,identityStyle} from '../src/event-horizon/layout.js';
 import {createExecutionJournal,createExecutionEmitter} from '../../../packages/sutra-runtime/execution-events.js';
 function journalRun(count){
  const journal=createExecutionJournal();
@@ -575,4 +575,29 @@ test('responsibility-first composition creates variable definitions from task-sp
  assert.equal(result.alternatives[0].definition.tools[0].name,'duty_0');
  assert.equal(result.alternatives[9].minFullVisitModelCalls,19);
  assert.throws(()=>composeResponsibilities([duties[0],duties[0]]));
+});
+
+test('incremental topology preserves existing positions under status changes, reorder, addition and removal',()=>{
+ const make=(ids)=>({nodes:ids.map(key=>({key,kind:'task',label:key})),edges:[]});
+ const first=layoutGraph(make(['a','b','c']),'grid');
+ const second=incrementalLayout(make(['c','a','d','b']),'grid',first);
+ for(const p of first.positions)assert.deepEqual(second.positions.find(x=>x.key===p.key),p);
+ const added=second.positions.find(x=>x.key==='d');assert.ok(added.y>first.height);
+ const third=incrementalLayout(make(['d','b']),'grid',second);
+ assert.deepEqual(third.positions,second.positions.filter(x=>['d','b'].includes(x.key)).reverse());
+ assert.equal(third.height,second.height);
+ assert.equal(incrementalLayout(make(Array.from({length:65},(_,i)=>'n'+i)),'grid',third).mode,'list');
+ assert.deepEqual(incrementalLayout(make(['new']),'grid',third),layoutGraph(make(['new']),'grid'));
+});
+test('visual layout reserves readable label space for dense layered, grid and clustered nodes',()=>{
+ const nodes=Array.from({length:12},(_,i)=>({key:'node'+i,kind:'task',label:'long entity label '+i}));
+ const chain=nodes.slice(1).map((n,i)=>({from:nodes[i].key,to:n.key,kind:'dependency'}));
+ for(const mode of ['grid','layered','clustered']){
+  const l=layoutGraph({nodes,edges:chain},mode);
+  for(const p of l.positions){
+   assert.ok(p.x>=78&&p.x<=l.width-78);
+   assert.ok(p.y>=34&&p.y<=l.height-58);
+   for(const q of l.positions)if(p.key!==q.key)assert.ok(Math.abs(p.x-q.x)>=156||Math.abs(p.y-q.y)>=92);
+  }
+ }
 });

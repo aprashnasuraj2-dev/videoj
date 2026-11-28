@@ -60,3 +60,9 @@ Next: verify actual CI; expand legacy inventory, active-run selection semantics,
 - `b6f02da8f96eaab54d4a4091ae179390ebfbcb20`: workspace 46131023900 passed Node/build/adaptive Chromium steps. Responsibility-first user input produces 1–10 alternative graph definitions and estimates the serial full-visit lower bound (2n−1 model requests). The eight-call limit remains; ten definitions may be exported but cannot all be visited under that cap. Full workflow pending at observation.
 - `ad855eb276dca81ee1886b8cc03aeb7b1e52a8d9`: desktop side rail, compact mobile directory, persistent custom operation status and cancellation controls, and stale candidate clearing committed; integrated CI pending at observation.
 - Structured register now contains scoped evidence for 72/100 gates. No gate is formally accepted, and no existing release gate is changed. Human usability/physical-device tests, live inference and public HTTPS remain unresolved. No merge, deployment, paid calls or credentials used.
+
+## Incremental topology continuity — 2026-11-28
+
+- Baseline 3cf5271f6346dca655149d95dc8c3e89f5cffb83; 16/16 exact-head PR workflows were green before this change. The structured register already contains 72 scoped partial gates, not 55; the older summary is stale.
+- Preserve existing entity positions during additions, removals and runtime status updates; place new entities in bounded extension cells, retain accessible list fallback and provide explicit Reorganize graph. Wider layout spacing reduces label collisions. This is display-only; no authority or runtime limits change.
+- When a selected entity is no longer retained, explain the reset. Relationship navigation clears all three filters when necessary. New unit tests cover continuity, bounds, list fallback and label spacing. Browser and exact-head CI must verify the changes; no formal gate closure from implementation alone. Rollback: revert this commit on the integration branch; legacy Ring map unchanged.

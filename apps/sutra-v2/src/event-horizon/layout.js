@@ -38,25 +38,25 @@ export function layoutGraph(graph,mode='auto'){
   const out=new Map(nodes.map(n=>[n.key,0]));
   for(const e of edges)out.set(e.from,out.get(e.from)+1);
   const hub=nodes.reduce((best,n)=>out.get(n.key)>(out.get(best?.key)??0)?n:best,null);
-  const ring=nodes.filter(n=>n!==hub);height=420;
-  if(hub)positions.push({key:hub.key,x:360,y:210});
-  ring.forEach((n,i)=>{const angle=-Math.PI/2+i*2*Math.PI/Math.max(1,ring.length);positions.push({key:n.key,x:360+245*Math.cos(angle),y:210+145*Math.sin(angle)});});
+  const ring=nodes.filter(n=>n!==hub);width=900;height=700;
+  if(hub)positions.push({key:hub.key,x:450,y:350});
+  ring.forEach((n,i)=>{const angle=-Math.PI/2+i*2*Math.PI/Math.max(1,ring.length);positions.push({key:n.key,x:450+350*Math.cos(angle),y:350+265*Math.sin(angle)});});
  }else if(selected==='layered'){
   const depth=depthMap(nodes,edges);
   if(!depth)selected='grid';
   else{
    const columns=new Map();for(const n of nodes){const d=depth.get(n.key);if(!columns.has(d))columns.set(d,[]);columns.get(d).push(n);}
    const maxRows=Math.max(1,...[...columns.values()].map(a=>a.length));
-   width=Math.max(720,columns.size*156);height=Math.max(300,maxRows*108);
-   for(const [d,col] of columns)col.forEach((n,i)=>positions.push({key:n.key,x:78+d*(width-156)/Math.max(1,columns.size-1),y:(i+1)*height/(col.length+1)}));
+   width=Math.max(720,columns.size*180);height=Math.max(300,(maxRows+1)*120);
+   for(const [d,col] of columns)col.forEach((n,i)=>positions.push({key:n.key,x:90+d*(width-180)/Math.max(1,columns.size-1),y:(i+1)*height/(col.length+1)}));
   }
  }else if(selected==='clustered'){
-  const groups=connectedComponents(nodes,edges),cols=Math.min(3,Math.max(1,groups.length)),cellWidth=240,cellHeight=Math.max(180,...groups.map(g=>Math.ceil(g.length/2)*105));
+  const groups=connectedComponents(nodes,edges),cols=Math.min(3,Math.max(1,groups.length)),cellWidth=360,cellHeight=Math.max(180,...groups.map(g=>Math.ceil(g.length/2)*120+32));
   width=Math.max(720,cols*cellWidth);height=Math.max(300,Math.ceil(groups.length/cols)*cellHeight);
-  groups.forEach((group,i)=>{const left=(i%cols)*width/cols,top=Math.floor(i/cols)*cellHeight,subcols=group.length===1?1:2;group.forEach((n,j)=>positions.push({key:n.key,x:left+(j%subcols+.5)*width/cols/subcols,y:top+48+Math.floor(j/subcols)*100}));});
+  groups.forEach((group,i)=>{const left=(i%cols)*width/cols,top=Math.floor(i/cols)*cellHeight,subcols=group.length===1?1:2;group.forEach((n,j)=>positions.push({key:n.key,x:left+(j%subcols+.5)*width/cols/subcols,y:top+48+Math.floor(j/subcols)*120}));});
  }else selected='grid';
  if(selected==='grid'){
-  const cols=Math.min(5,Math.max(1,Math.ceil(Math.sqrt(nodes.length))));const rows=Math.max(1,Math.ceil(nodes.length/cols));height=Math.max(240,rows*110);
+  const cols=Math.min(5,Math.max(1,Math.ceil(Math.sqrt(nodes.length))));const rows=Math.max(1,Math.ceil(nodes.length/cols));width=Math.max(720,cols*180);height=Math.max(240,rows*120);
   nodes.forEach((n,i)=>positions.push({key:n.key,x:(i%cols+.5)*width/cols,y:(Math.floor(i/cols)+.5)*height/rows}));
  }
  return {mode:selected,positions,width,height};
@@ -66,4 +66,22 @@ export function identityStyle(node){
  const palette=['#8DD7C2','#A8A4F5','#F1C477','#F19B82','#E2A5CE','#9ABAE8'];
  let h=2166136261;for(const c of String(node.definitionLabel??node.id)){h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;}
  return {color:palette[h%palette.length],shape:node.kind==='agent'?'circle':node.kind==='invocation'?'diamond':node.kind==='task'?'square':node.kind==='evidence'?'document':'hexagon'};
+}
+
+// Presentation-only incremental layout. Existing positions are pinned until an explicit
+// relayout or a new view/run. Added entities use free cells outside the previous extent.
+// This trades compactness for continuity; Fit and Reorganize remain explicit actions.
+export function incrementalLayout(graph,mode='auto',previous=null){
+ const next=layoutGraph(graph,mode);
+ if(!previous||next.mode==='list'||previous.mode==='list'||!graph.nodes.length)return next;
+ const old=new Map(previous.positions.map(p=>[p.key,p]));
+ const retained=graph.nodes.filter(n=>old.has(n.key));
+ if(!retained.length)return next;
+ const positions=retained.map(n=>({...old.get(n.key)}));
+ const added=graph.nodes.filter(n=>!old.has(n.key));
+ // Bound placement to the same 64-node visual contract. No allocation from arbitrary IDs.
+ const width=Math.max(previous.width,720),cols=Math.max(1,Math.floor(width/180));
+ for(let i=0;i<added.length;i++)positions.push({key:added[i].key,x:(i%cols+.5)*width/cols,y:previous.height+60+Math.floor(i/cols)*120});
+ const height=previous.height+Math.ceil(added.length/cols)*120;
+ return {mode:previous.mode,positions,width,height};
 }
