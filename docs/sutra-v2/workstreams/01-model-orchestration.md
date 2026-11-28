@@ -107,3 +107,7 @@ Optional trusted server-side authority with preprovisioned namespace, provider a
 ## Phase 2 — durable credential-profile accounting
 
 Database-required profile policies now join global/provider/version reservations in the same atomic transaction. Host maps each opaque handle ID to a stable provider-qualified alias; mapping cannot be rebound. Multiple workspace generations sharing an alias contend on the same profile cap. Missing stable binding or policy fails closed. Prior three-scope compatibility remains explicitly optional. Exact-head CI pending.
+
+## Phase 2 — known precontact durable release
+
+Separate durable terminal state for provably uncontacted acknowledged claims. Release only active counts, retain call and byte/token reservations and consumed identity. Stale/expired/cancelled before entering actual transport may use bounded host cleanup; lost guard acknowledgement or actual contact cannot. Exact terminal conflicts and real approved-route integration tested. CI pending.

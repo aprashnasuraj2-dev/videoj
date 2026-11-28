@@ -1757,6 +1757,22 @@
         "docs/sutra-v2/phase2-reconciliation.json"
       ],
       "ci": "pending"
+    },
+    {
+      "id": "phase2-known-precontact-durable-release",
+      "parent": "1f3c61ac5f810c16713a435cbb1df8d7a0bf18d1",
+      "qualification": "Known precontact release frees active slot only; uncertain guard acknowledgement and remote outcomes remain reserved.",
+      "changedFiles": [
+        "packages/sutra-inference/provider-workspace.js",
+        "packages/sutra-inference/protocol-workspace.js",
+        "packages/sutra-inference/storage/postgres-dispatch-schema.sql",
+        "packages/sutra-inference/storage/postgres-dispatch-authority.mjs",
+        "packages/sutra-research/test/postgres-provider.integration.mjs",
+        "packages/sutra-inference/README.md",
+        "docs/sutra-v2/workstreams/01-model-orchestration.md",
+        "docs/sutra-v2/phase2-reconciliation.json"
+      ],
+      "ci": "pending"
     }
   ]
 }

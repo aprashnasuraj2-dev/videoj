@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS sutra_inference.dispatch_claims (
  profile_key text CHECK (profile_key IS NULL OR profile_key ~ '^[a-z][a-z0-9-]{0,31}:[A-Za-z0-9][A-Za-z0-9_-]{0,63}
  input_bytes integer NOT NULL CHECK (input_bytes BETWEEN 1 AND 1048576),
  output_tokens integer NOT NULL CHECK (output_tokens BETWEEN 1 AND 8192),
- state text NOT NULL CHECK (state IN ('reserved','settled')),
+ state text NOT NULL CHECK (state IN ('reserved','settled','not_contacted')),
  actual_input_bytes integer CHECK (actual_input_bytes BETWEEN 0 AND input_bytes),
  actual_output_tokens integer CHECK (actual_output_tokens BETWEEN 0 AND output_tokens),
  PRIMARY KEY(namespace,version,invocation_id),

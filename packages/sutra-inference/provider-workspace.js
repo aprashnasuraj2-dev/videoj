@@ -82,8 +82,8 @@ function sanitizeProviderValue(value,isSecret,{depth=0,budget={chars:0,nodes:0}}
  return Object.freeze(out);
 }
 
-export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimits,providerLimits=[],dispatchGuard,dispatchReconcile,leaseTicks=45000,randomBytes,transports=[],clock=()=>Math.floor(globalThis.performance?.now()??Date.now())}={}){
- if(dispatchGuard!==undefined&&typeof dispatchGuard!=='function'||dispatchReconcile!==undefined&&(typeof dispatchReconcile!=='function'||!dispatchGuard))stop('CONFIG');
+export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimits,providerLimits=[],dispatchGuard,dispatchReconcile,dispatchRelease,leaseTicks=45000,randomBytes,transports=[],clock=()=>Math.floor(globalThis.performance?.now()??Date.now())}={}){
+ if(dispatchGuard!==undefined&&typeof dispatchGuard!=='function'||dispatchReconcile!==undefined&&(typeof dispatchReconcile!=='function'||!dispatchGuard)||dispatchRelease!==undefined&&(typeof dispatchRelease!=='function'||!dispatchGuard))stop('CONFIG');
  const normalizedCatalog=normalizeCapabilityCatalog(catalog);
  const vault=createEphemeralCredentialVault({catalog:normalizedCatalog.map(x=>x.vault),randomBytes});
  const capabilitiesByProvider=new Map(normalizedCatalog.map(x=>[x.vault.id,x.declared]));
@@ -246,8 +246,14 @@ export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimi
     return Object.freeze({profile,model,lease:ledger.inspectLease(lease.leaseId),value});
    }catch(error){
     try{let now;try{now=readClock();}catch{now=lastTick;}if(contacted)ledger.markUnknown(lease.leaseId,{now});else ledger.abandonKnown(lease.leaseId,{now});}catch{}
+    // Only the local host knows whether it entered the actual transport
+    // callback. Release the durable active slot after an acknowledged claim
+    // only when that callback never began. Do not refund the reservation.
+    if(guardClaimed&&!contacted&&dispatchRelease){
+     try{await raceTransport(()=>dispatchRelease(Object.freeze({version:investigationVersion,invocationId})),AbortSignal.timeout(1000));}catch{/* uncertain local release: retain conservative state */}
+    }
     if(error instanceof ProviderWorkspaceError)throw error;
-    stop('PROVIDER_UNKNOWN');
+    stop(contacted?'PROVIDER_UNKNOWN':'DISPATCH_REFUSED');
    }
   }
  });

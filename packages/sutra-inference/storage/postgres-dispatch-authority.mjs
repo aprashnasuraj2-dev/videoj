@@ -26,6 +26,27 @@ export function createPostgresDispatchAuthority(pool,{namespace}={}){
   const root=first(await c.query("SELECT scope_key,require_profile_scope FROM sutra_inference.dispatch_scopes WHERE namespace=$1 AND kind='global' AND scope_key='global' FOR UPDATE",[namespace]));if(!root)fail('NAMESPACE');return root;
  }
  const allScopes=(version,provider,profileKey)=>[...scopes.map(([kind,key])=>[kind,key??(kind==='provider'?provider:version)]),...(profileKey?[['profile',profileKey]]:[])];
+ async function terminal(identity,state,actual){
+  const [version,id]=identify(identity),key=version+'/'+id,claim=owned.get(key);
+  if(!claim)fail('CLAIM_CAPABILITY');
+  if(state==='settled'&&(!closed(actual,['actualInputBytes','actualOutputTokens'])||!int(actual.actualInputBytes,0,claim.bytes)||!int(actual.actualOutputTokens,0,claim.tokens)))fail('USAGE');
+  const input=actual?.actualInputBytes??null,output=actual?.actualOutputTokens??null;
+  await tx(async c=>{
+   await lockRoot(c);
+   const row=first(await c.query('SELECT state,actual_input_bytes,actual_output_tokens FROM sutra_inference.dispatch_claims WHERE namespace=$1 AND version=$2 AND invocation_id=$3 AND claim_token=$4::uuid FOR UPDATE',[namespace,version,id,claim.token]));
+   if(!row)fail('CLAIM_CAPABILITY');
+   if(row.state!=='reserved'){
+    if(row.state!==state||row.actual_input_bytes!==input||row.actual_output_tokens!==output)fail('SETTLEMENT_CONFLICT');
+    return;
+   }
+   for(const [kind,scope] of allScopes(version,claim.provider,claim.profileKey)){
+    const r=first(await c.query('UPDATE sutra_inference.dispatch_scopes SET active=active-1 WHERE namespace=$1 AND kind=$2 AND scope_key=$3 AND active>0 RETURNING scope_key',[namespace,kind,scope]));
+    if(!r)fail('CORRUPT_SCOPE');
+   }
+   await c.query("UPDATE sutra_inference.dispatch_claims SET state=$5,actual_input_bytes=$6,actual_output_tokens=$7 WHERE namespace=$1 AND version=$2 AND invocation_id=$3 AND claim_token=$4::uuid",[namespace,version,id,claim.token,state,input,output]);
+  });
+  return Object.freeze({status:state,authority:'NONE'});
+ }
  return Object.freeze({
   // Trusted provisioning only. Stable alias is not a secret.
   bindProfile(binding){
@@ -57,26 +78,7 @@ export function createPostgresDispatchAuthority(pool,{namespace}={}){
    });
    if(admitted)owned.set(key,{token,provider,profileKey,bytes,tokens});return admitted;
   },
-  async reconcile(identity,actual){
-   const [version,id]=identify(identity),key=version+'/'+id,claim=owned.get(key);
-   if(!claim)fail('CLAIM_CAPABILITY');
-   if(!closed(actual,['actualInputBytes','actualOutputTokens'])||!int(actual.actualInputBytes,0,claim.bytes)||!int(actual.actualOutputTokens,0,claim.tokens))fail('USAGE');
-   await tx(async c=>{
-    await lockRoot(c);
-    const row=first(await c.query('SELECT state,actual_input_bytes,actual_output_tokens FROM sutra_inference.dispatch_claims WHERE namespace=$1 AND version=$2 AND invocation_id=$3 AND claim_token=$4::uuid FOR UPDATE',[namespace,version,id,claim.token]));
-    if(!row)fail('CLAIM_CAPABILITY');
-    if(row.state==='settled'){
-     if(row.actual_input_bytes!==actual.actualInputBytes||row.actual_output_tokens!==actual.actualOutputTokens)fail('SETTLEMENT_CONFLICT');
-     return;
-    }
-    for(const [kind,scope] of allScopes(version,claim.provider,claim.profileKey)){
-     const r=first(await c.query('UPDATE sutra_inference.dispatch_scopes SET active=active-1 WHERE namespace=$1 AND kind=$2 AND scope_key=$3 AND active>0 RETURNING scope_key',[namespace,kind,scope]));
-     if(!r)fail('CORRUPT_SCOPE');
-    }
-    await c.query("UPDATE sutra_inference.dispatch_claims SET state='settled',actual_input_bytes=$5,actual_output_tokens=$6 WHERE namespace=$1 AND version=$2 AND invocation_id=$3 AND claim_token=$4::uuid",[namespace,version,id,claim.token,actual.actualInputBytes,actual.actualOutputTokens]);
-   });
-   // Retain capability for idempotent reconciliation of exact observed usage.
-   return Object.freeze({status:'settled',authority:'NONE'});
-  }
+  async reconcile(identity,actual){return terminal(identity,'settled',actual);},
+  async releaseUncontacted(identity){return terminal(identity,'not_contacted',null);}
  });
 }

@@ -69,7 +69,7 @@ test('namespace isolation and unknown outcome survive authority reconstruction',
 });
 function workspace(a,seen,unknown=false){
  const limits={maxCalls:5,maxInputBytes:100000,maxOutputTokens:512,maxConcurrent:2};let seed=1;
- const w=createProtocolWorkspace({connections:[{id:'local',label:'Local',protocol:'openai-compatible-json',endpoint:'http://127.0.0.1:11434/api',transportClass:'local',models:['m']}],exchange:async()=>{seen.push('contact');if(unknown)throw Error('unknown');return {status:200,bodyText:JSON.stringify({choices:[{index:0,finish_reason:'stop',message:{role:'assistant',content:'proposal'}}],usage:{completion_tokens:1}})};},dispatchGuard:a.claim,dispatchReconcile:a.reconcile,globalLimits:limits,defaultProfileLimits:limits,randomBytes:n=>new Uint8Array(n).fill(seed++),clock:()=>0});
+ const w=createProtocolWorkspace({connections:[{id:'local',label:'Local',protocol:'openai-compatible-json',endpoint:'http://127.0.0.1:11434/api',transportClass:'local',models:['m']}],exchange:async()=>{seen.push('contact');if(unknown)throw Error('unknown');return {status:200,bodyText:JSON.stringify({choices:[{index:0,finish_reason:'stop',message:{role:'assistant',content:'proposal'}}],usage:{completion_tokens:1}})};},dispatchGuard:a.claim,dispatchReconcile:a.reconcile,dispatchRelease:a.releaseUncontacted,globalLimits:limits,defaultProfileLimits:limits,randomBytes:n=>new Uint8Array(n).fill(seed++),clock:()=>0});
  const p=w.addProfile({providerId:'local',label:'Local',credential:'SYNTHETIC_PRIVATE_KEY'});
  return {workspace:w,routes:[{id:'local',handle:p.handle,model:'m',capabilities:['expression'],priority:0}],capability:'expression',operation:{q:'bounded question'},disclosure:['q'],version,maxOutputTokens:32};
 }
@@ -124,4 +124,35 @@ test('profile binding is closed, immutable, provider-specific and requires a sta
  const old=await view(ns);await assert.rejects(a.claim(key(1),scoped(profileA,'remote')),e=>e.code==='PROFILE_BINDING');
  a.bindProfile({profileId:profileC,providerId:'local',alias:'missing'});
  await assert.rejects(a.claim(key(2),scoped(profileC)),e=>e.code==='QUOTA_OR_POLICY');assert.deepEqual(await view(ns),old);
+});
+
+test('known precontact release frees only active capacity and remains capability-bound',async()=>{
+ const ns=await provision({global:[3,100000,1000,1]}),a=authority(ns),b=authority(ns);await a.claim(key(1),resources());
+ await assert.rejects(b.releaseUncontacted(key(1)),e=>e.code==='CLAIM_CAPABILITY');
+ assert.equal((await a.releaseUncontacted(key(1))).status,'not_contacted');
+ assert.equal((await a.releaseUncontacted(key(1))).status,'not_contacted');
+ await assert.rejects(a.reconcile(key(1),actual),e=>e.code==='SETTLEMENT_CONFLICT');
+ assert.equal(await b.claim(key(1),resources()),false);assert.equal(await b.claim(key(2),resources()),true);
+ const row=(await view(ns)).find(r=>r.kind==='global');assert.equal(row.used_calls,2);assert.equal(row.active,1);assert.equal(row.bytes,20);
+});
+test('actual authorized stale precontact claim releases persistent active slot without refund',async()=>{
+ const ns=await provision({global:[3,100000,1000,1]}),a=authority(ns),seen=[];let current=true;
+ const adapter={...a,claim:async(...args)=>{const ok=await a.claim(...args);current=false;return ok;}};
+ const f=workspace(adapter,seen),p=await prepareAuthorizedProviderTask({...f,invocationId:key(1).invocationId,assertCurrent:()=>{if(!current)throw Error('stale');}});
+ await assert.rejects(dispatch(p));assert.deepEqual(seen,[]);
+ let row=(await view(ns)).find(r=>r.kind==='global');assert.equal(row.active,0);assert.equal(row.used_calls,1);
+ const g=workspace(authority(ns),seen),q=await prepareAuthorizedProviderTask({...g,invocationId:key(2).invocationId});
+ assert.equal((await dispatch(q)).status,'completed');assert.deepEqual(seen,['contact']);row=(await view(ns)).find(r=>r.kind==='global');assert.equal(row.used_calls,2);
+});
+test('unknown guard acknowledgement keeps durable reservation; no automatic release or contact',async()=>{
+ const ns=await provision({global:[3,100000,1000,1]}),a=authority(ns),seen=[];
+ const adapter={...a,claim:async(...args)=>{await a.claim(...args);throw Error('lost acknowledgement');}};
+ const f=workspace(adapter,seen),p=await prepareAuthorizedProviderTask({...f,invocationId:key(1).invocationId});
+ await assert.rejects(dispatch(p));assert.deepEqual(seen,[]);
+ const row=(await view(ns)).find(r=>r.kind==='global');assert.equal(row.active,1);assert.equal(row.used_calls,1);
+ await assert.rejects(authority(ns).claim(key(2),resources()),e=>e.code==='QUOTA_OR_POLICY');
+});
+test('known response cannot later be relabelled as uncontacted',async()=>{
+ const ns=await provision(),a=authority(ns);await a.claim(key(1),resources());await a.reconcile(key(1),actual);
+ await assert.rejects(a.releaseUncontacted(key(1)),e=>e.code==='SETTLEMENT_CONFLICT');
 });
