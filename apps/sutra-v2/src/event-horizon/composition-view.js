@@ -1,6 +1,7 @@
 import {capabilityCatalog,composeAlternatives} from './capabilities.js';
 import {mountObjectiveIntake} from './objective-view.js';
 import {mountResponsibilityComposer} from './responsibility-view.js';
+import {mountDomainLaunchpad} from './domain-launchpad.js';
 const E=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const button=(text,fn)=>{const b=E('button',text);b.type='button';b.addEventListener('click',fn);return b;};
 function checkbox(label,description,checked=false){
@@ -21,7 +22,9 @@ export function mountCompositionView(root,{openWorkflow,readObjective,onConversi
  const reset=button('Clear selection',()=>{for(const input of requirements.values())input.checked=false;render();});actions.append(reset);
  const status=E('p',undefined,'eh-state');status.id='eh-compose-status';status.setAttribute('role','status');
  const results=E('div',undefined,'eh-alternatives');
- section.append(actions,selectors,boundaries,status,results);root.append(section);
+ root.append(section);
+ mountDomainLaunchpad(section,{onRequirements(ids){for(const [id,input] of requirements)input.checked=ids.includes(id);render();}});
+ section.append(actions,selectors,boundaries,status,results);
  function render(){
   const selected=[...requirements].filter(([,input])=>input.checked).map(([id])=>id);
   const result=composeAlternatives(selected,{allowModel:model.input.checked,allowHost:host.input.checked,allowPeer:peer.input.checked});

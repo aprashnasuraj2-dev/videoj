@@ -1,5 +1,6 @@
 import {arithmetic,comparisons,PROOF_LIMITS,createProofSession,makeInput,makeOperation,formatDimension,proofProjection,dependencyTrace,outcomeSummary,exportProof,inspectProofArchive,parseGraph} from './proof-model.js';
 import {layoutGraph} from './layout.js';
+import {mountGuidedJourney} from './guided-journey.js';
 
 const E=(tag,text,cls)=>{
  const e=document.createElement(tag);
@@ -304,6 +305,7 @@ export function mountProofView(root,{onScenario=()=>{}}={}){
   sync();
  });
  importPanel.append(label('Local JSON file',file),inspectFile,useFile,importStatus,importResult);
+ mountGuidedJourney(section,{download:save});
  section.append(actions,status,counters,layout,diffPanel,historyPanel,importPanel,E('p','Exact replay establishes the conditional computation only. Assumptions, measurements, units and real-world applicability require separate review.','eh-copy'));
  root.append(section);
  function sync(){

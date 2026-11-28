@@ -31,7 +31,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await page.screenshot({path:path.join(out,'event-horizon-compute-'+width+'.png'),fullPage:false});
   await page.locator('.eh-tabs').getByRole('button',{name:'Runtime'}).click();assert.match(await page.locator('#eh-status').innerText(),/Direct local computation · completed/);assert.equal(await page.locator('#eh-workspace .eh-entity').count(),1);assert.match(await page.locator('#eh-workspace .eh-entity').first().innerText(),/tool · completed/);
   await page.locator('.eh-tabs').getByRole('button',{name:'Knowledge'}).click();assert.ok(await page.locator('#eh-knowledge').isVisible());assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-  await page.locator('.eh-tabs').getByRole('button',{name:'Compose',exact:true}).click();await page.locator('#eh-compose').getByRole('button',{name:'Exact calculation',exact:true}).click();assert.match(await page.locator('#eh-compose-status').innerText(),/1 candidate composition/);await page.locator('#eh-compose').getByRole('button',{name:'Open Direct quantity kernel',exact:true}).click();assert.equal(await page.locator('#eh-compute-value').innerText(),'1 m');
+  await page.locator('.eh-tabs').getByRole('button',{name:'Compose',exact:true}).click();await page.locator('#eh-domain-launchpad').getByRole('button',{name:'Mathematics',exact:true}).click();assert.match(await page.locator('#eh-domain-launchpad').innerText(),/Symbolic algebra/);await page.locator('#eh-domain-launchpad').getByRole('button',{name:'Compare suggested capabilities',exact:true}).click();await page.locator('#eh-compose').getByRole('button',{name:'Exact calculation',exact:true}).click();assert.match(await page.locator('#eh-compose-status').innerText(),/1 candidate composition/);await page.locator('#eh-compose').getByRole('button',{name:'Open Direct quantity kernel',exact:true}).click();assert.equal(await page.locator('#eh-compute-value').innerText(),'1 m');
   await page.locator('.eh-tabs').getByRole('button',{name:'Agent Atlas',exact:true}).click();assert.match(await page.locator('#eh-atlas-status').innerText(),/No publisher has been contacted/);await page.locator('#eh-atlas-read').click();await page.waitForFunction(()=>document.querySelector('#eh-atlas-status').textContent.includes('declared networks found'));await page.locator('#eh-atlas').getByRole('button',{name:'Inspect investigation',exact:true}).click();await page.waitForFunction(()=>document.querySelector('#eh-atlas-status').textContent.includes('Network definition inspected'));assert.equal(await page.locator('#eh-atlas .eh-definition').count(),2);assert.match(await page.locator('#eh-atlas .eh-atlas-passport').innerText(),/None instantiated by inspection/);await page.screenshot({path:path.join(out,'event-horizon-atlas-'+width+'.png'),fullPage:false});
   if(width===1440){
    await page.locator('#eh-workspace-launcher').click();
@@ -50,6 +50,17 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    await page.locator('#eh-compute-run').click();
    await page.waitForFunction(()=>document.querySelector('#eh-compute-value')?.textContent==='2500 N');
    await page.locator('.eh-tabs').getByRole('button',{name:'Proof workbench',exact:true}).click();
+   await page.locator('#eh-guided-journey > summary').click();
+   await page.locator('#eh-guided-journey').getByRole('button',{name:'Evaluate baseline',exact:true}).click();
+   await page.locator('#eh-guided-journey').getByRole('button',{name:'Stage corrected capacity',exact:true}).click();
+   await page.locator('#eh-guided-journey').getByRole('button',{name:'Recompute corrected graph',exact:true}).click();
+   await page.locator('#eh-guided-journey').getByRole('button',{name:'Replay proof archive',exact:true}).click();
+   await page.waitForFunction(()=>!document.querySelector('#eh-guided-journey').querySelector('button:nth-child(2)')?.disabled||document.querySelector('#eh-guided-journey').textContent.includes('Export bytes replayed'));
+   assert.match(await page.locator('#eh-guided-journey').innerText(),/3 affected · 3 unaffected/);
+   assert.match(await page.locator('#eh-guided-journey').innerText(),/constraint refuted/);
+   assert.equal(await page.locator('#eh-guided-journey').getByRole('button',{name:'Download replayed proof',exact:true}).isDisabled(),false);
+   await page.screenshot({path:path.join(out,'event-horizon-guided.png'),fullPage:false});
+   await page.locator('#eh-guided-journey > summary').click();
    await page.locator('#eh-proof-evaluate').click();
    await page.waitForFunction(()=>document.querySelector('#eh-proof-status').textContent.includes('4 receipts'));
    await page.locator('#eh-proof').getByRole('button',{name:'Retain current baseline',exact:true}).click();

@@ -642,3 +642,23 @@ test('publisher studio produces exact portable artifacts verified through the re
  for(const origin of ['https://publisher.example/path','https://x:y@publisher.example','http://publisher.example','https://publisher.example?x=1'])
   await assert.rejects(buildPublisherBundle(definition,{name:'valid',origin}));
 });
+
+import {domainProfiles,domainProfile,domainCommand} from '../src/event-horizon/domain-launchpad.js';
+import {createGuidedJourney} from '../src/event-horizon/guided-journey.js';
+test('eight closed domain lenses stage only registered capability choices',()=>{
+ assert.equal(domainProfiles.length,8);assert.equal(new Set(domainProfiles.map(x=>x.id)).size,8);
+ for(const p of domainProfiles){assert.equal(domainProfile(p.id),p);assert.ok(p.limit);assert.equal(p.steps.length,3);assert.deepEqual(domainCommand({type:'stage-domain',id:p.id}).ids,p.requirements);}
+ assert.equal(domainCommand({type:'stage-domain',id:'constructor'}),null);
+ assert.equal(domainCommand({type:'execute',id:'math'}),null);
+ assert.equal(domainCommand({type:'stage-domain',id:'math',html:'<script>'}),null);
+});
+test('guided journey executes exact correction, preserves unrelated receipts and exports only replayed result',async()=>{
+ const g=createGuidedJourney();assert.throws(()=>g.exportArchive());
+ await g.advance();let s=g.snapshot();assert.equal(s.phase,1);assert.equal(s.baseline.report.receipts.find(x=>x.id==='sufficient').outcome.status,'constraint_satisfied');
+ await g.advance();assert.equal(g.snapshot().current,null);
+ await g.advance();s=g.snapshot();assert.equal(s.current.report.receipts.find(x=>x.id==='sufficient').outcome.status,'constraint_refuted');
+ assert.deepEqual([...s.diff.closure.affected].sort(),['available','margin','sufficient']);
+ assert.ok(s.diff.closure.unaffected.includes('control'));assert.ok(s.current.stats.reused.includes('control'));
+ await g.advance();assert.equal(g.snapshot().phase,4);assert.ok((await inspectProofArchive(g.exportArchive())).replayed);
+ await assert.rejects(g.advance());
+});
