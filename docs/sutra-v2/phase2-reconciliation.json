@@ -2175,6 +2175,18 @@
         "docs/sutra-v2/phase2-reconciliation.json"
       ],
       "ci": "pending"
+    },
+    {
+      "id": "phase2-independent-joint-replanning",
+      "parent": "412944ea191e320edd4181ff31c0c31c64b2b995",
+      "qualification": "Independent set-based replay of joint attempts and revised decisions, unknown outcomes preserve support; no authority.",
+      "changedFiles": [
+        "packages/sutra-knowledge/reference/verify_joint_acquisition.py",
+        "packages/sutra-knowledge/test/robust-acquisition.test.mjs",
+        "docs/sutra-v2/workstreams/04-evidence-acquisition.md",
+        "docs/sutra-v2/phase2-reconciliation.json"
+      ],
+      "ci": "pending"
     }
   ],
   "targetAudit": {

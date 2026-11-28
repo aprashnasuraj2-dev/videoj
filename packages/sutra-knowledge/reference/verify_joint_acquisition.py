@@ -8,7 +8,7 @@ from verify_robust_acquisition import calculate
 from verify_reviewed_compiler import pin,ident
 QUAL='Finite caller-declared joint outcome support and nonnegative cost intervals. Regret is relative to a clairvoyant terminal decision, not a policy oracle. Expected value uses only explicitly declared joint weights; those weights are not calibrated probabilities. Cost endpoints optimize separately, not one fixed policy interval. No empirical validity or action authority.'
 def integer(x,upper):return type(x) is int and 0<=x<=upper
-def compute(b):
+def compute(b, replan=False):
     vp,gp,pp,jp=(b[k] for k in ('versionPin','gridPin','policyPin','jointPin'))
     require(all(pin(x) for x in (vp,gp,pp,jp)) and rawhash(b['jointText'])==jp)
     j=check_wire(b['jointText'],12);p=check_wire(b['policyText'],10)
@@ -39,8 +39,21 @@ def compute(b):
         sig=(r['cellId'],tuple(sorted(labels.items())));require(sig not in signatures);signatures.add(sig)
         rows[r['id']]=(r['cellId'],labels,r['weight'] if weighted else 1)
     require(seen==marginal and {r[0] for r in rows.values()}==set(cells))
+    active=frozenset(rows);remaining=frozenset(actions);acquired=frozenset(p['initiallyAcquired']);left=p['exposureBudget'];committed=0;steps=[]
+    if replan:
+        attempt_pin=b['attemptPin'];require(pin(attempt_pin) and rawhash(b['attemptText'])==attempt_pin)
+        trace=check_wire(b['attemptText'],12)
+        require(keys(trace,('version','jointPin','attempts')) and type(trace['version']) is int and trace['version']==1 and trace['jointPin']==jp and isinstance(trace['attempts'],list) and len(trace['attempts'])<=6)
+        for a in trace['attempts']:
+            require(keys(a,('actionId','status','outcome')) and a['status'] in ('OBSERVED','FAILED_UNKNOWN') and a['actionId'] in remaining)
+            require(a['outcome'] is None if a['status']=='FAILED_UNKNOWN' else ident(a['outcome']))
+            action=actions[a['actionId']];src=action['sourceId'];require(action['exposure']<=left)
+            before=sorted(active);committed+=(0 if src in acquired else sources[src]['costUpper'])+action['readCostUpper'];left-=action['exposure'];remaining=remaining-{a['actionId']}
+            if a['status']=='OBSERVED':
+                active=frozenset(i for i in active if rows[i][1][a['actionId']]==a['outcome']);require(bool(active));acquired=acquired|{src}
+            steps.append(dict(a,beforeScenarioIds=before,afterScenarioIds=sorted(active),committedUpperCost=committed,remainingExposure=left))
     def solve(criterion,bound):
-        expected=criterion=='expected';memo={};all_ids=frozenset(rows)
+        expected=criterion=='expected';memo={};all_ids=active
         def weight(active):return sum(rows[i][2] for i in active)
         def loss(i,d):
             state=cells[rows[i][0]]['state'];return d['loss'][state]-(min(x['loss'][state] for x in p['decisions']) if criterion=='regret' else 0)
@@ -62,7 +75,7 @@ def compute(b):
                 value=(sc+rc)*weight(active)+sum(b['next']['objective'] for b in branches) if expected else sc+rc+max(b['next']['objective'] for b in branches)
                 if value<best['objective']:best=dict(kind='observe',actionId=aid,sourceId=src,scenarioIds=sorted(active),sourceCost=sc,readCost=rc,objective=value,exposure=a['exposure']+max(b['next']['exposure'] for b in branches),branches=branches)
             memo[key]=best;return best
-        plan=visit(all_ids,frozenset(actions),frozenset(p['initiallyAcquired']),p['exposureBudget'])
+        plan=visit(all_ids,remaining,acquired,left)
         stack=[plan];expanded=0
         while stack:
             node=stack.pop();expanded+=1;require(expanded<=4096)
@@ -72,6 +85,8 @@ def compute(b):
         net=Fraction(no-plan['objective'],den)
         return dict(criterion=criterion,costBound=bound,objectiveDenominator=den,noObservation=no,perfectInformationLowerBound=lower,netInformationValue=f'{net.numerator}/{net.denominator}',plan=plan,statesEvaluated=len(memo),expandedNodes=expanded)
     strategies=[solve(c,bound) for c in ['minimax','regret']+(['expected'] if weighted else []) for bound in ['lower','upper']]
+    if replan:
+        return dict(version='sutra-joint-acquisition-replan/v1',versionPin=vp,gridPin=gp,policyPin=pp,jointPin=jp,attemptPin=attempt_pin,status='DECLARED_REPLAN',steps=steps,survivingScenarioIds=sorted(active),committedUpperCost=committed,remainingExposure=left,consumedActions=sorted(set(actions)-remaining),confirmedAcquiredSources=sorted(acquired),strategies=strategies,decisionAuthority='NONE',qualification='Recorded attempts are caller declarations, not authenticated measurements. Failed or unknown contact never narrows scenarios or establishes source reuse. Prior upper cost and exposure are committed conservatively; plan objectives cover additional cost only. Every retry is a distinct declared action with fresh consent outside this planner.')
     return dict(version='sutra-joint-acquisition/v1',versionPin=vp,gridPin=gp,policyPin=pp,jointPin=jp,status='DECLARED_JOINT_SCENARIO_POLICY',scenarioCount=len(rows),weightBasis=j['weightBasis'],unconstrainedUpperMinimax=base['plan']['worstObjective'],strategies=strategies,decisionAuthority='NONE',qualification=QUAL)
 def verify(b):
     try:
@@ -91,3 +106,10 @@ def verify_bytes(data,expected,version_pin,grid_pin,policy_pin,joint_pin):
         require(verify(b)=='VERIFIED')
         return dict(status='VERIFIED',profile='sutra-joint-acquisition/v1',decisionAuthority='NONE',qualification=QUAL)
     except ERRORS+(IndexError,StopIteration):return dict(status='REFUSED',reason='REPLAY_REFUSED')
+
+def verify_replan(b):
+    try:
+        require(keys(b,('versionText','versionPin','gridText','gridPin','policyText','policyPin','jointText','jointPin','attemptText','attemptPin','result')))
+        actual=compute(b,replan=True);require(canonical(actual)==canonical(b['result']))
+        return 'VERIFIED'
+    except ERRORS+(IndexError,StopIteration):return 'REFUSED'

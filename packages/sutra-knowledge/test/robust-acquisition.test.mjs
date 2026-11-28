@@ -266,3 +266,16 @@ test('declared distinct retry can recover a failed reading without pretending th
  assert.equal(next.plan.objective,3);assert.notEqual(next.plan.actionId,'first');
  assert.equal(next.plan.sourceCost,1);assert.equal(r.decisionAuthority,'NONE');
 });
+
+test('independent replan oracle checks prior cost, unknown non-evidence, posterior weights and forged retry mutations',async()=>{
+ const f=await jointFixture({weighted:true}),base=await jointRun(f),{result,...input}=base,cases=[];
+ for(const attempts of [[],[{actionId:'first',status:'FAILED_UNKNOWN',outcome:null}],[{actionId:'first',status:'OBSERVED',outcome:'high'}],[{actionId:'first',status:'OBSERVED',outcome:'high'},{actionId:'second',status:'OBSERVED',outcome:'low'}]]){
+  const attemptText=JSON.stringify({version:1,jointPin:input.jointPin,attempts}),attemptPin=await casePin(attemptText),b={...input,attemptText,attemptPin};
+  const bundle={...b,result:await replanJointAcquisition(b)};cases.push({bundle,expected:'VERIFIED'});
+  for(const change of [x=>x.result.committedUpperCost++,x=>x.result.survivingScenarioIds.pop(),x=>x.result.strategies[0].plan.objective++,x=>x.result.remainingExposure++,x=>x.result.confirmedAcquiredSources.push('forged')]){
+   const mutant=structuredClone(bundle);change(mutant);cases.push({bundle:mutant,expected:'REFUSED'});
+  }
+ }
+ const script='import json,sys\nfrom verify_joint_acquisition import verify_replan\nrows=json.load(sys.stdin)\nresults=[verify_replan(x["bundle"]) for x in rows]\nprint(json.dumps(results))\nsys.exit(0 if results==[x["expected"] for x in rows] else 1)';
+ const proc=spawnSync('python3',['-c',script],{cwd:fileURLToPath(new URL('../reference/',import.meta.url)),input:JSON.stringify(cases),encoding:'utf8',timeout:30000,maxBuffer:1048576});assert.equal(proc.status,0,proc.stderr||proc.stdout||String(proc.error));
+});

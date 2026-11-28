@@ -52,3 +52,7 @@ Separate pinned joint-scenario profile over the existing admitted finite grid an
 ## Phase 2 — failure-aware bounded replanning
 
 Pinned attempt history distinguishes OBSERVED from FAILED_UNKNOWN. Unknown contact consumes its action, upper-bound spend and exposure but filters no scenario and establishes no source reuse. The remaining exact joint policy reoptimizes over surviving scenario rows and unused declared actions. A retry is a different declared action; no transport or automatic retry is performed by the portable planner. Two tests cover unknown versus valid observations, source cost accounting, repeated action refusal and an explicitly declared retry that recovers information without treating failure as evidence. Independent trace replay and host consent integration remain pending. Exact CI pending.
+
+### Independent failure-aware trace replay
+
+Python independently reconstructs the consumed actions, committed upper cost, remaining exposure, surviving joint scenario support and exact posterior-weighted strategies from pinned attempt history. Twenty repinned report mutations and four valid traces are exercised in the Node/Python differential regression. Same-project independent implementation, not independent operation or remote measurement. Exact CI pending.
