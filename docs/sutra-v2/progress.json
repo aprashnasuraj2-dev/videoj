@@ -650,6 +650,42 @@
       "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
       "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912",
       "description": "PR #66 candidate only. Reviewed investigation browser integrates counterfactual challenge and coverage state, including stale export invalidation and independent streaming replay; broader coherent journey is UX-007."
+    },
+    {
+      "id": "V2-ACQ-003",
+      "sourceRevision": "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761316",
+      "description": "PR #66 candidate only. Bounded joint observation scenarios retain declared cells and marginal labels; correlated parity witness and independent Python oracle verify without inferred independence or probability."
+    },
+    {
+      "id": "V2-ACQ-004",
+      "sourceRevision": "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761316",
+      "description": "PR #66 candidate only. Failure-aware replan preserves all possible worlds after an unknown response, commits declared cost/exposure, and executes distinct retries only with fresh approval and consent. Independent replan oracle and actual loopback signed host tests passed."
+    },
+    {
+      "id": "V2-ACQ-006",
+      "sourceRevision": "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761316",
+      "description": "PR #66 candidate only. Explicit lower and upper source/read cost intervals, shared source accounting and hard worst-branch disclosure/exposure caps. Calibration of real-world costs is not asserted."
+    },
+    {
+      "id": "V2-ACQ-007",
+      "sourceRevision": "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761316",
+      "description": "PR #66 candidate only. Matched bounded minimax, minimax regret against clairvoyant terminal actions and expected information value using explicit caller-declared weights; independent set-recursion oracle and correlated-noise counterexample. No unbounded optimality claim."
+    },
+    {
+      "id": "V2-VER-005",
+      "sourceRevision": "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761586",
+      "description": "PR #66 candidate only. Standard-library isolated Python archive builds and independently replays actual browser streaming and acquisition exports with retained pins; joint CLI tested from a clean working directory. Operator build and replay instructions documented."
+    },
+    {
+      "id": "V2-CF-003",
+      "sourceRevision": "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761586",
+      "description": "PR #66 candidate only. Streaming search and reviewed workspace distinguish partial, exhausted-with-unresolved and decisive exhaustion. Actual browser chunks and mutation controls independently replay in Python; a prefix without a witness never establishes equivalence."
     }
   ],
   "release": "not_authorized",
@@ -13009,18 +13045,18 @@
     "validationPr": 61,
     "validationMergeAllowed": false,
     "activeTask": "V2-ORCH-003",
-    "remainingTasks": 129,
+    "remainingTasks": 123,
     "activeTasks": 1,
-    "completedSinceReset": 39,
-    "remainingIncludingActive": 130,
+    "completedSinceReset": 45,
+    "remainingIncludingActive": 124,
     "externalBlockers": 6,
     "optionalRemainingTasks": 4,
-    "foundationRemainingIncludingActive": 126,
+    "foundationRemainingIncludingActive": 120,
     "explicitPriorityCounts": {
       "P0": 11,
       "P1": 16,
       "P2": 3,
-      "unclassified": 100
+      "unclassified": 94
     },
     "priorityCountQualification": "Explicit roadmap/checklist priorities only; unclassified checklist tasks use dependency order, no inferred priority labels."
   },
@@ -13585,7 +13621,7 @@
   },
   "phase2CandidateAcceptance": {
     "pr": 66,
-    "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+    "sourceRevision": "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d",
     "closed": [
       "V2-ORCH-002",
       "V2-ORCH-004",
@@ -13598,10 +13634,16 @@
       "V2-CF-001",
       "V2-CF-002",
       "V2-CF-005",
-      "V2-UX-004"
+      "V2-UX-004",
+      "V2-ACQ-003",
+      "V2-ACQ-004",
+      "V2-ACQ-006",
+      "V2-ACQ-007",
+      "V2-VER-005",
+      "V2-CF-003"
     ],
     "scope": "PR candidate only; release/main unchanged",
     "targetCount": 50,
-    "remainingTargets": 38
+    "remainingTargets": 32
   }
 }

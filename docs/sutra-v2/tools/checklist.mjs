@@ -75,10 +75,16 @@ export function auditPhase2TargetAudit(register,checklist,readSource,progress){
   const sha=x=>typeof x==='string'&&/^[a-f0-9]{40}$/.test(x),id=x=>typeof x==='string'&&/^V2-[A-Z0-9-]+$/.test(x);
   if(!sha(a.baseline)||!sha(a.latestVerifiedSource)||!sha(a.currentCandidate)||typeof a.qualification!=='string'||!a.qualification.includes('not inherited'))errors.push('Invalid target revision boundary');
   const active=new Map(checklist.split(/\r?\n/).map(l=>l.match(/^- \[([ ~x!])\] `(V2-[A-Z0-9-]+[a-z]?)` /)).filter(Boolean).map(m=>[m[2],m[1]]));
+  const sources=a.acceptanceSources;
+  const positive=x=>Number.isSafeInteger(x)&&x>0;
+  if(!sources||typeof sources!=='object'||Array.isArray(sources)||!Object.hasOwn(sources,a.latestVerifiedSource))errors.push('Missing exact acceptance sources');
+  else for(const [revision,entry] of Object.entries(sources)){
+    if(!sha(revision)||!Array.isArray(entry?.successfulRuns)||entry.successfulRuns.length!==16||new Set(entry.successfulRuns).size!==16||entry.successfulRuns.some(x=>!positive(x))||!Array.isArray(entry.jobs)||!entry.jobs.length||new Set(entry.jobs.map(j=>j?.job)).size!==entry.jobs.length||entry.jobs.some(j=>!positive(j?.job)||!entry.successfulRuns.includes(j?.run)||j.conclusion!=='success'))errors.push('Invalid exact acceptance source: '+revision);
+  }
   const promotions=new Map();
   if(!Array.isArray(a.promotions)||!Number.isInteger(a.candidateClosures)||a.candidateClosures!==a.promotions.length||a.candidateClosures<0||a.candidateClosures>50)errors.push('Invalid candidate promotion count');
   else for(const p of a.promotions){
-    if(!id(p?.id)||promotions.has(p.id)||p.sourceRevision!==a.latestVerifiedSource||!Number.isSafeInteger(p.run)||p.run<1||!Number.isSafeInteger(p.job)||p.job<1||p.artifact!==`https://github.com/aprashnasuraj2-dev/videoj/actions/runs/${p.run}/job/${p.job}`||typeof p.description!=='string'||p.description.length<40||!a.rows.some(r=>r.id===p.id)||!progress?.verified?.some(e=>e.id===p.id&&e.sourceRevision===p.sourceRevision&&e.artifact===p.artifact))errors.push('Invalid source-bound candidate promotion: '+p?.id);
+    if(!id(p?.id)||promotions.has(p.id)||!sha(p.sourceRevision)||!sources?.[p.sourceRevision]?.jobs?.some(j=>j.run===p.run&&j.job===p.job&&j.conclusion==='success')||!Number.isSafeInteger(p.run)||p.run<1||!Number.isSafeInteger(p.job)||p.job<1||p.artifact!==`https://github.com/aprashnasuraj2-dev/videoj/actions/runs/${p.run}/job/${p.job}`||typeof p.description!=='string'||p.description.length<40||!a.rows.some(r=>r.id===p.id)||!progress?.verified?.some(e=>e.id===p.id&&e.sourceRevision===p.sourceRevision&&e.artifact===p.artifact))errors.push('Invalid source-bound candidate promotion: '+p?.id);
     else promotions.set(p.id,p);
   }
   const seen=new Set(),groups={ORCH:0,ACQ:0,VER:0,CF:0,SEC:0,UX:0,LK:0};

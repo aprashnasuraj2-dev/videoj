@@ -308,29 +308,38 @@
     },
     {
       "id": "V2-ACQ-003",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Model correlated/noisy observations without inventing independence or probabilities.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
-        "packages/sutra-knowledge/test/robust-acquisition.test.mjs"
+        "packages/sutra-knowledge/test/robust-acquisition.test.mjs",
+        "packages/sutra-knowledge/joint-acquisition.js",
+        "packages/sutra-knowledge/reference/verify_joint_acquisition.py"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761316"
       ],
-      "missingAcceptance": "Cross-action joint correlation restrictions are not yet represented; per-action adversarial envelope is conservative."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Bounded joint observation scenarios retain declared cells and marginal labels; correlated parity witness and independent Python oracle verify without inferred independence or probability."
     },
     {
       "id": "V2-ACQ-004",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Support failed/unknown observations and bounded retry/replanning without converting failure into evidence.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
-        "packages/sutra-knowledge/test/robust-acquisition.test.mjs"
+        "packages/sutra-knowledge/test/robust-acquisition.test.mjs",
+        "packages/sutra-knowledge/joint-acquisition.js",
+        "packages/sutra-knowledge/reference/verify_joint_acquisition.py",
+        "packages/sutra-knowledge/joint-acquisition-host.mjs"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761316"
       ],
-      "missingAcceptance": "Actual failure-aware retry/replanning with bounded new consent, not automatic execution."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Failure-aware replan preserves all possible worlds after an unknown response, commits declared cost/exposure, and executes distinct retries only with fresh approval and consent. Independent replan oracle and actual loopback signed host tests passed."
     },
     {
       "id": "V2-ACQ-005",
@@ -351,30 +360,38 @@
     },
     {
       "id": "V2-ACQ-006",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Add uncertain cost bounds and explicit privacy/disclosure exposure dimensions.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-knowledge/test/disclosure-frontier.test.mjs",
-        "packages/sutra-knowledge/test/robust-acquisition.test.mjs"
+        "packages/sutra-knowledge/test/robust-acquisition.test.mjs",
+        "packages/sutra-knowledge/joint-acquisition.js",
+        "packages/sutra-knowledge/reference/verify_joint_acquisition.py"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761316"
       ],
-      "missingAcceptance": "General interval cost uncertainty and real disclosure cost calibration are not established."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Explicit lower and upper source/read cost intervals, shared source accounting and hard worst-branch disclosure/exposure caps. Calibration of real-world costs is not asserted."
     },
     {
       "id": "V2-ACQ-007",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Compare minimax/regret/justified VOI strategies under declared assumptions; do not claim global optimality outside bounded cases.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
-        "packages/sutra-knowledge/test/robust-acquisition.test.mjs"
+        "packages/sutra-knowledge/test/robust-acquisition.test.mjs",
+        "packages/sutra-knowledge/joint-acquisition.js",
+        "packages/sutra-knowledge/reference/verify_joint_acquisition.py"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761316"
       ],
-      "missingAcceptance": "Implement matched minimax-regret and justified probability/VOI alternatives under explicit assumptions."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Matched bounded minimax, minimax regret against clairvoyant terminal actions and expected information value using explicit caller-declared weights; independent set-recursion oracle and correlated-noise counterexample. No unbounded optimality claim."
     },
     {
       "id": "V2-ACQ-008",
@@ -495,9 +512,9 @@
     },
     {
       "id": "V2-VER-005",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Publish clean build/replay instructions and verify them outside the primary JS implementation path.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-knowledge/investigation-history.js",
         "packages/sutra-knowledge/durable-investigation-history.mjs",
@@ -508,12 +525,17 @@
         "apps/sutra-v2/index.html",
         "apps/sutra-v2/test/browser.cjs",
         "packages/sutra-knowledge/reference/verify_investigation_history.py",
-        ".github/workflows/sutra-v2-knowledge.yml"
+        ".github/workflows/sutra-v2-knowledge.yml",
+        "packages/sutra-knowledge/reference/offline_main.py",
+        "packages/sutra-knowledge/reference/build_offline_verifier.py",
+        "packages/sutra-knowledge/reference/verify_joint_acquisition.py"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761586"
       ],
-      "missingAcceptance": "Document independent operator installation and replay beyond same-project CI; exact environment portability remains bounded."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Standard-library isolated Python archive builds and independently replays actual browser streaming and acquisition exports with retained pins; joint CLI tested from a clean working directory. Operator build and replay instructions documented."
     },
     {
       "id": "V2-VER-006",
@@ -574,17 +596,22 @@
     },
     {
       "id": "V2-CF-003",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Preserve everywhere the distinction between “no witness yet” and “no witness in the fully exhausted declared domain”.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-knowledge/test/semantic-counterfactual.test.mjs",
-        "packages/sutra-knowledge/test/streaming-counterfactual-search.test.mjs"
+        "packages/sutra-knowledge/test/streaming-counterfactual-search.test.mjs",
+        "packages/sutra-knowledge/streaming-counterfactual-search.js",
+        "apps/sutra-v2/src/reviewed-workspace.js",
+        "packages/sutra-knowledge/reference/offline_main.py"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761586"
       ],
-      "missingAcceptance": "Independent streaming verification must pass current exact CI; maintain unresolved versus decisive exhaustion throughout UI."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Streaming search and reviewed workspace distinguish partial, exhausted-with-unresolved and decisive exhaustion. Actual browser chunks and mutation controls independently replay in Python; a prefix without a witness never establishes equivalence."
     },
     {
       "id": "V2-CF-004",
@@ -1280,13 +1307,17 @@
         "apps/sutra-v2/index.html",
         "apps/sutra-v2/test/browser.cjs",
         "packages/sutra-knowledge/reference/verify_investigation_history.py",
-        ".github/workflows/sutra-v2-knowledge.yml"
+        ".github/workflows/sutra-v2-knowledge.yml",
+        "packages/sutra-knowledge/reviewed-merge-history.js",
+        "packages/sutra-knowledge/durable-reviewed-merge-history.mjs",
+        "packages/sutra-knowledge/reference/verify_reviewed_merge_history.py"
       ],
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761316"
       ],
-      "missingAcceptance": "Conflict-preserving two-parent merge is not implemented. Single-parent compare/fork/restore cannot substitute."
+      "missingAcceptance": "Integrate reviewed merge history with the primary browser workflow and independently verify an actual browser-produced merged history; broader product gate remains open."
     },
     {
       "id": "V2-LK11-IMPACT-REPORT",
@@ -2266,11 +2297,11 @@
   "targetAudit": {
     "schema": "sutra-phase2-target-audit/v1",
     "baseline": "c5feac5af48b97e420a1cd958ef525c5cabaa3a4",
-    "latestVerifiedSource": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
-    "currentCandidate": "d62f5431f32326273c43502ace9241a73b1e8b7e",
+    "latestVerifiedSource": "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d",
+    "currentCandidate": "98eec0a9e9cd0f48bdf16da0725c5f272bd068ce",
     "targetCount": 50,
     "canonicalClosures": 0,
-    "qualification": "Fifty originally open targets; baseline scope evidence is not inherited. Twelve narrowly scoped candidate checklist closures cite the fully green exact implementation source, not the current register-only revision. Main and release authority remain unchanged.",
+    "qualification": "Exact candidate acceptances are individually pinned to completed 16/16 workflow source revisions, not inherited by newer heads; canonical main and release acceptance remain unchanged.",
     "jobs": {
       "knowledge": {
         "run": 46178514567,
@@ -2459,9 +2490,9 @@
       },
       {
         "id": "V2-ACQ-003",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Overlapping observation labels and adversarial failures are modeled without probabilities; exhaustive oracle compares two-axis noisy observations.",
-        "missingAcceptance": "Cross-action joint correlation restrictions are not yet represented; per-action adversarial envelope is conservative.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "Bounded joint observation scenarios retain declared cells and marginal labels; correlated parity witness and independent Python oracle verify without inferred independence or probability.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -2476,13 +2507,15 @@
             "anchor": "failure outcome and overlapping noisy labels"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [
+          "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d"
+        ]
       },
       {
         "id": "V2-ACQ-004",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Failed observation remains a declared branch; the trace rejects illegal actions and preserves surviving worlds.",
-        "missingAcceptance": "Actual failure-aware retry/replanning with bounded new consent, not automatic execution.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "Failure-aware replan preserves all possible worlds after an unknown response, commits declared cost/exposure, and executes distinct retries only with fresh approval and consent. Independent replan oracle and actual loopback signed host tests passed.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -2498,7 +2531,8 @@
           }
         ],
         "changedInSession": [
-          "583d2764d84a6d9b2a895951dde625aec4d6f5d5"
+          "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+          "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d"
         ]
       },
       {
@@ -2525,9 +2559,9 @@
       },
       {
         "id": "V2-ACQ-006",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Upper costs and hard worst-branch exposure cap are explicit; 512 sequence-oracle controls verify the cap.",
-        "missingAcceptance": "General interval cost uncertainty and real disclosure cost calibration are not established.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "Explicit lower and upper source/read cost intervals, shared source accounting and hard worst-branch disclosure/exposure caps. Calibration of real-world costs is not asserted.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -2542,13 +2576,15 @@
             "anchor": "perfect observation reduces declared worst objective but exposure cap can force abstention"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [
+          "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d"
+        ]
       },
       {
         "id": "V2-ACQ-007",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Exact bounded minimax is checked against independent recursion; branch-dependent policy has a counterexample where fixed subsets lose.",
-        "missingAcceptance": "Implement matched minimax-regret and justified probability/VOI alternatives under explicit assumptions.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "Matched bounded minimax, minimax regret against clairvoyant terminal actions and expected information value using explicit caller-declared weights; independent set-recursion oracle and correlated-noise counterexample. No unbounded optimality claim.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -2563,7 +2599,9 @@
             "anchor": "exact bounded objective equals independent one-read exhaustive oracle"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [
+          "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d"
+        ]
       },
       {
         "id": "V2-ACQ-008",
@@ -2737,9 +2775,9 @@
       },
       {
         "id": "V2-VER-005",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Clean browser build runs and downloaded offline Python archive executes in isolated Python against real exported bytes.",
-        "missingAcceptance": "Document independent operator installation and replay beyond same-project CI; exact environment portability remains bounded.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "Standard-library isolated Python archive builds and independently replays actual browser streaming and acquisition exports with retained pins; joint CLI tested from a clean working directory. Operator build and replay instructions documented.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "browser",
@@ -2754,7 +2792,9 @@
             "anchor": "Build isolated Rust WebAssembly support engine and canonical SUTRA v2 browser artifact"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [
+          "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d"
+        ]
       },
       {
         "id": "V2-VER-006",
@@ -2842,9 +2882,9 @@
       },
       {
         "id": "V2-CF-003",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Existing prefix tests refuse equivalence. New local-only chunk merge and imported replay prevent forged complete flags.",
-        "missingAcceptance": "Independent streaming verification must pass current exact CI; maintain unresolved versus decisive exhaustion throughout UI.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "Streaming search and reviewed workspace distinguish partial, exhausted-with-unresolved and decisive exhaustion. Actual browser chunks and mutation controls independently replay in Python; a prefix without a witness never establishes equivalence.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -2861,7 +2901,8 @@
         ],
         "changedInSession": [
           "1b4a2c3a6494ae546eaa5ba4493e704fe3f3d06e",
-          "1894760af43fe178eef19d863e261e0beb2b8466"
+          "1894760af43fe178eef19d863e261e0beb2b8466",
+          "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d"
         ]
       },
       {
@@ -3333,8 +3374,8 @@
       {
         "id": "V2-LK10-VERSION-CONTROL",
         "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Arbitrary retained lineage comparison preserves intermediate reversals; actual browser history independently replays.",
-        "missingAcceptance": "Conflict-preserving two-parent merge is not implemented. Single-parent compare/fork/restore cannot substitute.",
+        "observation": "Exact two-parent reviewed merge DAG and independent Python replay retain both conflicting parent versions; durable profile passed cross-process contention and actual process-kill recovery tests.",
+        "missingAcceptance": "Integrate reviewed merge history with the primary browser workflow and independently verify an actual browser-produced merged history; broader product gate remains open.",
         "evidence": [
           {
             "job": "knowledge",
@@ -3349,7 +3390,10 @@
             "anchor": "Independently replay actual browser investigation history"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [
+          "142e45dd1238f6112107d06600581e43084d05ce",
+          "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d"
+        ]
       },
       {
         "id": "V2-LK11-IMPACT-REPORT",
@@ -3373,7 +3417,7 @@
         "changedInSession": []
       }
     ],
-    "candidateClosures": 12,
+    "candidateClosures": 18,
     "promotions": [
       {
         "id": "V2-ORCH-002",
@@ -3470,7 +3514,121 @@
         "job": 141098855912,
         "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912",
         "description": "Reviewed investigation browser integrates counterfactual challenge and coverage state, including stale export invalidation and independent streaming replay; broader coherent journey is UX-007."
+      },
+      {
+        "id": "V2-ACQ-003",
+        "sourceRevision": "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d",
+        "run": 46189798408,
+        "job": 141117761316,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761316",
+        "description": "Bounded joint observation scenarios retain declared cells and marginal labels; correlated parity witness and independent Python oracle verify without inferred independence or probability."
+      },
+      {
+        "id": "V2-ACQ-004",
+        "sourceRevision": "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d",
+        "run": 46189798408,
+        "job": 141117761316,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761316",
+        "description": "Failure-aware replan preserves all possible worlds after an unknown response, commits declared cost/exposure, and executes distinct retries only with fresh approval and consent. Independent replan oracle and actual loopback signed host tests passed."
+      },
+      {
+        "id": "V2-ACQ-006",
+        "sourceRevision": "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d",
+        "run": 46189798408,
+        "job": 141117761316,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761316",
+        "description": "Explicit lower and upper source/read cost intervals, shared source accounting and hard worst-branch disclosure/exposure caps. Calibration of real-world costs is not asserted."
+      },
+      {
+        "id": "V2-ACQ-007",
+        "sourceRevision": "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d",
+        "run": 46189798408,
+        "job": 141117761316,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761316",
+        "description": "Matched bounded minimax, minimax regret against clairvoyant terminal actions and expected information value using explicit caller-declared weights; independent set-recursion oracle and correlated-noise counterexample. No unbounded optimality claim."
+      },
+      {
+        "id": "V2-VER-005",
+        "sourceRevision": "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d",
+        "run": 46189798408,
+        "job": 141117761586,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761586",
+        "description": "Standard-library isolated Python archive builds and independently replays actual browser streaming and acquisition exports with retained pins; joint CLI tested from a clean working directory. Operator build and replay instructions documented."
+      },
+      {
+        "id": "V2-CF-003",
+        "sourceRevision": "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d",
+        "run": 46189798408,
+        "job": 141117761586,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761586",
+        "description": "Streaming search and reviewed workspace distinguish partial, exhausted-with-unresolved and decisive exhaustion. Actual browser chunks and mutation controls independently replay in Python; a prefix without a witness never establishes equivalence."
       }
-    ]
+    ],
+    "acceptanceSources": {
+      "583d2764d84a6d9b2a895951dde625aec4d6f5d5": {
+        "successfulRuns": [
+          46183731049,
+          46183731035,
+          46183731165,
+          46183731043,
+          46183731044,
+          46183731086,
+          46183731129,
+          46183731114,
+          46183731067,
+          46183731046,
+          46183731024,
+          46183731222,
+          46183731021,
+          46183731139,
+          46183731104,
+          46183731093
+        ],
+        "jobs": [
+          {
+            "run": 46183731093,
+            "job": 141098856007,
+            "conclusion": "success"
+          },
+          {
+            "run": 46183731093,
+            "job": 141098855912,
+            "conclusion": "success"
+          }
+        ]
+      },
+      "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d": {
+        "successfulRuns": [
+          46189798476,
+          46189798480,
+          46189798482,
+          46189798550,
+          46189798434,
+          46189798559,
+          46189798410,
+          46189798478,
+          46189798541,
+          46189798487,
+          46189798431,
+          46189798467,
+          46189798413,
+          46189798394,
+          46189798414,
+          46189798408
+        ],
+        "jobs": [
+          {
+            "run": 46189798408,
+            "job": 141117761316,
+            "conclusion": "success"
+          },
+          {
+            "run": 46189798408,
+            "job": 141117761586,
+            "conclusion": "success"
+          }
+        ]
+      }
+    }
   }
 }

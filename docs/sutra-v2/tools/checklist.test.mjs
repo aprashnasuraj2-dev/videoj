@@ -23,3 +23,7 @@ test('target audit rejects duplicate IDs, false closure, missing job, altered so
   assert.ok(auditPhase2TargetAudit(register,read('../CHECKLIST.md'),p=>read('../../../'+p),fixture()[1]).length);
  }
 });
+
+test('historical acceptance pins remain valid but unrelated or fabricated acceptance source/job associations refuse',()=>{
+ for(const edit of [a=>delete a.acceptanceSources[a.latestVerifiedSource],a=>a.acceptanceSources[a.latestVerifiedSource].successfulRuns[0]=a.acceptanceSources[a.latestVerifiedSource].successfulRuns[1],a=>a.acceptanceSources[a.latestVerifiedSource].jobs[0].run=1,a=>a.acceptanceSources[a.latestVerifiedSource].jobs[0].conclusion='failure',a=>a.promotions.at(-1).job=1,a=>a.promotions.at(-1).sourceRevision=a.promotions[0].sourceRevision]){const z=targetFixture();edit(z.targetAudit);assert.ok(auditPhase2TargetAudit(z,read('../CHECKLIST.md'),p=>read('../../../'+p),fixture()[1]).length);}
+});
