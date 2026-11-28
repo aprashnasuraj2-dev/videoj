@@ -355,6 +355,7 @@
         "docs/sutra-v2/progress.json",
         "docs/sutra-v2/release-integration-inventory.json",
         "docs/sutra-v2/event-horizon-register.json",
+        "docs/sutra-v2/phase2-reconciliation.json",
         "docs/sutra-v2/roadmap.json",
         "apps/sutra/public/media/timing-fixture.mp4",
         "apps/sutra/src/seek-policy.js",

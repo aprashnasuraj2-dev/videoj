@@ -24,3 +24,35 @@ test('model broker reserves before dispatch, uses official routes, rejects arbit
   await broker.consult('bot',input).catch(()=>{});await assert.rejects(broker.consult('bot',input),/MODEL_BUDGET_EXHAUSTED/);assert.equal(requests.length,3);assert.equal(a.usage().reservedCostMicros,3000);
  }finally{broker.close();a.close();}
 });
+
+const escapedCanary='escaped'+String.fromCharCode(34,92)+'canary';
+const emptyBot=objective=>({objective,searchesCompleted:0,documentsAdmitted:0,passagesAdmitted:0,missingObjectiveTerms:[],attemptedQuestions:[]});
+test('escaped credential in approved objective refuses before reservation and contact',async()=>{
+ const p=modelManifest();p.objective='Compare storage '+escapedCanary;
+ const a=grant(p);let contacts=0;
+ const b=createResearchModelBroker({authorization:a,credentials:{openai:escapedCanary,anthropic:'fixture-anthropic'},exchangeFactory:()=>({close(){},async exchange(){contacts++;throw Error('unexpected contact');}})});
+ try{
+  await assert.rejects(b.consult('bot',emptyBot(p.objective)),e=>e.code==='MODEL_SENSITIVE'&&!e.message.includes(escapedCanary));
+  assert.equal(contacts,0);assert.equal(a.usage().modelCalls,0);
+ }finally{b.close();a.close();}
+});
+test('decoded response keys and values cannot publish escaped cross-vendor credentials',async()=>{
+ const a=grant();let contacts=0;
+ const b=createResearchModelBroker({authorization:a,credentials:{openai:'fixture-openai',anthropic:escapedCanary},exchangeFactory:()=>({close(){},async exchange(){
+  contacts++;
+  const value=contacts===1?{queries:[{suffix:escapedCanary,questionId:'primary'}]}:{[escapedCanary]:[]};
+  return {status:200,bodyText:JSON.stringify({choices:[{index:0,finish_reason:'stop',message:{role:'assistant',content:JSON.stringify(value)}}],usage:{completion_tokens:6},model:'reported-fixture-model'})};
+ }})});
+ try{
+  for(let i=0;i<2;i++)await assert.rejects(b.consult('bot',emptyBot('Compare battery storage costs')),e=>e.code==='MODEL_SENSITIVE'&&!e.message.includes(escapedCanary));
+  assert.equal(contacts,2);assert.equal(a.usage().modelCalls,2);assert.equal(a.usage().reservedCostMicros,2000);
+ }finally{b.close();a.close();}
+});
+test('model metadata matching a credential cannot be dispatched',async()=>{
+ const a=grant();let contacts=0;
+ const b=createResearchModelBroker({authorization:a,credentials:{openai:'test-bot',anthropic:'fixture-anthropic'},exchangeFactory:()=>({close(){},async exchange(){contacts++;throw Error('unexpected contact');}})});
+ try{
+  await assert.rejects(b.consult('bot',emptyBot('Compare battery storage costs')),e=>e.code==='MODEL_SENSITIVE'&&!e.message.includes('test-bot'));
+  assert.equal(contacts,0);assert.equal(a.usage().modelCalls,0);
+ }finally{b.close();a.close();}
+});

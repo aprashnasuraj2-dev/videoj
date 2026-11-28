@@ -8,6 +8,8 @@
 
 [Binding mandate](LIVING-KNOWLEDGE.md) · [Continuation contract](CONTINUE.md) · [Roadmap](ROADMAP.md) · [Parallel workstreams](PARALLEL-WORKSTREAMS.md) · [Machine state](progress.json)
 
+**Phase 2 candidate reconciliation (2026-11-28):** [structured inventory](phase2-reconciliation.json) enumerates current open IDs and scoped evidence without changing canonical status. Explicit Phase 2 implementation targets PR #66; this does not authorize merge or supersede main as canonical release authority. Uninspected entries remain unverified.
+
 ## State contract
 
 - `[ ]` remaining engineering or verification work.

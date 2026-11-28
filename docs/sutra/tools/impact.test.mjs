@@ -230,3 +230,11 @@ test('Event Horizon register is explicitly classified without allowing unknown J
  assert.ok(r.requiredWorkflows.includes('Validate SUTRA knowledge kernel'));
  assert.deepEqual(classifyChangedFiles(['docs/sutra-v2/event-horizon-unknown.json'],map).unmapped,['docs/sutra-v2/event-horizon-unknown.json']);
 });
+
+test('Phase 2 reconciliation requires knowledge verification without exempting unknown receipts',()=>{
+ const r=classifyChangedFiles(['docs/sutra-v2/phase2-reconciliation.json'],map);
+ assert.deepEqual(r.unmapped,[]);
+ assert.deepEqual(r.affectedSuites,['v2-knowledge-verification']);
+ assert.ok(r.requiredWorkflows.includes('Validate SUTRA knowledge kernel'));
+ assert.deepEqual(classifyChangedFiles(['docs/sutra-v2/phase2-unknown.json'],map).unmapped,['docs/sutra-v2/phase2-unknown.json']);
+});

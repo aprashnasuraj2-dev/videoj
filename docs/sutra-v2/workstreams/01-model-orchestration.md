@@ -48,3 +48,11 @@ Parent and baseline: `074e13ef536c1eacb555d6a14925e0e4f2462a7f`. PR #66 is the i
 - Rollback: revert this tranche commit (do not reset or force push). No migration, external service, credential, semantic source or production change.
 
 Scope: candidate implementation, no checklist closure. See [Phase 2 reconciliation](../phase2-reconciliation.json). Full integration, browser, independent replay and final performance evidence are pending at commit creation.
+
+## Phase 2 tranche — decoded research credential boundary
+
+Parent `f67d572904b360c45f370e9c3fe69b1924608b30`. The initial candidate's impact classifier failed (run 46173572539, job 141067159444) because the new structured inventory was unmapped. The exact path is now classified for knowledge verification; unknown JSON remains rejected. Failure history is retained.
+
+V2-SEC-006 / SEC-003 / SEC-007: serialized JSON scanning missed a quote/backslash-containing credential in decoded values or keys. Exact-parent reproduction reached the injected transport. The broker now scans bounded parsed JSON leaf strings and keys plus model/system metadata before reservation, and decoded provider values/keys before publication. 10 isolated checks using the actual parser and broker with stubbed authorization, digest, secretLike and ASCII byte count passed. Three Node regressions cover input refusal, cross-vendor response keys/values and metadata. Unknown/failed reservations remain charged. Exact-literal detection across JSON encoding only, not arbitrary encoding, semantic exfiltration or DLP. No live requests.
+
+Canonical checklist counts and semantic and authority boundaries remain unchanged.

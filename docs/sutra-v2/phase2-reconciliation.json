@@ -22,7 +22,14 @@
       "packages/sutra-inference/README.md",
       "docs/sutra-v2/workstreams/01-model-orchestration.md",
       "docs/sutra-v2/phase2-reconciliation.json"
-    ]
+    ],
+    "ciObservation": {
+      "run": 46173572539,
+      "job": 141067159444,
+      "conclusion": "failure",
+      "reason": "new reconciliation JSON missing exact impact classification",
+      "correction": "exact mapping with unknown-path regression"
+    }
   },
   "items": [
     {
@@ -486,10 +493,17 @@
       "id": "V2-SEC-003",
       "queueState": "remaining",
       "acceptance": "Verify transport isolation across provider, peer, evidence and local-witness paths.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Verify transport isolation across provider, peer, evidence and local-witness paths."
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-research/model-broker.js",
+        "packages/sutra-inference/provider-workspace.js",
+        "packages/sutra-research/test/model-broker.test.mjs"
+      ],
+      "evidence": [
+        "docs/sutra-v2/workstreams/01-model-orchestration.md",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194933"
+      ],
+      "missingAcceptance": "Verify transport isolation across provider, peer, evidence and local-witness paths.; escaped literal credential boundary fixed, full split/encoded adversaries and integrated browser/host acceptance remain open."
     },
     {
       "id": "V2-SEC-004",
@@ -513,19 +527,33 @@
       "id": "V2-SEC-006",
       "queueState": "remaining",
       "acceptance": "Expand secret adversaries beyond exact canaries: split/encoded/alternative representations where technically supportable; explicitly document residual non-DLP scope.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Expand secret adversaries beyond exact canaries: split/encoded/alternative representations where technically supportable; explicitly document residual non-DLP scope."
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-research/model-broker.js",
+        "packages/sutra-inference/provider-workspace.js",
+        "packages/sutra-research/test/model-broker.test.mjs"
+      ],
+      "evidence": [
+        "docs/sutra-v2/workstreams/01-model-orchestration.md",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194933"
+      ],
+      "missingAcceptance": "Expand secret adversaries beyond exact canaries: split/encoded/alternative representations where technically supportable; explicitly document residual non-DLP scope.; escaped literal credential boundary fixed, full split/encoded adversaries and integrated browser/host acceptance remain open."
     },
     {
       "id": "V2-SEC-007",
       "queueState": "remaining",
       "acceptance": "Run integrated prompt/document injection and poisoned-reference tests through the real workspace.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Run integrated prompt/document injection and poisoned-reference tests through the real workspace."
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-research/model-broker.js",
+        "packages/sutra-inference/provider-workspace.js",
+        "packages/sutra-research/test/model-broker.test.mjs"
+      ],
+      "evidence": [
+        "docs/sutra-v2/workstreams/01-model-orchestration.md",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194933"
+      ],
+      "missingAcceptance": "Run integrated prompt/document injection and poisoned-reference tests through the real workspace.; escaped literal credential boundary fixed, full split/encoded adversaries and integrated browser/host acceptance remain open."
     },
     {
       "id": "V2-SEC-008",
@@ -1442,6 +1470,46 @@
       "implementation": [],
       "evidence": [],
       "missingAcceptance": "Public deployment, DNS/domain, release/promotion or submission authorization."
+    }
+  ],
+  "tranches": [
+    {
+      "id": "phase2-provider-outcome-expiry",
+      "baselineDefectReproduced": true,
+      "isolatedPatchedAssertions": 13,
+      "ci": "pending at creation",
+      "changedFiles": [
+        "packages/sutra-inference/budget-ledger.js",
+        "packages/sutra-inference/test/budget-ledger.test.mjs",
+        "packages/sutra-inference/test/provider-workspace.test.mjs",
+        "packages/sutra-inference/README.md",
+        "docs/sutra-v2/workstreams/01-model-orchestration.md",
+        "docs/sutra-v2/phase2-reconciliation.json"
+      ],
+      "ciObservation": {
+        "run": 46173572539,
+        "job": 141067159444,
+        "conclusion": "failure",
+        "reason": "new reconciliation JSON missing exact impact classification",
+        "correction": "exact mapping with unknown-path regression"
+      }
+    },
+    {
+      "id": "phase2-escaped-credential-boundary",
+      "parent": "f67d572904b360c45f370e9c3fe69b1924608b30",
+      "baselineDefectReproduced": true,
+      "isolatedChecks": 10,
+      "qualification": "Actual broker and strict JSON parser; stubbed authorization, digest, secretLike and ASCII byte count; not Node integration or DLP.",
+      "changedFiles": [
+        "docs/sutra/verification-map.json",
+        "docs/sutra/tools/impact.test.mjs",
+        "packages/sutra-research/model-broker.js",
+        "packages/sutra-research/test/model-broker.test.mjs",
+        "docs/sutra-v2/phase2-reconciliation.json",
+        "docs/sutra-v2/workstreams/01-model-orchestration.md",
+        "docs/sutra-v2/CHECKLIST.md"
+      ],
+      "ci": "pending at creation"
     }
   ]
 }
