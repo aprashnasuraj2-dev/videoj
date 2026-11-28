@@ -99,3 +99,7 @@ Adversarial regressions cover duplicate preparations, concurrent execution,
 unknown outcomes, mixed workspaces, and equal-length differing encoded bytes.
 No distributed or upstream idempotency, proof of identity, billed cost, or
 semantic/empirical authority. Exact-head CI pending; no broad gate closure.
+
+## Phase 2 — PostgreSQL shared dispatch reservation
+
+Optional trusted server-side authority with preprovisioned namespace, provider and version ceilings. Global row lock, atomic reservations and exact logical invocation key; successful known response releases only active count through local claim capability, unknown retains active indefinitely. Existing injected provider workspace remains portable, and local per-profile limits remain in force. Disposable loopback PostgreSQL tests cover contention, transactional rollback, scope isolation and actual approved route integration. No external deployment or billing claims. Exact-head CI pending.

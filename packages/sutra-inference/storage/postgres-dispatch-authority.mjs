@@ -1,0 +1,69 @@
+// Explicit trusted server-side capability. The portable browser never imports pg
+// or sees a claim token. The supplied pool must target the provisioned authority.
+import {randomUUID} from 'node:crypto';
+const NS=/^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,127}$/,PIN=/^sha256:[a-f0-9]{64}$/,CALL=/^call_[a-f0-9]{32}$/,PROVIDER=/^[a-z][a-z0-9-]{0,31}$/;
+const fail=c=>{throw Object.assign(Error('Dispatch authority refused ('+c+').'),{code:c});};
+const int=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b;
+const closed=(x,keys)=>x&&typeof x==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(x))&&Reflect.ownKeys(x).length===keys.length&&keys.every(k=>{const d=Object.getOwnPropertyDescriptor(x,k);return d?.enumerable&&Object.hasOwn(d,'value');});
+function identify(x){
+ if(!closed(x,['version','invocationId'])||typeof x.version!=='string'||!PIN.test(x.version)||typeof x.invocationId!=='string'||!CALL.test(x.invocationId))fail('IDENTITY');
+ return [x.version,x.invocationId];
+}
+const first=r=>r.rows[0]??null;
+const scopes=[['global','global'],['provider',null],['investigation',null]];
+export function createPostgresDispatchAuthority(pool,{namespace}={}){
+ if(!pool||typeof pool.connect!=='function'||typeof namespace!=='string'||!NS.test(namespace))fail('CONFIG');
+ // Only the local successful claimant can settle. Losing the capability on
+ // restart is intentionally conservative; no automatic unknown-charge release.
+ const owned=new Map();
+ async function tx(fn){
+  const c=await pool.connect();
+  try{await c.query('BEGIN');const out=await fn(c);await c.query('COMMIT');return out;}
+  catch(e){try{await c.query('ROLLBACK');}catch{}throw e;}finally{c.release();}
+ }
+ async function lockRoot(c){
+  if(!first(await c.query("SELECT scope_key FROM sutra_inference.dispatch_scopes WHERE namespace=$1 AND kind='global' AND scope_key='global' FOR UPDATE",[namespace])))fail('NAMESPACE');
+ }
+ const allScopes=(version,provider)=>scopes.map(([kind,key])=>[kind,key??(kind==='provider'?provider:version)]);
+ return Object.freeze({
+  async claim(identity,resources){
+   const [version,id]=identify(identity);
+   if(!closed(resources,['providerId','inputBytes','maxOutputTokens'])||typeof resources.providerId!=='string'||!PROVIDER.test(resources.providerId)||!int(resources.inputBytes,1,1048576)||!int(resources.maxOutputTokens,1,8192))fail('RESOURCES');
+   const provider=resources.providerId,bytes=resources.inputBytes,tokens=resources.maxOutputTokens,key=version+'/'+id,token=randomUUID();
+   const admitted=await tx(async c=>{
+    await lockRoot(c);
+    if(first(await c.query('SELECT invocation_id FROM sutra_inference.dispatch_claims WHERE namespace=$1 AND version=$2 AND invocation_id=$3',[namespace,version,id])))return false;
+    for(const [kind,scope] of allScopes(version,provider)){
+     const r=first(await c.query('UPDATE sutra_inference.dispatch_scopes SET used_calls=used_calls+1,used_input_bytes=used_input_bytes+$4::bigint,used_output_tokens=used_output_tokens+$5::bigint,active=active+1 WHERE namespace=$1 AND kind=$2 AND scope_key=$3 AND used_calls<max_calls AND used_input_bytes+$4::bigint<=max_input_bytes AND used_output_tokens+$5::bigint<=max_output_tokens AND active<max_active RETURNING scope_key',[namespace,kind,scope,bytes,tokens]));
+     // A missing policy and an exhausted scope both fail closed. The transaction
+     // rolls back every earlier scope increment on a later refusal.
+     if(!r)fail('QUOTA_OR_POLICY');
+    }
+    await c.query("INSERT INTO sutra_inference.dispatch_claims(namespace,version,invocation_id,provider_id,claim_token,input_bytes,output_tokens,state) VALUES($1,$2,$3,$4,$5::uuid,$6,$7,'reserved')",[namespace,version,id,provider,token,bytes,tokens]);
+    return true;
+   });
+   if(admitted)owned.set(key,{token,provider,bytes,tokens});return admitted;
+  },
+  async reconcile(identity,actual){
+   const [version,id]=identify(identity),key=version+'/'+id,claim=owned.get(key);
+   if(!claim)fail('CLAIM_CAPABILITY');
+   if(!closed(actual,['actualInputBytes','actualOutputTokens'])||!int(actual.actualInputBytes,0,claim.bytes)||!int(actual.actualOutputTokens,0,claim.tokens))fail('USAGE');
+   await tx(async c=>{
+    await lockRoot(c);
+    const row=first(await c.query('SELECT state,actual_input_bytes,actual_output_tokens FROM sutra_inference.dispatch_claims WHERE namespace=$1 AND version=$2 AND invocation_id=$3 AND claim_token=$4::uuid FOR UPDATE',[namespace,version,id,claim.token]));
+    if(!row)fail('CLAIM_CAPABILITY');
+    if(row.state==='settled'){
+     if(row.actual_input_bytes!==actual.actualInputBytes||row.actual_output_tokens!==actual.actualOutputTokens)fail('SETTLEMENT_CONFLICT');
+     return;
+    }
+    for(const [kind,scope] of allScopes(version,claim.provider)){
+     const r=first(await c.query('UPDATE sutra_inference.dispatch_scopes SET active=active-1 WHERE namespace=$1 AND kind=$2 AND scope_key=$3 AND active>0 RETURNING scope_key',[namespace,kind,scope]));
+     if(!r)fail('CORRUPT_SCOPE');
+    }
+    await c.query("UPDATE sutra_inference.dispatch_claims SET state='settled',actual_input_bytes=$5,actual_output_tokens=$6 WHERE namespace=$1 AND version=$2 AND invocation_id=$3 AND claim_token=$4::uuid",[namespace,version,id,claim.token,actual.actualInputBytes,actual.actualOutputTokens]);
+   });
+   // Retain capability for idempotent reconciliation of exact observed usage.
+   return Object.freeze({status:'settled',authority:'NONE'});
+  }
+ });
+}

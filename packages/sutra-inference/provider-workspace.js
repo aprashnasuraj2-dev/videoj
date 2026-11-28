@@ -82,8 +82,8 @@ function sanitizeProviderValue(value,isSecret,{depth=0,budget={chars:0,nodes:0}}
  return Object.freeze(out);
 }
 
-export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimits,providerLimits=[],dispatchGuard,leaseTicks=45000,randomBytes,transports=[],clock=()=>Math.floor(globalThis.performance?.now()??Date.now())}={}){
- if(dispatchGuard!==undefined&&typeof dispatchGuard!=='function')stop('CONFIG');
+export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimits,providerLimits=[],dispatchGuard,dispatchReconcile,leaseTicks=45000,randomBytes,transports=[],clock=()=>Math.floor(globalThis.performance?.now()??Date.now())}={}){
+ if(dispatchGuard!==undefined&&typeof dispatchGuard!=='function'||dispatchReconcile!==undefined&&(typeof dispatchReconcile!=='function'||!dispatchGuard))stop('CONFIG');
  const normalizedCatalog=normalizeCapabilityCatalog(catalog);
  const vault=createEphemeralCredentialVault({catalog:normalizedCatalog.map(x=>x.vault),randomBytes});
  const capabilitiesByProvider=new Map(normalizedCatalog.map(x=>[x.vault.id,x.declared]));
@@ -203,7 +203,7 @@ export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimi
    let lease;
    try{lease=ledger.reserve({profileId:profile.profileId,inputBytes,maxOutputTokens,now:readClock(),investigationVersion,invocationId});}
    catch(error){if(error instanceof BudgetLedgerError)stop(['PROFILE_DISABLED','DUPLICATE_DISPATCH','INVOCATION'].includes(error.code)?error.code:'BUDGET');throw error;}
-   let contacted=false;
+   let contacted=false,guardClaimed=false;
    const checkDispatch=()=>{
     if(signal?.aborted)stop('CANCELLED');
     if(observedProfileSet!==profileSetToken)stop('PROFILE_SET_CHANGED');
@@ -213,10 +213,10 @@ export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimi
     if(dispatchGuard){
      checkDispatch();
      let admitted;
-     try{admitted=await raceTransport(()=>dispatchGuard(Object.freeze({version:investigationVersion,invocationId})),signal);}
+     try{admitted=await raceTransport(()=>dispatchGuard(Object.freeze({version:investigationVersion,invocationId}),Object.freeze({providerId:profile.providerId,inputBytes,maxOutputTokens})),signal);}
      catch(e){if(e instanceof ProviderWorkspaceError)throw e;stop('DISPATCH_GUARD_UNKNOWN');}
      if(admitted===false)stop('DUPLICATE_DISPATCH');
-     if(admitted!==true)stop('DISPATCH_GUARD_UNKNOWN');
+     if(admitted!==true)stop('DISPATCH_GUARD_UNKNOWN');guardClaimed=true;
     }
     checkDispatch();
     const raw=await raceTransport(()=>{
@@ -238,6 +238,11 @@ export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimi
     const value=admitOperation(raw.value);
     try{ledger.settle(lease.leaseId,{actualInputBytes:raw.actualInputBytes,actualOutputTokens:raw.actualOutputTokens,now:readClock()});}
     catch(error){if(error instanceof BudgetLedgerError)stop('USAGE');throw error;}
+    if(dispatchReconcile&&guardClaimed){
+     try{await raceTransport(()=>dispatchReconcile(Object.freeze({version:investigationVersion,invocationId}),Object.freeze({actualInputBytes:raw.actualInputBytes,actualOutputTokens:raw.actualOutputTokens})),signal);}
+     catch{stop('DISPATCH_RECONCILE_UNKNOWN');}
+     checkDispatch();
+    }
     return Object.freeze({profile,model,lease:ledger.inspectLease(lease.leaseId),value});
    }catch(error){
     try{let now;try{now=readClock();}catch{now=lastTick;}if(contacted)ledger.markUnknown(lease.leaseId,{now});else ledger.abandonKnown(lease.leaseId,{now});}catch{}

@@ -1,0 +1,90 @@
+// Disposable PostgreSQL, existing autonomous research CI service.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import pg from 'pg';
+import {createPostgresDispatchAuthority} from '../../sutra-inference/storage/postgres-dispatch-authority.mjs';
+import {createProtocolWorkspace} from '../../sutra-inference/protocol-workspace.js';
+import {prepareAuthorizedProviderTask} from '../../sutra-inference/authorized-routing.js';
+import {createDisclosureConsentInspector} from '../../sutra-consent/index.js';
+const url=process.env.SUTRA_TEST_POSTGRES;
+if(!url||new URL(url).pathname!=='/sutra_ci'||!['127.0.0.1','localhost'].includes(new URL(url).hostname))throw Error('Disposable loopback sutra_ci required');
+const pool=new pg.Pool({connectionString:url,max:16}),version='sha256:'+'a'.repeat(64),v2='sha256:'+'b'.repeat(64);
+const key=(n,v=version)=>({version:v,invocationId:'call_'+n.toString(16).padStart(32,'0')});
+const resources=(providerId='local',inputBytes=10,maxOutputTokens=10)=>({providerId,inputBytes,maxOutputTokens});
+const actual={actualInputBytes:5,actualOutputTokens:1};
+let ns=0;
+async function provision({global=[10,100000,1000,4],provider=[10,100000,1000,2],investigation=[10,100000,1000,2]}={}){
+ const namespace='test-'+(++ns);
+ for(const [kind,scope,limits] of [['global','global',global],['provider','local',provider],['provider','remote',provider],['investigation',version,investigation],['investigation',v2,investigation]])await pool.query('INSERT INTO sutra_inference.dispatch_scopes(namespace,kind,scope_key,max_calls,max_input_bytes,max_output_tokens,max_active) VALUES($1,$2,$3,$4,$5,$6,$7)',[namespace,kind,scope,...limits]);
+ return namespace;
+}
+const view=async namespace=>(await pool.query('SELECT kind,scope_key,used_calls,used_input_bytes::int AS bytes,used_output_tokens::int AS tokens,active FROM sutra_inference.dispatch_scopes WHERE namespace=$1 ORDER BY kind,scope_key',[namespace])).rows;
+const authority=namespace=>createPostgresDispatchAuthority(pool,{namespace});
+test.before(async()=>{await pool.query(await readFile(new URL('../../sutra-inference/storage/postgres-dispatch-schema.sql',import.meta.url),'utf8'));await pool.query('TRUNCATE sutra_inference.dispatch_claims,sutra_inference.dispatch_scopes');});
+test.after(()=>pool.end());
+test('independent workers race on one version/invocation and reserve exactly once',async()=>{
+ const ns=await provision(),authorities=Array.from({length:8},()=>authority(ns));
+ const outcomes=await Promise.all(authorities.map(a=>a.claim(key(1),resources())));
+ assert.equal(outcomes.filter(Boolean).length,1);const rows=await view(ns);assert.equal(rows.filter(r=>r.used_calls===1).length,3);
+ assert.equal(await authority(ns).claim(key(1),resources('remote')),false);
+});
+test('provider concurrency ceiling rolls back other scopes atomically',async()=>{
+ const ns=await provision({provider:[10,100000,1000,1]}),a=authority(ns),b=authority(ns);
+ assert.equal(await a.claim(key(1),resources()),true);const old=await view(ns);
+ await assert.rejects(b.claim(key(2,v2),resources()),e=>e.code==='QUOTA_OR_POLICY');assert.deepEqual(await view(ns),old);
+ await a.reconcile(key(1),actual);assert.equal(await b.claim(key(2,v2),resources()),true);
+});
+test('investigation cap across different providers and global cap across versions',async()=>{
+ const ns=await provision({global:[10,100000,1000,2],investigation:[10,100000,1000,1]}),a=authority(ns);
+ await a.claim(key(1),resources());let old=await view(ns);
+ await assert.rejects(a.claim(key(2),resources('remote')),e=>e.code==='QUOTA_OR_POLICY');assert.deepEqual(await view(ns),old);
+ await a.claim(key(2,v2),resources('remote'));old=await view(ns);
+ await assert.rejects(a.claim(key(3,v2),resources()),e=>e.code==='QUOTA_OR_POLICY');assert.deepEqual(await view(ns),old);
+});
+for(const [label,limits,resource] of [['bytes',[5,15,1000,4],resources('local',10,10)],['tokens',[5,1000,15,4],resources('local',10,10)],['calls',[1,1000,1000,1],resources()]])test('settlement does not refund persistent '+label,async()=>{
+ const ns=await provision({global:limits}),a=authority(ns);
+ await a.claim(key(1),resource);await a.reconcile(key(1),actual);const old=await view(ns);
+ await assert.rejects(a.claim(key(2),resource),e=>e.code==='QUOTA_OR_POLICY');assert.deepEqual(await view(ns),old);
+});
+test('unknown provider or version policy rolls back all partial reservations',async()=>{
+ const ns=await provision(),a=authority(ns),old=await view(ns);
+ await assert.rejects(a.claim(key(1),resources('unknown')),e=>e.code==='QUOTA_OR_POLICY');
+ await assert.rejects(a.claim(key(1,'sha256:'+'c'.repeat(64)),resources()),e=>e.code==='QUOTA_OR_POLICY');assert.deepEqual(await view(ns),old);
+});
+test('settlement is exact, idempotent, capability-bound and nonrefundable',async()=>{
+ const ns=await provision(),a=authority(ns),b=authority(ns);
+ await a.claim(key(1),resources());await assert.rejects(b.reconcile(key(1),actual),e=>e.code==='CLAIM_CAPABILITY');
+ await assert.rejects(a.reconcile(key(1),{...actual,actualInputBytes:11}),e=>e.code==='USAGE');
+ await Promise.all([a.reconcile(key(1),actual),a.reconcile(key(1),actual)]);
+ const rows=await view(ns);assert.equal(rows.filter(r=>r.used_calls===1&&r.active===0&&r.bytes===10&&r.tokens===10).length,3);
+ await assert.rejects(a.reconcile(key(1),{...actual,actualOutputTokens:2}),e=>e.code==='SETTLEMENT_CONFLICT');
+});
+test('namespace isolation and unknown outcome survive authority reconstruction',async()=>{
+ const n=await provision({global:[10,100000,1000,1]}),other=await provision(),a=authority(n);
+ await a.claim(key(1),resources());const restarted=authority(n);
+ assert.equal(await restarted.claim(key(1),resources()),false);
+ await assert.rejects(restarted.claim(key(2),resources()),e=>e.code==='QUOTA_OR_POLICY');
+ assert.equal(await authority(other).claim(key(1),resources()),true);
+});
+function workspace(a,seen,unknown=false){
+ const limits={maxCalls:5,maxInputBytes:100000,maxOutputTokens:512,maxConcurrent:2};let seed=1;
+ const w=createProtocolWorkspace({connections:[{id:'local',label:'Local',protocol:'openai-compatible-json',endpoint:'http://127.0.0.1:11434/api',transportClass:'local',models:['m']}],exchange:async()=>{seen.push('contact');if(unknown)throw Error('unknown');return {status:200,bodyText:JSON.stringify({choices:[{index:0,finish_reason:'stop',message:{role:'assistant',content:'proposal'}}],usage:{completion_tokens:1}})};},dispatchGuard:a.claim,dispatchReconcile:a.reconcile,globalLimits:limits,defaultProfileLimits:limits,randomBytes:n=>new Uint8Array(n).fill(seed++),clock:()=>0});
+ const p=w.addProfile({providerId:'local',label:'Local',credential:'SYNTHETIC_PRIVATE_KEY'});
+ return {workspace:w,routes:[{id:'local',handle:p.handle,model:'m',capabilities:['expression'],priority:0}],capability:'expression',operation:{q:'bounded question'},disclosure:['q'],version,maxOutputTokens:32};
+}
+const dispatch=p=>p.execute({approvedPlanPin:p.planPin,consentInspector:createDisclosureConsentInspector({decide:()=> 'allow'})});
+test('actual authorized route reserves durable budget before contact and settles known response',async()=>{
+ const ns=await provision({global:[2,100000,1000,1]}),seen=[],a=workspace(authority(ns),seen),b=workspace(authority(ns),seen);
+ const p=await prepareAuthorizedProviderTask({...a,invocationId:key(1).invocationId});
+ const q=await prepareAuthorizedProviderTask({...b,invocationId:key(2).invocationId});
+ assert.equal((await dispatch(p)).status,'completed');assert.equal((await dispatch(q)).status,'completed');assert.deepEqual(seen,['contact','contact']);
+ const row=(await view(ns)).find(x=>x.kind==='global');assert.equal(row.used_calls,2);assert.equal(row.active,0);
+ const r=await prepareAuthorizedProviderTask({...b,invocationId:key(3).invocationId});await assert.rejects(dispatch(r));assert.equal(seen.length,2);
+});
+test('unknown transport retains durable active slot and forbids fresh duplicate or alternate invocation',async()=>{
+ const ns=await provision({global:[5,100000,1000,1]}),seen=[],a=workspace(authority(ns),seen,true),b=workspace(authority(ns),seen);
+ const p=await prepareAuthorizedProviderTask({...a,invocationId:key(1).invocationId});await assert.rejects(dispatch(p));
+ for(const id of [1,2]){const q=await prepareAuthorizedProviderTask({...b,invocationId:key(id).invocationId});await assert.rejects(dispatch(q));}
+ assert.deepEqual(seen,['contact']);const row=(await view(ns)).find(x=>x.kind==='global');assert.equal(row.used_calls,1);assert.equal(row.active,1);
+});

@@ -1725,6 +1725,23 @@
         "packages/sutra-research/checkpoint-wire.js"
       ],
       "ci": "pending"
+    },
+    {
+      "id": "phase2-postgres-shared-dispatch-reservation",
+      "parent": "7d0acfe676a96bfe417cc614ea5273c9e6a333b2",
+      "qualification": "Preprovisioned shared namespace/provider/version reservations and known-response settlement; unknown active retained. No external deployment, currency or durable profile cap.",
+      "changedFiles": [
+        "packages/sutra-inference/provider-workspace.js",
+        "packages/sutra-inference/protocol-workspace.js",
+        "packages/sutra-inference/README.md",
+        ".github/workflows/sutra-autonomous-research.yml",
+        "docs/sutra-v2/workstreams/01-model-orchestration.md",
+        "docs/sutra-v2/phase2-reconciliation.json",
+        "packages/sutra-inference/storage/postgres-dispatch-schema.sql",
+        "packages/sutra-inference/storage/postgres-dispatch-authority.mjs",
+        "packages/sutra-research/test/postgres-provider.integration.mjs"
+      ],
+      "ci": "pending"
     }
   ]
 }
