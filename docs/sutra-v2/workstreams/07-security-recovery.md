@@ -35,3 +35,7 @@ Parent `60239e527b4897d9d49121f6dd9ccc81108c22f6` passed 16/16 workflows. Exclus
 ## Phase 2 — research checkpoint recovery hardening
 
 Replace ambiguous JSON resume parsing with a 32 MiB / bounded-depth / bounded-node closed envelope decoder, refuse aliases and dangerous keys, validate exact source bytes before consuming a resume pin, and use same-directory pin-scoped marker independent of filename (including legacy markers). Writer snapshots are data-only and prevalidated; failed serialization does not wedge the writer. Ambiguous publication poisons the writer. Private trusted directory scope; no external rollback, cross-directory or physical power-loss claim. Exact-head CI pending.
+
+## Phase 2 — Workerd receipt invariant correction
+
+Exact runs 46189326065 (job 141116292652) and 46189435841 (job 141116625231) failed the workflow's incorrect `freshStopProbeContacts===0` assertion. Both real Workerd batches admitted 2/20 under the single concurrent-slot cap and the test intentionally used one distinct fresh client to fill the 3/day ceiling; final probe was 429 with zero contacts. Replace the inline assertion with a tested exact-revision validator requiring initial contacts plus distinct capacity-filling contacts equal the declared cap, all other statuses consistent, and zero post-exhaustion contacts. No production quota, transport, or policy changed; retain both failures. Exact CI pending.

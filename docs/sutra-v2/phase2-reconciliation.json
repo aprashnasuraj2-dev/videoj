@@ -2227,6 +2227,29 @@
         "packages/sutra-knowledge/durable-reviewed-merge-history.mjs"
       ],
       "ci": "pending"
+    },
+    {
+      "id": "phase2-workerd-load-receipt-invariant",
+      "parent": "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d",
+      "qualification": "Fix contradictory CI receipt assertion, preserve actual quota behavior. Exact fresh capacity-fill contacts plus initial admissions must equal cap; final probe zero contacts.",
+      "changedFiles": [
+        ".github/workflows/sutra-cloudflare-ingress.yml",
+        "docs/sutra-v2/phase2-reconciliation.json",
+        "docs/sutra-v2/workstreams/07-security-recovery.md",
+        "services/sutra-api/test-local/validate-workerd-load.mjs",
+        "services/sutra-api/test/workerd-load-report.test.mjs"
+      ],
+      "ci": "pending",
+      "priorFailures": [
+        {
+          "run": 46189326065,
+          "job": 141116292652
+        },
+        {
+          "run": 46189435841,
+          "job": 141116625231
+        }
+      ]
     }
   ],
   "targetAudit": {
