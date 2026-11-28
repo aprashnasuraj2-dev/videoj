@@ -15,6 +15,23 @@ const b64=b=>Buffer.from(b).toString('base64url');
 const message=(bodyPin,keyId)=>Buffer.from('SUTRA/authenticated-observation/v1\0'+keyId+'\0'+bodyPin,'utf8');
 function endpoint(value){let u;try{u=new URL(value);}catch{fail('ENDPOINT');}const local=['127.0.0.1','localhost','[::1]'].includes(u.hostname);if(u.username||u.password||u.hash||u.search||u.protocol!=='https:'&&!(u.protocol==='http:'&&local))fail('ENDPOINT');return u;}
 function keyMap(trustedKeys){if(!Array.isArray(trustedKeys)||!trustedKeys.length||trustedKeys.length>16)fail('KEYS');const m=new Map();for(const x of trustedKeys){if(!keys(x,['keyId','publicKey'])||!ID.test(x.keyId)||m.has(x.keyId)||typeof x.publicKey!=='string')fail('KEYS');const k=createPublicKey(x.publicKey);if(k.asymmetricKeyType!=='ed25519')fail('KEYS');m.set(x.keyId,k);}return m;}
+// A signer key fingerprint is stable across host-configured key aliases.
+// These are observable overlap flags, not a statistical dependency model.
+// Distinct keys, endpoints and bytes never establish independent origin.
+export function observationAncestry(verified){
+ if(!Array.isArray(verified)||verified.length>6)fail('ANCESTRY_LIMIT');
+ const observations=verified.map((v,i)=>Object.freeze({index:i,actionId:v.body.actionId,sourceId:v.body.sourceId,sourcePin:v.body.sourcePin,signerKeyPin:v.signerKeyPin,receiptPin:v.receiptPin,contactEndpoint:v.contactEndpoint??null}));
+ const pairs=[];
+ for(let i=0;i<observations.length;i++)for(let j=i+1;j<observations.length;j++){
+  const a=observations[i],b=observations[j],overlap=[];
+  if(a.sourceId===b.sourceId)overlap.push('DECLARED_SOURCE_ID');
+  if(a.sourcePin===b.sourcePin)overlap.push('EXACT_SOURCE_BYTES');
+  if(a.signerKeyPin===b.signerKeyPin)overlap.push('SIGNER_KEY');
+  if(a.contactEndpoint!==null&&a.contactEndpoint===b.contactEndpoint)overlap.push('HOST_OBSERVED_ENDPOINT');
+  pairs.push(Object.freeze({left:i,right:j,overlap:Object.freeze(overlap),independence:'NOT_ESTABLISHED'}));
+ }
+ return Object.freeze({schema:'sutra-observation-ancestry/v1',observations:Object.freeze(observations),pairs:Object.freeze(pairs),independentEvidenceCount:null,qualification:'Pairwise identity overlaps only. No overlap is not independent origin; endpoint is host-observed, not signed receipt metadata. Common upstream ancestry and statistical dependence remain unknown.'});
+}
 export async function verifyAuthenticatedObservation({receiptText,receiptPin,trustedKeys,expectedChallenge=null,expectedActionId=null,expectedSourceId=null}={}){
  if(typeof receiptText!=='string'||receiptText.length>MAX_RECEIPT_BYTES||Buffer.byteLength(receiptText,'utf8')>MAX_RECEIPT_BYTES||typeof receiptPin!=='string'||!PIN.test(receiptPin)||await casePin(receiptText)!==receiptPin)fail('PIN');
  const r=parseUniqueJson(receiptText,{maxChars:131072,maxDepth:6}),km=keyMap(trustedKeys);
@@ -25,7 +42,8 @@ export async function verifyAuthenticatedObservation({receiptText,receiptPin,tru
  if(expectedChallenge!==null&&b.challenge!==expectedChallenge)fail('CHALLENGE');
  if(expectedActionId!==null&&b.actionId!==expectedActionId)fail('ACTION');
  if(expectedSourceId!==null&&b.sourceId!==expectedSourceId)fail('SOURCE');
- return Object.freeze({keyId:r.keyId,body:Object.freeze(b),receiptText,receiptPin,authentication:expectedChallenge===null?'ED25519_SIGNER_VERIFIED':'ED25519_SIGNER_AND_CHALLENGE_VERIFIED',decisionAuthority:'NONE',qualification:'Signer identity and exact challenged bytes verified under caller-pinned public key. Measurement accuracy, independence, calibration, applicability and truth are not established.'});
+ const signerKeyPin='sha256:'+createHash('sha256').update(km.get(r.keyId).export({format:'der',type:'spki'})).digest('hex');
+ return Object.freeze({keyId:r.keyId,signerKeyPin,body:Object.freeze(b),receiptText,receiptPin,authentication:expectedChallenge===null?'ED25519_SIGNER_VERIFIED':'ED25519_SIGNER_AND_CHALLENGE_VERIFIED',decisionAuthority:'NONE',qualification:'Signer identity and exact challenged bytes verified under caller-pinned public key. Measurement accuracy, independence, calibration, applicability and truth are not established.'});
 }
 // The host owns egress and signer enrollment. Remote HTTPS requires an
 // explicitly injected, independently egress-screened transport; the native
@@ -56,7 +74,7 @@ export function createAuthenticatedObservationClient({trustedKeys,fetchImpl,rand
    }catch{fail(active.aborted?'CANCELLED':'TRANSPORT');}
    const receiptText=new TextDecoder('utf-8',{fatal:true}).decode(raw),receiptPin=await casePin(receiptText);
    const verified=await verifyAuthenticatedObservation({receiptText,receiptPin,trustedKeys:keys,expectedChallenge:challenge,expectedActionId:actionId,expectedSourceId:sourceId});
-   if(active.aborted)fail('CANCELLED');return verified;
+   if(active.aborted)fail('CANCELLED');return Object.freeze({...verified,contactEndpoint:u.href});
   },{signal});
  }});
 }
@@ -68,5 +86,5 @@ export async function replayAuthenticatedAcquisitionPath(input={}){
  const verified=[],challenges=new Set();for(const row of x.receipts){if(!keys(row,['receiptText','receiptPin']))fail('BUNDLE');const v=await verifyAuthenticatedObservation({receiptText:row.receiptText,receiptPin:row.receiptPin,trustedKeys});if(challenges.has(v.body.challenge))fail('CHALLENGE_REUSE');challenges.add(v.body.challenge);verified.push(v);}
  const sourceEnvelope={version:1,tracePin:x.tracePin,receipts:verified.map(v=>({actionId:v.body.actionId,outcome:v.body.outcome,sourceId:v.body.sourceId,sourceText:v.body.sourceText,sourcePin:v.body.sourcePin,start:v.body.start,end:v.body.end}))};
  const receiptsText=JSON.stringify(sourceEnvelope),receiptsPin=await casePin(receiptsText),path=await replaySourceBoundAcquisitionPath({...input,receiptsText,receiptsPin});
- return Object.freeze({version:1,authenticatedReceiptsPin,path,signers:[...new Set(verified.map(v=>v.keyId))].sort(),observationAuthentication:'ED25519_SIGNER_VERIFIED',challengeFreshness:'NOT_ESTABLISHED_BY_REPLAY',measurementCalibration:'NOT_ESTABLISHED',applicability:'NOT_ESTABLISHED',independence:'NOT_ESTABLISHED',empiricalTruth:'NOT_ESTABLISHED',decisionAuthority:'NONE',qualification:'Every declared path observation has a valid signer-bound receipt over exact challenged source bytes. This authenticates the configured signer, not the real-world correctness, independence or applicability of the measurement.'});
+ return Object.freeze({version:1,authenticatedReceiptsPin,path,ancestry:observationAncestry(verified),signers:[...new Set(verified.map(v=>v.keyId))].sort(),observationAuthentication:'ED25519_SIGNER_VERIFIED',challengeFreshness:'NOT_ESTABLISHED_BY_REPLAY',measurementCalibration:'NOT_ESTABLISHED',applicability:'NOT_ESTABLISHED',independence:'NOT_ESTABLISHED',empiricalTruth:'NOT_ESTABLISHED',decisionAuthority:'NONE',qualification:'Every declared path observation has a valid signer-bound receipt over exact challenged source bytes. This authenticates the configured signer, not the real-world correctness, independence or applicability of the measurement.'});
 }

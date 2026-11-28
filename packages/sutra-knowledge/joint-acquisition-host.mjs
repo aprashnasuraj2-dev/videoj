@@ -2,7 +2,7 @@
 // automatic dispatch, retry, source mutation or browser authority transfer.
 import {casePin} from './pinned-investigation.js';
 import {parseUniqueJson} from '../sutra-consent/strict-json.js';
-import {createAuthenticatedObservationClient} from './authenticated-acquisition.js';
+import {createAuthenticatedObservationClient,observationAncestry} from './authenticated-acquisition.js';
 import {replanJointAcquisition} from './joint-acquisition.js';
 const fail=c=>{const e=Error('Joint acquisition host refused ('+c+').');e.code=c;throw e;};
 const id=x=>typeof x==='string'&&/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(x);
@@ -25,7 +25,7 @@ export async function createJointAcquisitionHost({input,routes,trustedKeys,conse
   if(!fields(route,['actionId','endpoint'])||!id(route.actionId)||configured.has(route.actionId)||!p.actions.some(a=>a.id===route.actionId))fail('ROUTES');
   configured.set(route.actionId,endpoint(route.endpoint,fetchImpl!==undefined));
  }
- let active=null,busy=false,sequence=0,prepared=null,attempts=[],receipts=[],state;
+ let active=null,busy=false,sequence=0,prepared=null,attempts=[],receipts=[],verifiedObservations=[],state;
  const check=()=>{assertCurrent();};
  const replan=async rows=>{
   const attemptText=JSON.stringify({version:1,jointPin:captured.jointPin,attempts:rows}),attemptPin=await casePin(attemptText);
@@ -41,7 +41,7 @@ export async function createJointAcquisitionHost({input,routes,trustedKeys,conse
   if(!active||active.endpoint!==url||init.signal?.aborted||active.signal?.aborted)fail('CONTACT_FENCE');
   check();active.entered=true;return (fetchImpl??globalThis.fetch)(url,init);
  }});
- const snapshot=()=>freeze({schema:'sutra-joint-host-snapshot/v1',versionPin:captured.versionPin,jointPin:captured.jointPin,...state,receipts:receipts.map(x=>({...x})),decisionAuthority:'NONE',qualification:'Local ephemeral host session; receipt identity is not calibration or truth. No restart, cross-process, billing or action authority guarantee.'});
+ const snapshot=()=>freeze({schema:'sutra-joint-host-snapshot/v1',versionPin:captured.versionPin,jointPin:captured.jointPin,...state,receipts:receipts.map(x=>({...x})),ancestry:observationAncestry(verifiedObservations),decisionAuthority:'NONE',qualification:'Local ephemeral host session; receipt identity is not calibration or truth. No restart, cross-process, billing or action authority guarantee.'});
  return Object.freeze({snapshot,
   async prepareNext(){
    if(busy)fail('BUSY');busy=true;prepared=null;
@@ -70,7 +70,7 @@ export async function createJointAcquisitionHost({input,routes,trustedKeys,conse
      check();if(signal?.aborted)fail('CANCELLED');
      const row={actionId:plan.actionId,status:'OBSERVED',outcome:receipt.body.outcome};
      observed=await replan([...attempts,row]);check();if(signal?.aborted)fail('CANCELLED');
-     attempts=[...attempts,row];state=observed;receipts=[...receipts,{actionId:plan.actionId,receiptPin:receipt.receiptPin,receiptText:receipt.receiptText,keyId:receipt.keyId}];
+     attempts=[...attempts,row];state=observed;receipts=[...receipts,{actionId:plan.actionId,receiptPin:receipt.receiptPin,receiptText:receipt.receiptText,keyId:receipt.keyId}];verifiedObservations=[...verifiedObservations,receipt];
      return freeze({status:'OBSERVED',snapshot:snapshot(),decisionAuthority:'NONE'});
     }catch(error){
      if(active.entered){attempts=[...attempts,failed];state=pessimistic;return freeze({status:'FAILED_UNKNOWN',snapshot:snapshot(),decisionAuthority:'NONE'});}

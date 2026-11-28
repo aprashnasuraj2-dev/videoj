@@ -311,7 +311,7 @@ test('actual loopback signed observation host requires fresh exact approval, rec
   const observed=await host.executeNext({approvedPlanPin:retry.planPin});assert.equal(observed.status,'OBSERVED');assert.equal(observed.snapshot.receipts.length,1);
   const last=await host.prepareNext();assert.notEqual(last.plan.actionId,retry.plan.actionId);
   const final=await host.executeNext({approvedPlanPin:last.planPin});assert.equal(final.status,'OBSERVED');assert.equal(final.snapshot.result.remainingExposure,0);assert.equal(final.snapshot.result.committedUpperCost,5);
-  assert.equal(final.snapshot.receipts.length,2);assert.equal(final.snapshot.result.strategies[1].plan.decision,'choose_true');assert.equal(await host.prepareNext(),null);
+  assert.equal(final.snapshot.receipts.length,2);assert.equal(final.snapshot.ancestry.independentEvidenceCount,null);assert.deepEqual(final.snapshot.ancestry.pairs[0].overlap,['DECLARED_SOURCE_ID','EXACT_SOURCE_BYTES','SIGNER_KEY','HOST_OBSERVED_ENDPOINT']);assert.equal(final.snapshot.result.strategies[1].plan.decision,'choose_true');assert.equal(await host.prepareNext(),null);
   assert.equal(new Set(seen).size,3);assert.equal(intents.length,4);assert.equal(new Set(intents.map(i=>i.planPin)).size,4);
   assert.equal(final.snapshot.decisionAuthority,'NONE');
  }finally{server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}

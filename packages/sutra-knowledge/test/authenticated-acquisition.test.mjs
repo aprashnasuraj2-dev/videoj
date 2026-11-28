@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {generateKeyPairSync,createHash,createPrivateKey,sign} from 'node:crypto';import {spawn} from 'node:child_process';
 import {casePin} from '../pinned-investigation.js';
 import {createDisclosureConsentInspector} from '../../sutra-consent/index.js';
-const consent=()=>createDisclosureConsentInspector({decide:()=> 'allow'});import {createAuthenticatedObservationClient,verifyAuthenticatedObservation,replayAuthenticatedAcquisitionPath} from '../authenticated-acquisition.js';import {sealReviewedDraft,draftComparisonProposal} from '../reviewed-draft.js';import {sealInvestigationVersion} from '../investigation-revision.js';import {FACETS} from '../semantic-investigation.js';
+const consent=()=>createDisclosureConsentInspector({decide:()=> 'allow'});import {createAuthenticatedObservationClient,verifyAuthenticatedObservation,replayAuthenticatedAcquisitionPath,observationAncestry} from '../authenticated-acquisition.js';import {sealReviewedDraft,draftComparisonProposal} from '../reviewed-draft.js';import {sealInvestigationVersion} from '../investigation-revision.js';import {FACETS} from '../semantic-investigation.js';
 const pem=(k,type)=>k.export({format:'pem',type}).toString(),b64=b=>Buffer.from(b).toString('base64url');
 const child=String.raw`
 import http from 'node:http';import {createPrivateKey,sign} from 'node:crypto';import {createHash} from 'node:crypto';
@@ -83,4 +83,22 @@ test('signed but wrong-source observation cannot satisfy declared action',async 
  const client=createAuthenticatedObservationClient({trustedKeys,consentInspector:consent()}),r=await client.collect({endpointUrl:url,actionId:'read',sourceId:'other'});
  const f=await policyFixture(),bundle=JSON.stringify({version:1,tracePin:f.tracePin,receipts:[{receiptText:r.receiptText,receiptPin:r.receiptPin}]});
  await assert.rejects(replayAuthenticatedAcquisitionPath({...f,authenticatedReceiptsText:bundle,authenticatedReceiptsPin:await casePin(bundle),trustedKeys}),/ACQUISITION_PATH_RECEIPT_MAPPING/);
+});
+
+test('signed ancestry identifies same public key under different aliases, duplicated source bytes and unknown distinct origins',async t=>{
+ const k=generateKeyPairSync('ed25519'),other=generateKeyPairSync('ed25519'),a=await server(t,k,'alias_a'),b=await server(t,k,'alias_b'),c=await server(t,other,'other');
+ const trustedKeys=[{keyId:'alias_a',publicKey:pem(k.publicKey,'spki')},{keyId:'alias_b',publicKey:pem(k.publicKey,'spki')},{keyId:'other',publicKey:pem(other.publicKey,'spki')}];
+ let n=1;const client=createAuthenticatedObservationClient({trustedKeys,consentInspector:consent(),randomBytes:size=>Buffer.alloc(size,n++)});
+ const rows=await Promise.all([client.collect({endpointUrl:a,actionId:'first',sourceId:'s1'}),client.collect({endpointUrl:b,actionId:'second',sourceId:'s2'}),client.collect({endpointUrl:c,actionId:'third',sourceId:'s3'}),client.collect({endpointUrl:a,actionId:'fourth',sourceId:'s1'})]);
+ assert.equal(rows[0].signerKeyPin,rows[1].signerKeyPin);assert.notEqual(rows[0].signerKeyPin,rows[2].signerKeyPin);
+ const report=observationAncestry(rows);
+ assert.deepEqual(report.pairs[0].overlap,['EXACT_SOURCE_BYTES','SIGNER_KEY']);
+ assert.deepEqual(report.pairs[1].overlap,['EXACT_SOURCE_BYTES']);
+ assert.deepEqual(report.pairs[2].overlap,['DECLARED_SOURCE_ID','EXACT_SOURCE_BYTES','SIGNER_KEY','HOST_OBSERVED_ENDPOINT']);
+ assert.equal(report.independentEvidenceCount,null);assert.ok(report.pairs.every(x=>x.independence==='NOT_ESTABLISHED'));
+ const imported=await verifyAuthenticatedObservation({receiptText:rows[0].receiptText,receiptPin:rows[0].receiptPin,trustedKeys});assert.equal(observationAncestry([imported]).observations[0].contactEndpoint,null);
+ // A different signed document and key still cannot prove independence.
+ const body={...rows[2].body,sourceText:'different high',start:10,end:14,sourcePin:await casePin('different high')},bodyText=JSON.stringify(body),bodyPin=await casePin(bodyText),receiptText=JSON.stringify({version:'sutra-authenticated-observation/v1',keyId:'other',bodyText,bodyPin,signature:sign(null,Buffer.from('SUTRA/authenticated-observation/v1\0other\0'+bodyPin),other.privateKey).toString('base64url')});
+ const distinct=await verifyAuthenticatedObservation({receiptText,receiptPin:await casePin(receiptText),trustedKeys});
+ const p=observationAncestry([imported,distinct]);assert.deepEqual(p.pairs[0].overlap,[]);assert.equal(p.pairs[0].independence,'NOT_ESTABLISHED');assert.equal(p.independentEvidenceCount,null);
 });
