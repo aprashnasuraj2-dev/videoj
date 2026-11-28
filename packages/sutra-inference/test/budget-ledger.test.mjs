@@ -271,3 +271,17 @@ test('scope limits are immutable, scoped input and output caps are independent, 
  assert.throws(()=>ledger.ensureInvestigation('sha256:'+'f'.repeat(64)),e=>e.code==='INVESTIGATION_LIMIT');
  assert.equal(ledger.snapshot().global.used.calls,0);
 });
+
+test('invocation reservations are single-use across profiles, expiry and unknown outcomes',()=>{
+ const a='a'.repeat(32),b='b'.repeat(32),v='sha256:'+'a'.repeat(64),w='sha256:'+'b'.repeat(64),id='call_'+'1'.repeat(32);
+ const global={maxCalls:5,maxInputBytes:1000,maxOutputTokens:1000,maxConcurrent:2};
+ const ledger=createProviderBudgetLedger({global,profiles:[{profileId:a,limits:global},{profileId:b,limits:global}],leaseTicks:5,randomBytes});
+ ledger.ensureInvestigation(v);ledger.ensureInvestigation(w);
+ const reserve=(profileId,investigationVersion,now)=>ledger.reserve({profileId,investigationVersion,invocationId:id,inputBytes:10,maxOutputTokens:10,now});
+ assert.equal(ledger.hasDispatched(v,id),false);const x=reserve(a,v,0);assert.equal(x.invocationId,id);
+ assert.throws(()=>reserve(b,v,0),e=>e.code==='DUPLICATE_DISPATCH');
+ ledger.markUnknown(x.leaseId,{now:1});ledger.prune(5);
+ assert.throws(()=>reserve(b,v,5),e=>e.code==='DUPLICATE_DISPATCH');
+ assert.equal(ledger.hasDispatched(v,id),true);assert.equal(ledger.hasDispatched(w,id),false);
+ assert.equal(reserve(b,w,5).state,'active');assert.equal(ledger.snapshot().global.used.calls,2);
+});

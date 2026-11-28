@@ -21,6 +21,7 @@ const safe=(x,min,max)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
 const profilePattern=/^[0-9a-f]{32}$/;
 const providerPattern=/^[a-z][a-z0-9-]{0,31}$/;
 const versionPattern=/^sha256:[a-f0-9]{64}$/;
+const invocationPattern=/^call_[a-f0-9]{32}$/;
 const MAX_INVESTIGATIONS=256;
 const MAX_CALLS=10000,MAX_BYTES=1_000_000_000,MAX_TOKENS=100_000_000,MAX_CONCURRENT=100;
 const MAX_REQUEST_BYTES=1_048_576,MAX_REQUEST_OUTPUT=8192,MAX_LEASE_TICKS=100000;
@@ -56,7 +57,11 @@ export function createProviderBudgetLedger({global,profiles,providers=[],leaseTi
   const bytes=new Uint8Array(length);globalThis.crypto.getRandomValues(bytes);return bytes;
  });
  if(typeof fill!=='function')stop('RANDOM');
- const used=blank(),leases=new Map();let lastNow=-1;
+ const used=blank(),leases=new Map(),invocations=new Set();let lastNow=-1;
+ const invocationKey=(version,id)=>{
+  if(typeof version!=='string'||!investigationMap.has(version)||typeof id!=='string'||!invocationPattern.test(id))stop('INVOCATION');
+  return version+'/'+id;
+ };
 
  const leaseId=()=>{
   for(let i=0;i<4;i++){
@@ -93,7 +98,7 @@ export function createProviderBudgetLedger({global,profiles,providers=[],leaseTi
  const publicLease=lease=>Object.freeze({
   leaseId:lease.id,profileId:lease.profileId,inputBytes:lease.inputBytes,maxOutputTokens:lease.outputTokens,
   reservedAt:lease.reservedAt,expiresAt:lease.expiresAt,state:lease.state,
-  ...(lease.providerId?{providerId:lease.providerId}:{}),...(lease.investigationVersion?{investigationVersion:lease.investigationVersion}:{})
+  ...(lease.providerId?{providerId:lease.providerId}:{}),...(lease.investigationVersion?{investigationVersion:lease.investigationVersion}:{}),...(lease.invocationId?{invocationId:lease.invocationId}:{})
  });
  const canReserve=(bucket,limit,inputBytes,outputTokens)=>bucket.calls<limit.maxCalls&&
   bucket.inputBytes+inputBytes<=limit.maxInputBytes&&bucket.outputTokens+outputTokens<=limit.maxOutputTokens&&bucket.active<limit.maxConcurrent;
@@ -123,7 +128,8 @@ export function createProviderBudgetLedger({global,profiles,providers=[],leaseTi
    investigationMap.set(version,entry);
    return Object.freeze({version,limits:entry.limits,used:publicUsed(entry.used)});
   },
-  reserve({profileId,inputBytes,maxOutputTokens,now,investigationVersion}={}){
+  hasDispatched(version,id){return invocations.has(invocationKey(version,id));},
+  reserve({profileId,inputBytes,maxOutputTokens,now,investigationVersion,invocationId}={}){
    prune(now);
    const profile=profileMap.get(profileId);
    if(!profile||!safe(inputBytes,1,MAX_REQUEST_BYTES)||!safe(maxOutputTokens,1,MAX_REQUEST_OUTPUT))stop('REQUEST');
@@ -132,10 +138,12 @@ export function createProviderBudgetLedger({global,profiles,providers=[],leaseTi
    const provider=profile.providerId?providerMap.get(profile.providerId):null;
    const investigation=investigationVersion===undefined?null:investigationMap.get(investigationVersion);
    if(investigationVersion!==undefined&&!investigation)stop('INVESTIGATION');
+   const key=invocationId===undefined?null:invocationKey(investigationVersion,invocationId);
+   if(key!==null&&invocations.has(key))stop('DUPLICATE_DISPATCH');
    const scopes=[{used,limits:globalLimits},profile,...(provider?[provider]:[]),...(investigation?[investigation]:[])];
    if(scopes.some(s=>!canReserve(s.used,s.limits,inputBytes,maxOutputTokens)))stop('QUOTA');
-   const id=leaseId(),lease={id,profileId,providerId:profile.providerId,investigationVersion,inputBytes,outputTokens:maxOutputTokens,reservedAt:now,expiresAt:now+leaseTicks,state:'active',active:true,unknown:false,settlement:null};
-   leases.set(id,lease);
+   const id=leaseId(),lease={id,profileId,providerId:profile.providerId,investigationVersion,invocationId,inputBytes,outputTokens:maxOutputTokens,reservedAt:now,expiresAt:now+leaseTicks,state:'active',active:true,unknown:false,settlement:null};
+   leases.set(id,lease);if(key!==null)invocations.add(key);
    for(const bucket of buckets(lease)){bucket.calls++;bucket.inputBytes+=inputBytes;bucket.outputTokens+=maxOutputTokens;bucket.active++;}
    return publicLease(lease);
   },

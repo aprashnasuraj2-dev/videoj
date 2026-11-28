@@ -110,3 +110,42 @@ test('distinct plans and providers for one investigation share a non-resettable 
  assert.equal((await different.execute({approvedPlanPin:different.planPin,consentInspector:inspector})).status,'completed');
  assert.deepEqual(f.seen,['remote','local']);
 });
+
+test('exact provider wire receipt binds destination, request and response digests without granting truth authority',async()=>{
+ const wire=[],f=fixture(req=>{wire.push(req);return {status:200,bodyText:JSON.stringify(response)}});
+ const p=await prepareAuthorizedProviderTask(f.config),intents=[];
+ const out=await p.execute({approvedPlanPin:p.planPin,consentInspector:createDisclosureConsentInspector({decide:i=>{intents.push(i);return 'allow'}})});
+ const route=p.plan.routes.find(r=>r.id===out.routeId),receipt=out.result.wireReceipt;
+ const hash=async text=>'sha256:'+Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))),b=>b.toString(16).padStart(2,'0')).join('');
+ assert.equal(route.endpoint,wire[0].endpoint);assert.equal(route.requestDigest,await hash(wire[0].bodyText));
+ assert.equal(receipt.requestDigest,route.requestDigest);assert.equal(receipt.responseDigest,await hash(JSON.stringify(response)));
+ assert.equal(intents[0].destination,route.destination);assert.ok(route.destination.endsWith(route.endpoint));
+ assert.equal(out.result.lease.invocationId,p.plan.invocationId);assert.equal(receipt.authority,'NONE');
+ assert.ok(Object.isFrozen(receipt));assert.doesNotMatch(JSON.stringify(receipt),/synthetic-local-key|bounded question|proposal/);
+});
+test('separately prepared duplicate invocation cannot dispatch again after an uncertain response',async()=>{
+ const f=fixture(()=>{throw Error('uncertain');},limits),id='call_'+'1'.repeat(32);
+ const p=await prepareAuthorizedProviderTask({...f.config,invocationId:id}),q=await prepareAuthorizedProviderTask({...f.config,invocationId:id});
+ const inspector=createDisclosureConsentInspector({decide:()=> 'allow'});
+ await assert.rejects(p.execute({approvedPlanPin:p.planPin,consentInspector:inspector}));
+ await assert.rejects(q.execute({approvedPlanPin:q.planPin,consentInspector:inspector}),e=>e.code==='DUPLICATE_DISPATCH');
+ assert.deepEqual(f.seen,['local']);assert.equal(f.w.budgetSnapshot().global.used.calls,1);
+});
+test('simultaneous separately approved invocation copies yield at most one real transport attempt',async()=>{
+ let release;const gate=new Promise(r=>release=r);const f=fixture(async()=>{await gate;return {status:200,bodyText:JSON.stringify(response)}},limits);
+ const id='call_'+'2'.repeat(32),p=await prepareAuthorizedProviderTask({...f.config,invocationId:id}),q=await prepareAuthorizedProviderTask({...f.config,invocationId:id});
+ const i=createDisclosureConsentInspector({decide:()=> 'allow'});
+ const a=p.execute({approvedPlanPin:p.planPin,consentInspector:i});
+ while(!f.seen.length)await new Promise(r=>setImmediate(r));
+ await assert.rejects(q.execute({approvedPlanPin:q.planPin,consentInspector:i}),e=>e.code==='DUPLICATE_DISPATCH');
+ release();await a;assert.deepEqual(f.seen,['local']);
+});
+test('provider graphs refuse mixed budget authorities or repeated invocation IDs before contact',async()=>{
+ const f=fixture(),g=fixture(),id='call_'+'3'.repeat(32);
+ const p=await prepareAuthorizedProviderTask({...f.config,invocationId:id}),q=await prepareAuthorizedProviderTask({...g.config,invocationId:'call_'+'4'.repeat(32)}),same=await prepareAuthorizedProviderTask({...f.config,invocationId:id});
+ const tasks=[{id:'a',kind:'provider_task',agentId:'a',dependsOn:[]},{id:'b',kind:'provider_task',agentId:'b',dependsOn:[]}];
+ const i=createDisclosureConsentInspector({decide:()=> 'allow'});
+ const entry=(taskId,prepared)=>({taskId,prepared,approvedPlanPin:prepared.planPin,consentInspector:i,admit:x=>x});
+ for(const other of [q,same])await assert.rejects(runAuthorizedProviderGraph({tasks,approvals:[entry('a',p),entry('b',other)],runId:'invalid_graph',version:pin}),e=>e.code==='GRAPH_APPROVAL');
+ assert.deepEqual(f.seen,[]);assert.deepEqual(g.seen,[]);
+});

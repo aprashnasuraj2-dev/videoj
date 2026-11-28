@@ -115,3 +115,16 @@ test('provider group cap cannot be bypassed with another profile, investigation 
  assert.equal(wire.length,1);assert.ok(!wire[0].includes(version));
  const snap=w.budgetSnapshot();assert.equal(snap.providerGroups[0].used.calls,1);assert.equal(snap.investigations[0].used.calls,1);
 });
+
+test('equal-length adapter wire changes produce distinct immutable request digests',async()=>{
+ let toggle=false,contacts=0;const custom={...adapter,encode:({model,operation,maxOutputTokens})=>JSON.stringify({model,operation,limit:maxOutputTokens,marker:toggle?'b':'a'})};
+ const w=setup(async()=>{contacts++;return {status:200,bodyText:JSON.stringify({answer:'local',tokens:1})}},{adapters:[custom]});
+ const p=profile(w,2,C),version='sha256:'+'a'.repeat(64);
+ w.ensureInvestigation(version);
+ const input={handle:p.handle,model:'my-local',inputBytes:1,maxOutputTokens:32,operation:{q:'same'}};
+ const a=w.prepareRequest(input,{investigationVersion:version}),aw=await a.describeWire();toggle=true;
+ const b=w.prepareRequest(input,{investigationVersion:version}),bw=await b.describeWire();
+ assert.equal(aw.inputBytes,bw.inputBytes);assert.notEqual(aw.requestDigest,bw.requestDigest);assert.equal(contacts,0);
+ const result=await a.execute();assert.equal(result.wireReceipt.requestDigest,aw.requestDigest);assert.equal(contacts,1);
+ assert.equal(result.value.text,'local');assert.ok(Object.isFrozen(result.wireReceipt));
+});

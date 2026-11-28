@@ -78,31 +78,44 @@
         "packages/sutra-inference/budget-ledger.js",
         "packages/sutra-inference/provider-workspace.js",
         "packages/sutra-inference/authorized-routing.js",
-        "packages/sutra-inference/protocol-workspace.js"
+        "packages/sutra-inference/protocol-workspace.js",
+        "packages/sutra-knowledge/investigation-role-review.js"
       ],
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194875",
         "docs/sutra-v2/workstreams/01-model-orchestration.md"
       ],
-      "missingAcceptance": "Implement bounded cancellation semantics and distinguish local cancellation, provider completion and possible billing.; logical-expiry fix is pending exact-head CI; no global distributed or monetary cap."
+      "missingAcceptance": "Implement bounded cancellation semantics and distinguish local cancellation, provider completion and possible billing.; exact wire, invocation identity and shared authority candidate; durable replay and full integrated evidence remain open."
     },
     {
       "id": "V2-ORCH-005",
       "queueState": "remaining",
       "acceptance": "Verify route replacement ceremony invalidates stale approvals/disclosures while preserving prior pinned investigation evidence.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-inference/budget-ledger.js",
+        "packages/sutra-inference/provider-workspace.js",
+        "packages/sutra-inference/protocol-workspace.js",
+        "packages/sutra-inference/authorized-routing.js",
+        "packages/sutra-knowledge/investigation-role-review.js"
+      ],
       "evidence": [],
-      "missingAcceptance": "Verify route replacement ceremony invalidates stale approvals/disclosures while preserving prior pinned investigation evidence."
+      "missingAcceptance": "Verify route replacement ceremony invalidates stale approvals/disclosures while preserving prior pinned investigation evidence.; exact wire, invocation identity and shared authority candidate; durable replay and full integrated evidence remain open."
     },
     {
       "id": "V2-ORCH-006",
       "queueState": "remaining",
       "acceptance": "Add provider-result provenance sufficient to prove model replacement never rewrites already-pinned historical evidence.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-inference/budget-ledger.js",
+        "packages/sutra-inference/provider-workspace.js",
+        "packages/sutra-inference/protocol-workspace.js",
+        "packages/sutra-inference/authorized-routing.js",
+        "packages/sutra-knowledge/investigation-role-review.js"
+      ],
       "evidence": [],
-      "missingAcceptance": "Add provider-result provenance sufficient to prove model replacement never rewrites already-pinned historical evidence."
+      "missingAcceptance": "Add provider-result provenance sufficient to prove model replacement never rewrites already-pinned historical evidence.; exact wire, invocation identity and shared authority candidate; durable replay and full integrated evidence remain open."
     },
     {
       "id": "V2-ORCH-007",
@@ -488,10 +501,16 @@
       "id": "V2-SEC-001",
       "queueState": "remaining",
       "acceptance": "Integrate credential generation/lifetime with #51 operator approval and common consent.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-inference/budget-ledger.js",
+        "packages/sutra-inference/provider-workspace.js",
+        "packages/sutra-inference/protocol-workspace.js",
+        "packages/sutra-inference/authorized-routing.js",
+        "packages/sutra-knowledge/investigation-role-review.js"
+      ],
       "evidence": [],
-      "missingAcceptance": "Integrate credential generation/lifetime with #51 operator approval and common consent."
+      "missingAcceptance": "Integrate credential generation/lifetime with #51 operator approval and common consent.; exact wire, invocation identity and shared authority candidate; durable replay and full integrated evidence remain open."
     },
     {
       "id": "V2-SEC-002",
@@ -510,13 +529,17 @@
       "implementation": [
         "packages/sutra-research/model-broker.js",
         "packages/sutra-inference/provider-workspace.js",
-        "packages/sutra-research/test/model-broker.test.mjs"
+        "packages/sutra-research/test/model-broker.test.mjs",
+        "packages/sutra-inference/budget-ledger.js",
+        "packages/sutra-inference/protocol-workspace.js",
+        "packages/sutra-inference/authorized-routing.js",
+        "packages/sutra-knowledge/investigation-role-review.js"
       ],
       "evidence": [
         "docs/sutra-v2/workstreams/01-model-orchestration.md",
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194933"
       ],
-      "missingAcceptance": "Verify transport isolation across provider, peer, evidence and local-witness paths.; escaped literal credential boundary fixed, full split/encoded adversaries and integrated browser/host acceptance remain open."
+      "missingAcceptance": "Verify transport isolation across provider, peer, evidence and local-witness paths.; exact wire, invocation identity and shared authority candidate; durable replay and full integrated evidence remain open."
     },
     {
       "id": "V2-SEC-004",
@@ -1395,22 +1418,29 @@
         "packages/sutra-inference/protocol-workspace.js",
         "packages/sutra-knowledge/council-scheduler.js",
         "packages/sutra-knowledge/expression-council.js",
-        "packages/sutra-knowledge/approved-expression-council.js"
+        "packages/sutra-knowledge/approved-expression-council.js",
+        "packages/sutra-knowledge/investigation-role-review.js"
       ],
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194875",
         "docs/sutra-v2/workstreams/01-model-orchestration.md"
       ],
-      "missingAcceptance": "Reconcile remaining runtime recovery/idempotency obligations into the V2 foundation gates.; cross-process persistence and cross-transport shared authority remain open."
+      "missingAcceptance": "Reconcile remaining runtime recovery/idempotency obligations into the V2 foundation gates.; exact wire, invocation identity and shared authority candidate; durable replay and full integrated evidence remain open."
     },
     {
       "id": "V2-RUNTIME-03",
       "queueState": "remaining",
       "acceptance": "Reconcile remaining runtime consent/action-authority obligations into the integrated contract.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-inference/budget-ledger.js",
+        "packages/sutra-inference/provider-workspace.js",
+        "packages/sutra-inference/protocol-workspace.js",
+        "packages/sutra-inference/authorized-routing.js",
+        "packages/sutra-knowledge/investigation-role-review.js"
+      ],
       "evidence": [],
-      "missingAcceptance": "Reconcile remaining runtime consent/action-authority obligations into the integrated contract."
+      "missingAcceptance": "Reconcile remaining runtime consent/action-authority obligations into the integrated contract.; exact wire, invocation identity and shared authority candidate; durable replay and full integrated evidence remain open."
     },
     {
       "id": "V2-F11b",
@@ -1631,6 +1661,25 @@
         "packages/sutra-knowledge/reference/test_investigation_history.py",
         "docs/sutra-v2/phase2-reconciliation.json",
         "docs/sutra-v2/workstreams/02-persistent-knowledge.md"
+      ],
+      "ci": "pending at creation"
+    },
+    {
+      "id": "phase2-exact-wire-idempotent-provider-graph",
+      "parent": "dbd65ab5dc569ce315d44bc75353ee1dcb2dc038",
+      "qualification": "Exact wire and invocation-scoped single-process idempotency; no remote retry or billing guarantee.",
+      "changedFiles": [
+        "packages/sutra-inference/budget-ledger.js",
+        "packages/sutra-inference/provider-workspace.js",
+        "packages/sutra-inference/protocol-workspace.js",
+        "packages/sutra-inference/authorized-routing.js",
+        "packages/sutra-knowledge/investigation-role-review.js",
+        "packages/sutra-inference/test/budget-ledger.test.mjs",
+        "packages/sutra-inference/test/authorized-routing.test.mjs",
+        "packages/sutra-inference/test/protocol-workspace.test.mjs",
+        "packages/sutra-inference/README.md",
+        "docs/sutra-v2/phase2-reconciliation.json",
+        "docs/sutra-v2/workstreams/01-model-orchestration.md"
       ],
       "ci": "pending at creation"
     }

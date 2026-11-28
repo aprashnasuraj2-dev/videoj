@@ -82,3 +82,20 @@ budget guarantee. CI at creation pending; no broad gate closure.
 
 ### Scoped budget verification correction
 At `cc75a42bfac54f6b5448e78e21f49bcb885f8128`, runs 46175232578 and 46175232470 failed the new strict equality assertion on the intentional null-prototype plan policy (all four values matched). Retain this history; assert the prototype and immutability plus exact fields rather than require a different prototype. No resource/consent behavior or validation relaxed. The subsequent missing artifact was a consequence of the interrupted job. Fresh head CI is required.
+
+## Phase 2 — exact wire identity and one-use logical dispatch
+
+Parent `dbd65ab5dc569ce315d44bc75353ee1dcb2dc038`. Separately prepared requests previously could use the same
+logical identity without an authoritative duplicate reservation check, and
+the approval pinned operation and byte length but not the encoded wire bytes.
+The existing ledger now consumes a version/invocation pair once at reservation
+across profiles, route substitutions, failure, settlement and lease expiry.
+Authorized provider graphs require one shared workspace and distinct invocation
+IDs. Exact encoded request digest and endpoint appear in the plan; the consent
+destination includes that endpoint. The protocol records immutable exact request
+and response digests and usage for admitted responses, without exporting raw
+wire data or credential values. Hybrid review binds its actual version pin.
+Adversarial regressions cover duplicate preparations, concurrent execution,
+unknown outcomes, mixed workspaces, and equal-length differing encoded bytes.
+No distributed or upstream idempotency, proof of identity, billed cost, or
+semantic/empirical authority. Exact-head CI pending; no broad gate closure.

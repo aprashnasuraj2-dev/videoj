@@ -171,6 +171,10 @@ export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimi
    admitOperation(version);
    try{return ledger.ensureInvestigation(version,requested);}catch(e){if(e instanceof BudgetLedgerError)stop(e.code);throw e;}
   },
+  hasDispatched(version,invocationId){
+   admitOperation({version,invocationId});
+   try{return ledger.hasDispatched(version,invocationId);}catch(e){if(e instanceof BudgetLedgerError)stop(e.code);throw e;}
+  },
   // Trusted scheduler hint only. Actual reservations remain authoritative.
   dispatchCapacity(){ledger.prune(readClock());return ledger.snapshot();},
   // Trusted adapter pre-encoding check, before escaping or serializing data.
@@ -181,17 +185,19 @@ export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimi
   // A host-held fence spans downstream decoding and asynchronous computation.
   // It captures only an opaque generation, never a credential or handle.
   capturePublicationFence(){const observed=profileSetToken;return ()=>{if(observed!==profileSetToken)stop('PROFILE_SET_CHANGED');};},
-  async execute(input={}, {signal,investigationVersion}={}){
+  async execute(input={}, {signal,investigationVersion,invocationId}={}){
    if(signal?.aborted)stop('CANCELLED');
    if(!closed(input,['handle','model','inputBytes','maxOutputTokens','operation']))stop('REQUEST');
    const {handle,model,inputBytes,maxOutputTokens,operation}=input;
    const profile=profileMeta(handle);
    if(typeof model!=='string'||!modelPattern.test(model)||!profile.models.includes(model))stop('MODEL');
    const transport=transportById.get(profile.providerId);if(typeof transport!=='function')stop('TRANSPORT');
+   if(investigationVersion!==undefined)admitOperation(investigationVersion);
+   if(invocationId!==undefined)admitOperation(invocationId);
    const checkedOperation=admitOperation(operation),observedProfileSet=profileSetToken;
    let lease;
-   try{lease=ledger.reserve({profileId:profile.profileId,inputBytes,maxOutputTokens,now:readClock(),investigationVersion});}
-   catch(error){if(error instanceof BudgetLedgerError)stop(error.code==='PROFILE_DISABLED'?'PROFILE_DISABLED':'BUDGET');throw error;}
+   try{lease=ledger.reserve({profileId:profile.profileId,inputBytes,maxOutputTokens,now:readClock(),investigationVersion,invocationId});}
+   catch(error){if(error instanceof BudgetLedgerError)stop(['PROFILE_DISABLED','DUPLICATE_DISPATCH','INVOCATION'].includes(error.code)?error.code:'BUDGET');throw error;}
    try{
     const raw=await raceTransport(()=>vault.use(handle,profile.providerId,(secret,meta)=>transport(Object.freeze({
      providerId:meta.providerId,model,credential:secret,leaseId:lease.leaseId,operation:checkedOperation

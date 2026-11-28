@@ -82,7 +82,7 @@ export async function prepareHybridInvestigationReview({versionText,versionPin,r
  if(typeof versionText!=='string'||!pin(versionPin)||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>30000)fail('INPUT');
  await replayInvestigationVersion(versionText,versionPin);
  const wire=parse(versionText,6);
- const approval=await prepareApprovedExpressionCouncil({contractText:wire.contractText,contractPin:wire.contractPin,routes,workspace,disclosure,maxRounds,maxOutputTokens,timeoutMs,roundPolicy});
+ const approval=await prepareApprovedExpressionCouncil({contractText:wire.contractText,contractPin:wire.contractPin,routes,workspace,disclosure,maxRounds,maxOutputTokens,timeoutMs,roundPolicy,investigationVersion:versionPin});
  const plan=Object.freeze({schema:'sutra-hybrid-review/v1',versionDigest:versionPin,tasks:HYBRID_REVIEW_TASKS,councilPlanPin:approval.planPin,councilPlan:approval.plan,qualification:'One scoped model consultation and local conditional comparison. No automatic evidence, interpretation or decision adoption.'});
  const planPin=await casePin(JSON.stringify(plan));let consumed=false;
  return Object.freeze({plan,planPin,async execute({approvedPlanPin,consentInspector,runId,signal,onEvent,onExecutionEvent,assertCurrent=()=>{}}={}){
