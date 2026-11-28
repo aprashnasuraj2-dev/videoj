@@ -1,6 +1,6 @@
 # SUTRA — EVENT HORIZON V2: adaptive frontend enhancement register
 
-**Created:** 2026-11-28. **Integration baseline:** PR #66, `2dfd08284d101ea809facef065672729ad1851a3` (not released). **Status:** 100 enhancement gates remain open; 72 carry recorded scoped partial implementation evidence; zero formally accepted. **Production decision:** unchanged NO-GO.
+**Created:** 2026-11-28. **Integration baseline:** PR #66, `2dfd08284d101ea809facef065672729ad1851a3` (not released). **Status:** 100 enhancement gates remain open; 77 carry recorded scoped partial implementation evidence; zero formally accepted. **Production decision:** unchanged NO-GO.
 
 **Mandate:** Intelligence takes the shape of the problem. The objective selects required capabilities; agents, tools, roles, models, publishers, task graphs and views remain independent. Zero, one, six or ten participants are valid when the admitted plan warrants them. No global cast, fixed station count or forced planner. Preserve and enhance inherited engineering rather than rebuild SUTRA from zero.
 
@@ -8,7 +8,7 @@ This is the authoritative *frontend enhancement detail* for the existing [engine
 
 ## Implementation checkpoint — 2026-11-28
 
-[Implementation journal](EVENT-HORIZON-IMPLEMENTATION.md) · [workspace browser pass](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774) · [latest implementation CI](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128941298). Five implementation commits through `9255a1d33d3763f9c5a1bb81f51ea94c923b10cb`: +1,432/−14 lines across 26 files, including tests and documentation. This does not reach the requested 20,000 lines; no padded code or fictional progress. Partial evidence is mapped per gate in the JSON mirror. No gate is accepted just because a component exists or a prior revision passed. The later implementation journal and structured register record 72 partial gates; the initial 55-gate observation is historical. The latest incremental topology and local revision inspection changes are implementation-only until fresh acceptance evidence is recorded.
+[Implementation journal](EVENT-HORIZON-IMPLEMENTATION.md) · [workspace browser pass](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774) · [latest implementation CI](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128941298). Five implementation commits through `9255a1d33d3763f9c5a1bb81f51ea94c923b10cb`: +1,432/−14 lines across 26 files, including tests and documentation. This does not reach the requested 20,000 lines; no padded code or fictional progress. Partial evidence is mapped per gate in the JSON mirror. No gate is accepted just because a component exists or a prior revision passed. The later implementation journal and structured register record 77 partial gates; the initial 55- and 72-gate observations are historical. Current new evidence covers scoped local verification only; full gate acceptance remains open.
 
 ## Existing assets to preserve
 
@@ -137,6 +137,8 @@ Reuse areas: `orbit.js; research-activity.js; execution-channel.js; packages/sut
   - **Enhance/reuse:** orbit.js, master.js, investigation-graph.js.
   - **Acceptance:** Selection uses stable typed keys across rerender, zoom, reorder and revision; deleted selection resets with explicit reason.
   - **Evidence:** partial implementation only; [run 46128941298](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128941298), `9255a1d`. Stable selected keys, page/filter navigation; latest integrated keyboard test pending. Full acceptance remains open.
+  - **Additional scoped evidence:** [run 46169586604](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46169586604), `4d5543a`. Actual Chromium held child model fixture: selected typed key and SVG position retained across later events. Removed selection explanation and filter correction implemented. Full revision/identity acceptance remains open. Full acceptance remains open.
+
 
 - [ ] **EH-A10 — Actor types and counters** (P0; milestone 1)
   - **Depends on:** EH-A03, EH-A04, EH-A05.
@@ -278,7 +280,7 @@ Reuse areas: `orbit.js; orbit.css; master.css; frame-driver.js; investigation-gr
   - **Depends on:** EH-C02, EH-C04.
   - **Enhance/reuse:** existing SVG and frame driver.
   - **Acceptance:** Deterministic seed; preserve position/selection on new events; avoid overlapping labels at 1/2/6/10/12; no animation-driven state mutation.
-  - **Evidence:** none for this new gate. Exact-head engineering evidence required.
+  - **Evidence:** partial implementation only; [run 46169586604](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46169586604), `4d5543a`. Node continuity, bounds and collision spacing assertions and Chromium held child request position/selection continuity passed. Full visual overlap and all topology acceptance remains open. Full acceptance remains open.
 
 - [ ] **EH-C06 — Graph navigation** (P1; milestone 2)
   - **Depends on:** EH-C05.
@@ -380,7 +382,7 @@ Reuse areas: `main.js; master.js; reviewed-workspace.js; index.html; autonomous-
   - **Depends on:** EH-D05, EH-A10.
   - **Enhance/reuse:** existing budget, consent and cancel controls.
   - **Acceptance:** Sticky compact run status, reservations, permission pending and stop reachable from every active view; mobile alternative; never mask unknown billing.
-  - **Evidence:** none for this new gate. Exact-head engineering evidence required.
+  - **Evidence:** partial implementation only; [run 46169586604](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46169586604), `4d5543a`. Mission dock status and runtime inspection during held child request exercised in actual Chromium fixture. Custom designer only; not all active controllers or human mobile acceptance. Full acceptance remains open.
 
 - [ ] **EH-D10 — Guided investigation cinema** (P1; milestone 4)
   - **Depends on:** EH-D07, EH-D08, EH-D09.
@@ -428,7 +430,7 @@ Reuse areas: `public/agents; peer/agents; browser-investigation.js; packages/sut
   - **Depends on:** EH-E05.
   - **Enhance/reuse:** existing portable JSON build and packaging.
   - **Acceptance:** Create/inspect/export manifest+network bundle with schema, origin, notices and digest; preview locally; publishing separately authorized.
-  - **Evidence:** none for this new gate. Exact-head engineering evidence required.
+  - **Evidence:** partial implementation only; [run 46169684864](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46169684864), `b6301e2`. Exact manifest and graph produced and validated through existing loader with two in-memory reads; independent artifact hashes, unsafe origin/name negatives and canonical build passed. Publisher-specific browser step still in progress at observation; no publishing or real origin contact. Full acceptance remains open.
 
 - [ ] **EH-E07 — Portable import and export** (P1; milestone 5)
   - **Depends on:** EH-E06.
@@ -490,13 +492,13 @@ Reuse areas: `execution-events.js; execution-recovery.js; role-review-checkpoint
   - **Depends on:** EH-B10, EH-F01.
   - **Enhance/reuse:** existing revision preview and DAG compiler.
   - **Acceptance:** Capability gap yields explicit proposed graph with added/removed/retained tasks, changed disclosure and version; proposal has no authority.
-  - **Evidence:** none for this new gate. Exact-head engineering evidence required.
+  - **Evidence:** partial implementation only; [run 46169586604](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46169586604), `4d5543a`. Local retained definition digest with added/removed/changed/retained definitions, links and metadata; Node and Chromium passed. No automatic capability-gap proposal or artifact reuse; full gate remains open. Full acceptance remains open.
 
 - [ ] **EH-F04 — Revision authorization and admission** (P0; milestone 6)
   - **Depends on:** EH-F03, EH-E08.
   - **Enhance/reuse:** existing consent and version fences.
   - **Acceptance:** Revalidate exact graph, version, disclosure and remaining budgets; any new grant requires approval; deny leaves existing history intact.
-  - **Evidence:** none for this new gate. Exact-head engineering evidence required.
+  - **Evidence:** partial implementation only; [run 46169586604](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46169586604), `4d5543a`. Unapplied network metadata invalidated the approved preview and disabled prepare/run; Chromium observed zero model POSTs before explicit fresh preview and approval. Cross-run adaptation and budget acceptance remains open. Full acceptance remains open.
 
 - [ ] **EH-F05 — Bounded adaptation policy** (P0; milestone 6)
   - **Depends on:** EH-F04.

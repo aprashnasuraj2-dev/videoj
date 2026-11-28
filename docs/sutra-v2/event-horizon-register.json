@@ -360,6 +360,14 @@
           "jobId": 140929649057,
           "scope": "Stable selected keys, page/filter navigation; latest integrated keyboard test pending.",
           "acceptance": "not accepted"
+        },
+        {
+          "kind": "partial_implementation",
+          "commit": "4d5543a62b46b264b9baa48c1edb24bf30f6247f",
+          "runId": 46169586604,
+          "jobId": 141054734287,
+          "scope": "Actual Chromium held child model fixture: selected typed key and SVG position retained across later events. Removed selection explanation and filter correction implemented. Full revision/identity acceptance remains open.",
+          "acceptance": "not accepted"
         }
       ],
       "limitations": "Existing components are starting points, not acceptance credit."
@@ -963,7 +971,16 @@
       ],
       "reuse": "existing SVG and frame driver",
       "acceptance": "Deterministic seed; preserve position/selection on new events; avoid overlapping labels at 1/2/6/10/12; no animation-driven state mutation.",
-      "evidence": [],
+      "evidence": [
+        {
+          "kind": "partial_implementation",
+          "commit": "4d5543a62b46b264b9baa48c1edb24bf30f6247f",
+          "runId": 46169586604,
+          "jobId": 141054734287,
+          "scope": "Node continuity, bounds and collision spacing assertions and Chromium held child request position/selection continuity passed. Full visual overlap and all topology acceptance remains open.",
+          "acceptance": "not accepted"
+        }
+      ],
       "limitations": "Existing components are starting points, not acceptance credit."
     },
     {
@@ -1327,7 +1344,16 @@
       ],
       "reuse": "existing budget, consent and cancel controls",
       "acceptance": "Sticky compact run status, reservations, permission pending and stop reachable from every active view; mobile alternative; never mask unknown billing.",
-      "evidence": [],
+      "evidence": [
+        {
+          "kind": "partial_implementation",
+          "commit": "4d5543a62b46b264b9baa48c1edb24bf30f6247f",
+          "runId": 46169586604,
+          "jobId": 141054734287,
+          "scope": "Mission dock status and runtime inspection during held child request exercised in actual Chromium fixture. Custom designer only; not all active controllers or human mobile acceptance.",
+          "acceptance": "not accepted"
+        }
+      ],
       "limitations": "Existing components are starting points, not acceptance credit."
     },
     {
@@ -1498,7 +1524,16 @@
       ],
       "reuse": "existing portable JSON build and packaging",
       "acceptance": "Create/inspect/export manifest+network bundle with schema, origin, notices and digest; preview locally; publishing separately authorized.",
-      "evidence": [],
+      "evidence": [
+        {
+          "kind": "partial_implementation",
+          "commit": "b6301e2afe3a91e8957c90ab843709bdf0903e9f",
+          "runId": 46169684864,
+          "jobId": 141055045667,
+          "scope": "Exact manifest and graph produced and validated through existing loader with two in-memory reads; independent artifact hashes, unsafe origin/name negatives and canonical build passed. Publisher-specific browser step still in progress at observation; no publishing or real origin contact.",
+          "acceptance": "not accepted"
+        }
+      ],
       "limitations": "Existing components are starting points, not acceptance credit."
     },
     {
@@ -1701,7 +1736,16 @@
       ],
       "reuse": "existing revision preview and DAG compiler",
       "acceptance": "Capability gap yields explicit proposed graph with added/removed/retained tasks, changed disclosure and version; proposal has no authority.",
-      "evidence": [],
+      "evidence": [
+        {
+          "kind": "partial_implementation",
+          "commit": "4d5543a62b46b264b9baa48c1edb24bf30f6247f",
+          "runId": 46169586604,
+          "jobId": 141054734287,
+          "scope": "Local retained definition digest with added/removed/changed/retained definitions, links and metadata; Node and Chromium passed. No automatic capability-gap proposal or artifact reuse; full gate remains open.",
+          "acceptance": "not accepted"
+        }
+      ],
       "limitations": "Existing components are starting points, not acceptance credit."
     },
     {
@@ -1718,7 +1762,16 @@
       ],
       "reuse": "existing consent and version fences",
       "acceptance": "Revalidate exact graph, version, disclosure and remaining budgets; any new grant requires approval; deny leaves existing history intact.",
-      "evidence": [],
+      "evidence": [
+        {
+          "kind": "partial_implementation",
+          "commit": "4d5543a62b46b264b9baa48c1edb24bf30f6247f",
+          "runId": 46169586604,
+          "jobId": 141054734287,
+          "scope": "Unapplied network metadata invalidated the approved preview and disabled prepare/run; Chromium observed zero model POSTs before explicit fresh preview and approval. Cross-run adaptation and budget acceptance remains open.",
+          "acceptance": "not accepted"
+        }
+      ],
       "limitations": "Existing components are starting points, not acceptance credit."
     },
     {
@@ -2725,7 +2778,7 @@
   ],
   "implementation": {
     "asOf": "2026-11-28",
-    "implementationHead": "ad855eb276dca81ee1886b8cc03aeb7b1e52a8d9",
+    "implementationHead": "b6301e2afe3a91e8957c90ab843709bdf0903e9f",
     "scope": "Incremental frontend implementation. Evidence is scoped to exact tested revisions; no release or live-inference authority is conferred.",
     "observations": [
       {
@@ -2775,9 +2828,23 @@
         "jobId": 140935958497,
         "scope": "Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation.",
         "result": "partial"
+      },
+      {
+        "commit": "4d5543a62b46b264b9baa48c1edb24bf30f6247f",
+        "runId": 46169586604,
+        "jobId": 141054734287,
+        "result": "partial",
+        "scope": "Node suite, canonical build, adaptive Chromium acceptance and screenshot retention passed. Held child-request position/selection and metadata approval invalidation verified. Remaining workspace job steps pending at observation."
+      },
+      {
+        "commit": "b6301e2afe3a91e8957c90ab843709bdf0903e9f",
+        "runId": 46169684864,
+        "jobId": 141055045667,
+        "result": "partial",
+        "scope": "Node suite and canonical build passed; publisher-specific Chromium step in progress at observation. No deployment or live inference."
       }
     ],
-    "partialGates": 72,
+    "partialGates": 77,
     "formalAccepted": 0,
     "journal": "EVENT-HORIZON-IMPLEMENTATION.md"
   }
