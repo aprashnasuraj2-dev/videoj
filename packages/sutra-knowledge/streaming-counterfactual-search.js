@@ -18,7 +18,7 @@ const rat=/^(-?(?:0|[1-9]\d{0,47}))\/([1-9]\d{0,47})$/;
 function rational(v){if(typeof v!=='string'||!rat.test(v)||v.startsWith('-0'))fail('VALUE');const [n,d]=v.split('/').map(BigInt);let a=n<0n?-n:n,b=d;while(b)[a,b]=[b,a%b];return (n/a).toString()+'/'+(d/a).toString();}
 function readDomain(text,versionPin,bindingIds){
  const d=parse(text,7);if(!keys(d,['version','versionDigest','axes'])||d.version!==1||d.versionDigest!==versionPin||!Array.isArray(d.axes)||!d.axes.length||d.axes.length>6)fail('DOMAIN');
- const seen=new Set(),axes=d.axes.map(a=>{if(!keys(a,['bindingId','values'])||!bindingIds.has(a.bindingId)||seen.has(a.bindingId)||!Array.isArray(a.values)||a.values.length<2||a.values.length>32)fail('AXIS');seen.add(a.bindingId);const values=a.values.map(rational);if(new Set(values).size!==values.length)fail('AXIS');return {bindingId:a.bindingId,values};}).sort((a,b)=>a.bindingId.localeCompare(b.bindingId));
+ const seen=new Set(),axes=d.axes.map(a=>{if(!keys(a,['bindingId','values'])||!bindingIds.has(a.bindingId)||seen.has(a.bindingId)||!Array.isArray(a.values)||a.values.length<2||a.values.length>32)fail('AXIS');seen.add(a.bindingId);const values=a.values.map(rational);if(new Set(values).size!==values.length)fail('AXIS');return {bindingId:a.bindingId,values};}).sort((a,b)=>a.bindingId<b.bindingId?-1:a.bindingId>b.bindingId?1:0);
  let total=1;for(const a of axes){total*=a.values.length;if(!Number.isSafeInteger(total)||total>1000000000)fail('DOMAIN_SIZE');}
  return {axes,total};
 }

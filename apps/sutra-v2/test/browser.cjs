@@ -909,6 +909,11 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   assert.equal(stream.versionPin,streamVersion);assert.equal(JSON.parse(stream.chunksText).length,2);
   assert.equal(stream.chunksPin,'sha256:'+require('node:crypto').createHash('sha256').update(stream.chunksText).digest('hex'));
   fs.writeFileSync(path.join(output,'living-streaming-counterfactual.json'),streamBytes);
+  const streamPinDownload=reviewPage.waitForEvent('download');await reviewPage.locator('#review-stream-export-pin').click();
+  fs.copyFileSync(await (await streamPinDownload).path(),path.join(output,'living-streaming-counterfactual.sha256'));
+  await reviewPage.locator('#review-stream-panel details > summary').click();
+  for(const id of ['domain','chunks'])fs.writeFileSync(path.join(output,'living-streaming-'+id+'.sha256'),(await reviewPage.locator('#review-stream-'+id+'-pin').textContent())+'\n');
+  fs.writeFileSync(path.join(output,'living-streaming-version.sha256'),streamVersion+'\n');
   assert.equal(await reviewPage.locator('#review-semantic-pin').innerText(),streamVersion);
   await reviewPage.locator('#review-probe-panel > summary').click();
   await reviewPage.locator('#review-probe-budget').selectOption('1');await reviewPage.locator('#review-probe-run').click();await reviewState('probe_ready');

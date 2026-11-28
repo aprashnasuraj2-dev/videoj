@@ -1825,6 +1825,22 @@
         "docs/sutra-v2/phase2-reconciliation.json"
       ],
       "ci": "pending"
+    },
+    {
+      "id": "phase2-independent-streaming-coverage",
+      "parent": "d8b501b85e68eabafe5cef6cbd928ef8dcdb1d10",
+      "qualification": "Independent Python arithmetic and assignment reconstruction of browser exports, full repinned mutation controls; exact CI pending.",
+      "changedFiles": [
+        "packages/sutra-knowledge/streaming-counterfactual-search.js",
+        "apps/sutra-v2/src/reviewed-workspace.js",
+        "apps/sutra-v2/test/browser.cjs",
+        ".github/workflows/sutra-v2-knowledge.yml",
+        "docs/sutra-v2/workstreams/06-counterfactuals.md",
+        "docs/sutra-v2/phase2-reconciliation.json",
+        "packages/sutra-knowledge/reference/verify_streaming_counterfactual.py",
+        "packages/sutra-knowledge/reference/test_streaming_counterfactual.py"
+      ],
+      "ci": "pending"
     }
   ]
 }

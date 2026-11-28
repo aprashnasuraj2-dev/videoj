@@ -1219,7 +1219,7 @@ function selectedWorldAxes(){
  return axes;
 }
 by('stream-reset').onclick=()=>{if(!busy){clearStreaming();semanticControl();}};
-by('stream-cancel').onclick=()=>{streamingController?.abort();semanticControl();};
+by('stream-cancel').onclick=()=>{streamingController?.abort();status('stream_cancelled','Chunk cancelled; prior completed coverage retained.');semanticControl();};
 by('stream-run').onclick=()=>work(async ticket=>{
  const c=semanticCurrent;if(!c)return;
  const domainText=JSON.stringify({version:1,versionDigest:c.digest,axes:selectedWorldAxes()}),domainPin=await casePin(domainText);
