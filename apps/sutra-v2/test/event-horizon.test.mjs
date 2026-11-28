@@ -245,7 +245,7 @@ test('proof archive alteration is refused and inspection has no execution author
  assert.equal(s.snapshot().current.report.graphDigest,r.report.graphDigest);
 });
 
-import {createNetworkDesigner,composeProfile,parseDesign,networkText,delegationAnalysis} from '../src/event-horizon/network-designer.js';
+import {createNetworkDesigner,composeProfile,parseDesign,networkText,delegationAnalysis,compareDesigns} from '../src/event-horizon/network-designer.js';
 test('network designer admits variable topology definitions and exports actual compiler-compatible JSON',async()=>{
  for(const count of [1,2,6,10,12]){
   for(const profile of count===1?['single']:['parallel','hierarchy','challenge']){
@@ -600,4 +600,26 @@ test('visual layout reserves readable label space for dense layered, grid and cl
    for(const q of l.positions)if(p.key!==q.key)assert.ok(Math.abs(p.x-q.x)>=156||Math.abs(p.y-q.y)>=92);
   }
  }
+});
+
+test('network revision comparison exposes additions, removals, changed disclosure declarations and links without mutation',()=>{
+ const d=createNetworkDesigner();
+ const baseline=d.snapshot().definition,original=networkText(baseline);
+ d.edit({type:'add',name:'reviewer'});
+ d.edit({type:'connect',from:'specialist',to:'reviewer'});
+ d.edit({type:'update',name:'specialist',description:'Review the declared request',instructions:'Record uncertainty',steps:3});
+ d.edit({type:'metadata',description:'Revised network',steps:5});
+ const next=d.snapshot().definition;
+ const diff=compareDesigns(baseline,next);
+ assert.deepEqual(diff.added,['reviewer']);assert.deepEqual(diff.removed,[]);
+ assert.deepEqual(diff.changed,[{id:'specialist',fields:['function','instructions','max_steps','tools']}]);
+ assert.deepEqual(diff.linksAdded,[{from:'specialist',to:'reviewer'}]);
+ assert.deepEqual(diff.networkFields,['metadata','max_steps']);assert.equal(diff.requiresFreshApproval,true);
+ assert.equal(networkText(baseline),original);
+ assert.deepEqual(compareDesigns(next,baseline).removed,['reviewer']);
+ assert.equal(compareDesigns(next,next).exactSame,true);
+ assert.deepEqual(compareDesigns(next,next).retained,['specialist','reviewer']);
+ assert.ok(Object.isFrozen(diff.changed[0].fields));
+ const malformed=JSON.parse(networkText(next));malformed.tools[0].tools.push('missing');
+ assert.throws(()=>compareDesigns(baseline,malformed));
 });

@@ -250,3 +250,35 @@ export function designGraph(snapshot){
   edges:snapshot.analysis.edges.map(e=>({key:e.from+'>'+e.to,from:e.from,to:e.to,kind:'dependency',authority:'declared possible delegation'}))
  };
 }
+
+// Compare two separately validated local definitions; equality is conservative byte-level
+// JSON equality of fields, not equivalent reasoning or authorization to reuse artifacts.
+export function compareDesigns(before,after){
+ const a=admitDesign(before),b=admitDesign(after);
+ const left=new Map(a.definition.tools.map(n=>[n.name,n]));
+ const right=new Map(b.definition.tools.map(n=>[n.name,n]));
+ const added=[],removed=[],retained=[],changed=[];
+ const same=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+ for(const [id,n] of left){
+  if(!right.has(id)){removed.push(id);continue;}
+  const next=right.get(id),fields=[];
+  for(const field of ['function','instructions','max_steps','tools'])if(!same(n[field],next[field]))fields.push(field);
+  // Include any compiler-supported fields not explicitly enumerated.
+  for(const field of new Set([...Object.keys(n),...Object.keys(next)]))
+   if(field!=='name'&&!fields.includes(field)&&!same(n[field],next[field]))fields.push(field);
+  if(fields.length)changed.push({id,fields});else retained.push(id);
+ }
+ for(const id of right.keys())if(!left.has(id))added.push(id);
+ const ae=delegationAnalysis(a.definition).edges,be=delegationAnalysis(b.definition).edges;
+ const edgeKey=e=>e.from+'>'+e.to,ak=new Set(ae.map(edgeKey)),bk=new Set(be.map(edgeKey));
+ const linksAdded=be.filter(e=>!ak.has(edgeKey(e))),linksRemoved=ae.filter(e=>!bk.has(edgeKey(e)));
+ const networkFields=[];
+ for(const field of new Set([...Object.keys(a.definition),...Object.keys(b.definition)]))
+  if(field!=='tools'&&!same(a.definition[field],b.definition[field]))networkFields.push(field);
+ const frontChanged=a.front!==b.front;
+ const definitionOrderChanged=!same(a.definition.tools.map(x=>x.name),b.definition.tools.map(x=>x.name));
+ return freeze({added,removed,retained,changed,linksAdded,linksRemoved,networkFields,frontChanged,
+  definitionOrderChanged,previousFront:a.front,nextFront:b.front,
+  exactSame:a.text===b.text,requiresFreshApproval:a.text!==b.text,
+  qualification:'Local draft comparison only. Unchanged declarations are not reusable execution artifacts. Actual disclosure and remaining budget require a new execution preview.'});
+}

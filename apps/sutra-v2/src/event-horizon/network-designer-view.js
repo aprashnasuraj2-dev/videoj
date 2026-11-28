@@ -1,4 +1,4 @@
-import {createNetworkDesigner,composeProfile,parseDesign,designGraph,DESIGN_LIMITS} from './network-designer.js';
+import {createNetworkDesigner,composeProfile,parseDesign,designGraph,compareDesigns,DESIGN_LIMITS} from './network-designer.js';
 import {layoutGraph} from './layout.js';
 import {mountDesignedExecution} from './designed-execution-view.js';
 
@@ -78,6 +78,7 @@ export function mountNetworkDesigner(root,executionHooks={}){
  let dirty=false;
  let serial=0;
  let layoutMode='auto';
+ let baseline=null;
  const status=E('p','One local definition. No instances running.','eh-state');
  status.id='eh-design-status';
  status.setAttribute('role','status');
@@ -188,9 +189,38 @@ export function mountNetworkDesigner(root,executionHooks={}){
  rawPanel.append(E('summary','Current validated definition JSON'));
  const raw=E('pre','','eh-quote');
  rawPanel.append(raw);
- section.append(toolbar,status,digest,summary,presets,metadata,layout,importPanel,rawPanel);
+ const revisionPanel=E('details',undefined,'eh-timeline');revisionPanel.append(E('summary','Compare against a retained local draft'));
+ const revisionStatus=E('p','No baseline retained.','eh-state');revisionStatus.setAttribute('role','status');
+ const revisionDiff=E('div',undefined,'eh-revision-diff');
+ const pinBaseline=button('Retain current definition as baseline',async()=>{
+  if(busy||dirty||execution.isRunning())return;
+  busy=true;sync();
+  try{
+   const snapshot=designer.snapshot(),record=await designer.exportBundle();
+   if(designer.snapshot().revision!==snapshot.revision)throw Error('DESIGN_STALE');
+   baseline={definition:snapshot.definition,revision:snapshot.revision,digest:record.digest};
+   renderRevision();
+  }catch(e){revisionStatus.textContent='Baseline refused: '+errorCode(e);}
+  finally{busy=false;sync();}
+ });
+ const clearBaseline=button('Clear retained baseline',()=>{baseline=null;renderRevision();sync();});
+ revisionPanel.append(E('p','Compare declared definitions and possible delegation paths before preparing new execution. This does not preserve grants, model results or reusable execution artifacts. The baseline stays in memory only.','eh-copy'),pinBaseline,clearBaseline,revisionStatus,revisionDiff);
+ section.append(toolbar,status,digest,summary,presets,metadata,layout,importPanel,revisionPanel,rawPanel);
+ function renderRevision(){
+  revisionDiff.replaceChildren();
+  if(!baseline){revisionStatus.textContent='No baseline retained.';return;}
+  const state=designer.snapshot(),diff=compareDesigns(baseline.definition,state.definition);
+  revisionStatus.textContent='Baseline revision '+baseline.revision+' · current revision '+state.revision+(diff.exactSame?' · exact definition unchanged':' · changed definition; prepare and approve a new execution plan');
+  revisionDiff.append(E('p','Retained definition digest: '+baseline.digest,'eh-copy'));
+  const dl=E('dl',undefined,'eh-details');
+  const pairs=[['Added definitions',diff.added.join(', ')||'None'],['Removed definitions',diff.removed.join(', ')||'None'],['Unchanged declarations',diff.retained.join(', ')||'None'],['Changed declarations',diff.changed.map(x=>x.id+' ('+x.fields.join(', ')+')').join('; ')||'None'],['New delegation links',diff.linksAdded.map(x=>x.from+' → '+x.to).join(', ')||'None'],['Removed delegation links',diff.linksRemoved.map(x=>x.from+' → '+x.to).join(', ')||'None'],['Entry definition',diff.previousFront+' → '+diff.nextFront],['Network fields changed',diff.networkFields.join(', ')||'None'],['Definition order changed',diff.definitionOrderChanged?'Yes':'No']];
+  for(const [label,value] of pairs)dl.append(E('dt',label),E('dd',value));
+  revisionDiff.append(dl,E('p',diff.qualification,'eh-copy'));
+ }
  root.append(section);
  const execution=mountDesignedExecution(section,{snapshot:designer.snapshot,isDirty:()=>dirty,...executionHooks});
+ function markDirty(){dirty=true;execution.invalidate();status.textContent='Unapplied field edits. Apply or select a definition to discard.';sync();}
+ for(const el of [networkDescription,networkSteps])el.addEventListener('input',markDirty);
  function mutate(fn,message,choose){
   if(busy)return false;
   try{
@@ -214,6 +244,7 @@ export function mountNetworkDesigner(root,executionHooks={}){
  }
  function choose(id,focus=false){
   selected=id;
+  if(dirty){const state=designer.snapshot();networkDescription.value=state.definition.metadata.description;networkSteps.value=String(state.definition.max_steps??8);status.textContent='Unapplied fields discarded. The last validated draft is unchanged.';}
   dirty=false;
   renderGraph();
   renderInspector();
@@ -310,14 +341,7 @@ export function mountNetworkDesigner(root,executionHooks={}){
    row.append(E('strong',ref),button('Inspect '+ref,()=>choose(ref,true)),button('Disconnect '+ref,()=>mutate(()=>designer.edit({type:'disconnect',from:a.name,to:ref}),'Delegation removed.')));
    inspector.append(row);
   }
-  for(const el of [description,instructions,steps,schemaText]){
-   el.addEventListener('input',()=>{
-    dirty=true;
-    execution.invalidate();
-    status.textContent='Unapplied field edits. Apply or select a definition to discard.';
-    sync();
-   });
-  }
+  for(const el of [rename,description,instructions,steps,schemaText])el.addEventListener('input',markDirty);
  }
  function sync(){
   const state=designer.snapshot();
@@ -325,6 +349,8 @@ export function mountNetworkDesigner(root,executionHooks={}){
   redo.disabled=busy||!state.canRedo;
   reset.disabled=busy;
   exportButton.disabled=busy||dirty;
+  pinBaseline.disabled=busy||dirty||execution.isRunning();
+  clearBaseline.disabled=busy||!baseline;
   loadPreset.disabled=busy;
   applyMetadata.disabled=busy;
   add.disabled=busy||state.definition.tools.length>=DESIGN_LIMITS.agents;
@@ -353,6 +379,7 @@ export function mountNetworkDesigner(root,executionHooks={}){
   }
   renderGraph();
   renderInspector();
+  renderRevision();
   sync();
  }
  count.disabled=true;
