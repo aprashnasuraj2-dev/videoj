@@ -1,0 +1,1447 @@
+{
+  "schemaVersion": 1,
+  "baseline": "074e13ef536c1eacb555d6a14925e0e4f2462a7f",
+  "branch": "sutra/master-investigation-ui",
+  "pr": 66,
+  "qualification": "Initial candidate-only inventory. All open requirements enumerated; uninspected entries are not individually reconciled. No canonical queue promotion, no release acceptance.",
+  "baselineEvidence": {
+    "successfulPRWorkflows": 16,
+    "knowledgeRun": 46171194875,
+    "semanticRun": 46171194948,
+    "workspaceRun": 46171194990
+  },
+  "tranche": {
+    "id": "phase2-provider-outcome-expiry",
+    "baselineDefectReproduced": true,
+    "isolatedPatchedAssertions": 13,
+    "ci": "pending at creation",
+    "changedFiles": [
+      "packages/sutra-inference/budget-ledger.js",
+      "packages/sutra-inference/test/budget-ledger.test.mjs",
+      "packages/sutra-inference/test/provider-workspace.test.mjs",
+      "packages/sutra-inference/README.md",
+      "docs/sutra-v2/workstreams/01-model-orchestration.md",
+      "docs/sutra-v2/phase2-reconciliation.json"
+    ]
+  },
+  "items": [
+    {
+      "id": "V2-ORCH-002",
+      "queueState": "active",
+      "acceptance": "Define and verify capability negotiation for heterogeneous OpenAI-compatible, local/BYOM and future adapter profiles without vendor-specific agent roles.",
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-inference/budget-ledger.js",
+        "packages/sutra-inference/provider-workspace.js",
+        "packages/sutra-inference/authorized-routing.js",
+        "packages/sutra-inference/protocol-workspace.js"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194875",
+        "docs/sutra-v2/workstreams/01-model-orchestration.md"
+      ],
+      "missingAcceptance": "Define and verify capability negotiation for heterogeneous OpenAI-compatible, local/BYOM and future adapter profiles without vendor-specific agent roles.; logical-expiry fix is pending exact-head CI; no global distributed or monetary cap."
+    },
+    {
+      "id": "V2-ORCH-003",
+      "queueState": "remaining",
+      "acceptance": "Implement global, per-provider, per-investigation and per-call concurrency/budget accounting with conservative unknown-charge handling.",
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-inference/budget-ledger.js",
+        "packages/sutra-inference/provider-workspace.js",
+        "packages/sutra-inference/authorized-routing.js",
+        "packages/sutra-inference/protocol-workspace.js"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194875",
+        "docs/sutra-v2/workstreams/01-model-orchestration.md"
+      ],
+      "missingAcceptance": "Implement global, per-provider, per-investigation and per-call concurrency/budget accounting with conservative unknown-charge handling.; logical-expiry fix is pending exact-head CI; no global distributed or monetary cap."
+    },
+    {
+      "id": "V2-ORCH-004",
+      "queueState": "remaining",
+      "acceptance": "Implement bounded cancellation semantics and distinguish local cancellation, provider completion and possible billing.",
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-inference/budget-ledger.js",
+        "packages/sutra-inference/provider-workspace.js",
+        "packages/sutra-inference/authorized-routing.js",
+        "packages/sutra-inference/protocol-workspace.js"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194875",
+        "docs/sutra-v2/workstreams/01-model-orchestration.md"
+      ],
+      "missingAcceptance": "Implement bounded cancellation semantics and distinguish local cancellation, provider completion and possible billing.; logical-expiry fix is pending exact-head CI; no global distributed or monetary cap."
+    },
+    {
+      "id": "V2-ORCH-005",
+      "queueState": "remaining",
+      "acceptance": "Verify route replacement ceremony invalidates stale approvals/disclosures while preserving prior pinned investigation evidence.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Verify route replacement ceremony invalidates stale approvals/disclosures while preserving prior pinned investigation evidence."
+    },
+    {
+      "id": "V2-ORCH-006",
+      "queueState": "remaining",
+      "acceptance": "Add provider-result provenance sufficient to prove model replacement never rewrites already-pinned historical evidence.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Add provider-result provenance sufficient to prove model replacement never rewrites already-pinned historical evidence."
+    },
+    {
+      "id": "V2-ORCH-007",
+      "queueState": "remaining",
+      "acceptance": "With explicit user authorization only, execute heterogeneous real-provider interoperability and record exact model identity, latency, tokens and cost.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "With explicit user authorization only, execute heterogeneous real-provider interoperability and record exact model identity, latency, tokens and cost."
+    },
+    {
+      "id": "V2-ORCH-008",
+      "queueState": "remaining",
+      "acceptance": "Demonstrate deterministic/manual/offline investigation remains useful when all model routes are unavailable.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Demonstrate deterministic/manual/offline investigation remains useful when all model routes are unavailable."
+    },
+    {
+      "id": "V2-HIST-009",
+      "queueState": "remaining",
+      "acceptance": "Perform physical/hardware power-loss durability evidence when available; do not substitute SIGKILL for power loss.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Perform physical/hardware power-loss durability evidence when available; do not substitute SIGKILL for power loss."
+    },
+    {
+      "id": "V2-SEM-001",
+      "queueState": "remaining",
+      "acceptance": "Implement bounded natural-language-to-meaning/program induction; executing supplied gold programs is not sufficient.",
+      "reconciliation": "implementation and scoped acceptance present; full requirement verification pending",
+      "implementation": [
+        "packages/sutra-knowledge/semantic-question-engine.js",
+        "packages/sutra-knowledge/semantic-context-analyzer.js",
+        "packages/sutra-knowledge/semantic-intent-ir.js"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194948",
+        "docs/sutra-v2/evaluation/SEMANTIC-CORPUS-EXECUTION-2026-11-28.md"
+      ],
+      "missingAcceptance": "Do not reopen kernel unless reproducible defect. Full requirement evidence still needed; see corpus protocol and checklist."
+    },
+    {
+      "id": "V2-SEM-002",
+      "queueState": "remaining",
+      "acceptance": "Expand ambiguity coverage for signed/relative change, denominator, timeframe, population, negation, quantifier, modality, units and causal wording.",
+      "reconciliation": "implementation and scoped acceptance present; full requirement verification pending",
+      "implementation": [
+        "packages/sutra-knowledge/semantic-question-engine.js",
+        "packages/sutra-knowledge/semantic-context-analyzer.js",
+        "packages/sutra-knowledge/semantic-world-grid.js"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194948",
+        "docs/sutra-v2/evaluation/SEMANTIC-CORPUS-EXECUTION-2026-11-28.md"
+      ],
+      "missingAcceptance": "Do not reopen kernel unless reproducible defect. Full requirement evidence still needed; see corpus protocol and checklist."
+    },
+    {
+      "id": "V2-SEM-003",
+      "queueState": "remaining",
+      "acceptance": "Complete the versioned intent IR with original question, candidate meanings and separate source/extraction/entity/scope/relationship/method/computation/empirical/applicability obligations.",
+      "reconciliation": "implementation and scoped acceptance present; full requirement verification pending",
+      "implementation": [
+        "packages/sutra-knowledge/semantic-intent-ir.js"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194948",
+        "docs/sutra-v2/evaluation/SEMANTIC-CORPUS-EXECUTION-2026-11-28.md"
+      ],
+      "missingAcceptance": "Do not reopen kernel unless reproducible defect. Full requirement evidence still needed; see corpus protocol and checklist."
+    },
+    {
+      "id": "V2-SEM-005",
+      "queueState": "remaining",
+      "acceptance": "Implement controlled-language round trip and detect scope/definition/negation/denominator/invented-relation drift.",
+      "reconciliation": "implementation and scoped acceptance present; full requirement verification pending",
+      "implementation": [
+        "packages/sutra-knowledge/controlled-intent-roundtrip.js"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194948",
+        "docs/sutra-v2/evaluation/SEMANTIC-CORPUS-EXECUTION-2026-11-28.md"
+      ],
+      "missingAcceptance": "Do not reopen kernel unless reproducible defect. Full requirement evidence still needed; see corpus protocol and checklist."
+    },
+    {
+      "id": "V2-SEM-006",
+      "queueState": "remaining",
+      "acceptance": "Provide structured table, template/rule, user-expression, document and optional model-proposal pathways that produce the same reviewed contract where semantically equivalent.",
+      "reconciliation": "implementation and scoped acceptance present; full requirement verification pending",
+      "implementation": [
+        "packages/sutra-knowledge/semantic-input-pathways.js",
+        "packages/sutra-knowledge/semantic-pathway-sealing.js"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194948",
+        "docs/sutra-v2/evaluation/SEMANTIC-CORPUS-EXECUTION-2026-11-28.md"
+      ],
+      "missingAcceptance": "Do not reopen kernel unless reproducible defect. Full requirement evidence still needed; see corpus protocol and checklist."
+    },
+    {
+      "id": "V2-SEM-007",
+      "queueState": "remaining",
+      "acceptance": "Implement consequential clarification selection: ask only distinctions capable of changing material downstream results.",
+      "reconciliation": "implementation and scoped acceptance present; full requirement verification pending",
+      "implementation": [
+        "packages/sutra-knowledge/clarification-plan.js"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194948",
+        "docs/sutra-v2/evaluation/SEMANTIC-CORPUS-EXECUTION-2026-11-28.md"
+      ],
+      "missingAcceptance": "Do not reopen kernel unless reproducible defect. Full requirement evidence still needed; see corpus protocol and checklist."
+    },
+    {
+      "id": "V2-SEM-008",
+      "queueState": "remaining",
+      "acceptance": "Build independently annotated ambiguity cases; same-project Python replay is not human annotation.",
+      "reconciliation": "partial; independent consenting human review pending",
+      "implementation": [
+        "packages/sutra-knowledge/evaluation/semantic-human-review.py"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194948",
+        "docs/sutra-v2/evaluation/SEMANTIC-CORPUS-EXECUTION-2026-11-28.md"
+      ],
+      "missingAcceptance": "Do not reopen kernel unless reproducible defect. Full requirement evidence still needed; see corpus protocol and checklist."
+    },
+    {
+      "id": "V2-SEM-009",
+      "queueState": "remaining",
+      "acceptance": "Measure review burden, unresolved rate and residual semantic error without converting lexical/model confidence into truth probability.",
+      "reconciliation": "partial; independent consenting human review pending",
+      "implementation": [
+        "packages/sutra-knowledge/evaluation/semantic-review-burden.mjs",
+        "packages/sutra-knowledge/evaluation/semantic-human-burden.mjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194948",
+        "docs/sutra-v2/evaluation/SEMANTIC-CORPUS-EXECUTION-2026-11-28.md"
+      ],
+      "missingAcceptance": "Do not reopen kernel unless reproducible defect. Full requirement evidence still needed; see corpus protocol and checklist."
+    },
+    {
+      "id": "V2-ACQ-002",
+      "queueState": "remaining",
+      "acceptance": "Separate source authentication, measurement calibration, applicability and real-world truth in the receipt model.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Separate source authentication, measurement calibration, applicability and real-world truth in the receipt model."
+    },
+    {
+      "id": "V2-ACQ-003",
+      "queueState": "remaining",
+      "acceptance": "Model correlated/noisy observations without inventing independence or probabilities.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Model correlated/noisy observations without inventing independence or probabilities."
+    },
+    {
+      "id": "V2-ACQ-004",
+      "queueState": "remaining",
+      "acceptance": "Support failed/unknown observations and bounded retry/replanning without converting failure into evidence.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Support failed/unknown observations and bounded retry/replanning without converting failure into evidence."
+    },
+    {
+      "id": "V2-ACQ-005",
+      "queueState": "remaining",
+      "acceptance": "Support one-time shared acquisition costs and marginal field-read costs across candidate investigations.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Support one-time shared acquisition costs and marginal field-read costs across candidate investigations."
+    },
+    {
+      "id": "V2-ACQ-006",
+      "queueState": "remaining",
+      "acceptance": "Add uncertain cost bounds and explicit privacy/disclosure exposure dimensions.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Add uncertain cost bounds and explicit privacy/disclosure exposure dimensions."
+    },
+    {
+      "id": "V2-ACQ-007",
+      "queueState": "remaining",
+      "acceptance": "Compare minimax/regret/justified VOI strategies under declared assumptions; do not claim global optimality outside bounded cases.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Compare minimax/regret/justified VOI strategies under declared assumptions; do not claim global optimality outside bounded cases."
+    },
+    {
+      "id": "V2-ACQ-008",
+      "queueState": "remaining",
+      "acceptance": "Integrate actual consent before any external observation/source contact.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Integrate actual consent before any external observation/source contact."
+    },
+    {
+      "id": "V2-ACQ-009",
+      "queueState": "remaining",
+      "acceptance": "Add source ancestry/independence representation so repeated URLs or signer identity do not imply independent evidence.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Add source ancestry/independence representation so repeated URLs or signer identity do not imply independent evidence."
+    },
+    {
+      "id": "V2-ACQ-010",
+      "queueState": "remaining",
+      "acceptance": "Integrate acquisition planning and result admission into the unified workspace.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Integrate acquisition planning and result admission into the unified workspace."
+    },
+    {
+      "id": "V2-ACQ-011",
+      "queueState": "remaining",
+      "acceptance": "Add independent oracle/replay coverage for multi-action noisy/shared-cost cases.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Add independent oracle/replay coverage for multi-action noisy/shared-cost cases."
+    },
+    {
+      "id": "V2-VER-001",
+      "queueState": "remaining",
+      "acceptance": "Extend independent interval verification across the supported expression/profile surface and document unsupported operations.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Extend independent interval verification across the supported expression/profile surface and document unsupported operations."
+    },
+    {
+      "id": "V2-VER-002",
+      "queueState": "remaining",
+      "acceptance": "Add independent statistical-profile verification for supported binomial/hypergeometric or later profiles.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Add independent statistical-profile verification for supported binomial/hypergeometric or later profiles."
+    },
+    {
+      "id": "V2-VER-003",
+      "queueState": "remaining",
+      "acceptance": "Add independent semantic-record verification that checks structure/pins without pretending to certify meaning.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Add independent semantic-record verification that checks structure/pins without pretending to certify meaning."
+    },
+    {
+      "id": "V2-VER-004",
+      "queueState": "remaining",
+      "acceptance": "Add domain-specific independent reference implementations for at least two complete specialist journeys.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Add domain-specific independent reference implementations for at least two complete specialist journeys."
+    },
+    {
+      "id": "V2-VER-005",
+      "queueState": "remaining",
+      "acceptance": "Publish clean build/replay instructions and verify them outside the primary JS implementation path.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Publish clean build/replay instructions and verify them outside the primary JS implementation path."
+    },
+    {
+      "id": "V2-VER-006",
+      "queueState": "remaining",
+      "acceptance": "Expand mutation corpus for stale pins, forged receipts, cycles, duplicate identities, semantic-envelope tampering and unsupported profiles.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Expand mutation corpus for stale pins, forged receipts, cycles, duplicate identities, semantic-envelope tampering and unsupported profiles."
+    },
+    {
+      "id": "V2-VER-007",
+      "queueState": "remaining",
+      "acceptance": "Record CPU/memory/input-size bounds for independent verification and refuse oversized artifacts deterministically.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Record CPU/memory/input-size bounds for independent verification and refuse oversized artifacts deterministically."
+    },
+    {
+      "id": "V2-CF-001",
+      "queueState": "remaining",
+      "acceptance": "Wire counterfactual challenge into the unified investigation workspace.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Wire counterfactual challenge into the unified investigation workspace."
+    },
+    {
+      "id": "V2-CF-002",
+      "queueState": "remaining",
+      "acceptance": "Create practical review UI for found witnesses, searched coverage and unresolved search.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Create practical review UI for found witnesses, searched coverage and unresolved search."
+    },
+    {
+      "id": "V2-CF-003",
+      "queueState": "remaining",
+      "acceptance": "Preserve everywhere the distinction between “no witness yet” and “no witness in the fully exhausted declared domain”.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Preserve everywhere the distinction between “no witness yet” and “no witness in the fully exhausted declared domain”."
+    },
+    {
+      "id": "V2-CF-004",
+      "queueState": "remaining",
+      "acceptance": "Expand material perturbations across year/sign/denominator/population/aggregation/units/causal assumptions.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Expand material perturbations across year/sign/denominator/population/aggregation/units/causal assumptions."
+    },
+    {
+      "id": "V2-CF-005",
+      "queueState": "remaining",
+      "acceptance": "Support multi-axis ambiguity while keeping bounded evaluation and explicit truncation.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Support multi-axis ambiguity while keeping bounded evaluation and explicit truncation."
+    },
+    {
+      "id": "V2-CF-006",
+      "queueState": "remaining",
+      "acceptance": "Measure runtime/memory scaling by evaluated worlds and candidate count.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Measure runtime/memory scaling by evaluated worlds and candidate count."
+    },
+    {
+      "id": "V2-CF-007",
+      "queueState": "remaining",
+      "acceptance": "Measure whether counterfactual probes reduce human review effort/error on frozen cases.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Measure whether counterfactual probes reduce human review effort/error on frozen cases."
+    },
+    {
+      "id": "V2-CF-008",
+      "queueState": "remaining",
+      "acceptance": "Connect counterfactual evidence to ambiguity review and benchmark artifacts without automatic semantic adoption.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Connect counterfactual evidence to ambiguity review and benchmark artifacts without automatic semantic adoption."
+    },
+    {
+      "id": "V2-SEC-001",
+      "queueState": "remaining",
+      "acceptance": "Integrate credential generation/lifetime with #51 operator approval and common consent.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Integrate credential generation/lifetime with #51 operator approval and common consent."
+    },
+    {
+      "id": "V2-SEC-002",
+      "queueState": "remaining",
+      "acceptance": "Define post-publication credential lifecycle and what can/cannot be revoked after a result is already published.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Define post-publication credential lifecycle and what can/cannot be revoked after a result is already published."
+    },
+    {
+      "id": "V2-SEC-003",
+      "queueState": "remaining",
+      "acceptance": "Verify transport isolation across provider, peer, evidence and local-witness paths.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Verify transport isolation across provider, peer, evidence and local-witness paths."
+    },
+    {
+      "id": "V2-SEC-004",
+      "queueState": "remaining",
+      "acceptance": "Verify peer-to-peer/private-context isolation and prevent authority transfer through untrusted peer content.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Verify peer-to-peer/private-context isolation and prevent authority transfer through untrusted peer content."
+    },
+    {
+      "id": "V2-SEC-005",
+      "queueState": "remaining",
+      "acceptance": "Add cross-user/session isolation tests for storage, receipts, credentials, approvals and cached investigations.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Add cross-user/session isolation tests for storage, receipts, credentials, approvals and cached investigations."
+    },
+    {
+      "id": "V2-SEC-006",
+      "queueState": "remaining",
+      "acceptance": "Expand secret adversaries beyond exact canaries: split/encoded/alternative representations where technically supportable; explicitly document residual non-DLP scope.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Expand secret adversaries beyond exact canaries: split/encoded/alternative representations where technically supportable; explicitly document residual non-DLP scope."
+    },
+    {
+      "id": "V2-SEC-007",
+      "queueState": "remaining",
+      "acceptance": "Run integrated prompt/document injection and poisoned-reference tests through the real workspace.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Run integrated prompt/document injection and poisoned-reference tests through the real workspace."
+    },
+    {
+      "id": "V2-SEC-008",
+      "queueState": "remaining",
+      "acceptance": "Enforce disclosure budgets consistently across model, peer and acquisition flows.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Enforce disclosure budgets consistently across model, peer and acquisition flows."
+    },
+    {
+      "id": "V2-SEC-009",
+      "queueState": "remaining",
+      "acceptance": "Verify coordinated rollback/recovery/refinement does not restore revoked authority.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Verify coordinated rollback/recovery/refinement does not restore revoked authority."
+    },
+    {
+      "id": "V2-SEC-010",
+      "queueState": "remaining",
+      "acceptance": "Define secure deletion/lifetime guarantees for browser and host credential material without claiming impossible remote deletion.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Define secure deletion/lifetime guarantees for browser and host credential material without claiming impossible remote deletion."
+    },
+    {
+      "id": "V2-SEC-011",
+      "queueState": "remaining",
+      "acceptance": "Run final combined trust-boundary regression over the integrated product.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Run final combined trust-boundary regression over the integrated product."
+    },
+    {
+      "id": "V2-UX-004",
+      "queueState": "remaining",
+      "acceptance": "Integrate #56 counterfactual challenge and coverage state.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Integrate #56 counterfactual challenge and coverage state."
+    },
+    {
+      "id": "V2-UX-005",
+      "queueState": "remaining",
+      "acceptance": "Integrate #54 acquisition planning/receipt admission under explicit consent.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Integrate #54 acquisition planning/receipt admission under explicit consent."
+    },
+    {
+      "id": "V2-UX-006",
+      "queueState": "remaining",
+      "acceptance": "Integrate #51 provider/operator approval without making model use mandatory.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Integrate #51 provider/operator approval without making model use mandatory."
+    },
+    {
+      "id": "V2-UX-007",
+      "queueState": "remaining",
+      "acceptance": "Complete one coherent flow: question → evidence → interpretations → review → investigation → conclusion → challenge → revision → impact → export.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Complete one coherent flow: question → evidence → interpretations → review → investigation → conclusion → challenge → revision → impact → export."
+    },
+    {
+      "id": "V2-UX-008",
+      "queueState": "remaining",
+      "acceptance": "Implement cancellation/error/recovery UX that distinguishes refused, failed, unknown and recoverable states.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Implement cancellation/error/recovery UX that distinguishes refused, failed, unknown and recoverable states."
+    },
+    {
+      "id": "V2-UX-009",
+      "queueState": "remaining",
+      "acceptance": "Support larger bounded portable investigations with deterministic refusal when size limits are exceeded.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Support larger bounded portable investigations with deterministic refusal when size limits are exceeded."
+    },
+    {
+      "id": "V2-UX-010",
+      "queueState": "remaining",
+      "acceptance": "Make the manual/offline/no-model path a first-class complete journey.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Make the manual/offline/no-model path a first-class complete journey."
+    },
+    {
+      "id": "V2-UX-011",
+      "queueState": "remaining",
+      "acceptance": "Conduct human usability and human screen-reader/AT acceptance when consenting reviewers are available.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Conduct human usability and human screen-reader/AT acceptance when consenting reviewers are available."
+    },
+    {
+      "id": "V2-UX-012",
+      "queueState": "remaining",
+      "acceptance": "Conduct actual mobile/physical-device acceptance; automated 320px Chromium does not satisfy this.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Conduct actual mobile/physical-device acceptance; automated 320px Chromium does not satisfy this."
+    },
+    {
+      "id": "V2-DOM-001",
+      "queueState": "remaining",
+      "acceptance": "Upgrade from compact derived fact cards to full-document provenance or an explicitly bounded source-extract contract.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Upgrade from compact derived fact cards to full-document provenance or an explicitly bounded source-extract contract."
+    },
+    {
+      "id": "V2-DOM-002",
+      "queueState": "remaining",
+      "acceptance": "Add qualified source review for freshness, applicability, extraction and methodology.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Add qualified source review for freshness, applicability, extraction and methodology."
+    },
+    {
+      "id": "V2-DOM-003",
+      "queueState": "remaining",
+      "acceptance": "Run multi-document finance investigation with corrections/conflicts and no investment recommendation.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Run multi-document finance investigation with corrections/conflicts and no investment recommendation."
+    },
+    {
+      "id": "V2-DOM-004",
+      "queueState": "remaining",
+      "acceptance": "Run multi-document engineering investigation with measurement conditions and no engineering certification.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Run multi-document engineering investigation with measurement conditions and no engineering certification."
+    },
+    {
+      "id": "V2-DOM-005",
+      "queueState": "remaining",
+      "acceptance": "Add statistical/measurement assumptions where those domains require them rather than treating deterministic arithmetic as empirical validity.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Add statistical/measurement assumptions where those domains require them rather than treating deterministic arithmetic as empirical validity."
+    },
+    {
+      "id": "V2-DOM-006",
+      "queueState": "remaining",
+      "acceptance": "Complete two genuinely end-to-end specialist journeys on the same unified workspace architecture.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Complete two genuinely end-to-end specialist journeys on the same unified workspace architecture."
+    },
+    {
+      "id": "V2-DOM-007",
+      "queueState": "remaining",
+      "acceptance": "Add research/student/general investigation journeys after the two complete narrow domains.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Add research/student/general investigation journeys after the two complete narrow domains."
+    },
+    {
+      "id": "V2-DOM-008",
+      "queueState": "remaining",
+      "acceptance": "Add a medical-research journey that explicitly excludes clinical treatment authority.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Add a medical-research journey that explicitly excludes clinical treatment authority."
+    },
+    {
+      "id": "V2-DOM-009",
+      "queueState": "remaining",
+      "acceptance": "Conduct independent specialist/human evaluation when qualified reviewers are available.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Conduct independent specialist/human evaluation when qualified reviewers are available."
+    },
+    {
+      "id": "V2-BENCH-001",
+      "queueState": "remaining",
+      "acceptance": "Build end-to-end natural-language reasoning evaluation where the system must derive/review the executable interpretation rather than receive the gold program.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Build end-to-end natural-language reasoning evaluation where the system must derive/review the executable interpretation rather than receive the gold program."
+    },
+    {
+      "id": "V2-BENCH-002",
+      "queueState": "remaining",
+      "acceptance": "Freeze independently annotated real/public/expert cases separately from synthetic development cases.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Freeze independently annotated real/public/expert cases separately from synthetic development cases."
+    },
+    {
+      "id": "V2-BENCH-003",
+      "queueState": "remaining",
+      "acceptance": "Complete 40 semantic cases.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Complete 40 semantic cases."
+    },
+    {
+      "id": "V2-BENCH-004",
+      "queueState": "remaining",
+      "acceptance": "Complete 40 assumption/counterfactual cases.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Complete 40 assumption/counterfactual cases."
+    },
+    {
+      "id": "V2-BENCH-005",
+      "queueState": "remaining",
+      "acceptance": "Complete 40 revision cases.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Complete 40 revision cases."
+    },
+    {
+      "id": "V2-BENCH-006",
+      "queueState": "remaining",
+      "acceptance": "Complete 30 structural-ancestry cases.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Complete 30 structural-ancestry cases."
+    },
+    {
+      "id": "V2-BENCH-007",
+      "queueState": "remaining",
+      "acceptance": "Complete 30 acquisition cases.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Complete 30 acquisition cases."
+    },
+    {
+      "id": "V2-BENCH-008",
+      "queueState": "remaining",
+      "acceptance": "Complete 20 replay/tamper cases.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Complete 20 replay/tamper cases."
+    },
+    {
+      "id": "V2-BENCH-009",
+      "queueState": "remaining",
+      "acceptance": "Keep synthetic/public/expert/held-out splits independently pinned and leakage-audited.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Keep synthetic/public/expert/held-out splits independently pinned and leakage-audited."
+    },
+    {
+      "id": "V2-BENCH-010",
+      "queueState": "remaining",
+      "acceptance": "Run matched actual LLM baseline under the same declared resources when authorized.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Run matched actual LLM baseline under the same declared resources when authorized."
+    },
+    {
+      "id": "V2-BENCH-011",
+      "queueState": "remaining",
+      "acceptance": "Run matched tools, solver, debate and domain-software baselines where meaningful.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Run matched tools, solver, debate and domain-software baselines where meaningful."
+    },
+    {
+      "id": "V2-BENCH-012",
+      "queueState": "remaining",
+      "acceptance": "Run matched SUTRA full and offline/no-model ablations.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Run matched SUTRA full and offline/no-model ablations."
+    },
+    {
+      "id": "V2-BENCH-013",
+      "queueState": "remaining",
+      "acceptance": "Record actual tokens, latency, cost, coverage, correctness, unsupported-decisive rate and failure IDs.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Record actual tokens, latency, cost, coverage, correctness, unsupported-decisive rate and failure IDs."
+    },
+    {
+      "id": "V2-BENCH-014",
+      "queueState": "remaining",
+      "acceptance": "Measure review effort/time, revision latency, reproducibility and security outcomes.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Measure review effort/time, revision latency, reproducibility and security outcomes."
+    },
+    {
+      "id": "V2-BENCH-015",
+      "queueState": "remaining",
+      "acceptance": "Report intervals and paired errors; explicitly preserve counterexamples where a simpler baseline ties or wins.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Report intervals and paired errors; explicitly preserve counterexamples where a simpler baseline ties or wins."
+    },
+    {
+      "id": "V2-BENCH-016",
+      "queueState": "remaining",
+      "acceptance": "Complete prior-art comparison across semantic parsing/synthesis, belief revision/TMS, provenance, argumentation, incremental computation, decision theory, causal/statistical methods and robust optimization before novelty/superiority claims.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Complete prior-art comparison across semantic parsing/synthesis, belief revision/TMS, provenance, argumentation, incremental computation, decision theory, causal/statistical methods and robust optimization before novelty/superiority claims."
+    },
+    {
+      "id": "V2-LK01-SEMANTIC-TRIAGE",
+      "queueState": "remaining",
+      "acceptance": "Multiple reviewed interpretations preserve divergence/agreement/refusal/unresolved states without voting or semantic approval.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Multiple reviewed interpretations preserve divergence/agreement/refusal/unresolved states without voting or semantic approval."
+    },
+    {
+      "id": "V2-LK02-INTENT-IR",
+      "queueState": "remaining",
+      "acceptance": "Full versioned intent representation preserves source-bound facets/unknowns and passes omission/negation/scope adversaries.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Full versioned intent representation preserves source-bound facets/unknowns and passes omission/negation/scope adversaries."
+    },
+    {
+      "id": "V2-LK03-PATHWAYS",
+      "queueState": "remaining",
+      "acceptance": "Structured, manual, document and optional model pathways converge on the same admissible contract with explicit consent/cost/review.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Structured, manual, document and optional model pathways converge on the same admissible contract with explicit consent/cost/review."
+    },
+    {
+      "id": "V2-LK04-ROUNDTRIP",
+      "queueState": "remaining",
+      "acceptance": "Controlled-language reconstruction detects changed scope, definition, negation, denominator and invented relations.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Controlled-language reconstruction detects changed scope, definition, negation, denominator and invented relations."
+    },
+    {
+      "id": "V2-LK05-SEMANTIC-COUNTERFACTUAL",
+      "queueState": "remaining",
+      "acceptance": "Material perturbations expose accidental agreement across required ambiguity families.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Material perturbations expose accidental agreement across required ambiguity families."
+    },
+    {
+      "id": "V2-LK06-SEMANTIC-WORLDS",
+      "queueState": "remaining",
+      "acceptance": "Bounded semantic/empirical worlds match brute force on small cases and expose truncation/completeness honestly.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Bounded semantic/empirical worlds match brute force on small cases and expose truncation/completeness honestly."
+    },
+    {
+      "id": "V2-LK07-AMBIGUITY-REVIEW",
+      "queueState": "remaining",
+      "acceptance": "Only consequential clarifications are asked and review time/residual error are measured.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Only consequential clarifications are asked and review time/residual error are measured."
+    },
+    {
+      "id": "V2-LK08-KNOWLEDGE-GRAPH",
+      "queueState": "remaining",
+      "acceptance": "Versioned claims/evidence/assumptions/hypotheses/definitions/observations/derived values/contradictions/questions/decisions/plans/proofs have typed provenance and cycle-safe executable edges.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Versioned claims/evidence/assumptions/hypotheses/definitions/observations/derived values/contradictions/questions/decisions/plans/proofs have typed provenance and cycle-safe executable edges."
+    },
+    {
+      "id": "V2-LK09-REVISION",
+      "queueState": "remaining",
+      "acceptance": "Incremental correction/withdrawal equals full recompute under shared descendants, concurrency, stale cache and interrupted writes.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Incremental correction/withdrawal equals full recompute under shared descendants, concurrency, stale cache and interrupted writes."
+    },
+    {
+      "id": "V2-LK10-VERSION-CONTROL",
+      "queueState": "remaining",
+      "acceptance": "Branch/diff/restore/merge preserves conflicting empirical claims and exact history.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Branch/diff/restore/merge preserves conflicting empirical claims and exact history."
+    },
+    {
+      "id": "V2-LK11-IMPACT-REPORT",
+      "queueState": "remaining",
+      "acceptance": "Two independent domains produce replayable change-impact reports with old snapshots retained.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Two independent domains produce replayable change-impact reports with old snapshots retained."
+    },
+    {
+      "id": "V2-LK12-ACQUISITION",
+      "queueState": "remaining",
+      "acceptance": "Noisy/failed observations, shared/uncertain costs and decision value are handled under explicit assumptions.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Noisy/failed observations, shared/uncertain costs and decision value are handled under explicit assumptions."
+    },
+    {
+      "id": "V2-LK13-STRUCTURAL-WEAKNESS",
+      "queueState": "remaining",
+      "acceptance": "Shared ancestry/exposure/cuts work across domains and unknown ancestry remains unknown.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Shared ancestry/exposure/cuts work across domains and unknown ancestry remains unknown."
+    },
+    {
+      "id": "V2-LK14-STATISTICAL-PROFILES",
+      "queueState": "remaining",
+      "acceptance": "Supported interval/statistical profiles have independent numerical checks plus explicit design/bias/missingness/multiple-testing/power/causal obligations.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Supported interval/statistical profiles have independent numerical checks plus explicit design/bias/missingness/multiple-testing/power/causal obligations."
+    },
+    {
+      "id": "V2-LK15-UNIFIED-WORKSPACE",
+      "queueState": "remaining",
+      "acceptance": "Complete browser journey has persistence, recovery, accessibility, mobile readiness and a no-model path.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Complete browser journey has persistence, recovery, accessibility, mobile readiness and a no-model path."
+    },
+    {
+      "id": "V2-LK16-SPECIALIST-JOURNEYS",
+      "queueState": "remaining",
+      "acceptance": "At least two complete realistic specialist domains run on the same architecture and receive appropriate user/specialist evaluation.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "At least two complete realistic specialist domains run on the same architecture and receive appropriate user/specialist evaluation."
+    },
+    {
+      "id": "V2-LK17-BENCHMARK",
+      "queueState": "remaining",
+      "acceptance": "Full staged 200-case comparative evaluation reports coverage and accuracy plus cost/effort/revision/replay/security/ablations/intervals.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Full staged 200-case comparative evaluation reports coverage and accuracy plus cost/effort/revision/replay/security/ablations/intervals."
+    },
+    {
+      "id": "V2-LK18-PRIOR-ART",
+      "queueState": "remaining",
+      "acceptance": "Evidence-based prior-art register clearly separates known algorithms, SUTRA implementation/integration and any defensible novelty.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Evidence-based prior-art register clearly separates known algorithms, SUTRA implementation/integration and any defensible novelty."
+    },
+    {
+      "id": "V2-LK19-TRUST-BOUNDARY",
+      "queueState": "remaining",
+      "acceptance": "Integrated injection, poison, Unicode, overflow, exhaustion, stale/replay/credential, disclosure and cross-user adversaries pass without automatic external action.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Integrated injection, poison, Unicode, overflow, exhaustion, stale/replay/credential, disclosure and cross-user adversaries pass without automatic external action."
+    },
+    {
+      "id": "V2-LK20-REPOSITORY-ISOLATION",
+      "queueState": "remaining",
+      "acceptance": "Active repository/contributor entry points are SUTRA-only with clean SUTRA builds, legacy compatibility evidence and no unintended live-route cutover.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Active repository/contributor entry points are SUTRA-only with clean SUTRA builds, legacy compatibility evidence and no unintended live-route cutover."
+    },
+    {
+      "id": "V2-LK21-FOUNDATION-QUEUE",
+      "queueState": "remaining",
+      "acceptance": "All still-applicable V2 foundation obligations below are completed, explicitly deferred with rationale, or externally blocked.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "All still-applicable V2 foundation obligations below are completed, explicitly deferred with rationale, or externally blocked."
+    },
+    {
+      "id": "V2-P00-REPRO",
+      "queueState": "remaining",
+      "acceptance": "Reproducible clean builds, locked toolchain identities and documented hash differences.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Reproducible clean builds, locked toolchain identities and documented hash differences."
+    },
+    {
+      "id": "V2-P00-EVIDENCE",
+      "queueState": "remaining",
+      "acceptance": "Machine validator ensures promoted evidence is exact-source/job/artifact bound and failure history is append-only.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Machine validator ensures promoted evidence is exact-source/job/artifact bound and failure history is append-only."
+    },
+    {
+      "id": "V2-P01-THREAT",
+      "queueState": "remaining",
+      "acceptance": "Complete principals/trust-boundary/capability/threat-to-test map for the integrated V2 product.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Complete principals/trust-boundary/capability/threat-to-test map for the integrated V2 product."
+    },
+    {
+      "id": "V2-P02-RUNTIME",
+      "queueState": "remaining",
+      "acceptance": "Verify host-owned closed admission, origin/nesting/cancellation and hard run budgets end-to-end.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Verify host-owned closed admission, origin/nesting/cancellation and hard run budgets end-to-end."
+    },
+    {
+      "id": "V2-P03-TAINT",
+      "queueState": "remaining",
+      "acceptance": "Preserve typed untrusted provenance and prevent untrusted text/data from becoming authority.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Preserve typed untrusted provenance and prevent untrusted text/data from becoming authority."
+    },
+    {
+      "id": "V2-P04-CONSENT",
+      "queueState": "remaining",
+      "acceptance": "Bind exact operation/destination/lifetime/disclosure to revocable approval.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Bind exact operation/destination/lifetime/disclosure to revocable approval."
+    },
+    {
+      "id": "V2-P05-RECOVERY",
+      "queueState": "remaining",
+      "acceptance": "Complete durable recovery with unknown outcomes and bounded contacts.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Complete durable recovery with unknown outcomes and bounded contacts."
+    },
+    {
+      "id": "V2-P05-ROLLBACK",
+      "queueState": "remaining",
+      "acceptance": "Complete rollback/equivocation protection relative to independently retained state.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Complete rollback/equivocation protection relative to independently retained state."
+    },
+    {
+      "id": "V2-P06-REFINE",
+      "queueState": "remaining",
+      "acceptance": "Complete verified refinement between implementation traces and bounded formal model.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Complete verified refinement between implementation traces and bounded formal model."
+    },
+    {
+      "id": "V2-P07-WASM",
+      "queueState": "remaining",
+      "acceptance": "Verify exact WASM build/resource profile and independent execution boundary.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Verify exact WASM build/resource profile and independent execution boundary."
+    },
+    {
+      "id": "V2-P08-CAUSAL",
+      "queueState": "remaining",
+      "acceptance": "Add explicitly scoped causal assumptions/profiles without turning deterministic proof into causal validity.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Add explicitly scoped causal assumptions/profiles without turning deterministic proof into causal validity."
+    },
+    {
+      "id": "V2-P09-IR",
+      "queueState": "remaining",
+      "acceptance": "Complete stable intermediate representation across supported semantic and execution pathways.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Complete stable intermediate representation across supported semantic and execution pathways."
+    },
+    {
+      "id": "V2-P10-LEAN",
+      "queueState": "remaining",
+      "acceptance": "Complete only the machine-checked proofs that materially reduce product risk; record scope and assumptions.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Complete only the machine-checked proofs that materially reduce product risk; record scope and assumptions."
+    },
+    {
+      "id": "V2-P11-UNCERTAINTY",
+      "queueState": "remaining",
+      "acceptance": "Complete supported uncertainty/statistical semantics and independent parity.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Complete supported uncertainty/statistical semantics and independent parity."
+    },
+    {
+      "id": "V2-P12-ECON",
+      "queueState": "remaining",
+      "acceptance": "Complete source/decision economics beyond synthetic fixed costs.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Complete source/decision economics beyond synthetic fixed costs."
+    },
+    {
+      "id": "V2-P13-INTEROP",
+      "queueState": "remaining",
+      "acceptance": "Verify independent peer/publisher interoperability under current V2 contracts.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Verify independent peer/publisher interoperability under current V2 contracts."
+    },
+    {
+      "id": "V2-P14-BUDGET",
+      "queueState": "remaining",
+      "acceptance": "Complete provider/global budget accounting including unknown charges and concurrent calls.",
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-inference/budget-ledger.js",
+        "packages/sutra-inference/provider-workspace.js",
+        "packages/sutra-inference/authorized-routing.js",
+        "packages/sutra-inference/protocol-workspace.js"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194875",
+        "docs/sutra-v2/workstreams/01-model-orchestration.md"
+      ],
+      "missingAcceptance": "Complete provider/global budget accounting including unknown charges and concurrent calls.; logical-expiry fix is pending exact-head CI; no global distributed or monetary cap."
+    },
+    {
+      "id": "V2-P14-BYOK-UX",
+      "queueState": "remaining",
+      "acceptance": "Complete safe operator BYOM/BYOK UX after taint/consent/budget gates; real use requires explicit authorization.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Complete safe operator BYOM/BYOK UX after taint/consent/budget gates; real use requires explicit authorization."
+    },
+    {
+      "id": "V2-P16-LEARN",
+      "queueState": "remaining",
+      "acceptance": "Adapt inherited learner/evidence capabilities to the living-investigation product where still useful.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Adapt inherited learner/evidence capabilities to the living-investigation product where still useful."
+    },
+    {
+      "id": "V2-P17-OBSERVE",
+      "queueState": "remaining",
+      "acceptance": "Complete authentic observatory/evidence capture without confusing observation with authority.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Complete authentic observatory/evidence capture without confusing observation with authority."
+    },
+    {
+      "id": "V2-P18-KIT",
+      "queueState": "remaining",
+      "acceptance": "Publish/verify V2 independent-consumer/Open-Kit contract only after the integrated contract stabilizes.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Publish/verify V2 independent-consumer/Open-Kit contract only after the integrated contract stabilizes."
+    },
+    {
+      "id": "V2-P19-PERF",
+      "queueState": "remaining",
+      "acceptance": "Measure integrated performance, scaling and resource ceilings rather than component microbenchmarks only.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Measure integrated performance, scaling and resource ceilings rather than component microbenchmarks only."
+    },
+    {
+      "id": "V2-P20-BENCH",
+      "queueState": "remaining",
+      "acceptance": "Complete end-to-end comparative benchmark gate.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Complete end-to-end comparative benchmark gate."
+    },
+    {
+      "id": "V2-P21-RESEARCH",
+      "queueState": "remaining",
+      "acceptance": "Complete prior-art and research-limit evidence needed for defensible claims.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Complete prior-art and research-limit evidence needed for defensible claims."
+    },
+    {
+      "id": "V2-P15-SUPERVISE",
+      "queueState": "remaining",
+      "acceptance": "Reopen only if product need justifies supervised/long-running behavior; otherwise keep explicitly deferred.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Reopen only if product need justifies supervised/long-running behavior; otherwise keep explicitly deferred."
+    },
+    {
+      "id": "V2-P22-RELEASE",
+      "queueState": "remaining",
+      "acceptance": "Keep deferred until product/security/evaluation/human/external gates and explicit release authorization are satisfied.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Keep deferred until product/security/evaluation/human/external gates and explicit release authorization are satisfied."
+    },
+    {
+      "id": "V2-D24-DISCLOSURE-FRONTIER",
+      "queueState": "remaining",
+      "acceptance": "Finish exact browser/independent verification of exposure-constrained acquisition and preserve “budget infeasible” versus “insufficient information”.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Finish exact browser/independent verification of exposure-constrained acquisition and preserve “budget infeasible” versus “insufficient information”."
+    },
+    {
+      "id": "V2-RUNTIME-02",
+      "queueState": "remaining",
+      "acceptance": "Reconcile remaining runtime recovery/idempotency obligations into the V2 foundation gates.",
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-inference/budget-ledger.js",
+        "packages/sutra-inference/provider-workspace.js",
+        "packages/sutra-inference/authorized-routing.js",
+        "packages/sutra-inference/protocol-workspace.js"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194875",
+        "docs/sutra-v2/workstreams/01-model-orchestration.md"
+      ],
+      "missingAcceptance": "Reconcile remaining runtime recovery/idempotency obligations into the V2 foundation gates.; logical-expiry fix is pending exact-head CI; no global distributed or monetary cap."
+    },
+    {
+      "id": "V2-RUNTIME-03",
+      "queueState": "remaining",
+      "acceptance": "Reconcile remaining runtime consent/action-authority obligations into the integrated contract.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Reconcile remaining runtime consent/action-authority obligations into the integrated contract."
+    },
+    {
+      "id": "V2-F11b",
+      "queueState": "remaining",
+      "acceptance": "Resolve remaining portable/external witness obligation or explicitly supersede it with a stronger current V2 mechanism and evidence.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Resolve remaining portable/external witness obligation or explicitly supersede it with a stronger current V2 mechanism and evidence."
+    },
+    {
+      "id": "V2-F12d",
+      "queueState": "remaining",
+      "acceptance": "Resolve remaining WASM/formal integration obligation or explicitly supersede it with current bounded verification evidence.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Resolve remaining WASM/formal integration obligation or explicitly supersede it with current bounded verification evidence."
+    },
+    {
+      "id": "V2-WEB-001",
+      "queueState": "remaining",
+      "acceptance": "**P0** — Build isolated disabled-by-default credentialless HTTPS admission and bounded transport: exact disclosure authorization, DNS/IP pinning, per-hop re-admission, robots policy, cancellation, byte/contact/deadline budgets and deterministic refusal/no-contact fixtures.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "**P0** — Build isolated disabled-by-default credentialless HTTPS admission and bounded transport: exact disclosure authorization, DNS/IP pinning, per-hop re-admission, robots policy, cancellation, byte/contact/deadline budgets and deterministic refusal/no-contact fixtures."
+    },
+    {
+      "id": "V2-WEB-002",
+      "queueState": "remaining",
+      "acceptance": "**P1** — Implement standalone bounded web_search/web_read with configured provider routing, accurate intent/status, deterministic ranking, inert extraction and typed untrusted snapshots with raw/extracted digests.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "**P1** — Implement standalone bounded web_search/web_read with configured provider routing, accurate intent/status, deterministic ranking, inert extraction and typed untrusted snapshots with raw/extracted digests."
+    },
+    {
+      "id": "V2-WEB-003",
+      "queueState": "remaining",
+      "acceptance": "**P1** — Verify standalone interface and compatibility: explicit construction, disabled/unregistered defaults, no reverse dependencies or changes to core behavior; existing security primitive consumers retain their contracts.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "**P1** — Verify standalone interface and compatibility: explicit construction, disabled/unregistered defaults, no reverse dependencies or changes to core behavior; existing security primitive consumers retain their contracts."
+    },
+    {
+      "id": "V2-WEB-004",
+      "queueState": "remaining",
+      "acceptance": "**P1** — Verify isolated security, correctness and regression at exact revision with hostile deterministic fixtures, cancellation, resource/concurrency limits, offline snapshot integrity and foundation non-regression; no live provider claim.",
+      "reconciliation": "uninspected at requirement level",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "**P1** — Verify isolated security, correctness and regression at exact revision with hostile deterministic fixtures, cancellation, resource/concurrency limits, offline snapshot integrity and foundation non-regression; no live provider claim."
+    },
+    {
+      "id": "V2-EXT-001",
+      "queueState": "external",
+      "acceptance": "Consenting human reviewers for usability/semantic-review evidence.",
+      "reconciliation": "externally blocked",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Consenting human reviewers for usability/semantic-review evidence."
+    },
+    {
+      "id": "V2-EXT-002",
+      "queueState": "external",
+      "acceptance": "Actual physical mobile devices and human screen-reader/assistive-technology acceptance.",
+      "reconciliation": "externally blocked",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Actual physical mobile devices and human screen-reader/assistive-technology acceptance."
+    },
+    {
+      "id": "V2-EXT-003",
+      "queueState": "external",
+      "acceptance": "Operator-authorized real provider credentials/model choice and explicit spend ceiling for live interoperability/benchmarking.",
+      "reconciliation": "externally blocked",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Operator-authorized real provider credentials/model choice and explicit spend ceiling for live interoperability/benchmarking."
+    },
+    {
+      "id": "V2-EXT-004",
+      "queueState": "external",
+      "acceptance": "Independently operated public HTTPS peer/publisher where required by interoperability acceptance.",
+      "reconciliation": "externally blocked",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Independently operated public HTTPS peer/publisher where required by interoperability acceptance."
+    },
+    {
+      "id": "V2-EXT-005",
+      "queueState": "external",
+      "acceptance": "Rights/factual/source-owner approval for any material that requires it.",
+      "reconciliation": "externally blocked",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Rights/factual/source-owner approval for any material that requires it."
+    },
+    {
+      "id": "V2-EXT-006",
+      "queueState": "external",
+      "acceptance": "Public deployment, DNS/domain, release/promotion or submission authorization.",
+      "reconciliation": "externally blocked",
+      "implementation": [],
+      "evidence": [],
+      "missingAcceptance": "Public deployment, DNS/domain, release/promotion or submission authorization."
+    }
+  ]
+}

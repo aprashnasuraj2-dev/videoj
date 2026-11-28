@@ -33,3 +33,16 @@ The Node-only `public-route-policy.js` requires host-approved HTTPS route/model 
 
 ### Mixed operator council candidate
 The Node-only mixed config and runner can combine literal-loopback and explicitly injected hosted HTTPS transports in one reviewed-expression council, with exact plan approval, separate hosted approval, bounded credentials enrollment and shared accounting. The test harness uses a real loopback fixture and injected hosted I/O. No default public resolver or production hosted activation is provided. Local-only config compatibility is retained.
+
+### Logical lease expiry and uncertain outcomes
+
+A logical lease expiry releases only local admission capacity; it does not
+prove remote completion, cancellation, or billing. `budgetSnapshot().outcomes`
+retains counts for active, unknown, lease-expired, unknown-expired,
+closed-unreconciled and settled leases. The legacy `global.used.unknown`
+counts only active unknown leases. Delayed failure after pruning upgrades an
+expired lease to unknown-expired without reacquiring capacity or refunding any
+reservation. Abandoning an already uncertain lease cannot erase the uncertainty
+or release its still-active slot. A later valid usage settlement reconciles
+only the original lease. These are local in-memory counters, not a durable
+billing ledger, provider-side concurrency guarantee or actual monetary charge.

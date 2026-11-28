@@ -336,3 +336,26 @@ test('oversized capability maps refuse before enumerating property descriptors',
  assert.throws(()=>createProviderWorkspace({catalog:[{id:'provider-a',label:'A',models:['alpha-small'],capabilities:caps}],globalLimits,defaultProfileLimits:limits,randomBytes,clock:()=>0}),e=>e.code==='CAPABILITY');
  assert.equal(descriptors,0);
 });
+
+test('provider failure after logical expiry stays visible as unknown without refund or secret exposure',async()=>{
+ let tick=0,rejectTransport,contacts=0;
+ const pending=new Promise((_,reject)=>{rejectTransport=reject;});
+ const w=createProviderWorkspace({catalog,globalLimits,defaultProfileLimits:limits,leaseTicks:10,randomBytes,clock:()=>tick,transports:[{providerId:'provider-a',send:async()=>{contacts++;return pending;}}]});
+ const a=w.addProfile({providerId:'provider-a',label:'A',credential:'DELAYED_FAILURE_PRIVATE_CANARY'});
+ const run=w.execute({handle:a.handle,model:'alpha-small',inputBytes:100,maxOutputTokens:50,operation:{q:'safe'}});
+ const observed=assert.rejects(run,e=>e.code==='PROVIDER_UNKNOWN');
+ assert.equal(contacts,1);
+ tick=10;
+ w.dispatchCapacity();
+ assert.equal(w.budgetSnapshot().outcomes['lease-expired'],1);
+ rejectTransport(Error('DELAYED_FAILURE_PRIVATE_CANARY'));
+ await observed;
+ const snap=w.budgetSnapshot();
+ assert.equal(snap.outcomes['unknown-expired'],1);
+ assert.equal(snap.outcomes['lease-expired'],0);
+ assert.equal(snap.global.used.active,0);
+ assert.equal(snap.global.used.calls,1);
+ assert.equal(snap.global.used.outputTokens,50);
+ assert.equal(snap.global.used.actualOutputTokens,0);
+ assert.doesNotMatch(JSON.stringify(snap),/DELAYED_FAILURE_PRIVATE_CANARY/);
+});

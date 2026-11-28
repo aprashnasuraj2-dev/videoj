@@ -113,6 +113,9 @@ export function createProviderBudgetLedger({global,profiles,leaseTicks=45,random
    const lease=getLease(id);
    if(!lease.active){
     if(lease.state==='unknown-expired'||lease.state==='unknown')return publicLease(lease);
+    // Expiry releases a logical slot, not evidence of a remote outcome.
+    // A delayed failure can arrive after prune (including prune above).
+    if(lease.state==='lease-expired'){lease.unknown=true;lease.state='unknown-expired';return publicLease(lease);}
     stop('LEASE_STATE');
    }
    if(!lease.unknown){lease.unknown=true;lease.state='unknown';used.unknown++;profileMap.get(lease.profileId).used.unknown++;}
@@ -138,12 +141,17 @@ export function createProviderBudgetLedger({global,profiles,leaseTicks=45,random
    // Even a local cancellation or known provider failure does not refund daily
    // reservation here; this generic ledger lacks provider billing proof.
    prune(now);const lease=getLease(id);
-   if(lease.settlement)return publicLease(lease);
+   if(lease.settlement||!lease.active||lease.unknown)return publicLease(lease);
    releaseActive(lease);lease.state='closed-unreconciled';return publicLease(lease);
   },
   prune,
   snapshot(){
+   // Outcome counts are retained after concurrency expiry; active unknown is
+   // still the legacy used.unknown counter. Neither counter is billed currency.
+   const outcomes={active:0,unknown:0,'lease-expired':0,'unknown-expired':0,'closed-unreconciled':0,settled:0};
+   for(const lease of leases.values())outcomes[lease.state]++;
    return Object.freeze({
+    outcomes:Object.freeze(outcomes),
     global:Object.freeze({limits:globalLimits,used:publicUsed(used)}),
     profiles:Object.freeze([...profileMap.entries()].map(([profileId,p])=>Object.freeze({profileId,enabled:p.enabled,limits:p.limits,used:publicUsed(p.used)})))
    });

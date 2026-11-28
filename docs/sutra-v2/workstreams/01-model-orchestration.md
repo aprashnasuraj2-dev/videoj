@@ -36,3 +36,15 @@ Revalidate route/profile identity and plan admission after asynchronous preview 
 
 ## V2-183 candidate — operator-facing approval and credential lifecycle
 Add a real built-browser operator console over the ephemeral credential vault, budget ledger and one-shot expression-council capability. Operator enrolls a memory-only synthetic credential, previews exact provider/profile/model/disclosure/budget and digest without dispatch, explicitly approves that digest, consumes it once, removes the credential, and must generate a new preview after replacement or disclosure change. The form clears credential bytes immediately; UI and storage never contain them after enrollment. Dedicated 360px Chromium regression requires one scripted local call, zero external requests, no credential echo, no browser storage, replacement pin change and revocation. This is operator lifecycle for the local rehearsal transport, not live provider authentication or paid inference. Exact CI pending.
+
+## Phase 2 tranche — delayed provider outcomes (2026-11-28)
+
+Parent and baseline: `074e13ef536c1eacb555d6a14925e0e4f2462a7f`. PR #66 is the integration candidate for this mandate, not main. All 16 listed PR workflows succeeded on the parent, including knowledge 46171194875, workspace 46171194990, semantic 46171194948. They do not certify this new tranche.
+
+- V2-ORCH-002: existing `provider-workspace.js`, `protocol-workspace.js`, `authorized-routing.js`, capability negotiation and approved council tests provide bounded host declarations, not live interoperability. No rewrite.
+- V2-ORCH-003 / V2-ORCH-004 / V2-P14-BUDGET / V2-RUNTIME-02: ledger previously rejected markUnknown after expiry. The workspace suppressed this error and lost the unknown outcome state. Reproduced against the exact parent ledger in isolated JavaScript. Fix retains unknown-expired state and conservative reservation, prevents abandonment from rewriting uncertainty, and exposes an immutable outcome histogram in the existing snapshot. 13 isolated patched-ledger assertions passed; committed Node ledger and workspace regressions require exact-head CI.
+- V2-ORCH-005 / V2-SEC-001: existing generation fences and one-shot approval remain unchanged. No new authority or fallback.
+- V2-ORCH-007: external authorized provider trial remains open. Logical lease expiry is not proof of upstream completion; no dollar cap, cross-process durable ledger, or per-investigation aggregate is claimed.
+- Rollback: revert this tranche commit (do not reset or force push). No migration, external service, credential, semantic source or production change.
+
+Scope: candidate implementation, no checklist closure. See [Phase 2 reconciliation](../phase2-reconciliation.json). Full integration, browser, independent replay and final performance evidence are pending at commit creation.

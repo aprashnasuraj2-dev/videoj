@@ -198,3 +198,36 @@ test('budget clock is monotonic so callers cannot move time backward to manipula
  const snap=ledger.snapshot();assert.equal(snap.global.used.calls,1);assert.equal(snap.global.used.active,1);
  assert.equal(ledger.prune(110),1);assert.equal(ledger.snapshot().global.used.active,0);
 });
+
+test('delayed failure after logical lease expiry retains unknown outcome and reservation',()=>{
+ const {a,b}=profiles(),ledger=make([a.profile.profileId,b.profile.profileId]);
+ const lease=ledger.reserve({profileId:a.profile.profileId,inputBytes:100,maxOutputTokens:80,now:0});
+ assert.equal(ledger.markUnknown(lease.leaseId,{now:10}).state,'unknown-expired');
+ assert.equal(ledger.markUnknown(lease.leaseId,{now:11}).state,'unknown-expired');
+ assert.equal(ledger.abandonKnown(lease.leaseId,{now:11}).state,'unknown-expired');
+ const snap=ledger.snapshot();
+ assert.equal(snap.outcomes['unknown-expired'],1);
+ assert.equal(snap.global.used.unknown,0,'active unknown is distinct from expired unknown');
+ assert.equal(snap.global.used.active,0);
+ assert.equal(snap.global.used.outputTokens,80);
+ assert.ok(Object.isFrozen(snap.outcomes));
+ const replacement=ledger.reserve({profileId:a.profile.profileId,inputBytes:50,maxOutputTokens:40,now:11});
+ assert.equal(ledger.settle(lease.leaseId,{actualInputBytes:50,actualOutputTokens:10,now:12}).state,'settled');
+ assert.equal(ledger.snapshot().global.used.active,1,'late settlement cannot release replacement');
+ assert.equal(ledger.snapshot().outcomes['unknown-expired'],0);
+ assert.equal(ledger.snapshot().outcomes.settled,1);
+ assert.equal(ledger.inspectLease(replacement.leaseId).state,'active');
+ assert.equal(ledger.snapshot().global.used.outputTokens,120,'no refund');
+});
+
+test('abandon cannot relabel an uncertain active lease or release its logical capacity',()=>{
+ const {a,b}=profiles(),ledger=make([a.profile.profileId,b.profile.profileId]);
+ const lease=ledger.reserve({profileId:a.profile.profileId,inputBytes:20,maxOutputTokens:20,now:0});
+ ledger.markUnknown(lease.leaseId,{now:1});
+ assert.equal(ledger.abandonKnown(lease.leaseId,{now:2}).state,'unknown');
+ assert.throws(()=>ledger.reserve({profileId:a.profile.profileId,inputBytes:1,maxOutputTokens:1,now:2}),e=>e.code==='QUOTA');
+ ledger.prune(10);
+ assert.equal(ledger.abandonKnown(lease.leaseId,{now:11}).state,'unknown-expired');
+ assert.equal(ledger.snapshot().outcomes['unknown-expired'],1);
+ assert.equal(ledger.snapshot().global.used.calls,1);
+});
