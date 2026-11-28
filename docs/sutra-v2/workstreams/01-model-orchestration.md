@@ -64,3 +64,18 @@ Parent `6616abd4632dcce14577149ec02fa9b12552b141`. The parent broker admitted th
 The local and mixed host runner diagnostics now expose the ledger's retained outcome histogram under budget.outcomes, while portable transfer remains limited to its existing pins and proof fields. The existing runner regressions assert settled totals. No change in execution authority or price/billing claims. This is still one-workspace accounting, not a distributed global budget or proof of remote cancellation. All gates remain open.
 
 Parent evidence: first tranche bounded inference step passed in job 141067159599 and independent browser/replay job 141067159670 completed successfully. The corrected classifier passed run 46173802300 on the second tranche. Neither transfers green status to this head.
+
+## Phase 2 — shared provider and investigation accounting
+
+Parent `9752b9a06b207d2ea05d0a7f319a6aee3e0a3df3`: all sixteen exact-head PR workflows completed successfully.
+The provider/profile distinction was previously missing, and multiple separately
+approved tasks could not share an explicit investigation cap. The existing ledger
+now reserves global/profile/provider/version counters atomically, with immutable
+version policies, bounded registration, no resource refunds, and no scope transfer
+to the model. Authorized route plans pin the scope limits and recheck capacity
+before consent and dispatch. Reviewed-expression councils bind the same scope.
+Existing unscoped callers retain global/profile/provider accounting.
+Node tests cover group and investigation contention, expired unknown settlement,
+scope conflicts and bounds, exact approved plan and wire isolation.
+No paid calls, deployment or semantic kernel change. No distributed or currency
+budget guarantee. CI at creation pending; no broad gate closure.

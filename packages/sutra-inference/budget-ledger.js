@@ -19,6 +19,9 @@ const closed=(x,keys)=>{
 };
 const safe=(x,min,max)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
 const profilePattern=/^[0-9a-f]{32}$/;
+const providerPattern=/^[a-z][a-z0-9-]{0,31}$/;
+const versionPattern=/^sha256:[a-f0-9]{64}$/;
+const MAX_INVESTIGATIONS=256;
 const MAX_CALLS=10000,MAX_BYTES=1_000_000_000,MAX_TOKENS=100_000_000,MAX_CONCURRENT=100;
 const MAX_REQUEST_BYTES=1_048_576,MAX_REQUEST_OUTPUT=8192,MAX_LEASE_TICKS=100000;
 const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
@@ -33,14 +36,21 @@ function limits(value,global=null){
 }
 const blank=()=>({calls:0,inputBytes:0,outputTokens:0,actualInputBytes:0,actualOutputTokens:0,active:0,unknown:0});
 
-export function createProviderBudgetLedger({global,profiles,leaseTicks=45,randomBytes}={}){
+export function createProviderBudgetLedger({global,profiles,providers=[],leaseTicks=45,randomBytes}={}){
  const globalLimits=limits(global);
  if(!Array.isArray(profiles)||profiles.length>8||!safe(leaseTicks,1,MAX_LEASE_TICKS))stop('CONFIG');
- const profileMap=new Map();
- for(const item of profiles){
-  if(!closed(item,['profileId','limits'])||!profilePattern.test(item.profileId)||profileMap.has(item.profileId))stop('CONFIG');
-  profileMap.set(item.profileId,{limits:limits(item.limits,globalLimits),used:blank(),enabled:true});
+ const providerMap=new Map(),investigationMap=new Map(),profileMap=new Map();
+ if(!Array.isArray(providers)||providers.length>8)stop('CONFIG');
+ for(const item of providers){
+  if(!closed(item,['providerId','limits'])||typeof item.providerId!=='string'||!providerPattern.test(item.providerId)||providerMap.has(item.providerId))stop('CONFIG');
+  providerMap.set(item.providerId,{limits:limits(item.limits,globalLimits),used:blank()});
  }
+ function profileEntry(item,code){
+  const fields=providerMap.size?['profileId','limits','providerId']:['profileId','limits'];
+  if(!closed(item,fields)||typeof item.profileId!=='string'||!profilePattern.test(item.profileId)||profileMap.has(item.profileId)||profileMap.size>=8||providerMap.size&&!providerMap.has(item.providerId))stop(code);
+  return {limits:limits(item.limits,globalLimits),used:blank(),enabled:true,providerId:providerMap.size?item.providerId:null};
+ }
+ for(const item of profiles)profileMap.set(item.profileId,profileEntry(item,'CONFIG'));
  const fill=randomBytes??(length=>{
   if(!globalThis.crypto?.getRandomValues)stop('RANDOM');
   const bytes=new Uint8Array(length);globalThis.crypto.getRandomValues(bytes);return bytes;
@@ -60,10 +70,13 @@ export function createProviderBudgetLedger({global,profiles,leaseTicks=45,random
   if(typeof id!=='string'||!leases.has(id))stop('LEASE');
   return leases.get(id);
  };
+ const buckets=lease=>[used,profileMap.get(lease.profileId).used,
+  ...(lease.providerId?[providerMap.get(lease.providerId).used]:[]),
+  ...(lease.investigationVersion?[investigationMap.get(lease.investigationVersion).used]:[])];
  const releaseActive=lease=>{
   if(!lease.active)return;
-  lease.active=false;used.active--;const p=profileMap.get(lease.profileId);p.used.active--;
-  if(lease.unknown){used.unknown--;p.used.unknown--;}
+  lease.active=false;
+  for(const bucket of buckets(lease)){bucket.active--;if(lease.unknown)bucket.unknown--;}
  };
  const prune=now=>{
   if(!safe(now,0,Number.MAX_SAFE_INTEGER)||now<lastNow)stop('CLOCK');
@@ -79,15 +92,15 @@ export function createProviderBudgetLedger({global,profiles,leaseTicks=45,random
  const publicUsed=x=>Object.freeze({...x});
  const publicLease=lease=>Object.freeze({
   leaseId:lease.id,profileId:lease.profileId,inputBytes:lease.inputBytes,maxOutputTokens:lease.outputTokens,
-  reservedAt:lease.reservedAt,expiresAt:lease.expiresAt,state:lease.state
+  reservedAt:lease.reservedAt,expiresAt:lease.expiresAt,state:lease.state,
+  ...(lease.providerId?{providerId:lease.providerId}:{}),...(lease.investigationVersion?{investigationVersion:lease.investigationVersion}:{})
  });
  const canReserve=(bucket,limit,inputBytes,outputTokens)=>bucket.calls<limit.maxCalls&&
   bucket.inputBytes+inputBytes<=limit.maxInputBytes&&bucket.outputTokens+outputTokens<=limit.maxOutputTokens&&bucket.active<limit.maxConcurrent;
 
  return Object.freeze({
   registerProfile(input){
-   if(!closed(input,['profileId','limits'])||!profilePattern.test(input.profileId)||profileMap.has(input.profileId)||profileMap.size>=8)stop('PROFILE');
-   const entry={limits:limits(input.limits,globalLimits),used:blank(),enabled:true};
+   const entry=profileEntry(input,'PROFILE');
    profileMap.set(input.profileId,entry);
    return Object.freeze({profileId:input.profileId,enabled:true,limits:entry.limits,used:publicUsed(entry.used)});
   },
@@ -96,16 +109,34 @@ export function createProviderBudgetLedger({global,profiles,leaseTicks=45,random
    profile.enabled=false;
    return Object.freeze({profileId,enabled:false,limits:profile.limits,used:publicUsed(profile.used)});
   },
-  reserve({profileId,inputBytes,maxOutputTokens,now}={}){
+  // A version may be registered repeatedly with identical limits, never reset,
+  // loosened, deleted or reassigned. Omission reuses the existing policy.
+  ensureInvestigation(version,requested){
+   if(typeof version!=='string'||!versionPattern.test(version))stop('INVESTIGATION');
+   const existing=investigationMap.get(version);
+   if(existing){
+    if(requested!==undefined){const checked=limits(requested,globalLimits);if(Object.keys(checked).some(k=>checked[k]!==existing.limits[k]))stop('INVESTIGATION_CONFLICT');}
+    return Object.freeze({version,limits:existing.limits,used:publicUsed(existing.used)});
+   }
+   if(investigationMap.size>=MAX_INVESTIGATIONS)stop('INVESTIGATION_LIMIT');
+   const entry={limits:requested===undefined?globalLimits:limits(requested,globalLimits),used:blank()};
+   investigationMap.set(version,entry);
+   return Object.freeze({version,limits:entry.limits,used:publicUsed(entry.used)});
+  },
+  reserve({profileId,inputBytes,maxOutputTokens,now,investigationVersion}={}){
    prune(now);
    const profile=profileMap.get(profileId);
    if(!profile||!safe(inputBytes,1,MAX_REQUEST_BYTES)||!safe(maxOutputTokens,1,MAX_REQUEST_OUTPUT))stop('REQUEST');
    if(!profile.enabled)stop('PROFILE_DISABLED');
    if(now>Number.MAX_SAFE_INTEGER-leaseTicks)stop('CLOCK');
-   if(!canReserve(used,globalLimits,inputBytes,maxOutputTokens)||!canReserve(profile.used,profile.limits,inputBytes,maxOutputTokens))stop('QUOTA');
-   const id=leaseId(),lease={id,profileId,inputBytes,outputTokens:maxOutputTokens,reservedAt:now,expiresAt:now+leaseTicks,state:'active',active:true,unknown:false,settlement:null};
+   const provider=profile.providerId?providerMap.get(profile.providerId):null;
+   const investigation=investigationVersion===undefined?null:investigationMap.get(investigationVersion);
+   if(investigationVersion!==undefined&&!investigation)stop('INVESTIGATION');
+   const scopes=[{used,limits:globalLimits},profile,...(provider?[provider]:[]),...(investigation?[investigation]:[])];
+   if(scopes.some(s=>!canReserve(s.used,s.limits,inputBytes,maxOutputTokens)))stop('QUOTA');
+   const id=leaseId(),lease={id,profileId,providerId:profile.providerId,investigationVersion,inputBytes,outputTokens:maxOutputTokens,reservedAt:now,expiresAt:now+leaseTicks,state:'active',active:true,unknown:false,settlement:null};
    leases.set(id,lease);
-   for(const bucket of [used,profile.used]){bucket.calls++;bucket.inputBytes+=inputBytes;bucket.outputTokens+=maxOutputTokens;bucket.active++;}
+   for(const bucket of buckets(lease)){bucket.calls++;bucket.inputBytes+=inputBytes;bucket.outputTokens+=maxOutputTokens;bucket.active++;}
    return publicLease(lease);
   },
   markUnknown(id,{now}={}){
@@ -118,7 +149,7 @@ export function createProviderBudgetLedger({global,profiles,leaseTicks=45,random
     if(lease.state==='lease-expired'){lease.unknown=true;lease.state='unknown-expired';return publicLease(lease);}
     stop('LEASE_STATE');
    }
-   if(!lease.unknown){lease.unknown=true;lease.state='unknown';used.unknown++;profileMap.get(lease.profileId).used.unknown++;}
+   if(!lease.unknown){lease.unknown=true;lease.state='unknown';for(const bucket of buckets(lease))bucket.unknown++;}
    return publicLease(lease);
   },
   settle(id,{actualInputBytes,actualOutputTokens,now}={}){
@@ -131,9 +162,7 @@ export function createProviderBudgetLedger({global,profiles,leaseTicks=45,random
     return publicLease(lease);
    }
    lease.settlement=next;
-   const profile=profileMap.get(lease.profileId);
-   used.actualInputBytes+=actualInputBytes;used.actualOutputTokens+=actualOutputTokens;
-   profile.used.actualInputBytes+=actualInputBytes;profile.used.actualOutputTokens+=actualOutputTokens;
+   for(const bucket of buckets(lease)){bucket.actualInputBytes+=actualInputBytes;bucket.actualOutputTokens+=actualOutputTokens;}
    releaseActive(lease);lease.state='settled';
    return publicLease(lease);
   },
@@ -153,7 +182,9 @@ export function createProviderBudgetLedger({global,profiles,leaseTicks=45,random
    return Object.freeze({
     outcomes:Object.freeze(outcomes),
     global:Object.freeze({limits:globalLimits,used:publicUsed(used)}),
-    profiles:Object.freeze([...profileMap.entries()].map(([profileId,p])=>Object.freeze({profileId,enabled:p.enabled,limits:p.limits,used:publicUsed(p.used)})))
+    profiles:Object.freeze([...profileMap.entries()].map(([profileId,p])=>Object.freeze({profileId,enabled:p.enabled,limits:p.limits,used:publicUsed(p.used),...(p.providerId?{providerId:p.providerId}:{})}))),
+    providerGroups:Object.freeze([...providerMap].map(([providerId,p])=>Object.freeze({providerId,limits:p.limits,used:publicUsed(p.used)}))),
+    investigations:Object.freeze([...investigationMap].map(([version,p])=>Object.freeze({version,limits:p.limits,used:publicUsed(p.used)})))
    });
   },
   inspectLease(id){return publicLease(getLease(id));}

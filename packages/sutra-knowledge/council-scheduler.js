@@ -32,7 +32,7 @@ export function prepareCouncil({routes,workspace,shareScope,maxRounds=2,maxOutpu
 // receive is bounded untrusted text; route handles never enter their operations.
 export async function runCouncilRounds(config,{operation,admit,verify,feedbackRow,progressIdentity=null,onActivity}){
  if(onActivity!==undefined&&typeof onActivity!=='function')councilFail('CONFIG');
- const {assertPublication,team,execute,admitOperation,capacity,maxRounds,maxOutputTokens,timeoutMs,signal}=config,controller=new AbortController();
+ const {assertPublication,team,execute,admitOperation,capacity,maxRounds,maxOutputTokens,timeoutMs,signal,investigationVersion}=config,controller=new AbortController();
  const cancelled=()=>controller.abort();if(signal?.aborted)cancelled();else signal?.addEventListener('abort',cancelled,{once:true});
  const timer=setTimeout(cancelled,timeoutMs);
  let abortListener;const cancelledPromise=new Promise(resolve=>{abortListener=()=>resolve(null);if(controller.signal.aborted)abortListener();else controller.signal.addEventListener('abort',abortListener,{once:true});});
@@ -52,7 +52,7 @@ export async function runCouncilRounds(config,{operation,admit,verify,feedbackRo
      const op=operation(publicRoute,round,feedback.map(x=>({...x})));
      const inputBytes=new TextEncoder().encode(JSON.stringify(op)).length;
      note(route.id,round,'dispatch-attempt');assertPublication();if(controller.signal.aborted)councilFail('CANCELLED');
-     const result=await execute({handle:route.handle,model:route.model,inputBytes,maxOutputTokens,operation:op},{signal:controller.signal});
+     const result=await execute({handle:route.handle,model:route.model,inputBytes,maxOutputTokens,operation:op},{signal:controller.signal,investigationVersion});
      if(controller.signal.aborted)councilFail('CANCELLED');
      if(result.profile?.profileId!==route.profileId||result.profile?.providerId!==route.providerId||result.model!==route.model)councilFail('PROPOSAL_REFUSED');
      assertPublication();
@@ -70,7 +70,7 @@ export async function runCouncilRounds(config,{operation,admit,verify,feedbackRo
    // A round can contain more agents than the admitted concurrent capacity.
    // Schedule bounded waves, using the same previous-round feedback for all
    // of them. No wait/retry for unrelated or unknown active reservations.
-   const rows=await dispatchWaves(active,invoke,capacity,maxOutputTokens,controller.signal);
+   const rows=await dispatchWaves(active,invoke,capacity,maxOutputTokens,controller.signal,investigationVersion);
    if(rows===null||controller.signal.aborted){termination='CANCELLED_OR_TIMEOUT';break;}
    assertPublication();
    for(const row of rows){
@@ -104,17 +104,20 @@ export async function runCouncilRounds(config,{operation,admit,verify,feedbackRo
 // exact request bytes and enforces every cap on actual dispatch. A third-party
 // concurrent operation can consume a hinted slot; do not retry that refusal.
 const refuse=(route,reason)=>({agentId:route.id,providerId:route.providerId,model:route.model,status:'REFUSED',reason});
-async function dispatchWaves(active,invoke,capacity,tokens,signal){
+async function dispatchWaves(active,invoke,capacity,tokens,signal,investigationVersion){
  if(!capacity)return dispatchTaskWave(active,invoke,signal);
  let queue=active.slice();const results=new Map();
  while(queue.length){
   if(signal.aborted)return null;
   let snapshot;
   try{snapshot=capacity();}catch(e){for(const r of queue)results.set(r.id,refuse(r,publicFailure(e)));break;}
-  let global=capacitySlots(snapshot.global,tokens);const available=new Map(snapshot.profiles.map(p=>[p.profileId,p.enabled?capacitySlots(p,tokens):0]));
+  let global=capacitySlots(snapshot.global,tokens);
+  if(investigationVersion!==undefined)global=Math.min(global,capacitySlots(snapshot.investigations?.find(i=>i.version===investigationVersion),tokens));
+  const available=new Map(snapshot.profiles.map(p=>[p.profileId,p.enabled?capacitySlots(p,tokens):0]));
+  const groups=new Map((snapshot.providerGroups??[]).map(p=>[p.providerId,capacitySlots(p,tokens)]));
   const wave=[],rest=[];
   for(const r of queue){
-   if(global>0&&(available.get(r.profileId)??0)>0){wave.push(r);global--;available.set(r.profileId,available.get(r.profileId)-1);}
+   if(global>0&&(available.get(r.profileId)??0)>0&&(!groups.has(r.providerId)||groups.get(r.providerId)>0)){wave.push(r);global--;available.set(r.profileId,available.get(r.profileId)-1);if(groups.has(r.providerId))groups.set(r.providerId,groups.get(r.providerId)-1);}
    else rest.push(r);
   }
   if(!wave.length){

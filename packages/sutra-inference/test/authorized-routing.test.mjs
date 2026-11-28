@@ -93,3 +93,19 @@ test('route telemetry cannot request another recipient after a dispatch with unk
  await assert.rejects(p.execute({approvedPlanPin:p.planPin,consentInspector:createDisclosureConsentInspector({decide:()=> 'allow'}),onRouteEvent:e=>phases.push(e)}));
  assert.deepEqual(f.seen,['local']);assert.deepEqual(phases.map(e=>e.phase),['consent-requested','consent-granted','dispatch-attempt','refused']);
 });
+
+test('distinct plans and providers for one investigation share a non-resettable budget and exact approval',async()=>{
+ const f=fixture(undefined,limits),cap={maxCalls:1,maxInputBytes:100000,maxOutputTokens:128,maxConcurrent:1};
+ const p=await prepareAuthorizedProviderTask({...f.config,investigationLimits:cap,routes:[f.config.routes[0]]});
+ const q=await prepareAuthorizedProviderTask({...f.config,routes:[f.config.routes[1]]});
+ assert.deepEqual(p.plan.investigationBudget,cap);assert.deepEqual(q.plan.investigationBudget,cap);
+ await assert.rejects(prepareAuthorizedProviderTask({...f.config,investigationLimits:limits}),e=>e.code==='INVESTIGATION_CONFLICT');
+ const inspector=createDisclosureConsentInspector({decide:()=> 'allow'});
+ const first=await p.execute({approvedPlanPin:p.planPin,consentInspector:inspector});
+ const second=await q.execute({approvedPlanPin:q.planPin,consentInspector:inspector});
+ assert.equal(first.status,'completed');assert.equal(second.status,'unavailable');assert.deepEqual(f.seen,['remote']);
+ assert.equal(f.w.budgetSnapshot().investigations[0].used.calls,1);
+ const different=await prepareAuthorizedProviderTask({...f.config,version:'sha256:'+'b'.repeat(64),routes:[f.config.routes[1]]});
+ assert.equal((await different.execute({approvedPlanPin:different.planPin,consentInspector:inspector})).status,'completed');
+ assert.deepEqual(f.seen,['remote','local']);
+});

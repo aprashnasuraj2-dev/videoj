@@ -46,3 +46,20 @@ reservation. Abandoning an already uncertain lease cannot erase the uncertainty
 or release its still-active slot. A later valid usage settlement reconciles
 only the original lease. These are local in-memory counters, not a durable
 billing ledger, provider-side concurrency guarantee or actual monetary charge.
+
+### Shared provider and investigation resource accounting
+
+The existing in-memory ledger now atomically reserves global, credential-profile,
+provider-group and exact investigation-version ceilings. A trusted workspace
+may configure providerLimits as an array of providerId/limits records; absent
+entries use the global ceiling. Multiple credentials for one provider share its
+group cap. ensureInvestigation(version, limits) creates a bounded immutable
+policy, repeated identical registration is harmless and changed limits refuse.
+The default is the global ceiling. Explicit authorized-route previews bind the
+investigation budget and all selected prepared wire requests to that version;
+reviewed-expression councils also share the reviewed contract/version cap.
+Unscoped legacy operations still count globally, per profile and per provider.
+The version pin is host metadata, never model payload. A failed or expired
+request cannot restore resources. There is no distributed, durable, currency,
+or provider-side concurrency guarantee. The trusted host must share the same
+workspace across requests for these guarantees to apply.

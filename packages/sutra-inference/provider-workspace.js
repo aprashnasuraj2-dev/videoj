@@ -82,11 +82,17 @@ function sanitizeProviderValue(value,isSecret,{depth=0,budget={chars:0,nodes:0}}
  return Object.freeze(out);
 }
 
-export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimits,leaseTicks=45000,randomBytes,transports=[],clock=()=>Math.floor(globalThis.performance?.now()??Date.now())}={}){
+export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimits,providerLimits=[],leaseTicks=45000,randomBytes,transports=[],clock=()=>Math.floor(globalThis.performance?.now()??Date.now())}={}){
  const normalizedCatalog=normalizeCapabilityCatalog(catalog);
  const vault=createEphemeralCredentialVault({catalog:normalizedCatalog.map(x=>x.vault),randomBytes});
  const capabilitiesByProvider=new Map(normalizedCatalog.map(x=>[x.vault.id,x.declared]));
- const ledger=createProviderBudgetLedger({global:globalLimits,profiles:[],leaseTicks,randomBytes});
+ if(!Array.isArray(providerLimits)||providerLimits.length>vault.providers.length||!dense(providerLimits))stop('CONFIG');
+ const configured=new Map();
+ for(const row of providerLimits){
+  if(!closed(row,['providerId','limits'])||!vault.providers.some(p=>p.id===row.providerId)||configured.has(row.providerId))stop('CONFIG');
+  configured.set(row.providerId,row.limits);
+ }
+ const ledger=createProviderBudgetLedger({global:globalLimits,profiles:[],providers:vault.providers.map(p=>({providerId:p.id,limits:configured.has(p.id)?configured.get(p.id):globalLimits})),leaseTicks,randomBytes});
  if(!plain(defaultProfileLimits)||!Array.isArray(transports)||transports.length>vault.providers.length||typeof clock!=='function')stop('CONFIG');
  const providerIds=new Set(vault.providers.map(p=>p.id)),transportById=new Map();
  for(const entry of transports){
@@ -132,10 +138,11 @@ export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimi
    const providerId=descriptors.providerId.value,label=descriptors.label.value,credential=descriptors.credential.value;
    if(typeof credential==='string'&&credential.length>=8&&[...capabilitiesByProvider.values()].some(declared=>Object.values(declared).some(tokens=>tokens.some(token=>token.includes(credential)))))stop('PROFILE');
    const profileLimits=keys.includes('limits')?descriptors.limits.value:defaultProfileLimits;
+   if(typeof credential==='string'&&credential.length>=8&&ledger.snapshot().investigations.some(i=>i.version.includes(credential)))stop('PROFILE');
    let added;
    try{
     added=vault.addProfile({providerId,label,credential});
-    ledger.registerProfile({profileId:added.profile.profileId,limits:profileLimits});
+    ledger.registerProfile({profileId:added.profile.profileId,providerId,limits:profileLimits});
     profileSetToken=Symbol('credential-set');
     return Object.freeze({handle:added.handle,profile:added.profile,budget:budgetRow(added.profile.profileId)});
    }catch(error){
@@ -160,6 +167,10 @@ export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimi
   // Host-only proof of opaque handle identity; no credential is exposed.
   describeRoute(handle){return profileMeta(handle);},
   budgetSnapshot(){return ledger.snapshot();},
+  ensureInvestigation(version,requested){
+   admitOperation(version);
+   try{return ledger.ensureInvestigation(version,requested);}catch(e){if(e instanceof BudgetLedgerError)stop(e.code);throw e;}
+  },
   // Trusted scheduler hint only. Actual reservations remain authoritative.
   dispatchCapacity(){ledger.prune(readClock());return ledger.snapshot();},
   // Trusted adapter pre-encoding check, before escaping or serializing data.
@@ -170,7 +181,7 @@ export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimi
   // A host-held fence spans downstream decoding and asynchronous computation.
   // It captures only an opaque generation, never a credential or handle.
   capturePublicationFence(){const observed=profileSetToken;return ()=>{if(observed!==profileSetToken)stop('PROFILE_SET_CHANGED');};},
-  async execute(input={}, {signal}={}){
+  async execute(input={}, {signal,investigationVersion}={}){
    if(signal?.aborted)stop('CANCELLED');
    if(!closed(input,['handle','model','inputBytes','maxOutputTokens','operation']))stop('REQUEST');
    const {handle,model,inputBytes,maxOutputTokens,operation}=input;
@@ -179,7 +190,7 @@ export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimi
    const transport=transportById.get(profile.providerId);if(typeof transport!=='function')stop('TRANSPORT');
    const checkedOperation=admitOperation(operation),observedProfileSet=profileSetToken;
    let lease;
-   try{lease=ledger.reserve({profileId:profile.profileId,inputBytes,maxOutputTokens,now:readClock()});}
+   try{lease=ledger.reserve({profileId:profile.profileId,inputBytes,maxOutputTokens,now:readClock(),investigationVersion});}
    catch(error){if(error instanceof BudgetLedgerError)stop(error.code==='PROFILE_DISABLED'?'PROFILE_DISABLED':'BUDGET');throw error;}
    try{
     const raw=await raceTransport(()=>vault.use(handle,profile.providerId,(secret,meta)=>transport(Object.freeze({

@@ -58,13 +58,16 @@
         "packages/sutra-inference/budget-ledger.js",
         "packages/sutra-inference/provider-workspace.js",
         "packages/sutra-inference/authorized-routing.js",
-        "packages/sutra-inference/protocol-workspace.js"
+        "packages/sutra-inference/protocol-workspace.js",
+        "packages/sutra-knowledge/council-scheduler.js",
+        "packages/sutra-knowledge/expression-council.js",
+        "packages/sutra-knowledge/approved-expression-council.js"
       ],
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194875",
         "docs/sutra-v2/workstreams/01-model-orchestration.md"
       ],
-      "missingAcceptance": "Implement global, per-provider, per-investigation and per-call concurrency/budget accounting with conservative unknown-charge handling.; logical-expiry fix is pending exact-head CI; no global distributed or monetary cap."
+      "missingAcceptance": "Implement global, per-provider, per-investigation and per-call concurrency/budget accounting with conservative unknown-charge handling.; cross-process persistence and cross-transport shared authority remain open."
     },
     {
       "id": "V2-ORCH-004",
@@ -1239,13 +1242,16 @@
         "packages/sutra-inference/budget-ledger.js",
         "packages/sutra-inference/provider-workspace.js",
         "packages/sutra-inference/authorized-routing.js",
-        "packages/sutra-inference/protocol-workspace.js"
+        "packages/sutra-inference/protocol-workspace.js",
+        "packages/sutra-knowledge/council-scheduler.js",
+        "packages/sutra-knowledge/expression-council.js",
+        "packages/sutra-knowledge/approved-expression-council.js"
       ],
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194875",
         "docs/sutra-v2/workstreams/01-model-orchestration.md"
       ],
-      "missingAcceptance": "Complete provider/global budget accounting including unknown charges and concurrent calls.; logical-expiry fix is pending exact-head CI; no global distributed or monetary cap."
+      "missingAcceptance": "Complete provider/global budget accounting including unknown charges and concurrent calls.; cross-process persistence and cross-transport shared authority remain open."
     },
     {
       "id": "V2-P14-BYOK-UX",
@@ -1346,13 +1352,16 @@
         "packages/sutra-inference/budget-ledger.js",
         "packages/sutra-inference/provider-workspace.js",
         "packages/sutra-inference/authorized-routing.js",
-        "packages/sutra-inference/protocol-workspace.js"
+        "packages/sutra-inference/protocol-workspace.js",
+        "packages/sutra-knowledge/council-scheduler.js",
+        "packages/sutra-knowledge/expression-council.js",
+        "packages/sutra-knowledge/approved-expression-council.js"
       ],
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194875",
         "docs/sutra-v2/workstreams/01-model-orchestration.md"
       ],
-      "missingAcceptance": "Reconcile remaining runtime recovery/idempotency obligations into the V2 foundation gates.; logical-expiry fix is pending exact-head CI; no global distributed or monetary cap."
+      "missingAcceptance": "Reconcile remaining runtime recovery/idempotency obligations into the V2 foundation gates.; cross-process persistence and cross-transport shared authority remain open."
     },
     {
       "id": "V2-RUNTIME-03",
@@ -1524,6 +1533,27 @@
         "apps/sutra-v2/local-council.mjs",
         "packages/sutra-knowledge/test/mixed-council-runner.test.mjs",
         "packages/sutra-knowledge/test/local-council-runner.test.mjs",
+        "docs/sutra-v2/phase2-reconciliation.json",
+        "docs/sutra-v2/workstreams/01-model-orchestration.md"
+      ],
+      "ci": "pending at creation"
+    },
+    {
+      "id": "phase2-four-level-provider-accounting",
+      "parent": "9752b9a06b207d2ea05d0a7f319a6aee3e0a3df3",
+      "qualification": "Candidate scoped accounting in the existing shared workspace, not distributed billing or complete runtime acceptance.",
+      "changedFiles": [
+        "packages/sutra-inference/budget-ledger.js",
+        "packages/sutra-inference/provider-workspace.js",
+        "packages/sutra-inference/protocol-workspace.js",
+        "packages/sutra-inference/authorized-routing.js",
+        "packages/sutra-knowledge/council-scheduler.js",
+        "packages/sutra-knowledge/expression-council.js",
+        "packages/sutra-knowledge/approved-expression-council.js",
+        "packages/sutra-inference/test/budget-ledger.test.mjs",
+        "packages/sutra-inference/test/authorized-routing.test.mjs",
+        "packages/sutra-inference/test/protocol-workspace.test.mjs",
+        "packages/sutra-inference/README.md",
         "docs/sutra-v2/phase2-reconciliation.json",
         "docs/sutra-v2/workstreams/01-model-orchestration.md"
       ],

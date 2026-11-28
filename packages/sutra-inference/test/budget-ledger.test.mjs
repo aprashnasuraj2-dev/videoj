@@ -231,3 +231,43 @@ test('abandon cannot relabel an uncertain active lease or release its logical ca
  assert.equal(ledger.snapshot().outcomes['unknown-expired'],1);
  assert.equal(ledger.snapshot().global.used.calls,1);
 });
+
+test('atomic four-level accounting preserves distinct provider groups and version budgets through failure and late reconciliation',()=>{
+ const a='a'.repeat(32),b='b'.repeat(32),c='c'.repeat(32),v='sha256:'+'1'.repeat(64),w='sha256:'+'2'.repeat(64);
+ const global={maxCalls:8,maxInputBytes:1000,maxOutputTokens:1000,maxConcurrent:4};
+ const group={maxCalls:3,maxInputBytes:600,maxOutputTokens:600,maxConcurrent:1};
+ const scope={maxCalls:2,maxInputBytes:300,maxOutputTokens:300,maxConcurrent:2};
+ const ledger=createProviderBudgetLedger({global,providers:[{providerId:'same',limits:group},{providerId:'other',limits:global}],profiles:[{profileId:a,providerId:'same',limits:global},{profileId:b,providerId:'same',limits:global},{profileId:c,providerId:'other',limits:global}],leaseTicks:5,randomBytes});
+ ledger.ensureInvestigation(v,scope);ledger.ensureInvestigation(w,scope);
+ const reserve=(profileId,investigationVersion,now)=>ledger.reserve({profileId,investigationVersion,inputBytes:100,maxOutputTokens:100,now});
+ const one=reserve(a,v,0);
+ assert.throws(()=>reserve(b,w,0),e=>e.code==='QUOTA','provider group is shared across credentials and investigations');
+ const two=reserve(c,v,0);
+ assert.throws(()=>reserve(c,v,0),e=>e.code==='QUOTA','investigation call cap across providers');
+ ledger.markUnknown(one.leaseId,{now:1});ledger.settle(two.leaseId,{actualInputBytes:75,actualOutputTokens:20,now:1});
+ ledger.prune(5);
+ const three=reserve(b,w,5);
+ ledger.settle(one.leaseId,{actualInputBytes:80,actualOutputTokens:10,now:6});
+ const snapshot=ledger.snapshot(),same=snapshot.providerGroups[0].used,first=snapshot.investigations[0].used;
+ assert.deepEqual([same.calls,same.active,same.actualOutputTokens],[2,1,10]);
+ assert.deepEqual([first.calls,first.active,first.unknown,first.actualOutputTokens],[2,0,0,30]);
+ assert.deepEqual([snapshot.global.used.calls,snapshot.global.used.active,snapshot.global.used.outputTokens],[3,1,300]);
+ assert.equal(ledger.inspectLease(three.leaseId).state,'active');
+ assert.throws(()=>reserve(c,v,6),e=>e.code==='QUOTA','settlement never replenishes call budget');
+ assert.throws(()=>ledger.ensureInvestigation(v,global),e=>e.code==='INVESTIGATION_CONFLICT');
+ assert.equal(ledger.ensureInvestigation(v).used.calls,2);
+ assert.throws(()=>reserve(c,'sha256:'+'3'.repeat(64),6),e=>e.code==='INVESTIGATION');
+ assert.equal(ledger.snapshot().global.used.calls,3);
+});
+
+test('scope limits are immutable, scoped input and output caps are independent, and version cardinality is bounded',()=>{
+ const a='a'.repeat(32),global={maxCalls:10,maxInputBytes:1000,maxOutputTokens:1000,maxConcurrent:4},ledger=createProviderBudgetLedger({global,profiles:[{profileId:a,limits:global}],randomBytes});
+ const v='sha256:'+'0'.repeat(64),cap={maxCalls:5,maxInputBytes:100,maxOutputTokens:40,maxConcurrent:2};
+ const row=ledger.ensureInvestigation(v,cap);cap.maxInputBytes=999;
+ assert.equal(row.limits.maxInputBytes,100);assert.ok(Object.isFrozen(row.limits));
+ assert.throws(()=>ledger.reserve({profileId:a,investigationVersion:v,inputBytes:101,maxOutputTokens:1,now:0}),e=>e.code==='QUOTA');
+ assert.throws(()=>ledger.reserve({profileId:a,investigationVersion:v,inputBytes:1,maxOutputTokens:41,now:0}),e=>e.code==='QUOTA');
+ for(let i=1;i<256;i++)ledger.ensureInvestigation('sha256:'+i.toString(16).padStart(64,'0'));
+ assert.throws(()=>ledger.ensureInvestigation('sha256:'+'f'.repeat(64)),e=>e.code==='INVESTIGATION_LIMIT');
+ assert.equal(ledger.snapshot().global.used.calls,0);
+});

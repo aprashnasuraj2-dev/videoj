@@ -100,3 +100,18 @@ test('prepared wire is single-use, exact-sized and fenced without spending capac
  await pre.execute();assert.equal(encoded,1);assert.equal(contacted,1);assert.equal(actual,pre.inputBytes);await assert.rejects(pre.execute(),e=>e.code==='CONSUMED');
  const next=w.prepareRequest(input);profile(w,0,A);await assert.rejects(next.execute(),e=>e.code==='PROFILE_SET_CHANGED');assert.equal(contacted,1);
 });
+
+test('provider group cap cannot be bypassed with another profile, investigation scope stays outside model wire',async()=>{
+ let release;const pending=new Promise(r=>release=r),wire=[];
+ const providerCap={maxCalls:1,maxInputBytes:10000,maxOutputTokens:100,maxConcurrent:1};
+ const w=setup(async req=>{wire.push(req.bodyText);await pending;return {status:200,bodyText:JSON.stringify(open())};},{providerLimits:[{providerId:'self-hosted',limits:providerCap}]});
+ const a=profile(w,0,A),b=profile(w,0,B),version='sha256:'+'a'.repeat(64);
+ w.ensureInvestigation(version,{maxCalls:2,maxInputBytes:10000,maxOutputTokens:100,maxConcurrent:2});
+ const input=p=>({handle:p.handle,model:'org/custom-1',inputBytes:1,maxOutputTokens:32,operation:{request:'hello'}});
+ const first=w.execute(input(a),{investigationVersion:version});
+ await assert.rejects(w.execute(input(b),{investigationVersion:version}),e=>e.code==='BUDGET');
+ release();await first;
+ await assert.rejects(w.execute(input(b),{investigationVersion:version}),e=>e.code==='BUDGET');
+ assert.equal(wire.length,1);assert.ok(!wire[0].includes(version));
+ const snap=w.budgetSnapshot();assert.equal(snap.providerGroups[0].used.calls,1);assert.equal(snap.investigations[0].used.calls,1);
+});

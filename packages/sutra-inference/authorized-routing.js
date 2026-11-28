@@ -18,10 +18,10 @@ export function rankProviderRoutes(routes,capability,localFirst=false){
  return routes.filter(r=>r.capabilities.includes(capability)).slice().sort((a,b)=>(localFirst?Number(a.transportClass!=='local')-Number(b.transportClass!=='local'):0)||a.priority-b.priority||(a.id<b.id?-1:a.id>b.id?1:0));
 }
 
-export async function prepareAuthorizedProviderTask({workspace,routes,capability,operation,disclosure,version,localFirst=false,maxOutputTokens=256,timeoutMs=15000,assertCurrent=()=>{}}={}){
+export async function prepareAuthorizedProviderTask({workspace,routes,capability,operation,disclosure,version,investigationLimits,localFirst=false,maxOutputTokens=256,timeoutMs=15000,assertCurrent=()=>{}}={}){
  const label=x=>typeof x==='string'&&/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(x);
  const int=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b;
- if(workspace?.transportMode!=='injected-protocol-laboratory'||!['describeRoute','capturePublicationFence','admitOperation','dispatchCapacity','prepareRequest'].every(k=>typeof workspace[k]==='function')||!routeDense(routes,8)||!routes.length||!label(capability)||typeof version!=='string'||!/^sha256:[a-f0-9]{64}$/.test(version)||!routeDense(disclosure,12)||!disclosure.length||!disclosure.every(label)||new Set(disclosure).size!==disclosure.length||typeof localFirst!=='boolean'||!int(maxOutputTokens,1,8192)||!int(timeoutMs,1,30000)||typeof assertCurrent!=='function')routeFail('CONFIG');
+ if(workspace?.transportMode!=='injected-protocol-laboratory'||!['describeRoute','capturePublicationFence','admitOperation','dispatchCapacity','prepareRequest','ensureInvestigation'].every(k=>typeof workspace[k]==='function')||!routeDense(routes,8)||!routes.length||!label(capability)||typeof version!=='string'||!/^sha256:[a-f0-9]{64}$/.test(version)||!routeDense(disclosure,12)||!disclosure.length||!disclosure.every(label)||new Set(disclosure).size!==disclosure.length||typeof localFirst!=='boolean'||!int(maxOutputTokens,1,8192)||!int(timeoutMs,1,30000)||typeof assertCurrent!=='function')routeFail('CONFIG');
  const fence=workspace.capturePublicationFence(),check=()=>{fence();assertCurrent();};
  check();const ids=new Set(),identities=new Set(),captured=[];
  for(const route of routes){
@@ -34,9 +34,10 @@ export async function prepareAuthorizedProviderTask({workspace,routes,capability
  const eligible=rankProviderRoutes(captured,capability,localFirst);
  if(!eligible.length)routeFail('CAPABILITY');
  const payload=workspace.admitOperation(operation);
+ const investigationBudget=workspace.ensureInvestigation(version,investigationLimits).limits;
  const estimate=Math.max(1,new TextEncoder().encode(JSON.stringify(payload)).length),prepared=new Map();
- for(const route of eligible)prepared.set(route.id,workspace.prepareRequest({handle:route.handle,model:route.model,inputBytes:estimate,maxOutputTokens,operation:payload}));
- const plan=workspace.admitOperation({schema:'sutra-provider-task/v1',version,capability,operation:payload,disclosure:[...disclosure],maxOutputTokens,timeoutMs,localFirst,routes:eligible.map(({handle,...meta})=>({...meta,inputBytes:prepared.get(meta.id).inputBytes})),qualification:'Host-declared capability; capacity is a hint. Each selected recipient needs separate consent. No retry after dispatch.'});
+ for(const route of eligible)prepared.set(route.id,workspace.prepareRequest({handle:route.handle,model:route.model,inputBytes:estimate,maxOutputTokens,operation:payload},{investigationVersion:version}));
+ const plan=workspace.admitOperation({schema:'sutra-provider-task/v1',version,investigationBudget,capability,operation:payload,disclosure:[...disclosure],maxOutputTokens,timeoutMs,localFirst,routes:eligible.map(({handle,...meta})=>({...meta,inputBytes:prepared.get(meta.id).inputBytes})),qualification:'Host-declared capability; capacity is a hint. Each selected recipient needs separate consent. No retry after dispatch.'});
  const bytes=new TextEncoder().encode(JSON.stringify(plan)),digest=await crypto.subtle.digest('SHA-256',bytes);
  const planPin='sha256:'+Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
  check();let consumed=false;
@@ -44,7 +45,8 @@ export async function prepareAuthorizedProviderTask({workspace,routes,capability
   const inputBytes=prepared.get(route.id).inputBytes;
   const cap=workspace.dispatchCapacity(),profile=cap.profiles.find(p=>p.profileId===route.profileId);
   if(!profile?.enabled)return 'PROFILE_DISABLED';
-  if(!capacitySlots(cap.global,maxOutputTokens,inputBytes)||!capacitySlots(profile,maxOutputTokens,inputBytes))return 'BUDGET';
+  const provider=cap.providerGroups.find(p=>p.providerId===route.providerId),investigation=cap.investigations.find(p=>p.version===version);
+  if([cap.global,profile,provider,investigation].some(bucket=>!capacitySlots(bucket,maxOutputTokens,inputBytes)))return 'BUDGET';
   return 'CAPACITY_HINT';
  };
  const preparedPlan=Object.freeze({plan,planPin,async execute({approvedPlanPin,consentInspector,signal,assertCurrent:executionFence=()=>{},onRouteEvent}={}){

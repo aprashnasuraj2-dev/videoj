@@ -71,7 +71,7 @@ function endpoint(input,transportClass){
  }else stop('TRANSPORT_CLASS');
  return url.href;
 }
-export function createProtocolWorkspace({connections,adapters=[],exchange,globalLimits,defaultProfileLimits,leaseTicks,randomBytes,clock}={}){
+export function createProtocolWorkspace({connections,adapters=[],exchange,globalLimits,defaultProfileLimits,providerLimits,leaseTicks,randomBytes,clock}={}){
  if(!Array.isArray(connections)||connections.length<1||connections.length>8||!dense(connections)||!Array.isArray(adapters)||adapters.length>8||!dense(adapters)||typeof exchange!=='function')stop('CONFIG');
  const registry=new Map(builtin.map(x=>[x.id,Object.freeze({...x})]));
  for(const a of adapters){
@@ -97,11 +97,12 @@ export function createProtocolWorkspace({connections,adapters=[],exchange,global
   if(!closed(decoded,['text','outputTokens'])||!str(decoded.text,16000)||!size(decoded.outputTokens,0,operation.outputCap))stop('USAGE');
   return {actualInputBytes:bytes(operation.wireText),actualOutputTokens:decoded.outputTokens,value:{text:decoded.text}};
  }}));
- const workspace=createProviderWorkspace({catalog:[...map.values()].map(({id,label,models,capabilities})=>({id,label,models,...(capabilities===undefined?{}:{capabilities})})),transports,globalLimits,defaultProfileLimits,leaseTicks,randomBytes,clock});
+ const workspace=createProviderWorkspace({catalog:[...map.values()].map(({id,label,models,capabilities})=>({id,label,models,...(capabilities===undefined?{}:{capabilities})})),transports,globalLimits,defaultProfileLimits,providerLimits,leaseTicks,randomBytes,clock});
  // Trusted host preflight: encode exactly once without reserving or contacting a provider.
  // The retained request is private, single-use and bound to the current credential generation.
- function prepareRequest(input){
+ function prepareRequest(input,{investigationVersion}={}){
   if(!closed(input,['handle','model','inputBytes','maxOutputTokens','operation'])||!size(input.maxOutputTokens,1,8192)||!size(input.inputBytes,1,1048576))stop('REQUEST');
+  if(investigationVersion!==undefined&&!workspace.budgetSnapshot().investigations.some(i=>i.version===investigationVersion))stop('INVESTIGATION');
   const fence=workspace.capturePublicationFence(),profile=workspace.describeRoute(input.handle),c=map.get(profile.providerId);
   const {handle,model,maxOutputTokens}=input;
   if(!c||!c.models.includes(model))stop('MODEL');
@@ -117,15 +118,15 @@ export function createProtocolWorkspace({connections,adapters=[],exchange,global
    if(signal?.aborted)stop('CANCELLED');
    if(consumed)stop('CONSUMED');
    fence();consumed=true;
-   return workspace.execute({handle,model,inputBytes,maxOutputTokens,operation:{wireText,outputCap:maxOutputTokens}},{signal});
+   return workspace.execute({handle,model,inputBytes,maxOutputTokens,operation:{wireText,outputCap:maxOutputTokens}},{signal,investigationVersion});
   }});
  }
  return Object.freeze({...workspace,transportMode:'injected-protocol-laboratory',
   connections:Object.freeze([...map.values()].map(({id,label,protocol,transportClass,models})=>Object.freeze({id,label,protocol,transportClass,models}))),
   prepareRequest,
-  async execute(input,{signal}={}){
+  async execute(input,{signal,investigationVersion}={}){
    if(signal?.aborted)stop('CANCELLED');
-   return prepareRequest(input).execute({signal});
+   return prepareRequest(input,{investigationVersion}).execute({signal});
   }
  });
 }
