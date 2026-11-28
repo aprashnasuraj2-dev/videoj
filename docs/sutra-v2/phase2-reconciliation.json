@@ -1022,7 +1022,7 @@
         "packages/sutra-knowledge/reference/verify_investigation_history.py"
       ],
       "evidence": [],
-      "missingAcceptance": "Incremental correction/withdrawal equals full recompute under shared descendants, concurrency, stale cache and interrupted writes.; deep history comparison candidate added; exact-head independent and browser evidence required."
+      "missingAcceptance": "Incremental correction/withdrawal equals full recompute under shared descendants, concurrency, stale cache and interrupted writes.; deep history comparison candidate added; exact-head independent and browser evidence required. Private retained-session reuse added; exact-head regression and broader interruption evidence required."
     },
     {
       "id": "V2-LK10-VERSION-CONTROL",
@@ -1680,6 +1680,19 @@
         "packages/sutra-inference/README.md",
         "docs/sutra-v2/phase2-reconciliation.json",
         "docs/sutra-v2/workstreams/01-model-orchestration.md"
+      ],
+      "ci": "pending at creation"
+    },
+    {
+      "id": "phase2-private-history-incremental-admission",
+      "parent": "6922028363ab5fa696408c5a1980bcfccb65897a",
+      "qualification": "Exact private retained-session reuse; independent full replay preserved. No durable cache or performance SLA.",
+      "changedFiles": [
+        "packages/sutra-knowledge/investigation-history.js",
+        "packages/sutra-knowledge/test/investigation-history.test.mjs",
+        "apps/sutra-v2/src/reviewed-workspace.js",
+        "docs/sutra-v2/workstreams/02-persistent-knowledge.md",
+        "docs/sutra-v2/phase2-reconciliation.json"
       ],
       "ci": "pending at creation"
     }

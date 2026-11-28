@@ -111,3 +111,30 @@ test('comparison never returns a current-head receipt after concurrent history m
  else assert.match(compare.reason.message,/HISTORY_STALE_HISTORY/);
  assert.equal(h.snapshot().view.branches.length,2);
 });
+
+for(const domain of ['finance','engineering'])test(domain+' private history replay reuses exact parents, isolates siblings and matches full reports',async()=>{
+ const a=await livingFixture(domain),b=await livingFixture(domain,{revised:true,previousDigest:a.digest}),
+ c=await livingFixture(domain,{revised:true,irrelevant:true,previousDigest:b.digest}),d=await livingFixture(domain,{withdraw:true,previousDigest:a.digest});
+ const h=await createInvestigationHistory(a.versionText,a.digest);
+ assert.equal(h.diagnostics().newVersions,1);assert.equal(h.diagnostics().retainedVersions,0);
+ let s=h.snapshot();const before=h.diagnostics();
+ await assert.rejects(h.append({expectedHistoryPin:s.digest,branch:'main',expectedHead:a.digest,versionText:b.versionText+' ',versionPin:b.digest}));
+ assert.deepEqual(h.snapshot(),s);assert.deepEqual(h.diagnostics(),before);
+ s=await append(h,s,'main',a.digest,b);
+ assert.equal(h.diagnostics().newVersions,1);assert.equal(h.diagnostics().retainedVersions,1);
+ assert.equal(h.diagnostics().arithmeticExecuted,3);assert.equal(h.diagnostics().arithmeticReused,3);
+ s=await append(h,s,'main',b.digest,c);
+ assert.equal(h.diagnostics().newVersions,1);assert.equal(h.diagnostics().retainedVersions,2);
+ assert.equal(h.diagnostics().arithmeticExecuted,0);assert.equal(h.diagnostics().arithmeticReused,6);
+ s=await h.fork({expectedHistoryPin:s.digest,branch:'withdrawal',fromDigest:a.digest});
+ assert.equal(h.diagnostics().retainedVersions,3);assert.equal(h.diagnostics().newVersions,0);
+ assert.equal(h.diagnostics().arithmeticExecuted,0);assert.equal(h.diagnostics().arithmeticReused,0);
+ s=await append(h,s,'withdrawal',a.digest,d);
+ assert.equal(h.diagnostics().retainedVersions,3);assert.equal(h.diagnostics().newVersions,1);
+ for(const v of [a,b,c,d])assert.deepEqual(h.restore(v.digest).report,v.report);
+ assert.deepEqual(await replayInvestigationHistory(s.historyText,s.digest),s.view);
+ const cold=await openInvestigationHistory(s.historyText,s.digest);
+ assert.deepEqual(cold.snapshot(),s);assert.equal(cold.diagnostics().newVersions,4);assert.equal(cold.diagnostics().retainedVersions,0);
+ for(const v of [a,b,c,d])assert.deepEqual(cold.restore(v.digest).report,v.report);
+ assert.equal(Object.hasOwn(s,'diagnostics'),false);
+});

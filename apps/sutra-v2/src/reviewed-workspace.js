@@ -1441,7 +1441,9 @@ function renderHistory(){
  else if(s.view.branches.some(b=>b.name==='main'))branch.value='main';
  if(s.view.versions.some(v=>v.digest===oldVersion))version.value=oldVersion;
  if(s.view.versions.some(v=>v.digest===oldRight))right.value=oldRight;else right.value=s.view.versions.at(-1).digest;
- by('history-result').textContent=[s.view.versions.length+' exact version(s) · '+s.view.branches.length+' branch(es)',...s.view.branches.map(b=>b.name+' → '+b.head),
+ const replay=history.diagnostics();
+ by('history-result').textContent=[s.view.versions.length+' exact version(s) · '+s.view.branches.length+' branch(es)',
+ 'Last local admission: '+replay.retainedVersions+' retained version(s), '+replay.newVersions+' newly admitted · '+replay.arithmeticExecuted+' arithmetic nodes executed, '+replay.arithmeticReused+' reused.',...s.view.branches.map(b=>b.name+' → '+b.head),
  ...s.view.versions.map(v=>v.digest.slice(7,19)+' · parent '+(v.parent?.slice(7,19)??'root')+' · '+v.triage.replaceAll('_',' ')),s.view.qualification].join('\n');
  historyControl();
 }

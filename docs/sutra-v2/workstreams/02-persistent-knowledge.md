@@ -87,3 +87,7 @@ conditional outcomes; browser export and seven mutated report controls are in th
 existing history verification workflow. Bounded to existing 12 versions/8 branches.
 No claim of physical durability, empirical truth, or generalized semantic correctness.
 Exact-head Node/browser/Python evidence pending.
+
+## Phase 2 — exact retained-session incremental history
+
+Parent `6922028363ab5fa696408c5a1980bcfccb65897a`. Existing private replay sessions are forked from the actual admitted parent, never a sibling or imported report. The local history transaction reuses exact privately retained version bytes/reports/sessions; a branch-only update executes no version replay. A new version is admitted once, with provenance-bound arithmetic reuse. Independent full replay remains available and unchanged in portable view. Cold opening re-admits every version from bytes; no exported or durable cache is trusted. Diagnostics describe only the last local admission, not a benchmark or SLA. Finance and engineering regressions cover correction, irrelevant changes, withdrawals, sibling isolation, failed admission rollback, cold reopen and full-report equality. No change to durable-host CAS or filesystem profile. Exact-head CI pending.
