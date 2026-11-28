@@ -245,7 +245,7 @@ test('proof archive alteration is refused and inspection has no execution author
  assert.equal(s.snapshot().current.report.graphDigest,r.report.graphDigest);
 });
 
-import {createNetworkDesigner,composeProfile,parseDesign,networkText,delegationAnalysis,compareDesigns} from '../src/event-horizon/network-designer.js';
+import {createNetworkDesigner,composeProfile,parseDesign,networkText,delegationAnalysis,compareDesigns,buildPublisherBundle} from '../src/event-horizon/network-designer.js';
 test('network designer admits variable topology definitions and exports actual compiler-compatible JSON',async()=>{
  for(const count of [1,2,6,10,12]){
   for(const profile of count===1?['single']:['parallel','hierarchy','challenge']){
@@ -622,4 +622,23 @@ test('network revision comparison exposes additions, removals, changed disclosur
  assert.ok(Object.isFrozen(diff.changed[0].fields));
  const malformed=JSON.parse(networkText(next));malformed.tools[0].tools.push('missing');
  assert.throws(()=>compareDesigns(baseline,malformed));
+});
+
+test('publisher studio produces exact portable artifacts verified through the real local loader without external contacts',async()=>{
+ const definition=composeProfile('parallel',3);
+ const bundle=await buildPublisherBundle(definition,{name:'field_investigation',origin:'https://publisher.example',notices:'Local authored sample'});
+ const manifest=JSON.parse(bundle.manifestText),network=JSON.parse(bundle.networkText);
+ assert.equal(manifest.networks[0].hocon,'./field_investigation.network.json');
+ assert.equal(manifest.networks[0].front_man,definition.tools[0].name);
+ assert.deepEqual(manifest.allowed_peers,[]);assert.deepEqual(network,definition);
+ assert.equal(bundle.definitionCount,3);
+ for(const [kind,text] of [['manifest',bundle.manifestText],['definition',bundle.networkText]]){
+  const bytes=new TextEncoder().encode(text),hash='sha256:'+Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+  assert.equal(bundle.receipt.artifactDigests[kind],hash);
+ }
+ assert.equal(bundle.receipt.notices,'Local authored sample');
+ assert.ok(Object.isFrozen(bundle.receipt));
+ await assert.rejects(buildPublisherBundle(definition,{name:'../bad',origin:'https://publisher.example'}));
+ for(const origin of ['https://publisher.example/path','https://x:y@publisher.example','http://publisher.example','https://publisher.example?x=1'])
+  await assert.rejects(buildPublisherBundle(definition,{name:'valid',origin}));
 });

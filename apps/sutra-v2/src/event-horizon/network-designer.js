@@ -1,5 +1,6 @@
 import {compileNetwork} from '../../../../packages/sutra-runtime/index.js';
 import {parseUniqueJson} from '../../../../packages/sutra-runtime/strict-json.js';
+import {inspectManifest,inspectPublishedNetwork} from './passports.js';
 
 export const DESIGN_LIMITS=Object.freeze({agents:32,edgesPerAgent:16,bytes:65536,history:24});
 const idPattern=/^[A-Za-z][A-Za-z0-9_]{0,59}$/;
@@ -281,4 +282,28 @@ export function compareDesigns(before,after){
   definitionOrderChanged,previousFront:a.front,nextFront:b.front,
   exactSame:a.text===b.text,requiresFreshApproval:a.text!==b.text,
   qualification:'Local draft comparison only. Unchanged declarations are not reusable execution artifacts. Actual disclosure and remaining budget require a new execution preview.'});
+}
+
+// Build a locally inspected publication candidate using the actual same-origin
+// manifest loader. The transport only reads the two in-memory artifacts;
+// even a real intended origin is never contacted. No publication authority.
+export async function buildPublisherBundle(definition,{name,origin,notices=''}={}){
+ if(!validId(name)||typeof origin!=='string'||origin.length>2048||typeof notices!=='string'||notices.length>2000)fail('PUBLISHER_INPUT');
+ const admitted=admitDesign(definition,{name});
+ const filename=name+'.network.json';
+ const manifest={networks:[{name,front_man:admitted.front,hocon:'./'+filename,description:admitted.definition.metadata.description}],allowed_peers:[],peer_policy:{mode:'allowlist'},deployment:{mode:'static'}};
+ const index=inspectManifest(manifest,origin);
+ const manifestText=JSON.stringify(manifest,null,2)+'\n';
+ const artifacts=new Map([[origin+'/agents/agent-manifest.json',manifestText],[index.networks[0].artifact,admitted.text]]);
+ const reads=[];
+ const preview=await inspectPublishedNetwork(origin,name,{fetchImpl:async(url,init)=>{
+  if(!artifacts.has(url)||init.signal?.aborted)fail('PUBLISHER_ARTIFACT');
+  reads.push(url);
+  return new Response(artifacts.get(url),{status:200,headers:{'Content-Type':'application/json'}});
+ }});
+ if(reads.length!==2||new Set(reads).size!==2||preview.front!==admitted.front)fail('PUBLISHER_PREVIEW');
+ const receipt={schema:'sutra-local-publication-preview/v1',intendedOrigin:origin,networkName:name,front:preview.front,
+  notices,artifactDigests:preview.digests,artifactFiles:{manifest:'agents/agent-manifest.json',definition:'agents/'+filename},
+  scope:'Local in-memory inspection only; no DNS, deployment, external contact, provider execution, publisher identity verification or grant.'};
+ return freeze({name,origin,front:preview.front,manifestText,networkText:admitted.text,filename,receipt,definitionCount:preview.definitionCount});
 }

@@ -81,6 +81,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    assert.match(await page.locator('#eh-design-status').innerText(),/delegation admitted/);
    assert.match(await page.locator('#eh-network-designer .eh-revision-diff').innerText(),/Added definitions\s+evidence/);
    assert.match(await page.locator('#eh-network-designer .eh-revision-diff').innerText(),/New delegation links\s+specialist → evidence/);
+   await page.locator('#eh-network-designer').getByText('Publisher studio — local export only',{exact:true}).click();
+   await page.locator('#eh-network-designer').getByRole('button',{name:'Inspect local publication bundle',exact:true}).click();
+   await page.waitForFunction(()=>document.querySelector('#eh-network-designer .eh-publisher-preview').textContent.includes('front specialist'));
+   assert.equal(await page.locator('#eh-network-designer').getByRole('button',{name:'Download agent-manifest.json',exact:true}).isDisabled(),true);
+   await page.locator('#eh-network-designer').getByLabel('I reviewed the exact public manifest and network text for secrets, private data and publication rights').check();
+   assert.equal(await page.locator('#eh-network-designer').getByRole('button',{name:'Download agent-manifest.json',exact:true}).isDisabled(),false);
+   await page.locator('#eh-network-designer').getByLabel('Intended publisher origin').fill('https://new.example');
+   assert.equal(await page.locator('#eh-network-designer').getByRole('button',{name:'Download agent-manifest.json',exact:true}).isDisabled(),true);
    await page.locator('[data-definition=evidence]').click();
    await page.locator('#eh-network-designer').getByLabel('Delegate to').selectOption('specialist');
    await page.locator('#eh-network-designer').getByRole('button',{name:'Connect selected definition',exact:true}).click();

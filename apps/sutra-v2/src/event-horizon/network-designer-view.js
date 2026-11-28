@@ -1,4 +1,4 @@
-import {createNetworkDesigner,composeProfile,parseDesign,designGraph,compareDesigns,DESIGN_LIMITS} from './network-designer.js';
+import {createNetworkDesigner,composeProfile,parseDesign,designGraph,compareDesigns,buildPublisherBundle,DESIGN_LIMITS} from './network-designer.js';
 import {layoutGraph} from './layout.js';
 import {mountDesignedExecution} from './designed-execution-view.js';
 
@@ -78,7 +78,7 @@ export function mountNetworkDesigner(root,executionHooks={}){
  let dirty=false;
  let serial=0;
  let layoutMode='auto';
- let baseline=null;
+ let baseline=null,publisherPreview=null,publisherRevision=null;
  const status=E('p','One local definition. No instances running.','eh-state');
  status.id='eh-design-status';
  status.setAttribute('role','status');
@@ -205,7 +205,36 @@ export function mountNetworkDesigner(root,executionHooks={}){
  });
  const clearBaseline=button('Clear retained baseline',()=>{baseline=null;renderRevision();sync();});
  revisionPanel.append(E('p','Compare declared definitions and possible delegation paths before preparing new execution. This does not preserve grants, model results or reusable execution artifacts. The baseline stays in memory only.','eh-copy'),pinBaseline,clearBaseline,revisionStatus,revisionDiff);
- section.append(toolbar,status,digest,summary,presets,metadata,layout,importPanel,revisionPanel,rawPanel);
+ const publisher=E('details',undefined,'eh-timeline');publisher.append(E('summary','Publisher studio — local export only'));
+ const publisherName=input('custom_network'),publisherOrigin=input('https://publisher.example',2048),publisherNotices=textarea('',2000);
+ const publisherStatus=E('p','No publication candidate inspected.','eh-state');publisherStatus.setAttribute('role','status');
+ const publisherDetails=E('div',undefined,'eh-publisher-preview'),publisherApproval=E('input');publisherApproval.type='checkbox';
+ const publisherApprove=field('I reviewed the exact public manifest and network text for secrets, private data and publication rights',publisherApproval);
+ const publisherBuild=button('Inspect local publication bundle',async()=>{
+  if(busy||dirty||execution.isRunning())return;
+  busy=true;invalidatePublisher();sync();
+  try{
+   const state=designer.snapshot();
+   const next=await buildPublisherBundle(state.definition,{name:publisherName.value.trim(),origin:publisherOrigin.value.trim(),notices:publisherNotices.value});
+   if(designer.snapshot().revision!==state.revision)throw Error('DESIGN_STALE');
+   publisherPreview=next;publisherRevision=state.revision;
+   publisherStatus.textContent='Local manifest and graph validated through the existing loader. No external network contacted.';
+   publisherDetails.append(E('p','Intended origin: '+next.origin,'eh-copy'),E('p','Network '+next.name+' · front '+next.front+' · '+next.definitionCount+' definitions','eh-copy'));
+   for(const [label,text] of [['Manifest — '+next.receipt.artifactDigests.manifest,next.manifestText],['Network — '+next.receipt.artifactDigests.definition,next.networkText]]){
+    const details=E('details',undefined,'eh-timeline');details.append(E('summary',label),E('pre',text,'eh-quote'));publisherDetails.append(details);
+   }
+  }catch(e){publisherStatus.textContent='Publication preview refused: '+errorCode(e);}
+  finally{busy=false;sync();}
+ });
+ function publisherReady(){return !busy&&!dirty&&!!publisherPreview&&publisherRevision===designer.snapshot().revision&&publisherApproval.checked;}
+ const publisherManifest=button('Download agent-manifest.json',()=>{if(publisherReady())download('agent-manifest.json',publisherPreview.manifestText);});
+ const publisherNetwork=button('Download network artifact',()=>{if(publisherReady())download(publisherPreview.filename,publisherPreview.networkText);});
+ const publisherReceipt=button('Download local inspection receipt',()=>{if(publisherReady())download('publisher-preview-receipt.json',JSON.stringify(publisherPreview.receipt,null,2)+'\n');});
+ function invalidatePublisher(){publisherPreview=null;publisherRevision=null;publisherApproval.checked=false;publisherDetails.replaceChildren();publisherStatus.textContent='No publication candidate inspected. Inspect the current draft first.';}
+ for(const el of [publisherName,publisherOrigin,publisherNotices])el.addEventListener('input',()=>{invalidatePublisher();sync();});
+ publisherApproval.addEventListener('change',sync);
+ publisher.append(E('p','Prepare two declarative files for a future /agents/ directory. Review the exact public content before download; keep the receipt private unless you choose to disclose it. This studio does not publish, configure DNS, grant permission or test the intended host.','eh-copy'),field('Published network ID',publisherName),field('Intended publisher origin',publisherOrigin),field('Rights and attribution notices',publisherNotices),publisherBuild,publisherStatus,publisherDetails,publisherApprove,publisherManifest,publisherNetwork,publisherReceipt);
+ section.append(toolbar,status,digest,summary,presets,metadata,layout,importPanel,revisionPanel,publisher,rawPanel);
  function renderRevision(){
   revisionDiff.replaceChildren();
   if(!baseline){revisionStatus.textContent='No baseline retained.';return;}
@@ -219,7 +248,7 @@ export function mountNetworkDesigner(root,executionHooks={}){
  }
  root.append(section);
  const execution=mountDesignedExecution(section,{snapshot:designer.snapshot,isDirty:()=>dirty,...executionHooks});
- function markDirty(){dirty=true;execution.invalidate();status.textContent='Unapplied field edits. Apply or select a definition to discard.';sync();}
+ function markDirty(){dirty=true;invalidatePublisher();execution.invalidate();status.textContent='Unapplied field edits. Apply or select a definition to discard.';sync();}
  for(const el of [networkDescription,networkSteps])el.addEventListener('input',markDirty);
  function mutate(fn,message,choose){
   if(busy)return false;
@@ -227,6 +256,7 @@ export function mountNetworkDesigner(root,executionHooks={}){
    const next=fn();
    selected=next.definition.tools.some(a=>a.name===(choose??selected))?choose??selected:next.front;
    dirty=false;
+   invalidatePublisher();
    execution.invalidate();
    digest.textContent='';
    status.textContent=message;
@@ -351,6 +381,10 @@ export function mountNetworkDesigner(root,executionHooks={}){
   exportButton.disabled=busy||dirty;
   pinBaseline.disabled=busy||dirty||execution.isRunning();
   clearBaseline.disabled=busy||!baseline;
+  publisherBuild.disabled=busy||dirty||execution.isRunning();
+  for(const el of [publisherName,publisherOrigin,publisherNotices])el.disabled=busy;
+  publisherApproval.disabled=busy||!publisherPreview||dirty;
+  for(const el of [publisherManifest,publisherNetwork,publisherReceipt])el.disabled=!publisherReady();
   loadPreset.disabled=busy;
   applyMetadata.disabled=busy;
   add.disabled=busy||state.definition.tools.length>=DESIGN_LIMITS.agents;
