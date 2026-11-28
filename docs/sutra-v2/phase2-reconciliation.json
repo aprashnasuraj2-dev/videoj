@@ -41,13 +41,16 @@
         "packages/sutra-inference/budget-ledger.js",
         "packages/sutra-inference/provider-workspace.js",
         "packages/sutra-inference/authorized-routing.js",
-        "packages/sutra-inference/protocol-workspace.js"
+        "packages/sutra-inference/protocol-workspace.js",
+        "packages/sutra-inference/test/protocol-workspace.test.mjs",
+        "packages/sutra-inference/test/provider-workspace.test.mjs"
       ],
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194875",
-        "docs/sutra-v2/workstreams/01-model-orchestration.md"
+        "docs/sutra-v2/workstreams/01-model-orchestration.md",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
       ],
-      "missingAcceptance": "Define and verify capability negotiation for heterogeneous OpenAI-compatible, local/BYOM and future adapter profiles without vendor-specific agent roles.; logical-expiry fix is pending exact-head CI; no global distributed or monetary cap."
+      "missingAcceptance": "Negotiation remains declaration-based; heterogeneous live interoperability is separately gated."
     },
     {
       "id": "V2-ORCH-003",
@@ -61,13 +64,15 @@
         "packages/sutra-inference/protocol-workspace.js",
         "packages/sutra-knowledge/council-scheduler.js",
         "packages/sutra-knowledge/expression-council.js",
-        "packages/sutra-knowledge/approved-expression-council.js"
+        "packages/sutra-knowledge/approved-expression-council.js",
+        "packages/sutra-research/test/postgres-provider.integration.mjs"
       ],
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194875",
-        "docs/sutra-v2/workstreams/01-model-orchestration.md"
+        "docs/sutra-v2/workstreams/01-model-orchestration.md",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514581/job/141082569074"
       ],
-      "missingAcceptance": "Implement global, per-provider, per-investigation and per-call concurrency/budget accounting with conservative unknown-charge handling.; cross-process persistence and cross-transport shared authority remain open."
+      "missingAcceptance": "Research broker, peer and acquisition resources are not yet one shared provider-wide monetary authority."
     },
     {
       "id": "V2-ORCH-004",
@@ -79,13 +84,17 @@
         "packages/sutra-inference/provider-workspace.js",
         "packages/sutra-inference/authorized-routing.js",
         "packages/sutra-inference/protocol-workspace.js",
-        "packages/sutra-knowledge/investigation-role-review.js"
+        "packages/sutra-knowledge/investigation-role-review.js",
+        "packages/sutra-inference/test/provider-workspace.test.mjs",
+        "packages/sutra-research/test/postgres-provider.integration.mjs"
       ],
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194875",
-        "docs/sutra-v2/workstreams/01-model-orchestration.md"
+        "docs/sutra-v2/workstreams/01-model-orchestration.md",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514581/job/141082569074"
       ],
-      "missingAcceptance": "Implement bounded cancellation semantics and distinguish local cancellation, provider completion and possible billing.; exact wire, invocation identity and shared authority candidate; durable replay and full integrated evidence remain open."
+      "missingAcceptance": "No upstream cancellation acknowledgement or provider billing evidence."
     },
     {
       "id": "V2-ORCH-005",
@@ -97,10 +106,14 @@
         "packages/sutra-inference/provider-workspace.js",
         "packages/sutra-inference/protocol-workspace.js",
         "packages/sutra-inference/authorized-routing.js",
-        "packages/sutra-knowledge/investigation-role-review.js"
+        "packages/sutra-knowledge/investigation-role-review.js",
+        "packages/sutra-knowledge/test/model-substitution.test.mjs",
+        "packages/sutra-inference/test/authorized-routing.test.mjs"
       ],
-      "evidence": [],
-      "missingAcceptance": "Verify route replacement ceremony invalidates stale approvals/disclosures while preserving prior pinned investigation evidence.; exact wire, invocation identity and shared authority candidate; durable replay and full integrated evidence remain open."
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "Full integrated browser route swap plus historical export replay in one acceptance scenario."
     },
     {
       "id": "V2-ORCH-006",
@@ -112,10 +125,14 @@
         "packages/sutra-inference/provider-workspace.js",
         "packages/sutra-inference/protocol-workspace.js",
         "packages/sutra-inference/authorized-routing.js",
-        "packages/sutra-knowledge/investigation-role-review.js"
+        "packages/sutra-knowledge/investigation-role-review.js",
+        "packages/sutra-inference/test/authorized-routing.test.mjs",
+        "packages/sutra-knowledge/test/model-substitution.test.mjs"
       ],
-      "evidence": [],
-      "missingAcceptance": "Add provider-result provenance sufficient to prove model replacement never rewrites already-pinned historical evidence.; exact wire, invocation identity and shared authority candidate; durable replay and full integrated evidence remain open."
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "Full history of provider-origin artifacts under provider rotation, with independent receipt reconstruction."
     },
     {
       "id": "V2-ORCH-007",
@@ -130,10 +147,16 @@
       "id": "V2-ORCH-008",
       "queueState": "remaining",
       "acceptance": "Demonstrate deterministic/manual/offline investigation remains useful when all model routes are unavailable.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Demonstrate deterministic/manual/offline investigation remains useful when all model routes are unavailable."
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        ".github/workflows/sutra-v2-workspace-browser.yml",
+        "packages/sutra-knowledge/test/role-recovery.test.mjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514495/job/141082568659",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "Integrated outage fixture across every configured model route while preserving full manual journey."
     },
     {
       "id": "V2-HIST-009",
@@ -267,126 +290,192 @@
       "queueState": "remaining",
       "acceptance": "Separate source authentication, measurement calibration, applicability and real-world truth in the receipt model.",
       "reconciliation": "partial; implementation candidate",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Separate source authentication, measurement calibration, applicability and real-world truth in the receipt model."
+      "implementation": [
+        "packages/sutra-knowledge/test/authenticated-acquisition.test.mjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "Explicit calibrated measurement profile and independently retained freshness evidence remain separate."
     },
     {
       "id": "V2-ACQ-003",
       "queueState": "remaining",
       "acceptance": "Model correlated/noisy observations without inventing independence or probabilities.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Model correlated/noisy observations without inventing independence or probabilities."
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-knowledge/test/robust-acquisition.test.mjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "Cross-action joint correlation restrictions are not yet represented; per-action adversarial envelope is conservative."
     },
     {
       "id": "V2-ACQ-004",
       "queueState": "remaining",
       "acceptance": "Support failed/unknown observations and bounded retry/replanning without converting failure into evidence.",
       "reconciliation": "partial; implementation candidate",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Support failed/unknown observations and bounded retry/replanning without converting failure into evidence."
+      "implementation": [
+        "packages/sutra-knowledge/test/robust-acquisition.test.mjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "Actual failure-aware retry/replanning with bounded new consent, not automatic execution."
     },
     {
       "id": "V2-ACQ-005",
       "queueState": "remaining",
       "acceptance": "Support one-time shared acquisition costs and marginal field-read costs across candidate investigations.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Support one-time shared acquisition costs and marginal field-read costs across candidate investigations."
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-knowledge/test/robust-acquisition.test.mjs",
+        "apps/sutra-v2/test/browser.cjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959"
+      ],
+      "missingAcceptance": "Real sourced cost estimates and policy portability across separate investigations remain distinct from the bounded model."
     },
     {
       "id": "V2-ACQ-006",
       "queueState": "remaining",
       "acceptance": "Add uncertain cost bounds and explicit privacy/disclosure exposure dimensions.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Add uncertain cost bounds and explicit privacy/disclosure exposure dimensions."
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-knowledge/test/disclosure-frontier.test.mjs",
+        "packages/sutra-knowledge/test/robust-acquisition.test.mjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "General interval cost uncertainty and real disclosure cost calibration are not established."
     },
     {
       "id": "V2-ACQ-007",
       "queueState": "remaining",
       "acceptance": "Compare minimax/regret/justified VOI strategies under declared assumptions; do not claim global optimality outside bounded cases.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Compare minimax/regret/justified VOI strategies under declared assumptions; do not claim global optimality outside bounded cases."
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-knowledge/test/robust-acquisition.test.mjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "Implement matched minimax-regret and justified probability/VOI alternatives under explicit assumptions."
     },
     {
       "id": "V2-ACQ-008",
       "queueState": "remaining",
       "acceptance": "Integrate actual consent before any external observation/source contact.",
       "reconciliation": "partial; implementation candidate",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Integrate actual consent before any external observation/source contact."
+      "implementation": [
+        "packages/sutra-knowledge/test/authenticated-acquisition.test.mjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "Browser-to-host authenticated action bridge and verified remote egress policy are not implemented."
     },
     {
       "id": "V2-ACQ-009",
       "queueState": "remaining",
       "acceptance": "Add source ancestry/independence representation so repeated URLs or signer identity do not imply independent evidence.",
       "reconciliation": "partial; implementation candidate",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Add source ancestry/independence representation so repeated URLs or signer identity do not imply independent evidence."
+      "implementation": [
+        "packages/sutra-knowledge/test/structural-exposure.test.mjs",
+        "packages/sutra-knowledge/test/source-provenance.test.mjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "Signed observation provenance needs explicit cross-action ancestry uncertainty; source-ID mismatch now refuses."
     },
     {
       "id": "V2-ACQ-010",
       "queueState": "remaining",
       "acceptance": "Integrate acquisition planning and result admission into the unified workspace.",
       "reconciliation": "partial; implementation candidate",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Integrate acquisition planning and result admission into the unified workspace."
+      "implementation": [
+        "apps/sutra-v2/test/browser.cjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959"
+      ],
+      "missingAcceptance": "Authenticated result admission and source-revision consent need integrated host path."
     },
     {
       "id": "V2-ACQ-011",
       "queueState": "remaining",
       "acceptance": "Add independent oracle/replay coverage for multi-action noisy/shared-cost cases.",
       "reconciliation": "partial; implementation candidate",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Add independent oracle/replay coverage for multi-action noisy/shared-cost cases."
+      "implementation": [
+        "packages/sutra-knowledge/test/robust-acquisition.test.mjs",
+        ".github/workflows/sutra-v2-knowledge.yml"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "Explicit joint correlation, regret/VOI and actual authenticated multi-step paths need independent profiles."
     },
     {
       "id": "V2-VER-001",
       "queueState": "remaining",
       "acceptance": "Extend independent interval verification across the supported expression/profile surface and document unsupported operations.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Extend independent interval verification across the supported expression/profile surface and document unsupported operations."
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-knowledge/test/reviewed-interval.test.mjs",
+        ".github/workflows/sutra-v2-knowledge.yml"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959"
+      ],
+      "missingAcceptance": "Maintain explicit supported-operator profile; unsupported affine/statistical uncertainty is not interval certification."
     },
     {
       "id": "V2-VER-002",
       "queueState": "remaining",
       "acceptance": "Add independent statistical-profile verification for supported binomial/hypergeometric or later profiles.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Add independent statistical-profile verification for supported binomial/hypergeometric or later profiles."
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-knowledge/test/reviewed-binomial.test.mjs",
+        "packages/sutra-knowledge/test/reviewed-fisher.test.mjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "No broad empirical validity, calibrated population model or unsupported statistical-profile claim."
     },
     {
       "id": "V2-VER-003",
       "queueState": "remaining",
       "acceptance": "Add independent semantic-record verification that checks structure/pins without pretending to certify meaning.",
       "reconciliation": "partial; implementation candidate",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Add independent semantic-record verification that checks structure/pins without pretending to certify meaning."
+      "implementation": [
+        ".github/workflows/sutra-v2-knowledge.yml"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959"
+      ],
+      "missingAcceptance": "Independence is algorithmic, not external human meaning judgment; new receipt/stream profiles require exact CI."
     },
     {
       "id": "V2-VER-004",
       "queueState": "remaining",
       "acceptance": "Add domain-specific independent reference implementations for at least two complete specialist journeys.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Add domain-specific independent reference implementations for at least two complete specialist journeys."
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-knowledge/test/specialist-revision-journey.test.mjs",
+        ".github/workflows/sutra-v2-knowledge.yml"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959"
+      ],
+      "missingAcceptance": "Full multi-document source extraction, freshness and qualified specialist judgment remain outside numerical replay."
     },
     {
       "id": "V2-VER-005",
@@ -402,100 +491,149 @@
         "apps/sutra-v2/src/reviewed-workspace.js",
         "apps/sutra-v2/index.html",
         "apps/sutra-v2/test/browser.cjs",
-        "packages/sutra-knowledge/reference/verify_investigation_history.py"
+        "packages/sutra-knowledge/reference/verify_investigation_history.py",
+        ".github/workflows/sutra-v2-knowledge.yml"
       ],
-      "evidence": [],
-      "missingAcceptance": "Publish clean build/replay instructions and verify them outside the primary JS implementation path.; deep history comparison candidate added; exact-head independent and browser evidence required."
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959"
+      ],
+      "missingAcceptance": "Document independent operator installation and replay beyond same-project CI; exact environment portability remains bounded."
     },
     {
       "id": "V2-VER-006",
       "queueState": "remaining",
       "acceptance": "Expand mutation corpus for stale pins, forged receipts, cycles, duplicate identities, semantic-envelope tampering and unsupported profiles.",
       "reconciliation": "partial; implementation candidate",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Expand mutation corpus for stale pins, forged receipts, cycles, duplicate identities, semantic-envelope tampering and unsupported profiles."
+      "implementation": [
+        "packages/sutra-knowledge/test/independent-generated-replay.test.mjs",
+        "packages/sutra-knowledge/test/source-provenance.test.mjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "New streaming and manual acquisition mutants need current exact CI; full cross-component combined adversarial suite remains open."
     },
     {
       "id": "V2-VER-007",
       "queueState": "remaining",
       "acceptance": "Record CPU/memory/input-size bounds for independent verification and refuse oversized artifacts deterministically.",
       "reconciliation": "partial; implementation candidate",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Record CPU/memory/input-size bounds for independent verification and refuse oversized artifacts deterministically."
+      "implementation": [
+        "packages/sutra-knowledge/test/history-scale.test.mjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "Measure independent verifier CPU and peak memory across all supported profiles and adversarial maximum inputs."
     },
     {
       "id": "V2-CF-001",
       "queueState": "remaining",
       "acceptance": "Wire counterfactual challenge into the unified investigation workspace.",
       "reconciliation": "partial; implementation candidate",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Wire counterfactual challenge into the unified investigation workspace."
+      "implementation": [
+        "apps/sutra-v2/test/browser.cjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959"
+      ],
+      "missingAcceptance": "Confirm Event Horizon primary flow invokes challenge and preserves exports through revision and recovery."
     },
     {
       "id": "V2-CF-002",
       "queueState": "remaining",
       "acceptance": "Create practical review UI for found witnesses, searched coverage and unresolved search.",
       "reconciliation": "partial; implementation candidate",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Create practical review UI for found witnesses, searched coverage and unresolved search."
+      "implementation": [
+        "apps/sutra-v2/test/browser.cjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959"
+      ],
+      "missingAcceptance": "Human usability and screen-reader acceptance plus import/resume review remain separate."
     },
     {
       "id": "V2-CF-003",
       "queueState": "remaining",
       "acceptance": "Preserve everywhere the distinction between “no witness yet” and “no witness in the fully exhausted declared domain”.",
       "reconciliation": "partial; implementation candidate",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Preserve everywhere the distinction between “no witness yet” and “no witness in the fully exhausted declared domain”."
+      "implementation": [
+        "packages/sutra-knowledge/test/semantic-counterfactual.test.mjs",
+        "packages/sutra-knowledge/test/streaming-counterfactual-search.test.mjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "Independent streaming verification must pass current exact CI; maintain unresolved versus decisive exhaustion throughout UI."
     },
     {
       "id": "V2-CF-004",
       "queueState": "remaining",
       "acceptance": "Expand material perturbations across year/sign/denominator/population/aggregation/units/causal assumptions.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Expand material perturbations across year/sign/denominator/population/aggregation/units/causal assumptions."
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-knowledge/test/semantic-counterfactual.test.mjs",
+        "packages/sutra-knowledge/test/semantic-probe-suite.test.mjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "Expand validated perturbation set for sign, denominator, population, aggregation, unit and causal semantics without changing frozen semantic kernel unnecessarily."
     },
     {
       "id": "V2-CF-005",
       "queueState": "remaining",
       "acceptance": "Support multi-axis ambiguity while keeping bounded evaluation and explicit truncation.",
       "reconciliation": "partial; implementation candidate",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Support multi-axis ambiguity while keeping bounded evaluation and explicit truncation."
+      "implementation": [
+        "packages/sutra-knowledge/test/semantic-world-grid.test.mjs",
+        "packages/sutra-knowledge/test/streaming-counterfactual-search.test.mjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "Independent streaming path and browser cap remain narrower than kernel's six-axis domain."
     },
     {
       "id": "V2-CF-006",
       "queueState": "remaining",
       "acceptance": "Measure runtime/memory scaling by evaluated worlds and candidate count.",
       "reconciliation": "partial; implementation candidate",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Measure runtime/memory scaling by evaluated worlds and candidate count."
+      "implementation": [
+        "packages/sutra-knowledge/test/streaming-counterfactual-search.test.mjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "Measure wall time and peak memory across worlds/candidate counts, including worst-case graphs."
     },
     {
       "id": "V2-CF-007",
       "queueState": "remaining",
       "acceptance": "Measure whether counterfactual probes reduce human review effort/error on frozen cases.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Measure whether counterfactual probes reduce human review effort/error on frozen cases."
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        ".github/workflows/sutra-v2-knowledge.yml",
+        "packages/sutra-knowledge/test/semantic-review-burden.test.mjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "Actual consenting human time/error impact of counterfactual probes is not established."
     },
     {
       "id": "V2-CF-008",
       "queueState": "remaining",
       "acceptance": "Connect counterfactual evidence to ambiguity review and benchmark artifacts without automatic semantic adoption.",
       "reconciliation": "partial; implementation candidate",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Connect counterfactual evidence to ambiguity review and benchmark artifacts without automatic semantic adoption."
+      "implementation": [
+        "packages/sutra-knowledge/test/semantic-probe-suite.test.mjs",
+        "packages/sutra-knowledge/test/investigation-challenge-review.test.mjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "New streaming review export requires independent replay and explicit cross-link to benchmark/review outcome measures."
     },
     {
       "id": "V2-SEC-001",
@@ -507,10 +645,15 @@
         "packages/sutra-inference/provider-workspace.js",
         "packages/sutra-inference/protocol-workspace.js",
         "packages/sutra-inference/authorized-routing.js",
-        "packages/sutra-knowledge/investigation-role-review.js"
+        "packages/sutra-knowledge/investigation-role-review.js",
+        ".github/workflows/sutra-v2-operator-browser.yml",
+        "packages/sutra-inference/test/authorized-routing.test.mjs"
       ],
-      "evidence": [],
-      "missingAcceptance": "Integrate credential generation/lifetime with #51 operator approval and common consent.; exact wire, invocation identity and shared authority candidate; durable replay and full integrated evidence remain open."
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514444/job/141082568593",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "Durable credential lifecycle across all host integration paths and revoked grants after restart."
     },
     {
       "id": "V2-SEC-002",
@@ -533,31 +676,45 @@
         "packages/sutra-inference/budget-ledger.js",
         "packages/sutra-inference/protocol-workspace.js",
         "packages/sutra-inference/authorized-routing.js",
-        "packages/sutra-knowledge/investigation-role-review.js"
+        "packages/sutra-knowledge/investigation-role-review.js",
+        "packages/sutra-runtime/test/peer-boundary.test.mjs",
+        "packages/sutra-inference/test/protocol-workspace.test.mjs"
       ],
       "evidence": [
         "docs/sutra-v2/workstreams/01-model-orchestration.md",
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194933"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194933",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
       ],
-      "missingAcceptance": "Verify transport isolation across provider, peer, evidence and local-witness paths.; exact wire, invocation identity and shared authority candidate; durable replay and full integrated evidence remain open."
+      "missingAcceptance": "Combined provider/peer/evidence/witness isolation in one threat suite and verified remote egress."
     },
     {
       "id": "V2-SEC-004",
       "queueState": "remaining",
       "acceptance": "Verify peer-to-peer/private-context isolation and prevent authority transfer through untrusted peer content.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Verify peer-to-peer/private-context isolation and prevent authority transfer through untrusted peer content."
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-runtime/test/private-context.test.mjs",
+        "packages/sutra-runtime/test/peer-boundary.test.mjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "Full integrated workspace cross-peer adversarial path with actual separate origins."
     },
     {
       "id": "V2-SEC-005",
       "queueState": "remaining",
       "acceptance": "Add cross-user/session isolation tests for storage, receipts, credentials, approvals and cached investigations.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Add cross-user/session isolation tests for storage, receipts, credentials, approvals and cached investigations."
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-research/test/postgres-provider.integration.mjs",
+        "packages/sutra-runtime/test/private-context.test.mjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514581/job/141082569074",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "Integrated cross-user/session test over storage, approval, receipts, credentials and cached investigations with no shared authority."
     },
     {
       "id": "V2-SEC-006",
@@ -567,13 +724,16 @@
       "implementation": [
         "packages/sutra-research/model-broker.js",
         "packages/sutra-inference/provider-workspace.js",
-        "packages/sutra-research/test/model-broker.test.mjs"
+        "packages/sutra-research/test/model-broker.test.mjs",
+        "packages/sutra-inference/test/protocol-workspace.test.mjs",
+        "packages/sutra-runtime/test/private-context.test.mjs"
       ],
       "evidence": [
         "docs/sutra-v2/workstreams/01-model-orchestration.md",
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194933"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194933",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
       ],
-      "missingAcceptance": "Expand secret adversaries beyond exact canaries: split/encoded/alternative representations where technically supportable; explicitly document residual non-DLP scope.; escaped literal credential boundary fixed, full split/encoded adversaries and integrated browser/host acceptance remain open."
+      "missingAcceptance": "Split/alternate encodings and residual non-DLP scope need expanded explicit tests."
     },
     {
       "id": "V2-SEC-007",
@@ -583,31 +743,45 @@
       "implementation": [
         "packages/sutra-research/model-broker.js",
         "packages/sutra-inference/provider-workspace.js",
-        "packages/sutra-research/test/model-broker.test.mjs"
+        "packages/sutra-research/test/model-broker.test.mjs",
+        "packages/sutra-knowledge/test/semantic-intake-security.test.mjs",
+        "packages/sutra-runtime/test/peer-boundary.test.mjs"
       ],
       "evidence": [
         "docs/sutra-v2/workstreams/01-model-orchestration.md",
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194933"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194933",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514482/job/141082568603",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
       ],
-      "missingAcceptance": "Run integrated prompt/document injection and poisoned-reference tests through the real workspace.; escaped literal credential boundary fixed, full split/encoded adversaries and integrated browser/host acceptance remain open."
+      "missingAcceptance": "Integrated poisoned-source/injection from actual document intake through reviewed browser output and external action boundary."
     },
     {
       "id": "V2-SEC-008",
       "queueState": "remaining",
       "acceptance": "Enforce disclosure budgets consistently across model, peer and acquisition flows.",
       "reconciliation": "partial; implementation candidate",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Enforce disclosure budgets consistently across model, peer and acquisition flows."
+      "implementation": [
+        "packages/sutra-inference/test/protocol-workspace.test.mjs",
+        "packages/sutra-knowledge/test/disclosure-frontier.test.mjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "Common cumulative disclosure accounting across model, peer and acquisition paths; host authenticated consent now exact."
     },
     {
       "id": "V2-SEC-009",
       "queueState": "remaining",
       "acceptance": "Verify coordinated rollback/recovery/refinement does not restore revoked authority.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Verify coordinated rollback/recovery/refinement does not restore revoked authority."
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-knowledge/test/history-witness-client.test.mjs",
+        "packages/sutra-knowledge/test/role-recovery.test.mjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "Coordinated storage/witness/credential rollback against real combined authority and external retained state."
     },
     {
       "id": "V2-SEC-010",
@@ -632,63 +806,97 @@
       "queueState": "remaining",
       "acceptance": "Integrate #56 counterfactual challenge and coverage state.",
       "reconciliation": "partial; implementation candidate",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Integrate #56 counterfactual challenge and coverage state."
+      "implementation": [
+        "apps/sutra-v2/test/browser.cjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959"
+      ],
+      "missingAcceptance": "Primary objective-first Event Horizon integration and human acceptance."
     },
     {
       "id": "V2-UX-005",
       "queueState": "remaining",
       "acceptance": "Integrate #54 acquisition planning/receipt admission under explicit consent.",
       "reconciliation": "partial; implementation candidate",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Integrate #54 acquisition planning/receipt admission under explicit consent."
+      "implementation": [
+        "apps/sutra-v2/test/browser.cjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959"
+      ],
+      "missingAcceptance": "Authenticated external receipt flow requires explicit user consent and trusted host integration."
     },
     {
       "id": "V2-UX-006",
       "queueState": "remaining",
       "acceptance": "Integrate #51 provider/operator approval without making model use mandatory.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Integrate #51 provider/operator approval without making model use mandatory."
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        ".github/workflows/sutra-v2-operator-browser.yml",
+        ".github/workflows/sutra-v2-workspace-browser.yml"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514444/job/141082568593",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514495/job/141082568659"
+      ],
+      "missingAcceptance": "Connect operator-approved route choice to exact objective-first workspace investigation with no model mandatory."
     },
     {
       "id": "V2-UX-007",
       "queueState": "remaining",
       "acceptance": "Complete one coherent flow: question → evidence → interpretations → review → investigation → conclusion → challenge → revision → impact → export.",
       "reconciliation": "partial; implementation candidate",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Complete one coherent flow: question → evidence → interpretations → review → investigation → conclusion → challenge → revision → impact → export."
+      "implementation": [
+        ".github/workflows/sutra-v2-workspace-browser.yml"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514495/job/141082568659"
+      ],
+      "missingAcceptance": "Single coherent objective-first path across every listed phase, including manual receipt and challenge replay, with acceptance test."
     },
     {
       "id": "V2-UX-008",
       "queueState": "remaining",
       "acceptance": "Implement cancellation/error/recovery UX that distinguishes refused, failed, unknown and recoverable states.",
       "reconciliation": "partial; implementation candidate",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Implement cancellation/error/recovery UX that distinguishes refused, failed, unknown and recoverable states."
+      "implementation": [
+        "packages/sutra-knowledge/test/investigation-history.test.mjs",
+        "packages/sutra-knowledge/test/role-recovery.test.mjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "Unified status semantics across every host flow and integrated cancellation/recovery accessibility."
     },
     {
       "id": "V2-UX-009",
       "queueState": "remaining",
       "acceptance": "Support larger bounded portable investigations with deterministic refusal when size limits are exceeded.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Support larger bounded portable investigations with deterministic refusal when size limits are exceeded."
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-knowledge/test/history-scale.test.mjs",
+        "packages/sutra-knowledge/test/investigation-history.test.mjs"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "Larger portable version envelope and measured resource ceilings beyond current 256 KiB/12-version limit."
     },
     {
       "id": "V2-UX-010",
       "queueState": "remaining",
       "acceptance": "Make the manual/offline/no-model path a first-class complete journey.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Make the manual/offline/no-model path a first-class complete journey."
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        ".github/workflows/sutra-v2-workspace-browser.yml",
+        ".github/workflows/sutra-v2-knowledge.yml"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514495/job/141082568659",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959"
+      ],
+      "missingAcceptance": "Full objective-first no-route outage acceptance plus human usability evaluation."
     },
     {
       "id": "V2-UX-011",
@@ -1000,10 +1208,16 @@
       "id": "V2-LK08-KNOWLEDGE-GRAPH",
       "queueState": "remaining",
       "acceptance": "Versioned claims/evidence/assumptions/hypotheses/definitions/observations/derived values/contradictions/questions/decisions/plans/proofs have typed provenance and cycle-safe executable edges.",
-      "reconciliation": "uninspected at requirement level",
-      "implementation": [],
-      "evidence": [],
-      "missingAcceptance": "Versioned claims/evidence/assumptions/hypotheses/definitions/observations/derived values/contradictions/questions/decisions/plans/proofs have typed provenance and cycle-safe executable edges."
+      "reconciliation": "partial; implementation candidate",
+      "implementation": [
+        "packages/sutra-knowledge/test/revision-dependency-closure.test.mjs",
+        ".github/workflows/sutra-v2-knowledge.yml"
+      ],
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959"
+      ],
+      "missingAcceptance": "Full versioned claim/evidence/assumption/hypothesis/definition/observation/derived/contradiction/question/decision/plan/proof graph integration."
     },
     {
       "id": "V2-LK09-REVISION",
@@ -1019,10 +1233,13 @@
         "apps/sutra-v2/src/reviewed-workspace.js",
         "apps/sutra-v2/index.html",
         "apps/sutra-v2/test/browser.cjs",
-        "packages/sutra-knowledge/reference/verify_investigation_history.py"
+        "packages/sutra-knowledge/reference/verify_investigation_history.py",
+        "packages/sutra-knowledge/test/revision-dependency-closure.test.mjs"
       ],
-      "evidence": [],
-      "missingAcceptance": "Incremental correction/withdrawal equals full recompute under shared descendants, concurrency, stale cache and interrupted writes.; deep history comparison candidate added; exact-head independent and browser evidence required. Private retained-session reuse added; exact-head regression and broader interruption evidence required."
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "Full cross-process interrupted writes plus incremental parity in the same integrated lifecycle; physical power loss remains external."
     },
     {
       "id": "V2-LK10-VERSION-CONTROL",
@@ -1038,10 +1255,14 @@
         "apps/sutra-v2/src/reviewed-workspace.js",
         "apps/sutra-v2/index.html",
         "apps/sutra-v2/test/browser.cjs",
-        "packages/sutra-knowledge/reference/verify_investigation_history.py"
+        "packages/sutra-knowledge/reference/verify_investigation_history.py",
+        ".github/workflows/sutra-v2-knowledge.yml"
       ],
-      "evidence": [],
-      "missingAcceptance": "Branch/diff/restore/merge preserves conflicting empirical claims and exact history.; deep history comparison candidate added; exact-head independent and browser evidence required."
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959"
+      ],
+      "missingAcceptance": "Conflict-preserving two-parent merge is not implemented. Single-parent compare/fork/restore cannot substitute."
     },
     {
       "id": "V2-LK11-IMPACT-REPORT",
@@ -1057,10 +1278,14 @@
         "apps/sutra-v2/src/reviewed-workspace.js",
         "apps/sutra-v2/index.html",
         "apps/sutra-v2/test/browser.cjs",
-        "packages/sutra-knowledge/reference/verify_investigation_history.py"
+        "packages/sutra-knowledge/reference/verify_investigation_history.py",
+        "packages/sutra-knowledge/test/specialist-revision-journey.test.mjs",
+        "packages/sutra-knowledge/test/investigation-challenge-review.test.mjs"
       ],
-      "evidence": [],
-      "missingAcceptance": "Two independent domains produce replayable change-impact reports with old snapshots retained.; deep history comparison candidate added; exact-head independent and browser evidence required."
+      "evidence": [
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+      ],
+      "missingAcceptance": "Independent two-domain full multi-document impact acceptance with human-qualified source evaluation."
     },
     {
       "id": "V2-LK12-ACQUISITION",
@@ -1857,6 +2082,1117 @@
         "packages/sutra-knowledge/reference/test_acquisition_path.py"
       ],
       "ci": "pending"
+    },
+    {
+      "id": "phase2-fifty-target-evidence-audit",
+      "parent": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+      "qualification": "Fifty distinct open IDs reconciled against exact baseline successful job and source anchors, with residual requirements; no false closure or transfer to current revision.",
+      "changedFiles": [
+        "docs/sutra-v2/phase2-reconciliation.json",
+        "docs/sutra-v2/tools/checklist.mjs",
+        "docs/sutra-v2/tools/checklist.test.mjs",
+        "docs/sutra-v2/CHECKLIST.md"
+      ],
+      "ci": "pending"
     }
-  ]
+  ],
+  "targetAudit": {
+    "schema": "sutra-phase2-target-audit/v1",
+    "baseline": "c5feac5af48b97e420a1cd958ef525c5cabaa3a4",
+    "latestVerifiedSource": "d8b501b85e68eabafe5cef6cbd928ef8dcdb1d10",
+    "currentCandidate": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+    "targetCount": 50,
+    "canonicalClosures": 0,
+    "qualification": "Exact historical baseline scoped evidence; subsequent changes listed as source candidates, not inherited passing results. No row is a canonical closure or release authorization.",
+    "jobs": {
+      "knowledge": {
+        "run": 46178514567,
+        "job": 141082569174,
+        "sourceRevision": "c5feac5af48b97e420a1cd958ef525c5cabaa3a4",
+        "conclusion": "success"
+      },
+      "browser": {
+        "run": 46178514567,
+        "job": 141082568959,
+        "sourceRevision": "c5feac5af48b97e420a1cd958ef525c5cabaa3a4",
+        "conclusion": "success"
+      },
+      "workspace": {
+        "run": 46178514495,
+        "job": 141082568659,
+        "sourceRevision": "c5feac5af48b97e420a1cd958ef525c5cabaa3a4",
+        "conclusion": "success"
+      },
+      "operator": {
+        "run": 46178514444,
+        "job": 141082568593,
+        "sourceRevision": "c5feac5af48b97e420a1cd958ef525c5cabaa3a4",
+        "conclusion": "success"
+      },
+      "postgres": {
+        "run": 46178514581,
+        "job": 141082569074,
+        "sourceRevision": "c5feac5af48b97e420a1cd958ef525c5cabaa3a4",
+        "conclusion": "success"
+      },
+      "semantic": {
+        "run": 46178514482,
+        "job": 141082568603,
+        "sourceRevision": "c5feac5af48b97e420a1cd958ef525c5cabaa3a4",
+        "conclusion": "success"
+      }
+    },
+    "rows": [
+      {
+        "id": "V2-ORCH-002",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Local capability negotiation uses host declarations and a generic adapter registry; OpenAI-compatible, Ollama and custom adapters exercise one contract without discovery.",
+        "missingAcceptance": "Negotiation remains declaration-based; heterogeneous live interoperability is separately gated.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run bounded inference and opaque credential boundary tests",
+            "path": "packages/sutra-inference/test/protocol-workspace.test.mjs",
+            "anchor": "one generic capability contract spans OpenAI-compatible, local Ollama and a future custom adapter"
+          },
+          {
+            "job": "knowledge",
+            "step": "Run bounded inference and opaque credential boundary tests",
+            "path": "packages/sutra-inference/test/provider-workspace.test.mjs",
+            "anchor": "host-declared model capabilities negotiate locally"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-ORCH-003",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Four-scope durable reservations use stable profile aliases; actual PostgreSQL contention and rollback are tested.",
+        "missingAcceptance": "Research broker, peer and acquisition resources are not yet one shared provider-wide monetary authority.",
+        "evidence": [
+          {
+            "job": "postgres",
+            "step": "Run node --test packages/sutra-research/test/postgres.integration.mjs packages/sutra-research/test/postgres-provider.integration.mjs",
+            "path": "packages/sutra-research/test/postgres-provider.integration.mjs",
+            "anchor": "profile-bound approved workspaces share stable durable budget"
+          },
+          {
+            "job": "postgres",
+            "step": "Run node --test packages/sutra-research/test/postgres.integration.mjs packages/sutra-research/test/postgres-provider.integration.mjs",
+            "path": "packages/sutra-research/test/postgres-provider.integration.mjs",
+            "anchor": "provider concurrency ceiling rolls back other scopes atomically"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-ORCH-004",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Cancellation refuses publication, and uncertain dispatch retains charge; known precontact claim releases active capacity only.",
+        "missingAcceptance": "No upstream cancellation acknowledgement or provider billing evidence.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run bounded inference and opaque credential boundary tests",
+            "path": "packages/sutra-inference/test/provider-workspace.test.mjs",
+            "anchor": "provider cancellation before reservation and during uncooperative transport"
+          },
+          {
+            "job": "postgres",
+            "step": "Run node --test packages/sutra-research/test/postgres.integration.mjs packages/sutra-research/test/postgres-provider.integration.mjs",
+            "path": "packages/sutra-research/test/postgres-provider.integration.mjs",
+            "anchor": "known precontact release frees only active capacity"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-ORCH-005",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Provider substitution retains evidence/compiled proposal identities; revoked route and generation change refuse stale plans.",
+        "missingAcceptance": "Full integrated browser route swap plus historical export replay in one acceptance scenario.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/model-substitution.test.mjs",
+            "anchor": "explicit provider replacement keeps evidence and compiled proposal identity"
+          },
+          {
+            "job": "knowledge",
+            "step": "Run bounded inference and opaque credential boundary tests",
+            "path": "packages/sutra-inference/test/authorized-routing.test.mjs",
+            "anchor": "credential generation and version changes invalidate plan"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-ORCH-006",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Wire receipt binds exact endpoint/request/response digests and model replacement preserves evidence identity.",
+        "missingAcceptance": "Full history of provider-origin artifacts under provider rotation, with independent receipt reconstruction.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run bounded inference and opaque credential boundary tests",
+            "path": "packages/sutra-inference/test/authorized-routing.test.mjs",
+            "anchor": "exact provider wire receipt binds destination, request and response digests"
+          },
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/model-substitution.test.mjs",
+            "anchor": "substitution can change conditional result but not evidence identity"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-ORCH-008",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Offline browser history/recovery and deterministic reviewed investigation are executed without model contact.",
+        "missingAcceptance": "Integrated outage fixture across every configured model route while preserving full manual journey.",
+        "evidence": [
+          {
+            "job": "workspace",
+            "step": "Verify actual offline history capability and recovery boundary",
+            "path": ".github/workflows/sutra-v2-workspace-browser.yml",
+            "anchor": "Verify actual offline history capability and recovery boundary"
+          },
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/role-recovery.test.mjs",
+            "anchor": "pause at admitted boundary, resume only remaining deterministic tasks"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-ACQ-002",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Signer receipt distinguishes identity and exact bytes from calibration, applicability and truth; replay originally overstated freshness.",
+        "missingAcceptance": "Explicit calibrated measurement profile and independently retained freshness evidence remain separate.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/authenticated-acquisition.test.mjs",
+            "anchor": "separate external signer challenge is verified"
+          }
+        ],
+        "changedInSession": [
+          "51b56b1fed058a69b5c0c7329c03923c3d35873b"
+        ]
+      },
+      {
+        "id": "V2-ACQ-003",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Overlapping observation labels and adversarial failures are modeled without probabilities; exhaustive oracle compares two-axis noisy observations.",
+        "missingAcceptance": "Cross-action joint correlation restrictions are not yet represented; per-action adversarial envelope is conservative.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/robust-acquisition.test.mjs",
+            "anchor": "adaptive two-axis acquisition, shared cost, and noisy outcomes"
+          },
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/robust-acquisition.test.mjs",
+            "anchor": "failure outcome and overlapping noisy labels"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-ACQ-004",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Failed observation remains a declared branch; the trace rejects illegal actions and preserves surviving worlds.",
+        "missingAcceptance": "Actual failure-aware retry/replanning with bounded new consent, not automatic execution.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/robust-acquisition.test.mjs",
+            "anchor": "replay an explicitly declared observation path"
+          },
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/robust-acquisition.test.mjs",
+            "anchor": "failure outcome and overlapping noisy labels"
+          }
+        ],
+        "changedInSession": [
+          "583d2764d84a6d9b2a895951dde625aec4d6f5d5"
+        ]
+      },
+      {
+        "id": "V2-ACQ-005",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Shared source acquisition is charged once along a branch; marginal reads and all candidate-world cells are evaluated.",
+        "missingAcceptance": "Real sourced cost estimates and policy portability across separate investigations remain distinct from the bounded model.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/robust-acquisition.test.mjs",
+            "anchor": "adaptive two-axis acquisition, shared cost, and noisy outcomes"
+          },
+          {
+            "job": "browser",
+            "step": "Independently reconstruct shared-source economics policies",
+            "path": "apps/sutra-v2/test/browser.cjs",
+            "anchor": "comparison.sharedAcquisitionWorstCost"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-ACQ-006",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Upper costs and hard worst-branch exposure cap are explicit; 512 sequence-oracle controls verify the cap.",
+        "missingAcceptance": "General interval cost uncertainty and real disclosure cost calibration are not established.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/disclosure-frontier.test.mjs",
+            "anchor": "512 sequence-oracle controls"
+          },
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/robust-acquisition.test.mjs",
+            "anchor": "perfect observation reduces declared worst objective but exposure cap can force abstention"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-ACQ-007",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Exact bounded minimax is checked against independent recursion; branch-dependent policy has a counterexample where fixed subsets lose.",
+        "missingAcceptance": "Implement matched minimax-regret and justified probability/VOI alternatives under explicit assumptions.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/robust-acquisition.test.mjs",
+            "anchor": "branch-dependent evidence acquisition strictly beats matched fixed subsets"
+          },
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/robust-acquisition.test.mjs",
+            "anchor": "exact bounded objective equals independent one-read exhaustive oracle"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-ACQ-008",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Base signer client did not use common consent. The new host client requires exact one-shot consent, endpoint/body pins and bounded response.",
+        "missingAcceptance": "Browser-to-host authenticated action bridge and verified remote egress policy are not implemented.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/authenticated-acquisition.test.mjs",
+            "anchor": "remote cleartext endpoint is refused before request"
+          }
+        ],
+        "changedInSession": [
+          "51b56b1fed058a69b5c0c7329c03923c3d35873b"
+        ]
+      },
+      {
+        "id": "V2-ACQ-009",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Source exposure groups exact duplicate bytes and declared common roots; signer alone is not evidence independence.",
+        "missingAcceptance": "Signed observation provenance needs explicit cross-action ancestry uncertainty; source-ID mismatch now refuses.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/structural-exposure.test.mjs",
+            "anchor": "exact duplicated bytes bridge different declared lineages conservatively"
+          },
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/source-provenance.test.mjs",
+            "anchor": "provenance survives sealed contract"
+          }
+        ],
+        "changedInSession": [
+          "51b56b1fed058a69b5c0c7329c03923c3d35873b"
+        ]
+      },
+      {
+        "id": "V2-ACQ-010",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Actual browser computes and exports robust policy, with failure scenario and stale export invalidation. Manual receipt admission now implemented.",
+        "missingAcceptance": "Authenticated result admission and source-revision consent need integrated host path.",
+        "evidence": [
+          {
+            "job": "browser",
+            "step": "Independently replay actual browser robust acquisition policy",
+            "path": "apps/sutra-v2/test/browser.cjs",
+            "anchor": "With best declared policy: 2"
+          }
+        ],
+        "changedInSession": [
+          "583d2764d84a6d9b2a895951dde625aec4d6f5d5"
+        ]
+      },
+      {
+        "id": "V2-ACQ-011",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Independent set-recursion oracle and actual browser Python replay cover adaptive noisy/shared-cost policies.",
+        "missingAcceptance": "Explicit joint correlation, regret/VOI and actual authenticated multi-step paths need independent profiles.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/robust-acquisition.test.mjs",
+            "anchor": "adaptive two-axis acquisition, shared cost, and noisy outcomes"
+          },
+          {
+            "job": "knowledge",
+            "step": "Execute frozen robust acquisition cases and independent exhaustive oracle",
+            "path": ".github/workflows/sutra-v2-knowledge.yml",
+            "anchor": "verify-acquisition-development.py"
+          }
+        ],
+        "changedInSession": [
+          "92ed084473ccb140e3258238bec9ff0424bd0679"
+        ]
+      },
+      {
+        "id": "V2-VER-001",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Independent Fraction replay spans strict/equality, sign, dependency and zero-divisor interval controls; actual browser export independently replayed.",
+        "missingAcceptance": "Maintain explicit supported-operator profile; unsupported affine/statistical uncertainty is not interval certification.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/reviewed-interval.test.mjs",
+            "anchor": "independent Fraction replay spans interval boundary"
+          },
+          {
+            "job": "browser",
+            "step": "Independently replay actual browser continuous interval enclosure",
+            "path": ".github/workflows/sutra-v2-knowledge.yml",
+            "anchor": "Independently replay actual browser continuous interval enclosure"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-VER-002",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Binomial exact weighted enumeration and Fisher allocation enumeration verify supported conditional statistical profiles.",
+        "missingAcceptance": "No broad empirical validity, calibrated population model or unsupported statistical-profile claim.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/reviewed-binomial.test.mjs",
+            "anchor": "nonbinary rational null, independent weighted enumeration"
+          },
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/reviewed-fisher.test.mjs",
+            "anchor": "independent allocation enumeration across all small tables"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-VER-003",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Python reconstructs semantic record and browser question mapping from exact source pins, preserving unresolved obligations.",
+        "missingAcceptance": "Independence is algorithmic, not external human meaning judgment; new receipt/stream profiles require exact CI.",
+        "evidence": [
+          {
+            "job": "browser",
+            "step": "Independently replay actual browser question mapping and adversarial mutations",
+            "path": ".github/workflows/sutra-v2-knowledge.yml",
+            "anchor": "Independently replay actual browser question mapping and adversarial mutations"
+          },
+          {
+            "job": "browser",
+            "step": "Independently replay actual living investigation versions and scoped impact",
+            "path": ".github/workflows/sutra-v2-knowledge.yml",
+            "anchor": "Independently replay actual living investigation versions and scoped impact"
+          }
+        ],
+        "changedInSession": [
+          "1894760af43fe178eef19d863e261e0beb2b8466",
+          "583d2764d84a6d9b2a895951dde625aec4d6f5d5"
+        ]
+      },
+      {
+        "id": "V2-VER-004",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Finance and engineering revision fixtures use shared reviewed compiler; actual living version/impact replay in Python.",
+        "missingAcceptance": "Full multi-document source extraction, freshness and qualified specialist judgment remain outside numerical replay.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/specialist-revision-journey.test.mjs",
+            "anchor": "network capacity investigation separates nominal threshold"
+          },
+          {
+            "job": "browser",
+            "step": "Independently replay public-filing cash-flow investigation",
+            "path": ".github/workflows/sutra-v2-knowledge.yml",
+            "anchor": "Independently replay public-filing cash-flow investigation"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-VER-005",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Clean browser build runs and downloaded offline Python archive executes in isolated Python against real exported bytes.",
+        "missingAcceptance": "Document independent operator installation and replay beyond same-project CI; exact environment portability remains bounded.",
+        "evidence": [
+          {
+            "job": "browser",
+            "step": "Execute actual downloaded offline Proof Capsule verifier in isolated Python",
+            "path": ".github/workflows/sutra-v2-knowledge.yml",
+            "anchor": "Execute actual downloaded offline Proof Capsule verifier in isolated Python"
+          },
+          {
+            "job": "browser",
+            "step": "Build isolated Rust WebAssembly support engine and canonical SUTRA v2 browser artifact",
+            "path": ".github/workflows/sutra-v2-knowledge.yml",
+            "anchor": "Build isolated Rust WebAssembly support engine and canonical SUTRA v2 browser artifact"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-VER-006",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Independent replay distinguishes topology and stale receipts; source coordinates/digests and semantic envelope mutation cases are exercised.",
+        "missingAcceptance": "New streaming and manual acquisition mutants need current exact CI; full cross-component combined adversarial suite remains open.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/independent-generated-replay.test.mjs",
+            "anchor": "independent replay distinguishes topology and stale receipts"
+          },
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/source-provenance.test.mjs",
+            "anchor": "forged quote, digest, page, timestamp and byte coordinates fail"
+          }
+        ],
+        "changedInSession": [
+          "1b4a2c3a6494ae546eaa5ba4493e704fe3f3d06e",
+          "1894760af43fe178eef19d863e261e0beb2b8466",
+          "583d2764d84a6d9b2a895951dde625aec4d6f5d5"
+        ]
+      },
+      {
+        "id": "V2-VER-007",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Existing bounded history scale and grid input-size guards; new expanded policy tree bound in JS/Python.",
+        "missingAcceptance": "Measure independent verifier CPU and peak memory across all supported profiles and adversarial maximum inputs.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/history-scale.test.mjs",
+            "anchor": "bounded durable history reaches declared version and branch maxima"
+          }
+        ],
+        "changedInSession": [
+          "92ed084473ccb140e3258238bec9ff0424bd0679"
+        ]
+      },
+      {
+        "id": "V2-CF-001",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Browser grid and focused probe suite already integrate finite challenges; streaming panel now connected to same reviewed version.",
+        "missingAcceptance": "Confirm Event Horizon primary flow invokes challenge and preserves exports through revision and recovery.",
+        "evidence": [
+          {
+            "job": "browser",
+            "step": "Independently replay actual browser finite semantic world grid",
+            "path": "apps/sutra-v2/test/browser.cjs",
+            "anchor": "review-world-result"
+          },
+          {
+            "job": "browser",
+            "step": "Independently replay actual browser semantic probe suite",
+            "path": "apps/sutra-v2/test/browser.cjs",
+            "anchor": "review-probe-run"
+          }
+        ],
+        "changedInSession": [
+          "d8b501b85e68eabafe5cef6cbd928ef8dcdb1d10"
+        ]
+      },
+      {
+        "id": "V2-CF-002",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Focused review cards and joint-change witnesses are rendered; streaming review adds pair-level coverage and witnesses.",
+        "missingAcceptance": "Human usability and screen-reader acceptance plus import/resume review remain separate.",
+        "evidence": [
+          {
+            "job": "browser",
+            "step": "Independently replay actual browser semantic probe suite",
+            "path": "apps/sutra-v2/test/browser.cjs",
+            "anchor": "review-probe-cards article"
+          }
+        ],
+        "changedInSession": [
+          "d8b501b85e68eabafe5cef6cbd928ef8dcdb1d10"
+        ]
+      },
+      {
+        "id": "V2-CF-003",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Existing prefix tests refuse equivalence. New local-only chunk merge and imported replay prevent forged complete flags.",
+        "missingAcceptance": "Independent streaming verification must pass current exact CI; maintain unresolved versus decisive exhaustion throughout UI.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/semantic-counterfactual.test.mjs",
+            "anchor": "no witness within a one-scenario budget is not proof of equivalence"
+          },
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/streaming-counterfactual-search.test.mjs",
+            "anchor": "contiguous resumable chunks merge exactly"
+          }
+        ],
+        "changedInSession": [
+          "1b4a2c3a6494ae546eaa5ba4493e704fe3f3d06e",
+          "1894760af43fe178eef19d863e261e0beb2b8466"
+        ]
+      },
+      {
+        "id": "V2-CF-004",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Period and multi-axis changes expose accidental agreement and joint-only witnesses.",
+        "missingAcceptance": "Expand validated perturbation set for sign, denominator, population, aggregation, unit and causal semantics without changing frozen semantic kernel unnecessarily.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/semantic-counterfactual.test.mjs",
+            "anchor": "accidental baseline agreement is broken by independent period perturbations"
+          },
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/semantic-probe-suite.test.mjs",
+            "anchor": "joint-only witness requires both input changes"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-CF-005",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Bounded multi-axis grid matches arithmetic oracle and truncation stays explicit; streaming 262,144-world domain does not materialize the product.",
+        "missingAcceptance": "Independent streaming path and browser cap remain narrower than kernel's six-axis domain.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/semantic-world-grid.test.mjs",
+            "anchor": "two-axis interaction missed by both single changes matches brute-force arithmetic"
+          },
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/streaming-counterfactual-search.test.mjs",
+            "anchor": "streams a 262144-world declared domain"
+          }
+        ],
+        "changedInSession": [
+          "1b4a2c3a6494ae546eaa5ba4493e704fe3f3d06e"
+        ]
+      },
+      {
+        "id": "V2-CF-006",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Streaming fixture bounds evaluated worlds/output, not full domain; counters track fresh and reused computations.",
+        "missingAcceptance": "Measure wall time and peak memory across worlds/candidate counts, including worst-case graphs.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/streaming-counterfactual-search.test.mjs",
+            "anchor": "streams a 262144-world declared domain"
+          }
+        ],
+        "changedInSession": [
+          "1b4a2c3a6494ae546eaa5ba4493e704fe3f3d06e"
+        ]
+      },
+      {
+        "id": "V2-CF-007",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Frozen assumption benchmark and semantic-review burden measure scoped synthetic selector/review outcomes.",
+        "missingAcceptance": "Actual consenting human time/error impact of counterfactual probes is not established.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Execute frozen 40-case assumption benchmark against matched review selectors",
+            "path": ".github/workflows/sutra-v2-knowledge.yml",
+            "anchor": "Execute frozen 40-case assumption benchmark against matched review selectors"
+          },
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/semantic-review-burden.test.mjs",
+            "anchor": "review burden, unresolved rate and residual semantic error remain separate"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-CF-008",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Focused probe suite is separately pinned and links to supplied candidate programs; no automatic adoption.",
+        "missingAcceptance": "New streaming review export requires independent replay and explicit cross-link to benchmark/review outcome measures.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/semantic-probe-suite.test.mjs",
+            "anchor": "exact budget maximizes pair coverage"
+          },
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/investigation-challenge-review.test.mjs",
+            "anchor": "six roles derive exact selective challenge impact"
+          }
+        ],
+        "changedInSession": [
+          "d8b501b85e68eabafe5cef6cbd928ef8dcdb1d10",
+          "1894760af43fe178eef19d863e261e0beb2b8466"
+        ]
+      },
+      {
+        "id": "V2-SEC-001",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Actual operator-browser credential lifecycle passes; stale generation and revocation block provider dispatch.",
+        "missingAcceptance": "Durable credential lifecycle across all host integration paths and revoked grants after restart.",
+        "evidence": [
+          {
+            "job": "operator",
+            "step": "Execute operator approval and credential lifecycle",
+            "path": ".github/workflows/sutra-v2-operator-browser.yml",
+            "anchor": "Execute operator approval and credential lifecycle"
+          },
+          {
+            "job": "knowledge",
+            "step": "Run bounded inference and opaque credential boundary tests",
+            "path": "packages/sutra-inference/test/authorized-routing.test.mjs",
+            "anchor": "credential generation and version changes invalidate plan"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-SEC-003",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Peer/MCP provider boundary and scoped provider endpoint controls verified; authenticated observation transport now bounded.",
+        "missingAcceptance": "Combined provider/peer/evidence/witness isolation in one threat suite and verified remote egress.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Execute threat-register runtime and API regressions",
+            "path": "packages/sutra-runtime/test/peer-boundary.test.mjs",
+            "anchor": "external MCP host cannot import a provider credential"
+          },
+          {
+            "job": "knowledge",
+            "step": "Run bounded inference and opaque credential boundary tests",
+            "path": "packages/sutra-inference/test/protocol-workspace.test.mjs",
+            "anchor": "hosted private and ambiguous endpoints"
+          }
+        ],
+        "changedInSession": [
+          "51b56b1fed058a69b5c0c7329c03923c3d35873b"
+        ]
+      },
+      {
+        "id": "V2-SEC-004",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Private grants bind exact peer URL/network/direction; untrusted peer graph cannot activate nested external tools or forwarding.",
+        "missingAcceptance": "Full integrated workspace cross-peer adversarial path with actual separate origins.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Execute threat-register runtime and API regressions",
+            "path": "packages/sutra-runtime/test/private-context.test.mjs",
+            "anchor": "same network name on a different origin does not inherit another peer grant"
+          },
+          {
+            "job": "knowledge",
+            "step": "Execute threat-register runtime and API regressions",
+            "path": "packages/sutra-runtime/test/peer-boundary.test.mjs",
+            "anchor": "untrusted peer graph cannot activate nested remote"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-SEC-005",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Database namespace/profile alias isolation, peer origin grants and private retained history sessions verified separately.",
+        "missingAcceptance": "Integrated cross-user/session test over storage, approval, receipts, credentials and cached investigations with no shared authority.",
+        "evidence": [
+          {
+            "job": "postgres",
+            "step": "Run node --test packages/sutra-research/test/postgres.integration.mjs packages/sutra-research/test/postgres-provider.integration.mjs",
+            "path": "packages/sutra-research/test/postgres-provider.integration.mjs",
+            "anchor": "namespace isolation and unknown outcome survive authority reconstruction"
+          },
+          {
+            "job": "knowledge",
+            "step": "Execute threat-register runtime and API regressions",
+            "path": "packages/sutra-runtime/test/private-context.test.mjs",
+            "anchor": "returning private context needs an independent toCaller grant"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-SEC-006",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Exact decoded JSON canary checks handle escaped credential data across profiles and metadata; secret generation fence remains.",
+        "missingAcceptance": "Split/alternate encodings and residual non-DLP scope need expanded explicit tests.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run bounded inference and opaque credential boundary tests",
+            "path": "packages/sutra-inference/test/protocol-workspace.test.mjs",
+            "anchor": "pre-encoding scan refuses another profile secret even when JSON would escape"
+          },
+          {
+            "job": "knowledge",
+            "step": "Execute threat-register runtime and API regressions",
+            "path": "packages/sutra-runtime/test/private-context.test.mjs",
+            "anchor": "protected host string is refused in decoded model arguments"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-SEC-007",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Semantic intake refuses source instructions and invisible suffixes; peer authority-like content remains inert.",
+        "missingAcceptance": "Integrated poisoned-source/injection from actual document intake through reviewed browser output and external action boundary.",
+        "evidence": [
+          {
+            "job": "semantic",
+            "step": "Run bounded semantic acceptance tests",
+            "path": "packages/sutra-knowledge/test/semantic-intake-security.test.mjs",
+            "anchor": "semantic intake never interprets source instructions as authority"
+          },
+          {
+            "job": "knowledge",
+            "step": "Execute threat-register runtime and API regressions",
+            "path": "packages/sutra-runtime/test/peer-boundary.test.mjs",
+            "anchor": "host security boundary follows hostile peer instructions"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-SEC-008",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Exact provider wire byte reservations and acquisition exposure cap are enforced in respective profiles.",
+        "missingAcceptance": "Common cumulative disclosure accounting across model, peer and acquisition paths; host authenticated consent now exact.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run bounded inference and opaque credential boundary tests",
+            "path": "packages/sutra-inference/test/protocol-workspace.test.mjs",
+            "anchor": "wire-byte budget prevents understated caller estimate"
+          },
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/disclosure-frontier.test.mjs",
+            "anchor": "512 sequence-oracle controls"
+          }
+        ],
+        "changedInSession": [
+          "51b56b1fed058a69b5c0c7329c03923c3d35873b"
+        ]
+      },
+      {
+        "id": "V2-SEC-009",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Fresh witness detects rollback, bounded lost-response recovery and deterministic task recovery reject stale/cancelled runs.",
+        "missingAcceptance": "Coordinated storage/witness/credential rollback against real combined authority and external retained state.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/history-witness-client.test.mjs",
+            "anchor": "witness challenge replay and process rollback are refused"
+          },
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/role-recovery.test.mjs",
+            "anchor": "cancelled or stale runs cannot become recovery artifacts"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-UX-004",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Finite world/probe browser panels already work and streaming challenge added to reviewed workspace.",
+        "missingAcceptance": "Primary objective-first Event Horizon integration and human acceptance.",
+        "evidence": [
+          {
+            "job": "browser",
+            "step": "Independently replay actual browser semantic probe suite",
+            "path": "apps/sutra-v2/test/browser.cjs",
+            "anchor": "review-probe-summary"
+          }
+        ],
+        "changedInSession": [
+          "d8b501b85e68eabafe5cef6cbd928ef8dcdb1d10"
+        ]
+      },
+      {
+        "id": "V2-UX-005",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Actual browser computes policy and exports independent replay; manual trace receipt UI now integrated.",
+        "missingAcceptance": "Authenticated external receipt flow requires explicit user consent and trusted host integration.",
+        "evidence": [
+          {
+            "job": "browser",
+            "step": "Independently replay actual browser robust acquisition policy",
+            "path": "apps/sutra-v2/test/browser.cjs",
+            "anchor": "review-acquisition-run"
+          }
+        ],
+        "changedInSession": [
+          "583d2764d84a6d9b2a895951dde625aec4d6f5d5"
+        ]
+      },
+      {
+        "id": "V2-UX-006",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Actual operator approval lifecycle is tested in browser; independent local/manual browser flow also executes.",
+        "missingAcceptance": "Connect operator-approved route choice to exact objective-first workspace investigation with no model mandatory.",
+        "evidence": [
+          {
+            "job": "operator",
+            "step": "Execute operator approval and credential lifecycle",
+            "path": ".github/workflows/sutra-v2-operator-browser.yml",
+            "anchor": "Execute operator approval and credential lifecycle"
+          },
+          {
+            "job": "workspace",
+            "step": "Verify actual offline history capability and recovery boundary",
+            "path": ".github/workflows/sutra-v2-workspace-browser.yml",
+            "anchor": "Verify actual offline history capability and recovery boundary"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-UX-007",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Complete browser journey includes draft recovery, research disagreement and revision/proof export; separate acquisition/challenge panels now extended.",
+        "missingAcceptance": "Single coherent objective-first path across every listed phase, including manual receipt and challenge replay, with acceptance test.",
+        "evidence": [
+          {
+            "job": "workspace",
+            "step": "Execute complete browser journey including draft recovery",
+            "path": ".github/workflows/sutra-v2-workspace-browser.yml",
+            "anchor": "Execute complete browser journey including draft recovery"
+          },
+          {
+            "job": "workspace",
+            "step": "Exercise research disagreement through reviewed revision and proof export",
+            "path": ".github/workflows/sutra-v2-workspace-browser.yml",
+            "anchor": "Exercise research disagreement through reviewed revision and proof export"
+          }
+        ],
+        "changedInSession": [
+          "d8b501b85e68eabafe5cef6cbd928ef8dcdb1d10",
+          "583d2764d84a6d9b2a895951dde625aec4d6f5d5"
+        ]
+      },
+      {
+        "id": "V2-UX-008",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Host history client distinguishes definite refusal and unknown writes; deterministic recovery excludes cancellation/staleness.",
+        "missingAcceptance": "Unified status semantics across every host flow and integrated cancellation/recovery accessibility.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/investigation-history.test.mjs",
+            "anchor": "history host checks byte bounds and distinguishes definite refusals"
+          },
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/role-recovery.test.mjs",
+            "anchor": "pause at admitted boundary, resume only remaining deterministic tasks"
+          }
+        ],
+        "changedInSession": [
+          "d8b501b85e68eabafe5cef6cbd928ef8dcdb1d10"
+        ]
+      },
+      {
+        "id": "V2-UX-009",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "History max versions/branches and byte-limit refusal tested, actual browser export independently replayed.",
+        "missingAcceptance": "Larger portable version envelope and measured resource ceilings beyond current 256 KiB/12-version limit.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/history-scale.test.mjs",
+            "anchor": "bounded durable history reaches declared version and branch maxima"
+          },
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/investigation-history.test.mjs",
+            "anchor": "history host checks byte bounds"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-UX-010",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Manual offline reviewed workspace, history and deterministic recovery run without provider dependency.",
+        "missingAcceptance": "Full objective-first no-route outage acceptance plus human usability evaluation.",
+        "evidence": [
+          {
+            "job": "workspace",
+            "step": "Verify actual offline history capability and recovery boundary",
+            "path": ".github/workflows/sutra-v2-workspace-browser.yml",
+            "anchor": "Verify actual offline history capability and recovery boundary"
+          },
+          {
+            "job": "browser",
+            "step": "Execute integrated keyboard, reflow and reduced-motion accessibility contract",
+            "path": ".github/workflows/sutra-v2-knowledge.yml",
+            "anchor": "Execute integrated keyboard, reflow and reduced-motion accessibility contract"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-LK08-KNOWLEDGE-GRAPH",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Typed version graph has exact source/binding/candidate/dependency edges and independent browser replay.",
+        "missingAcceptance": "Full versioned claim/evidence/assumption/hypothesis/definition/observation/derived/contradiction/question/decision/plan/proof graph integration.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/revision-dependency-closure.test.mjs",
+            "anchor": "shared descendant traversed once"
+          },
+          {
+            "job": "browser",
+            "step": "Independently replay actual living investigation versions and scoped impact",
+            "path": ".github/workflows/sutra-v2-knowledge.yml",
+            "anchor": "Independently replay actual living investigation versions and scoped impact"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-LK09-REVISION",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Atomic correction/withdrawal and shared descendants are tested against fresh replay; private history cache and CAS preserve exact versions.",
+        "missingAcceptance": "Full cross-process interrupted writes plus incremental parity in the same integrated lifecycle; physical power loss remains external.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/revision-dependency-closure.test.mjs",
+            "anchor": "atomic correction and withdrawal invalidate shared descendants"
+          },
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/investigation-history.test.mjs",
+            "anchor": "concurrent compare-and-swap allows exactly one update"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-LK10-VERSION-CONTROL",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Arbitrary retained lineage comparison preserves intermediate reversals; actual browser history independently replays.",
+        "missingAcceptance": "Conflict-preserving two-parent merge is not implemented. Single-parent compare/fork/restore cannot substitute.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/investigation-history.test.mjs",
+            "anchor": "deep branch comparison derives lowest common ancestor"
+          },
+          {
+            "job": "browser",
+            "step": "Independently replay actual browser investigation history",
+            "path": ".github/workflows/sutra-v2-knowledge.yml",
+            "anchor": "Independently replay actual browser investigation history"
+          }
+        ],
+        "changedInSession": []
+      },
+      {
+        "id": "V2-LK11-IMPACT-REPORT",
+        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "observation": "Exact parent-child impact and scoped history reports retain old versions; finance and engineering fixtures share architecture.",
+        "missingAcceptance": "Independent two-domain full multi-document impact acceptance with human-qualified source evaluation.",
+        "evidence": [
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/specialist-revision-journey.test.mjs",
+            "anchor": "network capacity investigation separates nominal threshold"
+          },
+          {
+            "job": "knowledge",
+            "step": "Run full JavaScript knowledge regression before external formal dependency",
+            "path": "packages/sutra-knowledge/test/investigation-challenge-review.test.mjs",
+            "anchor": "withdrawal is scoped and unrelated revision performs no new arithmetic"
+          }
+        ],
+        "changedInSession": []
+      }
+    ]
+  }
 }

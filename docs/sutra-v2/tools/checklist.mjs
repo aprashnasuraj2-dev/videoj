@@ -67,3 +67,28 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   const report=auditChecklist(read('docs/sutra-v2/CHECKLIST.md'),JSON.parse(read('docs/sutra-v2/progress.json')),JSON.parse(read('docs/sutra-v2/roadmap.json')),JSON.parse(read('docs/sutra/progress.json')));
   console.log(JSON.stringify(report,null,2));process.exitCode=report.errors.length?1:0;
 }
+
+/** Candidate evidence reconciliation, not gate closure or a remote CI attestation. */
+export function auditPhase2TargetAudit(register,checklist,readSource){
+  const errors=[],a=register?.targetAudit;
+  if(!a||a.schema!=='sutra-phase2-target-audit/v1'||a.targetCount!==50||a.canonicalClosures!==0||!Array.isArray(a.rows)||a.rows.length!==50||!Array.isArray(register.items))return ['Invalid target audit envelope'];
+  const sha=x=>typeof x==='string'&&/^[a-f0-9]{40}$/.test(x),id=x=>typeof x==='string'&&/^V2-[A-Z0-9-]+$/.test(x);
+  if(!sha(a.baseline)||!sha(a.latestVerifiedSource)||!sha(a.currentCandidate)||typeof a.qualification!=='string'||!a.qualification.includes('not inherited'))errors.push('Invalid target revision boundary');
+  const active=new Map(checklist.split(/\r?\n/).map(l=>l.match(/^- \[([ ~x!])\] `(V2-[A-Z0-9-]+[a-z]?)` /)).filter(Boolean).map(m=>[m[2],m[1]]));
+  const seen=new Set(),groups={ORCH:0,ACQ:0,VER:0,CF:0,SEC:0,UX:0,LK:0};
+  for(const row of a.rows){
+    const group=typeof row?.id==='string'?row.id.split('-')[1].replace(/^LK\d+$/,'LK'):'';
+    if(!id(row?.id)||seen.has(row.id)||![' ','~'].includes(active.get(row.id))||!Object.hasOwn(groups,group)||!register.items.some(x=>x.id===row.id))errors.push('Invalid/duplicate/open target: '+row?.id);
+    else{seen.add(row.id);groups[group]++;}
+    if(row?.reviewState!=='SCOPED_EVIDENCE_RECONCILED'||typeof row.observation!=='string'||row.observation.length<40||typeof row.missingAcceptance!=='string'||row.missingAcceptance.length<20||!Array.isArray(row.changedInSession)||row.changedInSession.some(x=>!sha(x)))errors.push('Invalid target scope: '+row?.id);
+    if(!Array.isArray(row?.evidence)||!row.evidence.length){errors.push('Missing evidence: '+row?.id);continue;}
+    for(const e of row.evidence){
+      const j=a.jobs?.[e.job];
+      if(!j||j.sourceRevision!==a.baseline||j.conclusion!=='success'||!Number.isSafeInteger(j.run)||j.run<1||!Number.isSafeInteger(j.job)||j.job<1)errors.push('Unbound job: '+row.id);
+      if(typeof e.step!=='string'||!e.step.length||typeof e.path!=='string'||!(/^(packages\/|apps\/|\.github\/workflows\/)/.test(e.path))||e.path.includes('..')||typeof e.anchor!=='string'||e.anchor.length<10){errors.push('Invalid source reference: '+row.id);continue;}
+      if(typeof readSource==='function')try{if(!readSource(e.path).includes(e.anchor))errors.push('Source anchor missing: '+row.id+' '+e.path);}catch{errors.push('Source unreadable: '+row.id+' '+e.path);}
+    }
+  }
+  if(JSON.stringify(groups)!==JSON.stringify({ORCH:6,ACQ:10,VER:7,CF:8,SEC:8,UX:7,LK:4}))errors.push('Target workstream counts drifted');
+  return errors;
+}

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {auditChecklist} from './checklist.mjs';
+import {auditChecklist,auditPhase2TargetAudit} from './checklist.mjs';
 const read=n=>fs.readFileSync(new URL(n,import.meta.url),'utf8');
 const fixture=()=>[read('../CHECKLIST.md'),JSON.parse(read('../progress.json')),JSON.parse(read('../roadmap.json')),JSON.parse(read('../../sutra/progress.json'))];
 test('live checklist and machine queues reconcile',()=>assert.deepEqual(auditChecklist(...fixture()).errors,[]));
@@ -11,3 +11,15 @@ test('closed item without evidence fails',()=>{const f=fixture();f[1].verified=[
 test('stable lowercase historical suffixes accepted, malformed IDs refused',()=>{const f=fixture();for(const id of ['V2-F11b','V2-F12d'])assert.ok(f[0].includes('`'+id+'`'));assert.deepEqual(auditChecklist(...f).errors,[]);for(const id of ['V2-f11b','V2-F11bb','V2--F11b','V2-F11b-']){const g=fixture();g[0]=g[0].replace('`V2-F11b`','`'+id+'`');assert.ok(auditChecklist(...g).errors.some(e=>e.includes('Malformed active checklist item')));}});
 test('optional web remains independent, disabled and unregistered',()=>{for(const mutate of [f=>f[1].webAccess.defaultEnabled=true,f=>f[2].webAccess.defaultRegistered=true,f=>f[1].webAccess.tasks[0].dependencies.push('V2-P02-RUNTIME'),f=>f[2].productGates[0].dependencies.push('V2-WEB-004'),f=>f[1].activeChecklist.foundationRemainingIncludingActive++,f=>f[2].webAccess.coreGateDependency=true]){const f=fixture();mutate(f);assert.ok(auditChecklist(...f).errors.some(e=>/web|Optional|foundation/i.test(e)));}});
 test('current reconciliation and validation-only pins cannot drift',()=>{for(const mutate of [f=>f[1].parallelWorkstreams.branches[7].head='0'.repeat(40),f=>f[2].parallelCandidateEvidence.records[0].sourceRevision='0'.repeat(40),f=>f[1].parallelWorkstreams.session='stale',f=>f[2].parallelCandidateEvidence.combinedValidation.head='0'.repeat(40),f=>f[1].currentReconciliation.validation.mergeAllowed=true,f=>f[2].gateClosurePolicy.authority='docs/sutra/CHECKLIST.md',f=>f[1].reuseFirstReconciliation.historicalOnly=false]){const f=fixture();mutate(f);assert.ok(auditChecklist(...f).errors.length);}});
+
+const targetFixture=()=>JSON.parse(read('../phase2-reconciliation.json'));
+test('phase 2 target audit traces exactly fifty open requirements to scoped baseline evidence and live source anchors',()=>{
+ const register=targetFixture(),source=p=>read('../../../'+p);
+ assert.deepEqual(auditPhase2TargetAudit(register,read('../CHECKLIST.md'),source),[]);
+});
+test('target audit rejects duplicate IDs, false closure, missing job, altered source revision, missing source anchor and group drift',()=>{
+ for(const edit of [a=>a.canonicalClosures=50,a=>a.rows[1].id=a.rows[0].id,a=>a.rows[0].reviewState='COMPLETE',a=>a.rows[0].evidence[0].job='missing',a=>a.jobs.knowledge.sourceRevision='0'.repeat(40),a=>a.rows[0].evidence[0].anchor='fabricated source anchor',a=>a.rows.pop()]){
+  const register=targetFixture();edit(register.targetAudit);
+  assert.ok(auditPhase2TargetAudit(register,read('../CHECKLIST.md'),p=>read('../../../'+p)).length);
+ }
+});
