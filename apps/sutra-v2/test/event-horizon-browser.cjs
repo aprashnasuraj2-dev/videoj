@@ -10,6 +10,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   const context=await browser.newContext({viewport:{width,height:width===390?844:900},reducedMotion:'reduce',serviceWorkers:'block'}),page=await context.newPage(),errors=[],external=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(new URL(r.url()).origin!==origin)external.push(r.url());});
   await page.goto(origin);await page.locator('#eh-workspace').waitFor();
+  assert.equal(await page.locator('main[data-sutra-boot]').count(),0);assert.equal(await page.locator('#sutra-boot').count(),0);
   assert.equal(await page.locator('#sutra-orbit').getAttribute('data-mode'),'universe');
   assert.equal(await page.locator('#orb-map').isVisible(),false);
   assert.match(await page.locator('#eh-status').innerText(),/No recorded execution/);

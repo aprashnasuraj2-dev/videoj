@@ -1015,3 +1015,18 @@
  #eh-workspace .eh-head .eh-copy{font-size:.72rem}
  #eh-workspace .eh-empty-actions{display:grid;grid-template-columns:minmax(0,1fr);width:100%}
 }
+
+/* The first paint must not expose the legacy debugger before the module
+   initializes the canonical shell. No timer, remote asset, or artificial
+   animation; the controller removes this attribute after initialization. */
+main[data-sutra-boot=pending]{min-height:100dvh}
+main[data-sutra-boot=pending]>:not(#sutra-boot){display:none!important}
+#sutra-boot{max-width:820px;padding:clamp(20px,4vw,48px);margin:12px 0;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+#sutra-boot h1{font-size:clamp(1.5rem,3.5vw,2.6rem);line-height:1.15;letter-spacing:-.035em}
+@media(min-width:1100px){body:has(main[data-sutra-boot=pending])>main{max-width:1480px}}
+@media(max-width:600px){
+ body:has(main[data-sutra-boot=pending])>header{padding:8px 12px;gap:6px}
+ body:has(main[data-sutra-boot=pending])>header .studio-nav{display:flex;flex-wrap:wrap;gap:4px}
+ body:has(main[data-sutra-boot=pending])>header .studio-entry{font-size:.68rem;padding:4px 6px}
+ body:has(main[data-sutra-boot=pending])>main{padding-top:8px}
+}

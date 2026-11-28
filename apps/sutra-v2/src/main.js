@@ -139,3 +139,10 @@ import './agent-studio.js';
 import './operator-model-console.js';
 
 import './semantic-intake.js';
+
+// The static HTML includes legacy tools used by the controllers. Reveal the
+// initialized surface atomically so the legacy debugger cannot flash before
+// the objective-first shell mounts. If initialization throws, the loading
+// status stays visible instead of presenting partially bound controls.
+const bootMain=document.querySelector('main[data-sutra-boot=pending]');
+if(bootMain){document.getElementById('sutra-boot')?.remove();bootMain.removeAttribute('data-sutra-boot');}

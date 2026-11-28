@@ -99,3 +99,7 @@ Next: verify actual CI; expand legacy inventory, active-run selection semantics,
 ## First-fold refinement from actual screenshots — 2026-11-28
 
 - Inspected 1440px and 390px screenshots and the guided journey from actual Chromium artifact 15273513204 at 16788a6c. Initial desktop canvas was below fold and mobile duplicated lengthy introductory copy. Compact legacy mast and adaptive heading; keep objective/actions and original navigation intact. Empty workspace now prioritizes domain lenses and the guided proof rather than four zero counters and an unused inspector. No fictional activity; live metrics remain in nonempty runs. Correct completion marker in guided journey. Added stronger above-fold assertions, not weaker existing assertions. Fresh browser acceptance pending.
+
+## Cold-start layout stability — 2026-11-28
+
+- Actual prior lab report artifact 15273638057 (8d037394) recorded p75 CLS 0.9222 desktop / 0.9361 emulated phone, 398217 transferred bytes, zero idle frames and zero external requests. This is a failed CLS target, not a pass. Source inspection found legacy static debugger content is rendered before the canonical shell is injected. Add a static accessible startup status and reveal the initialized shell atomically; preserve same header geometry and all legacy controls. Capture largest layout-shift node/rect diagnostics to verify the hypothesis. No fake LCP/INP target claim or test relaxation. Fresh exact-head build and lab measurement required.
