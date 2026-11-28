@@ -10,7 +10,7 @@ const canonical=x=>x===null||typeof x!=='object'?JSON.stringify(x):Array.isArray
 const freeze=x=>{if(x&&typeof x==='object'&&!Object.isFrozen(x)){Object.values(x).forEach(freeze);Object.freeze(x);}return x;};
 const fail=x=>{throw TypeError('BRANCH_'+x);};
 const same=(a,b)=>canonical(a)===canonical(b);
-function project(versionText,report){
+export function projectAdmittedVersionObjects(versionText,report){
  const v=parse(versionText,6),c=parse(v.contractText),b=parse(v.batchText,5),a=parse(v.annotationText,12),ann=new Map(a.candidates.map(x=>[x.id,x]));
  const admitted=new Set(report.investigation.candidates.filter(x=>x.admission==='ADMITTED').map(x=>x.id));
  const proposals=b.proposals.map(p=>{
@@ -41,7 +41,7 @@ async function compareKind(kind,base,left,right){
 // Internal data-only endpoint projection. Callers supply reports obtained by
 // replaying exact admitted versions; this does not establish ancestry.
 export async function compareAdmittedVersionObjects(baseText,base,leftText,left,rightText,right){
- const p=[project(baseText,base),project(leftText,left),project(rightText,right)];
+ const p=[projectAdmittedVersionObjects(baseText,base),projectAdmittedVersionObjects(leftText,left),projectAdmittedVersionObjects(rightText,right)];
  const changes=(await Promise.all(['question','sources','bindings','candidates'].map(k=>compareKind(k,...p.map(x=>x[k]))))).flat();
  const conflicts=changes.filter(x=>x.classification==='CONFLICTING_CHANGES');
  const stateMap=r=>new Map(r.investigation.candidates.map(c=>[c.id,c.computation?.status??'REFUSED']));

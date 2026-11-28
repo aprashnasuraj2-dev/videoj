@@ -2199,6 +2199,20 @@
         "packages/sutra-knowledge/joint-acquisition-host.mjs"
       ],
       "ci": "pending"
+    },
+    {
+      "id": "phase2-reviewed-two-parent-history",
+      "parent": "87bbe1a9f62f0498567234d483e6e8958df01563",
+      "qualification": "Explicit conflict-review and two-parent DAG over retained exact version history, independent Python replay and CAS. Durable store and browser integration pending.",
+      "changedFiles": [
+        "packages/sutra-knowledge/sibling-branch-contrast.js",
+        "docs/sutra-v2/workstreams/02-persistent-knowledge.md",
+        "docs/sutra-v2/phase2-reconciliation.json",
+        "packages/sutra-knowledge/reviewed-merge-history.js",
+        "packages/sutra-knowledge/reference/verify_reviewed_merge_history.py",
+        "packages/sutra-knowledge/test/reviewed-merge-history.test.mjs"
+      ],
+      "ci": "pending"
     }
   ],
   "targetAudit": {
