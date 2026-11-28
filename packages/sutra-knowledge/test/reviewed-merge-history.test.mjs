@@ -69,3 +69,59 @@ test('independent Python reconstructs two-parent review and refuses repinned alt
  const script='import json,sys\nfrom verify_reviewed_merge_history import verify\nrows=json.load(sys.stdin)\nresults=[verify(x["text"].encode(),x["pin"],x["view"])["status"] for x in rows]\nprint(json.dumps(results))\nsys.exit(0 if results==[x["expected"] for x in rows] else 1)';
  const p=spawnSync('python3',['-c',script],{cwd:fileURLToPath(new URL('../reference/',import.meta.url)),input:JSON.stringify(cases),encoding:'utf8',timeout:30000,maxBuffer:1048576});assert.equal(p.status,0,p.stderr||p.stdout||String(p.error));
 });
+
+import {mkdtemp,rm,readFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {spawn} from 'node:child_process';
+import {openLocalHistoryStore,openLocalReviewedMergeStore,createFlockedHistoryStore} from '../local-history-store.mjs';
+import {createDurableReviewedMergeHistory,openDurableReviewedMergeHistory} from '../durable-reviewed-merge-history.mjs';
+async function durableFixture(t){
+ const dir=await mkdtemp(join(tmpdir(),'sutra-reviewed-merge-'));t.after(()=>rm(dir,{recursive:true,force:true}));
+ const path=join(dir,'merged'),f=await fixture(),a=args(f),v=await review(await f.h.prepareMerge(a)),before=f.h.snapshot(),after=await f.h.appendReviewedMerge({...a,...v});
+ const host=await createDurableReviewedMergeHistory(path);assert.deepEqual(await host.initializePrimary({historyText:f.s.historyText,historyPin:f.s.digest}),before);
+ return {dir,path,f,before,after,host,a,v};
+}
+test('durable merge host preserves secondary parents and exact review across reopen; profile confusion refuses',async t=>{
+ const {dir,path,f,before,after,host,a,v}=await durableFixture(t);
+ const old=join(dir,'old');await createFlockedHistoryStore(old);await assert.rejects(openLocalReviewedMergeStore(old),/HISTORY_STORE_PROFILE/);
+ await assert.rejects(openLocalHistoryStore(path,{lockMode:'kernel-flock'}),/HISTORY_STORE_PROFILE/);
+ assert.deepEqual(await host.appendReviewedMerge({...a,...v}),after);
+ const reopened=await openDurableReviewedMergeHistory(path);
+ assert.deepEqual(await reopened.read(after.digest),after);
+ assert.equal((await reopened.restore({expectedHistoryPin:after.digest,versionPin:f.right.digest})).versionText,f.right.versionText);
+ assert.equal((await reopened.compareAncestry({expectedHistoryPin:after.digest,leftDigest:f.right.digest,rightDigest:f.child.digest})).relation,'LEFT_ANCESTOR');
+ await assert.rejects(reopened.appendReviewedMerge({...a,...v}),/HISTORY_STORE_STALE_OR_ROLLED_BACK_HEAD/);
+ const stripped=JSON.parse(after.historyText);stripped.merges=[];const text=JSON.stringify(stripped);
+ await assert.rejects(reopened.appendSnapshot({expectedHistoryPin:after.digest,historyText:text,historyPin:await casePin(text)}),/RETROACTIVE_MERGE/);
+ assert.deepEqual(await reopened.read(after.digest),after);
+});
+function childAppend(dir,args,phase=null){
+ const url=new URL('../local-history-store.mjs',import.meta.url).href;
+ const code=`import fs from 'node:fs/promises';import {syncBuiltinESMExports} from 'node:module';
+ const phase=process.argv[2],realLink=fs.link,realRename=fs.rename;
+ const die=()=>process.kill(process.pid,'SIGKILL');
+ if(phase!=='none'){fs.link=async(a,b)=>{if(phase==='before_link'&&String(b).includes('/history-'))die();return realLink(a,b);};fs.rename=async(a,b)=>{if(String(b).endsWith('/HEAD')&&phase==='before_head')die();const r=await realRename(a,b);if(String(b).endsWith('/HEAD')&&phase==='after_head')die();return r;};syncBuiltinESMExports();}
+ const {openLocalReviewedMergeStore}=await import(${JSON.stringify(url)});let input='';for await(const c of process.stdin)input+=c;
+ try{const s=await openLocalReviewedMergeStore(process.argv[1]),r=await s.append(JSON.parse(input));console.log(JSON.stringify({ok:true,digest:r.digest}));}catch(e){console.log(JSON.stringify({ok:false,message:e.message}));}`;
+ return new Promise((resolve,reject)=>{const p=spawn(process.execPath,['--input-type=module','-e',code,dir,phase??'none'],{stdio:['pipe','pipe','pipe']});let out='',err='';p.stdout.on('data',x=>out+=x);p.stderr.on('data',x=>err+=x);p.on('error',reject);p.on('close',(code,signal)=>{try{if(phase){assert.equal(signal,'SIGKILL',err+' '+out);resolve(null);}else{assert.equal(code,0,err);resolve(JSON.parse(out));}}catch(e){reject(e);}});p.stdin.end(JSON.stringify(args));});
+}
+test('distinct reviewed merge writers contend across actual separate OS processes',async t=>{
+ const {path,f,before,after,host}=await durableFixture(t),h=await openReviewedMergeHistory(before.historyText,before.digest);
+ const alternative=await livingFixture('finance',{withdraw:true,irrelevant:true,previousDigest:f.left.digest});
+ const a={...args(f),expectedHistoryPin:before.digest,versionText:alternative.versionText,versionPin:alternative.digest};
+ const b=await h.appendReviewedMerge({...a,...await review(await h.prepareMerge(a))});
+ const request=s=>({expectedHead:before.digest,nextText:s.historyText,nextPin:s.digest});
+ const results=await Promise.all([childAppend(path,request(after)),childAppend(path,request(b))]);
+ assert.equal(results.filter(x=>x.ok).length,1);const winner=results.find(x=>x.ok);assert.match(results.find(x=>!x.ok).message,/HISTORY_STORE_(BUSY_OR_CRASHED_LOCK|STALE_OR_ROLLED_BACK_HEAD)/);
+ const actual=await host.read(winner.digest);assert.equal(actual.view.merges.length,1);assert.equal(actual.view.merges[0].rightDigest,f.right.digest);
+});
+for(const phase of ['before_link','before_head','after_head'])test('reviewed merge real killed writer '+phase+' retains one exact graph and releases kernel lock',async t=>{
+ const {path,before,after,host}=await durableFixture(t),request={expectedHead:before.digest,nextText:after.historyText,nextPin:after.digest},marker=await readFile(join(path,'WRITE.lock'),'utf8');
+ await childAppend(path,request,phase);
+ const published=phase==='after_head'?after:before,reopened=await openDurableReviewedMergeHistory(path);
+ assert.deepEqual(await reopened.read(published.digest),published);
+ if(phase==='after_head')await assert.rejects(reopened.appendSnapshot({expectedHistoryPin:before.digest,historyText:after.historyText,historyPin:after.digest}),/STALE_OR_ROLLED_BACK_HEAD/);
+ else assert.deepEqual(await reopened.appendSnapshot({expectedHistoryPin:before.digest,historyText:after.historyText,historyPin:after.digest}),after);
+ assert.deepEqual(await host.read(after.digest),after);assert.equal(await readFile(join(path,'WRITE.lock'),'utf8'),marker);
+});

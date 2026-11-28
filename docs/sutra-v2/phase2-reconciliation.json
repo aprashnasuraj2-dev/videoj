@@ -2213,6 +2213,20 @@
         "packages/sutra-knowledge/test/reviewed-merge-history.test.mjs"
       ],
       "ci": "pending"
+    },
+    {
+      "id": "phase2-durable-reviewed-merge-profile",
+      "parent": "142e45dd1238f6112107d06600581e43084d05ce",
+      "qualification": "Explicit local Linux flock merge store with fixed validator; independent replay, stale CAS, separate OS process contention and real killed-writer tests. Physical durability and browser integration pending.",
+      "changedFiles": [
+        "packages/sutra-knowledge/local-history-store.mjs",
+        "packages/sutra-knowledge/reviewed-merge-history.js",
+        "packages/sutra-knowledge/test/reviewed-merge-history.test.mjs",
+        "docs/sutra-v2/workstreams/02-persistent-knowledge.md",
+        "docs/sutra-v2/phase2-reconciliation.json",
+        "packages/sutra-knowledge/durable-reviewed-merge-history.mjs"
+      ],
+      "ci": "pending"
     }
   ],
   "targetAudit": {

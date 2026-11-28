@@ -142,5 +142,5 @@ export async function verifyReviewedMergeHistoryExtension({previousText,previous
  const [old,next]=await Promise.all([admit(previousText,previousPin),admit(nextText,nextPin)]);
  const primary=await verifyHistoryExtension({previousText:old.primary.historyText,previousPin:old.primary.digest,nextText:next.primary.historyText,nextPin:next.primary.digest});
  if(old.wire.merges.some((r,i)=>!same(r,next.wire.merges[i]))||next.wire.merges.slice(old.wire.merges.length).some(r=>old.versions.has(r.childDigest)))fail('RETROACTIVE_MERGE');
- return freeze({previousPin,nextPin,primary,addedMergeChildren:next.wire.merges.slice(old.wire.merges.length).map(r=>r.childDigest),decisionAuthority:'NONE'});
+ return freeze({status:previousPin===nextPin?'UNCHANGED':'APPEND_ONLY_EXTENSION',previousPin,nextPin,primary,addedMergeChildren:next.wire.merges.slice(old.wire.merges.length).map(r=>r.childDigest),decisionAuthority:'NONE'});
 }
