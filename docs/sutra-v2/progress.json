@@ -5,7 +5,6 @@
   "legacyBaseline": "9bd76ef8bfd05f323592f21fe4b0841188861693",
   "session": "SUTRA-ORCH-001-common-consent-integration",
   "next": [
-    "V2-ORCH-002",
     "V2-ORCH-003",
     "V2-HIST-009"
   ],
@@ -579,6 +578,78 @@
       "sourceRevision": "bef87881387adb9a02a225a49b993a9b4389ec64",
       "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/45927484259/job/140272135117",
       "description": "Common one-shot disclosure consent bound to exact destination, disclosed fields and plan pin; forced DOM Run-button bypass denied before model dispatch; approval consumption, route invalidation, credential-set fence and event-value redaction verified. Full knowledge/browser run 45927484224 and all 11 triggered workflows passed."
+    },
+    {
+      "id": "V2-ORCH-002",
+      "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007",
+      "description": "PR #66 candidate only. Generic host-declared capability negotiation for OpenAI-compatible, local Ollama/BYOM and future adapters, verified with no discovery contact; live provider interoperability remains ORCH-007."
+    },
+    {
+      "id": "V2-ORCH-004",
+      "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007",
+      "description": "PR #66 candidate only. Bounded cancellation before reservation and during uncooperative transport, refusal of late publication, conservative unknown charge and separate known precontact release; upstream billing is not asserted."
+    },
+    {
+      "id": "V2-ORCH-005",
+      "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007",
+      "description": "PR #66 candidate only. Route substitution retains pinned contract and compiled proposal identity, stale route and generation reject dispatch, revoked one-shot approval cannot authorize replacement. No claim about live provider artifacts."
+    },
+    {
+      "id": "V2-ACQ-002",
+      "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007",
+      "description": "PR #66 candidate only. Receipt model separately exposes signer authentication, expected-challenge verification, measurement calibration, applicability, independence and truth; unknown fields are not silently certified."
+    },
+    {
+      "id": "V2-ACQ-005",
+      "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912",
+      "description": "PR #66 candidate only. Shared-source acquisition charged once plus marginal reads across candidate worlds; independent browser economics replay and bounded multi-action regression. Costs are declared, not market measurements."
+    },
+    {
+      "id": "V2-ACQ-011",
+      "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007",
+      "description": "PR #66 candidate only. Independent set-recursion oracle and frozen robust acquisition cases plus independent Python replay of browser policy cover noisy multi-action and shared-cost cases. Joint correlation and regret/VOI remain separate."
+    },
+    {
+      "id": "V2-VER-002",
+      "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912",
+      "description": "PR #66 candidate only. Independent exact binomial and hypergeometric/Fisher conditional profile arithmetic verified on actual browser exports. This certifies supported arithmetic only."
+    },
+    {
+      "id": "V2-VER-003",
+      "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912",
+      "description": "PR #66 candidate only. Independent Python reconstruction of actual semantic records, question mapping and controlled reconstruction checks source pins, structure and unresolved obligations, not human meaning."
+    },
+    {
+      "id": "V2-CF-001",
+      "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912",
+      "description": "PR #66 candidate only. Counterfactual streaming challenge is connected to the reviewed workspace, with actual browser chunked search and independently replayed export on the exact source revision."
+    },
+    {
+      "id": "V2-CF-002",
+      "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912",
+      "description": "PR #66 candidate only. Browser renders witnesses and assignments, pair-level coverage, decisive and unresolved counts, and distinguishes prefix from exhaustion; actual browser tests verified. Human usability remains separate."
+    },
+    {
+      "id": "V2-CF-005",
+      "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007",
+      "description": "PR #66 candidate only. Bounded multi-axis world and streaming search, explicit chunk and domain limits, prefix truncation and independent small-case/grid reconstruction; no implicit exhaustiveness."
+    },
+    {
+      "id": "V2-UX-004",
+      "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912",
+      "description": "PR #66 candidate only. Reviewed investigation browser integrates counterfactual challenge and coverage state, including stale export invalidation and independent streaming replay; broader coherent journey is UX-007."
     }
   ],
   "release": "not_authorized",
@@ -12937,19 +13008,19 @@
     "validationBranch": "sutra/v2-validation/v2-182",
     "validationPr": 61,
     "validationMergeAllowed": false,
-    "activeTask": "V2-ORCH-002",
-    "remainingTasks": 141,
+    "activeTask": "V2-ORCH-003",
+    "remainingTasks": 129,
     "activeTasks": 1,
-    "completedSinceReset": 27,
-    "remainingIncludingActive": 142,
+    "completedSinceReset": 39,
+    "remainingIncludingActive": 130,
     "externalBlockers": 6,
     "optionalRemainingTasks": 4,
-    "foundationRemainingIncludingActive": 138,
+    "foundationRemainingIncludingActive": 126,
     "explicitPriorityCounts": {
       "P0": 11,
       "P1": 16,
       "P2": 3,
-      "unclassified": 112
+      "unclassified": 100
     },
     "priorityCountQualification": "Explicit roadmap/checklist priorities only; unclassified checklist tasks use dependency order, no inferred priority labels."
   },
@@ -13511,5 +13582,26 @@
     "uncheckedPreRelease": 103,
     "closed": [],
     "blocker": "Formal TLC dependency pin mismatch; exact final integration CI and public release proof not established."
+  },
+  "phase2CandidateAcceptance": {
+    "pr": 66,
+    "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+    "closed": [
+      "V2-ORCH-002",
+      "V2-ORCH-004",
+      "V2-ORCH-005",
+      "V2-ACQ-002",
+      "V2-ACQ-005",
+      "V2-ACQ-011",
+      "V2-VER-002",
+      "V2-VER-003",
+      "V2-CF-001",
+      "V2-CF-002",
+      "V2-CF-005",
+      "V2-UX-004"
+    ],
+    "scope": "PR candidate only; release/main unchanged",
+    "targetCount": 50,
+    "remainingTargets": 38
   }
 }

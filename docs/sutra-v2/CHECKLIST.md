@@ -8,7 +8,7 @@
 
 [Binding mandate](LIVING-KNOWLEDGE.md) · [Continuation contract](CONTINUE.md) · [Roadmap](ROADMAP.md) · [Parallel workstreams](PARALLEL-WORKSTREAMS.md) · [Machine state](progress.json)
 
-**Phase 2 candidate reconciliation (2026-11-28):** [structured inventory](phase2-reconciliation.json) enumerates current open IDs and scoped evidence without changing canonical status. Explicit Phase 2 implementation targets PR #66; this does not authorize merge or supersede main as canonical release authority. Uninspected entries remain unverified. The `targetAudit` subsection now reconciles 50 explicitly requested open targets against exact scoped evidence, residual acceptance and candidate changes; it is not a closure register.
+**Phase 2 candidate reconciliation (2026-11-28):** [structured inventory](phase2-reconciliation.json) enumerates originally open IDs and scoped evidence without changing main's canonical status. Explicit Phase 2 implementation targets PR #66; this does not authorize merge or supersede main as canonical release authority. Uninspected entries remain unverified. The `targetAudit` subsection reconciles 50 originally open targets, including 12 bounded candidate acceptances verified at `583d2764d84a6d9b2a895951dde625aec4d6f5d5` (16/16 workflows). These `[x]` updates exist only in PR #66 until authorized integration; broad Living Knowledge and release gates remain open.
 
 ## State contract
 
@@ -60,10 +60,10 @@ These items are first in the execution queue because later integrated claims dep
 Existing base: provider substitution, opposite-output preservation, one-shot route approval, pre-dispatch revalidation, browser operator console and ephemeral synthetic credential lifecycle.
 
 - [x] `V2-ORCH-001` Integrate operator approval with the common V2 consent/disclosure boundary rather than maintaining an isolated approval path. Exact one-shot consent is bound to destination, disclosure and plan pin; forced DOM bypass is denied before dispatch; exact PR #64 implementation head passed operator and full kernel/browser regressions.
-- [~] `V2-ORCH-002` Define and verify capability negotiation for heterogeneous OpenAI-compatible, local/BYOM and future adapter profiles without vendor-specific agent roles.
-- [ ] `V2-ORCH-003` Implement global, per-provider, per-investigation and per-call concurrency/budget accounting with conservative unknown-charge handling.
-- [ ] `V2-ORCH-004` Implement bounded cancellation semantics and distinguish local cancellation, provider completion and possible billing.
-- [ ] `V2-ORCH-005` Verify route replacement ceremony invalidates stale approvals/disclosures while preserving prior pinned investigation evidence.
+- [x] `V2-ORCH-002` Define and verify capability negotiation for heterogeneous OpenAI-compatible, local/BYOM and future adapter profiles without vendor-specific agent roles. Exact candidate acceptance: Generic host-declared capability negotiation for OpenAI-compatible, local Ollama/BYOM and future adapters, verified with no discovery contact; live provider interoperability remains ORCH-007. [CI](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007).
+- [~] `V2-ORCH-003` Implement global, per-provider, per-investigation and per-call concurrency/budget accounting with conservative unknown-charge handling.
+- [x] `V2-ORCH-004` Implement bounded cancellation semantics and distinguish local cancellation, provider completion and possible billing. Exact candidate acceptance: Bounded cancellation before reservation and during uncooperative transport, refusal of late publication, conservative unknown charge and separate known precontact release; upstream billing is not asserted. [CI](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007).
+- [x] `V2-ORCH-005` Verify route replacement ceremony invalidates stale approvals/disclosures while preserving prior pinned investigation evidence. Exact candidate acceptance: Route substitution retains pinned contract and compiled proposal identity, stale route and generation reject dispatch, revoked one-shot approval cannot authorize replacement. No claim about live provider artifacts. [CI](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007).
 - [ ] `V2-ORCH-006` Add provider-result provenance sufficient to prove model replacement never rewrites already-pinned historical evidence.
 - [ ] `V2-ORCH-007` With explicit user authorization only, execute heterogeneous real-provider interoperability and record exact model identity, latency, tokens and cost.
 - [ ] `V2-ORCH-008` Demonstrate deterministic/manual/offline investigation remains useful when all model routes are unavailable.
@@ -104,16 +104,16 @@ Existing base: explicit competing mappings, exclusion/unresolved states, review 
 Existing base: acquisition path replay, source-bound receipts and challenged Ed25519 observation receipts from a separate signer process.
 
 - [x] `V2-ACQ-001` Finish exact-head authenticated acquisition CI.
-- [ ] `V2-ACQ-002` Separate source authentication, measurement calibration, applicability and real-world truth in the receipt model.
+- [x] `V2-ACQ-002` Separate source authentication, measurement calibration, applicability and real-world truth in the receipt model. Exact candidate acceptance: Receipt model separately exposes signer authentication, expected-challenge verification, measurement calibration, applicability, independence and truth; unknown fields are not silently certified. [CI](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007).
 - [ ] `V2-ACQ-003` Model correlated/noisy observations without inventing independence or probabilities.
 - [ ] `V2-ACQ-004` Support failed/unknown observations and bounded retry/replanning without converting failure into evidence.
-- [ ] `V2-ACQ-005` Support one-time shared acquisition costs and marginal field-read costs across candidate investigations.
+- [x] `V2-ACQ-005` Support one-time shared acquisition costs and marginal field-read costs across candidate investigations. Exact candidate acceptance: Shared-source acquisition charged once plus marginal reads across candidate worlds; independent browser economics replay and bounded multi-action regression. Costs are declared, not market measurements. [CI](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912).
 - [ ] `V2-ACQ-006` Add uncertain cost bounds and explicit privacy/disclosure exposure dimensions.
 - [ ] `V2-ACQ-007` Compare minimax/regret/justified VOI strategies under declared assumptions; do not claim global optimality outside bounded cases.
 - [ ] `V2-ACQ-008` Integrate actual consent before any external observation/source contact.
 - [ ] `V2-ACQ-009` Add source ancestry/independence representation so repeated URLs or signer identity do not imply independent evidence.
 - [ ] `V2-ACQ-010` Integrate acquisition planning and result admission into the unified workspace.
-- [ ] `V2-ACQ-011` Add independent oracle/replay coverage for multi-action noisy/shared-cost cases.
+- [x] `V2-ACQ-011` Add independent oracle/replay coverage for multi-action noisy/shared-cost cases. Exact candidate acceptance: Independent set-recursion oracle and frozen robust acquisition cases plus independent Python replay of browser policy cover noisy multi-action and shared-cost cases. Joint correlation and regret/VOI remain separate. [CI](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007).
 
 
 ## B5. PR #55 — independent verification and replay
@@ -121,8 +121,8 @@ Existing base: acquisition path replay, source-bound receipts and challenged Ed2
 Existing base: independent rational/topology/stale-revision replay and broadened interval differential regression.
 
 - [ ] `V2-VER-001` Extend independent interval verification across the supported expression/profile surface and document unsupported operations.
-- [ ] `V2-VER-002` Add independent statistical-profile verification for supported binomial/hypergeometric or later profiles.
-- [ ] `V2-VER-003` Add independent semantic-record verification that checks structure/pins without pretending to certify meaning.
+- [x] `V2-VER-002` Add independent statistical-profile verification for supported binomial/hypergeometric or later profiles. Exact candidate acceptance: Independent exact binomial and hypergeometric/Fisher conditional profile arithmetic verified on actual browser exports. This certifies supported arithmetic only. [CI](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912).
+- [x] `V2-VER-003` Add independent semantic-record verification that checks structure/pins without pretending to certify meaning. Exact candidate acceptance: Independent Python reconstruction of actual semantic records, question mapping and controlled reconstruction checks source pins, structure and unresolved obligations, not human meaning. [CI](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912).
 - [ ] `V2-VER-004` Add domain-specific independent reference implementations for at least two complete specialist journeys.
 - [ ] `V2-VER-005` Publish clean build/replay instructions and verify them outside the primary JS implementation path.
 - [ ] `V2-VER-006` Expand mutation corpus for stale pins, forged receipts, cycles, duplicate identities, semantic-envelope tampering and unsupported profiles.
@@ -132,11 +132,11 @@ Existing base: independent rational/topology/stale-revision replay and broadened
 
 Existing base: normalized-domain expansion and resumable streaming counterfactual search over very large declared finite domains.
 
-- [ ] `V2-CF-001` Wire counterfactual challenge into the unified investigation workspace.
-- [ ] `V2-CF-002` Create practical review UI for found witnesses, searched coverage and unresolved search.
+- [x] `V2-CF-001` Wire counterfactual challenge into the unified investigation workspace. Exact candidate acceptance: Counterfactual streaming challenge is connected to the reviewed workspace, with actual browser chunked search and independently replayed export on the exact source revision. [CI](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912).
+- [x] `V2-CF-002` Create practical review UI for found witnesses, searched coverage and unresolved search. Exact candidate acceptance: Browser renders witnesses and assignments, pair-level coverage, decisive and unresolved counts, and distinguishes prefix from exhaustion; actual browser tests verified. Human usability remains separate. [CI](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912).
 - [ ] `V2-CF-003` Preserve everywhere the distinction between “no witness yet” and “no witness in the fully exhausted declared domain”.
 - [ ] `V2-CF-004` Expand material perturbations across year/sign/denominator/population/aggregation/units/causal assumptions.
-- [ ] `V2-CF-005` Support multi-axis ambiguity while keeping bounded evaluation and explicit truncation.
+- [x] `V2-CF-005` Support multi-axis ambiguity while keeping bounded evaluation and explicit truncation. Exact candidate acceptance: Bounded multi-axis world and streaming search, explicit chunk and domain limits, prefix truncation and independent small-case/grid reconstruction; no implicit exhaustiveness. [CI](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007).
 - [ ] `V2-CF-006` Measure runtime/memory scaling by evaluated worlds and candidate count.
 - [ ] `V2-CF-007` Measure whether counterfactual probes reduce human review effort/error on frozen cases.
 - [ ] `V2-CF-008` Connect counterfactual evidence to ambiguity review and benchmark artifacts without automatic semantic adoption.
@@ -164,7 +164,7 @@ Existing base: portable draft/history/baseline checkpoint, stale-safe restore, i
 - [x] `V2-UX-001` Finish newest exact browser/accessibility CI.
 - [x] `V2-UX-002` Integrate #52 durable history into the workspace using its real APIs. Canonical-main browser evidence exercises the injected host API and real durable history contract, including stale-CAS recovery.
 - [x] `V2-UX-003` Integrate #53 mapping/semantic review into the workspace using its real APIs.
-- [ ] `V2-UX-004` Integrate #56 counterfactual challenge and coverage state.
+- [x] `V2-UX-004` Integrate #56 counterfactual challenge and coverage state. Exact candidate acceptance: Reviewed investigation browser integrates counterfactual challenge and coverage state, including stale export invalidation and independent streaming replay; broader coherent journey is UX-007. [CI](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912).
 - [ ] `V2-UX-005` Integrate #54 acquisition planning/receipt admission under explicit consent.
 - [ ] `V2-UX-006` Integrate #51 provider/operator approval without making model use mandatory.
 - [ ] `V2-UX-007` Complete one coherent flow: question → evidence → interpretations → review → investigation → conclusion → challenge → revision → impact → export.

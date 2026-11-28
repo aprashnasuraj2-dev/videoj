@@ -238,3 +238,10 @@ test('Phase 2 reconciliation requires knowledge verification without exempting u
  assert.ok(r.requiredWorkflows.includes('Validate SUTRA knowledge kernel'));
  assert.deepEqual(classifyChangedFiles(['docs/sutra-v2/phase2-unknown.json'],map).unmapped,['docs/sutra-v2/phase2-unknown.json']);
 });
+
+ test('checklist executable and test are explicitly mapped without waiving unknown tools',()=>{
+ const r=classifyChangedFiles(['docs/sutra-v2/tools/checklist.mjs','docs/sutra-v2/tools/checklist.test.mjs'],map);
+ assert.deepEqual(r.unmapped,[]);assert.deepEqual(r.affectedSuites,['v2-knowledge-verification']);
+ assert.ok(r.requiredWorkflows.includes('Validate SUTRA knowledge kernel'));
+ assert.deepEqual(classifyChangedFiles(['docs/sutra-v2/tools/unknown.mjs'],map).unmapped,['docs/sutra-v2/tools/unknown.mjs']);
+});

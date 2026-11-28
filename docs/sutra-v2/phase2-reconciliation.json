@@ -34,9 +34,9 @@
   "items": [
     {
       "id": "V2-ORCH-002",
-      "queueState": "active",
+      "queueState": "candidate-complete",
       "acceptance": "Define and verify capability negotiation for heterogeneous OpenAI-compatible, local/BYOM and future adapter profiles without vendor-specific agent roles.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-inference/budget-ledger.js",
         "packages/sutra-inference/provider-workspace.js",
@@ -48,9 +48,11 @@
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194875",
         "docs/sutra-v2/workstreams/01-model-orchestration.md",
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007"
       ],
-      "missingAcceptance": "Negotiation remains declaration-based; heterogeneous live interoperability is separately gated."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Generic host-declared capability negotiation for OpenAI-compatible, local Ollama/BYOM and future adapters, verified with no discovery contact; live provider interoperability remains ORCH-007."
     },
     {
       "id": "V2-ORCH-003",
@@ -76,9 +78,9 @@
     },
     {
       "id": "V2-ORCH-004",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Implement bounded cancellation semantics and distinguish local cancellation, provider completion and possible billing.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-inference/budget-ledger.js",
         "packages/sutra-inference/provider-workspace.js",
@@ -92,15 +94,17 @@
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194875",
         "docs/sutra-v2/workstreams/01-model-orchestration.md",
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514581/job/141082569074"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514581/job/141082569074",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007"
       ],
-      "missingAcceptance": "No upstream cancellation acknowledgement or provider billing evidence."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Bounded cancellation before reservation and during uncooperative transport, refusal of late publication, conservative unknown charge and separate known precontact release; upstream billing is not asserted."
     },
     {
       "id": "V2-ORCH-005",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Verify route replacement ceremony invalidates stale approvals/disclosures while preserving prior pinned investigation evidence.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-inference/budget-ledger.js",
         "packages/sutra-inference/provider-workspace.js",
@@ -111,9 +115,11 @@
         "packages/sutra-inference/test/authorized-routing.test.mjs"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007"
       ],
-      "missingAcceptance": "Full integrated browser route swap plus historical export replay in one acceptance scenario."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Route substitution retains pinned contract and compiled proposal identity, stale route and generation reject dispatch, revoked one-shot approval cannot authorize replacement. No claim about live provider artifacts."
     },
     {
       "id": "V2-ORCH-006",
@@ -287,16 +293,18 @@
     },
     {
       "id": "V2-ACQ-002",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Separate source authentication, measurement calibration, applicability and real-world truth in the receipt model.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-knowledge/test/authenticated-acquisition.test.mjs"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007"
       ],
-      "missingAcceptance": "Explicit calibrated measurement profile and independently retained freshness evidence remain separate."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Receipt model separately exposes signer authentication, expected-challenge verification, measurement calibration, applicability, independence and truth; unknown fields are not silently certified."
     },
     {
       "id": "V2-ACQ-003",
@@ -326,18 +334,20 @@
     },
     {
       "id": "V2-ACQ-005",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Support one-time shared acquisition costs and marginal field-read costs across candidate investigations.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-knowledge/test/robust-acquisition.test.mjs",
         "apps/sutra-v2/test/browser.cjs"
       ],
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912"
       ],
-      "missingAcceptance": "Real sourced cost estimates and policy portability across separate investigations remain distinct from the bounded model."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Shared-source acquisition charged once plus marginal reads across candidate worlds; independent browser economics replay and bounded multi-action regression. Costs are declared, not market measurements."
     },
     {
       "id": "V2-ACQ-006",
@@ -408,17 +418,19 @@
     },
     {
       "id": "V2-ACQ-011",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Add independent oracle/replay coverage for multi-action noisy/shared-cost cases.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-knowledge/test/robust-acquisition.test.mjs",
         ".github/workflows/sutra-v2-knowledge.yml"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007"
       ],
-      "missingAcceptance": "Explicit joint correlation, regret/VOI and actual authenticated multi-step paths need independent profiles."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Independent set-recursion oracle and frozen robust acquisition cases plus independent Python replay of browser policy cover noisy multi-action and shared-cost cases. Joint correlation and regret/VOI remain separate."
     },
     {
       "id": "V2-VER-001",
@@ -437,30 +449,34 @@
     },
     {
       "id": "V2-VER-002",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Add independent statistical-profile verification for supported binomial/hypergeometric or later profiles.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-knowledge/test/reviewed-binomial.test.mjs",
         "packages/sutra-knowledge/test/reviewed-fisher.test.mjs"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912"
       ],
-      "missingAcceptance": "No broad empirical validity, calibrated population model or unsupported statistical-profile claim."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Independent exact binomial and hypergeometric/Fisher conditional profile arithmetic verified on actual browser exports. This certifies supported arithmetic only."
     },
     {
       "id": "V2-VER-003",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Add independent semantic-record verification that checks structure/pins without pretending to certify meaning.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         ".github/workflows/sutra-v2-knowledge.yml"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912"
       ],
-      "missingAcceptance": "Independence is algorithmic, not external human meaning judgment; new receipt/stream profiles require exact CI."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Independent Python reconstruction of actual semantic records, question mapping and controlled reconstruction checks source pins, structure and unresolved obligations, not human meaning."
     },
     {
       "id": "V2-VER-004",
@@ -528,29 +544,33 @@
     },
     {
       "id": "V2-CF-001",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Wire counterfactual challenge into the unified investigation workspace.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "apps/sutra-v2/test/browser.cjs"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912"
       ],
-      "missingAcceptance": "Confirm Event Horizon primary flow invokes challenge and preserves exports through revision and recovery."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Counterfactual streaming challenge is connected to the reviewed workspace, with actual browser chunked search and independently replayed export on the exact source revision."
     },
     {
       "id": "V2-CF-002",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Create practical review UI for found witnesses, searched coverage and unresolved search.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "apps/sutra-v2/test/browser.cjs"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912"
       ],
-      "missingAcceptance": "Human usability and screen-reader acceptance plus import/resume review remain separate."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Browser renders witnesses and assignments, pair-level coverage, decisive and unresolved counts, and distinguishes prefix from exhaustion; actual browser tests verified. Human usability remains separate."
     },
     {
       "id": "V2-CF-003",
@@ -582,17 +602,19 @@
     },
     {
       "id": "V2-CF-005",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Support multi-axis ambiguity while keeping bounded evaluation and explicit truncation.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-knowledge/test/semantic-world-grid.test.mjs",
         "packages/sutra-knowledge/test/streaming-counterfactual-search.test.mjs"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007"
       ],
-      "missingAcceptance": "Independent streaming path and browser cap remain narrower than kernel's six-axis domain."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Bounded multi-axis world and streaming search, explicit chunk and domain limits, prefix truncation and independent small-case/grid reconstruction; no implicit exhaustiveness."
     },
     {
       "id": "V2-CF-006",
@@ -803,16 +825,18 @@
     },
     {
       "id": "V2-UX-004",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Integrate #56 counterfactual challenge and coverage state.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "apps/sutra-v2/test/browser.cjs"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912"
       ],
-      "missingAcceptance": "Primary objective-first Event Horizon integration and human acceptance."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Reviewed investigation browser integrates counterfactual challenge and coverage state, including stale export invalidation and independent streaming replay; broader coherent journey is UX-007."
     },
     {
       "id": "V2-UX-005",
@@ -2094,16 +2118,32 @@
         "docs/sutra-v2/CHECKLIST.md"
       ],
       "ci": "pending"
+    },
+    {
+      "id": "phase2-candidate-acceptance-and-classifier-repair",
+      "parent": "d62f5431f32326273c43502ace9241a73b1e8b7e",
+      "qualification": "Exact implementation source 583d2764d84a6d9b2a895951dde625aec4d6f5d5 passed 16/16. Twelve bounded checklist acceptances promoted in PR candidate only. Prior impact failure 46183896652 was two unmapped checklist tools; exact map repair retains unknown refusal. No new implementation claim at register-only revision.",
+      "changedFiles": [
+        "docs/sutra/verification-map.json",
+        "docs/sutra/tools/impact.test.mjs",
+        "docs/sutra-v2/phase2-reconciliation.json",
+        "docs/sutra-v2/tools/checklist.mjs",
+        "docs/sutra-v2/tools/checklist.test.mjs",
+        "docs/sutra-v2/CHECKLIST.md",
+        "docs/sutra-v2/progress.json",
+        "docs/sutra-v2/roadmap.json"
+      ],
+      "ci": "pending"
     }
   ],
   "targetAudit": {
     "schema": "sutra-phase2-target-audit/v1",
     "baseline": "c5feac5af48b97e420a1cd958ef525c5cabaa3a4",
-    "latestVerifiedSource": "d8b501b85e68eabafe5cef6cbd928ef8dcdb1d10",
-    "currentCandidate": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+    "latestVerifiedSource": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+    "currentCandidate": "d62f5431f32326273c43502ace9241a73b1e8b7e",
     "targetCount": 50,
     "canonicalClosures": 0,
-    "qualification": "Exact historical baseline scoped evidence; subsequent changes listed as source candidates, not inherited passing results. No row is a canonical closure or release authorization.",
+    "qualification": "Fifty originally open targets; baseline scope evidence is not inherited. Twelve narrowly scoped candidate checklist closures cite the fully green exact implementation source, not the current register-only revision. Main and release authority remain unchanged.",
     "jobs": {
       "knowledge": {
         "run": 46178514567,
@@ -2145,9 +2185,9 @@
     "rows": [
       {
         "id": "V2-ORCH-002",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
         "observation": "Local capability negotiation uses host declarations and a generic adapter registry; OpenAI-compatible, Ollama and custom adapters exercise one contract without discovery.",
-        "missingAcceptance": "Negotiation remains declaration-based; heterogeneous live interoperability is separately gated.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -2162,7 +2202,8 @@
             "anchor": "host-declared model capabilities negotiate locally"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [],
+        "residualScope": "Negotiation remains declaration-based; heterogeneous live interoperability is separately gated."
       },
       {
         "id": "V2-ORCH-003",
@@ -2187,9 +2228,9 @@
       },
       {
         "id": "V2-ORCH-004",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
         "observation": "Cancellation refuses publication, and uncertain dispatch retains charge; known precontact claim releases active capacity only.",
-        "missingAcceptance": "No upstream cancellation acknowledgement or provider billing evidence.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -2204,13 +2245,14 @@
             "anchor": "known precontact release frees only active capacity"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [],
+        "residualScope": "No upstream cancellation acknowledgement or provider billing evidence."
       },
       {
         "id": "V2-ORCH-005",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
         "observation": "Provider substitution retains evidence/compiled proposal identities; revoked route and generation change refuse stale plans.",
-        "missingAcceptance": "Full integrated browser route swap plus historical export replay in one acceptance scenario.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -2225,7 +2267,8 @@
             "anchor": "credential generation and version changes invalidate plan"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [],
+        "residualScope": "Full integrated browser route swap plus historical export replay in one acceptance scenario."
       },
       {
         "id": "V2-ORCH-006",
@@ -2271,9 +2314,9 @@
       },
       {
         "id": "V2-ACQ-002",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
         "observation": "Signer receipt distinguishes identity and exact bytes from calibration, applicability and truth; replay originally overstated freshness.",
-        "missingAcceptance": "Explicit calibrated measurement profile and independently retained freshness evidence remain separate.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -2284,7 +2327,8 @@
         ],
         "changedInSession": [
           "51b56b1fed058a69b5c0c7329c03923c3d35873b"
-        ]
+        ],
+        "residualScope": "Explicit calibrated measurement profile and independently retained freshness evidence remain separate."
       },
       {
         "id": "V2-ACQ-003",
@@ -2332,9 +2376,9 @@
       },
       {
         "id": "V2-ACQ-005",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
         "observation": "Shared source acquisition is charged once along a branch; marginal reads and all candidate-world cells are evaluated.",
-        "missingAcceptance": "Real sourced cost estimates and policy portability across separate investigations remain distinct from the bounded model.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -2349,7 +2393,8 @@
             "anchor": "comparison.sharedAcquisitionWorstCost"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [],
+        "residualScope": "Real sourced cost estimates and policy portability across separate investigations remain distinct from the bounded model."
       },
       {
         "id": "V2-ACQ-006",
@@ -2452,9 +2497,9 @@
       },
       {
         "id": "V2-ACQ-011",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
         "observation": "Independent set-recursion oracle and actual browser Python replay cover adaptive noisy/shared-cost policies.",
-        "missingAcceptance": "Explicit joint correlation, regret/VOI and actual authenticated multi-step paths need independent profiles.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -2471,7 +2516,8 @@
         ],
         "changedInSession": [
           "92ed084473ccb140e3258238bec9ff0424bd0679"
-        ]
+        ],
+        "residualScope": "Explicit joint correlation, regret/VOI and actual authenticated multi-step paths need independent profiles."
       },
       {
         "id": "V2-VER-001",
@@ -2496,9 +2542,9 @@
       },
       {
         "id": "V2-VER-002",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
         "observation": "Binomial exact weighted enumeration and Fisher allocation enumeration verify supported conditional statistical profiles.",
-        "missingAcceptance": "No broad empirical validity, calibrated population model or unsupported statistical-profile claim.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -2513,13 +2559,14 @@
             "anchor": "independent allocation enumeration across all small tables"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [],
+        "residualScope": "No broad empirical validity, calibrated population model or unsupported statistical-profile claim."
       },
       {
         "id": "V2-VER-003",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
         "observation": "Python reconstructs semantic record and browser question mapping from exact source pins, preserving unresolved obligations.",
-        "missingAcceptance": "Independence is algorithmic, not external human meaning judgment; new receipt/stream profiles require exact CI.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "browser",
@@ -2537,7 +2584,8 @@
         "changedInSession": [
           "1894760af43fe178eef19d863e261e0beb2b8466",
           "583d2764d84a6d9b2a895951dde625aec4d6f5d5"
-        ]
+        ],
+        "residualScope": "Independence is algorithmic, not external human meaning judgment; new receipt/stream profiles require exact CI."
       },
       {
         "id": "V2-VER-004",
@@ -2625,9 +2673,9 @@
       },
       {
         "id": "V2-CF-001",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
         "observation": "Browser grid and focused probe suite already integrate finite challenges; streaming panel now connected to same reviewed version.",
-        "missingAcceptance": "Confirm Event Horizon primary flow invokes challenge and preserves exports through revision and recovery.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "browser",
@@ -2644,13 +2692,14 @@
         ],
         "changedInSession": [
           "d8b501b85e68eabafe5cef6cbd928ef8dcdb1d10"
-        ]
+        ],
+        "residualScope": "Confirm Event Horizon primary flow invokes challenge and preserves exports through revision and recovery."
       },
       {
         "id": "V2-CF-002",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
         "observation": "Focused review cards and joint-change witnesses are rendered; streaming review adds pair-level coverage and witnesses.",
-        "missingAcceptance": "Human usability and screen-reader acceptance plus import/resume review remain separate.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "browser",
@@ -2661,7 +2710,8 @@
         ],
         "changedInSession": [
           "d8b501b85e68eabafe5cef6cbd928ef8dcdb1d10"
-        ]
+        ],
+        "residualScope": "Human usability and screen-reader acceptance plus import/resume review remain separate."
       },
       {
         "id": "V2-CF-003",
@@ -2710,9 +2760,9 @@
       },
       {
         "id": "V2-CF-005",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
         "observation": "Bounded multi-axis grid matches arithmetic oracle and truncation stays explicit; streaming 262,144-world domain does not materialize the product.",
-        "missingAcceptance": "Independent streaming path and browser cap remain narrower than kernel's six-axis domain.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -2729,7 +2779,8 @@
         ],
         "changedInSession": [
           "1b4a2c3a6494ae546eaa5ba4493e704fe3f3d06e"
-        ]
+        ],
+        "residualScope": "Independent streaming path and browser cap remain narrower than kernel's six-axis domain."
       },
       {
         "id": "V2-CF-006",
@@ -2967,9 +3018,9 @@
       },
       {
         "id": "V2-UX-004",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
         "observation": "Finite world/probe browser panels already work and streaming challenge added to reviewed workspace.",
-        "missingAcceptance": "Primary objective-first Event Horizon integration and human acceptance.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "browser",
@@ -2980,7 +3031,8 @@
         ],
         "changedInSession": [
           "d8b501b85e68eabafe5cef6cbd928ef8dcdb1d10"
-        ]
+        ],
+        "residualScope": "Primary objective-first Event Horizon integration and human acceptance."
       },
       {
         "id": "V2-UX-005",
@@ -3192,6 +3244,105 @@
           }
         ],
         "changedInSession": []
+      }
+    ],
+    "candidateClosures": 12,
+    "promotions": [
+      {
+        "id": "V2-ORCH-002",
+        "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+        "run": 46183731093,
+        "job": 141098856007,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007",
+        "description": "Generic host-declared capability negotiation for OpenAI-compatible, local Ollama/BYOM and future adapters, verified with no discovery contact; live provider interoperability remains ORCH-007."
+      },
+      {
+        "id": "V2-ORCH-004",
+        "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+        "run": 46183731093,
+        "job": 141098856007,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007",
+        "description": "Bounded cancellation before reservation and during uncooperative transport, refusal of late publication, conservative unknown charge and separate known precontact release; upstream billing is not asserted."
+      },
+      {
+        "id": "V2-ORCH-005",
+        "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+        "run": 46183731093,
+        "job": 141098856007,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007",
+        "description": "Route substitution retains pinned contract and compiled proposal identity, stale route and generation reject dispatch, revoked one-shot approval cannot authorize replacement. No claim about live provider artifacts."
+      },
+      {
+        "id": "V2-ACQ-002",
+        "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+        "run": 46183731093,
+        "job": 141098856007,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007",
+        "description": "Receipt model separately exposes signer authentication, expected-challenge verification, measurement calibration, applicability, independence and truth; unknown fields are not silently certified."
+      },
+      {
+        "id": "V2-ACQ-005",
+        "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+        "run": 46183731093,
+        "job": 141098855912,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912",
+        "description": "Shared-source acquisition charged once plus marginal reads across candidate worlds; independent browser economics replay and bounded multi-action regression. Costs are declared, not market measurements."
+      },
+      {
+        "id": "V2-ACQ-011",
+        "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+        "run": 46183731093,
+        "job": 141098856007,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007",
+        "description": "Independent set-recursion oracle and frozen robust acquisition cases plus independent Python replay of browser policy cover noisy multi-action and shared-cost cases. Joint correlation and regret/VOI remain separate."
+      },
+      {
+        "id": "V2-VER-002",
+        "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+        "run": 46183731093,
+        "job": 141098855912,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912",
+        "description": "Independent exact binomial and hypergeometric/Fisher conditional profile arithmetic verified on actual browser exports. This certifies supported arithmetic only."
+      },
+      {
+        "id": "V2-VER-003",
+        "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+        "run": 46183731093,
+        "job": 141098855912,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912",
+        "description": "Independent Python reconstruction of actual semantic records, question mapping and controlled reconstruction checks source pins, structure and unresolved obligations, not human meaning."
+      },
+      {
+        "id": "V2-CF-001",
+        "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+        "run": 46183731093,
+        "job": 141098855912,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912",
+        "description": "Counterfactual streaming challenge is connected to the reviewed workspace, with actual browser chunked search and independently replayed export on the exact source revision."
+      },
+      {
+        "id": "V2-CF-002",
+        "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+        "run": 46183731093,
+        "job": 141098855912,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912",
+        "description": "Browser renders witnesses and assignments, pair-level coverage, decisive and unresolved counts, and distinguishes prefix from exhaustion; actual browser tests verified. Human usability remains separate."
+      },
+      {
+        "id": "V2-CF-005",
+        "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+        "run": 46183731093,
+        "job": 141098856007,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007",
+        "description": "Bounded multi-axis world and streaming search, explicit chunk and domain limits, prefix truncation and independent small-case/grid reconstruction; no implicit exhaustiveness."
+      },
+      {
+        "id": "V2-UX-004",
+        "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+        "run": 46183731093,
+        "job": 141098855912,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912",
+        "description": "Reviewed investigation browser integrates counterfactual challenge and coverage state, including stale export invalidation and independent streaming replay; broader coherent journey is UX-007."
       }
     ]
   }

@@ -13,13 +13,13 @@ test('optional web remains independent, disabled and unregistered',()=>{for(cons
 test('current reconciliation and validation-only pins cannot drift',()=>{for(const mutate of [f=>f[1].parallelWorkstreams.branches[7].head='0'.repeat(40),f=>f[2].parallelCandidateEvidence.records[0].sourceRevision='0'.repeat(40),f=>f[1].parallelWorkstreams.session='stale',f=>f[2].parallelCandidateEvidence.combinedValidation.head='0'.repeat(40),f=>f[1].currentReconciliation.validation.mergeAllowed=true,f=>f[2].gateClosurePolicy.authority='docs/sutra/CHECKLIST.md',f=>f[1].reuseFirstReconciliation.historicalOnly=false]){const f=fixture();mutate(f);assert.ok(auditChecklist(...f).errors.length);}});
 
 const targetFixture=()=>JSON.parse(read('../phase2-reconciliation.json'));
-test('phase 2 target audit traces exactly fifty open requirements to scoped baseline evidence and live source anchors',()=>{
+test('phase 2 target audit traces exactly fifty originally open requirements to scoped baseline evidence and live source anchors',()=>{
  const register=targetFixture(),source=p=>read('../../../'+p);
- assert.deepEqual(auditPhase2TargetAudit(register,read('../CHECKLIST.md'),source),[]);
+ assert.deepEqual(auditPhase2TargetAudit(register,read('../CHECKLIST.md'),source,fixture()[1]),[]);
 });
 test('target audit rejects duplicate IDs, false closure, missing job, altered source revision, missing source anchor and group drift',()=>{
- for(const edit of [a=>a.canonicalClosures=50,a=>a.rows[1].id=a.rows[0].id,a=>a.rows[0].reviewState='COMPLETE',a=>a.rows[0].evidence[0].job='missing',a=>a.jobs.knowledge.sourceRevision='0'.repeat(40),a=>a.rows[0].evidence[0].anchor='fabricated source anchor',a=>a.rows.pop()]){
+ for(const edit of [a=>a.canonicalClosures=50,a=>a.rows[1].id=a.rows[0].id,a=>a.rows[0].reviewState='COMPLETE',a=>a.candidateClosures=50,a=>a.promotions[0].sourceRevision='0'.repeat(40),a=>a.promotions[0].artifact='https://invalid.test/',a=>a.rows[0].evidence[0].job='missing',a=>a.jobs.knowledge.sourceRevision='0'.repeat(40),a=>a.rows[0].evidence[0].anchor='fabricated source anchor',a=>a.rows.pop()]){
   const register=targetFixture();edit(register.targetAudit);
-  assert.ok(auditPhase2TargetAudit(register,read('../CHECKLIST.md'),p=>read('../../../'+p)).length);
+  assert.ok(auditPhase2TargetAudit(register,read('../CHECKLIST.md'),p=>read('../../../'+p),fixture()[1]).length);
  }
 });
