@@ -31,3 +31,7 @@ Capture an opaque credential-set generation across council setup, dispatch, deco
 ## Phase 2 — durable invocation fence
 
 Parent `60239e527b4897d9d49121f6dd9ccc81108c22f6` passed 16/16 workflows. Exclusive local host claim before credential release; actual process contention, killed host, malformed markers and stale authority tests. In-memory budgets remain separate. Exact-head CI pending.
+
+## Phase 2 — research checkpoint recovery hardening
+
+Replace ambiguous JSON resume parsing with a 32 MiB / bounded-depth / bounded-node closed envelope decoder, refuse aliases and dangerous keys, validate exact source bytes before consuming a resume pin, and use same-directory pin-scoped marker independent of filename (including legacy markers). Writer snapshots are data-only and prevalidated; failed serialization does not wedge the writer. Ambiguous publication poisons the writer. Private trusted directory scope; no external rollback, cross-directory or physical power-loss claim. Exact-head CI pending.

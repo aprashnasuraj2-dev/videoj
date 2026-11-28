@@ -1711,6 +1711,20 @@
         "packages/sutra-inference/test/local-invocation-fence.test.mjs"
       ],
       "ci": "pending"
+    },
+    {
+      "id": "phase2-research-checkpoint-wire-and-consumption",
+      "parent": "56366f28c420a1a5ab0f4dfceedb31c2ba68935d",
+      "qualification": "Strict bounded local checkpoint decoding and same-directory pin-scoped one-use fence. No cross-directory or hosted replay guarantee.",
+      "changedFiles": [
+        "packages/sutra-research/research-checkpoint.js",
+        "packages/sutra-research/research-session.js",
+        "packages/sutra-research/test/checkpoint.test.mjs",
+        "docs/sutra-v2/workstreams/07-security-recovery.md",
+        "docs/sutra-v2/phase2-reconciliation.json",
+        "packages/sutra-research/checkpoint-wire.js"
+      ],
+      "ci": "pending"
     }
   ]
 }

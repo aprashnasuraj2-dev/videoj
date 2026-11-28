@@ -1,6 +1,7 @@
 // Standalone public-research consent; never restores authority from a report.
 import {createHash} from 'node:crypto';
 import {parseUniqueJson} from '../sutra-consent/strict-json.js';
+import {decodeCheckpointEnvelope} from './checkpoint-wire.js';
 const fail=code=>{throw Object.assign(Error('Research refused: '+code),{code});};
 export const digest=v=>'sha256:'+createHash('sha256').update(v).digest('hex');
 const exact=(o,keys)=>o!==null&&typeof o==='object'&&Object.getPrototypeOf(o)===Object.prototype&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
@@ -67,7 +68,7 @@ export function admitManifest(text){
 }
 function admitResume(text,expected,p){
  if(typeof text!=='string'||Buffer.byteLength(text)>32*1024*1024||typeof expected!=='string'||!/^sha256:[0-9a-f]{64}$/.test(expected))fail('RESUME_PIN');
- let envelope,s;try{envelope=JSON.parse(text);if(envelope?.schema!=='sutra-checkpoint-envelope/v1'||envelope.digest!==expected||typeof envelope.payload!=='string'||digest(envelope.payload)!==expected)fail('RESUME_PIN');s=JSON.parse(envelope.payload);}catch{fail('RESUME_PIN');}
+ let s;try{s=decodeCheckpointEnvelope(text,expected);}catch{fail('RESUME_PIN');}
  if(s?.schema!=='sutra-autonomous-research-checkpoint/v1'||s.planPin!==p.planPin||s.authority!=='NONE'||s.state!=='paused'||s.pending!==null||typeof s.sessionId!=='string'||!/^research_[0-9a-f-]{36}$/.test(s.sessionId)||!bounded(s.sequence,1,100000)||!['search','documents'].includes(s.phase)||!bounded(s.slots,0,2)||s.phase==='search'&&s.slots!==0||!bounded(s.startedAt,0,Number.MAX_SAFE_INTEGER)||s.expiresAt!==s.startedAt+p.plan.budget.maxDurationSeconds*1000)fail('RESUME_STATE');
  const b=p.plan.budget,u=s.usage;
  if(!exact(u,['searches','documents','reservedBytes','reservedCostMicros'])||!bounded(u.searches,0,b.maxSearches)||!bounded(u.documents,0,b.maxDocuments)||!bounded(u.reservedBytes,0,b.maxDownloadBytes)||!bounded(u.reservedCostMicros,0,b.maxCostMicros)||!Array.isArray(s.queries)||s.queries.length!==u.searches||!Array.isArray(s.documents)||s.documents.length>u.documents||!Array.isArray(s.passages)||s.passages.length>s.documents.length*8||!Array.isArray(s.frontier)||s.frontier.length>240||!Array.isArray(s.seen)||s.seen.length>5000||!Array.isArray(s.domainAttempts)||s.domainAttempts.length>500||!Array.isArray(s.failures)||s.failures.length>500)fail('RESUME_STATE');
