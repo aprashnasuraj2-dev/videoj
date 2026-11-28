@@ -88,3 +88,40 @@ test('unknown transport retains durable active slot and forbids fresh duplicate 
  for(const id of [1,2]){const q=await prepareAuthorizedProviderTask({...b,invocationId:key(id).invocationId});await assert.rejects(dispatch(q));}
  assert.deepEqual(seen,['contact']);const row=(await view(ns)).find(x=>x.kind==='global');assert.equal(row.used_calls,1);assert.equal(row.active,1);
 });
+
+async function requireProfile(ns,active=1){
+ await pool.query("UPDATE sutra_inference.dispatch_scopes SET require_profile_scope=true WHERE namespace=$1 AND kind='global'",[ns]);
+ for(const alias of ['primary','secondary'])await pool.query("INSERT INTO sutra_inference.dispatch_scopes(namespace,kind,scope_key,max_calls,max_input_bytes,max_output_tokens,max_active) VALUES($1,'profile',$2,5,100000,1000,$3)",[ns,'local:'+alias,active]);
+}
+const profileA='1'.repeat(32),profileB='2'.repeat(32),profileC='3'.repeat(32);
+const scoped=(profileId,providerId='local')=>({...resources(providerId),profileId});
+test('database policy refuses unbound ephemeral profiles across authority instances',async()=>{
+ const ns=await provision(),a=authority(ns),b=authority(ns);await requireProfile(ns);
+ const old=await view(ns);await assert.rejects(a.claim(key(1),resources()),e=>e.code==='PROFILE_BINDING');
+ await assert.rejects(b.claim(key(1),scoped(profileA)),e=>e.code==='PROFILE_BINDING');assert.deepEqual(await view(ns),old);
+});
+test('different ephemeral handles mapped to one stable alias share persistent concurrency',async()=>{
+ const ns=await provision(),a=authority(ns),b=authority(ns);await requireProfile(ns);
+ a.bindProfile({profileId:profileA,providerId:'local',alias:'primary'});b.bindProfile({profileId:profileB,providerId:'local',alias:'primary'});
+ await a.claim(key(1),scoped(profileA));const old=await view(ns);await assert.rejects(b.claim(key(2,v2),scoped(profileB)),e=>e.code==='QUOTA_OR_POLICY');assert.deepEqual(await view(ns),old);
+ await a.reconcile(key(1),actual);assert.equal(await b.claim(key(2,v2),scoped(profileB)),true);
+ const row=(await view(ns)).find(r=>r.scope_key==='local:primary');assert.equal(row.used_calls,2);assert.equal(row.active,1);
+});
+test('distinct stable aliases independently consume one provider ceiling',async()=>{
+ const ns=await provision({provider:[10,100000,1000,2]}),a=authority(ns),b=authority(ns);await requireProfile(ns);
+ a.bindProfile({profileId:profileA,providerId:'local',alias:'primary'});b.bindProfile({profileId:profileB,providerId:'local',alias:'secondary'});
+ await a.claim(key(1),scoped(profileA));await b.claim(key(2,v2),scoped(profileB));
+ const rows=await view(ns);assert.equal(rows.filter(r=>r.kind==='profile'&&r.active===1).length,2);
+ assert.equal(rows.find(r=>r.kind==='provider'&&r.scope_key==='local').active,2);
+});
+test('profile binding is closed, immutable, provider-specific and requires a stable policy',async()=>{
+ const ns=await provision(),a=authority(ns);await requireProfile(ns);
+ const binding={profileId:profileA,providerId:'local',alias:'primary'};
+ assert.equal(a.bindProfile(binding).profileKey,'local:primary');assert.equal(a.bindProfile(binding).profileKey,'local:primary');
+ assert.throws(()=>a.bindProfile({...binding,alias:'secondary'}),e=>e.code==='PROFILE_BINDING');
+ assert.throws(()=>a.bindProfile({...binding,extra:true}),e=>e.code==='PROFILE_BINDING');
+ assert.throws(()=>a.bindProfile({...binding,profileId:profileC,alias:'../x'}),e=>e.code==='PROFILE_BINDING');
+ const old=await view(ns);await assert.rejects(a.claim(key(1),scoped(profileA,'remote')),e=>e.code==='PROFILE_BINDING');
+ a.bindProfile({profileId:profileC,providerId:'local',alias:'missing'});
+ await assert.rejects(a.claim(key(2),scoped(profileC)),e=>e.code==='QUOTA_OR_POLICY');assert.deepEqual(await view(ns),old);
+});

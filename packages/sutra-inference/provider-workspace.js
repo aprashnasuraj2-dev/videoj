@@ -213,7 +213,7 @@ export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimi
     if(dispatchGuard){
      checkDispatch();
      let admitted;
-     try{admitted=await raceTransport(()=>dispatchGuard(Object.freeze({version:investigationVersion,invocationId}),Object.freeze({providerId:profile.providerId,inputBytes,maxOutputTokens})),signal);}
+     try{admitted=await raceTransport(()=>dispatchGuard(Object.freeze({version:investigationVersion,invocationId}),Object.freeze({providerId:profile.providerId,profileId:profile.profileId,inputBytes,maxOutputTokens})),signal);}
      catch(e){if(e instanceof ProviderWorkspaceError)throw e;stop('DISPATCH_GUARD_UNKNOWN');}
      if(admitted===false)stop('DUPLICATE_DISPATCH');
      if(admitted!==true)stop('DISPATCH_GUARD_UNKNOWN');guardClaimed=true;

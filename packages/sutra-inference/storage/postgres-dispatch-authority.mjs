@@ -15,34 +15,47 @@ export function createPostgresDispatchAuthority(pool,{namespace}={}){
  if(!pool||typeof pool.connect!=='function'||typeof namespace!=='string'||!NS.test(namespace))fail('CONFIG');
  // Only the local successful claimant can settle. Losing the capability on
  // restart is intentionally conservative; no automatic unknown-charge release.
- const owned=new Map();
+ const owned=new Map(),profiles=new Map();
+ const profileIdPattern=/^[a-f0-9]{32}$/,aliasPattern=/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
  async function tx(fn){
   const c=await pool.connect();
   try{await c.query('BEGIN');const out=await fn(c);await c.query('COMMIT');return out;}
   catch(e){try{await c.query('ROLLBACK');}catch{}throw e;}finally{c.release();}
  }
  async function lockRoot(c){
-  if(!first(await c.query("SELECT scope_key FROM sutra_inference.dispatch_scopes WHERE namespace=$1 AND kind='global' AND scope_key='global' FOR UPDATE",[namespace])))fail('NAMESPACE');
+  const root=first(await c.query("SELECT scope_key,require_profile_scope FROM sutra_inference.dispatch_scopes WHERE namespace=$1 AND kind='global' AND scope_key='global' FOR UPDATE",[namespace]));if(!root)fail('NAMESPACE');return root;
  }
- const allScopes=(version,provider)=>scopes.map(([kind,key])=>[kind,key??(kind==='provider'?provider:version)]);
+ const allScopes=(version,provider,profileKey)=>[...scopes.map(([kind,key])=>[kind,key??(kind==='provider'?provider:version)]),...(profileKey?[['profile',profileKey]]:[])];
  return Object.freeze({
+  // Trusted provisioning only. Stable alias is not a secret.
+  bindProfile(binding){
+   if(!closed(binding,['profileId','providerId','alias'])||typeof binding.profileId!=='string'||!profileIdPattern.test(binding.profileId)||typeof binding.providerId!=='string'||!PROVIDER.test(binding.providerId)||typeof binding.alias!=='string'||!aliasPattern.test(binding.alias))fail('PROFILE_BINDING');
+   const stable=binding.providerId+':'+binding.alias,existing=profiles.get(binding.profileId);
+   if(existing&&existing!==stable||!existing&&profiles.size>=128)fail('PROFILE_BINDING');
+   profiles.set(binding.profileId,stable);return Object.freeze({profileKey:stable,authority:'NONE'});
+  },
   async claim(identity,resources){
    const [version,id]=identify(identity);
-   if(!closed(resources,['providerId','inputBytes','maxOutputTokens'])||typeof resources.providerId!=='string'||!PROVIDER.test(resources.providerId)||!int(resources.inputBytes,1,1048576)||!int(resources.maxOutputTokens,1,8192))fail('RESOURCES');
+   if(!(closed(resources,['providerId','inputBytes','maxOutputTokens'])||closed(resources,['providerId','profileId','inputBytes','maxOutputTokens']))||Object.hasOwn(resources,'profileId')&&(typeof resources.profileId!=='string'||!profileIdPattern.test(resources.profileId))||typeof resources.providerId!=='string'||!PROVIDER.test(resources.providerId)||!int(resources.inputBytes,1,1048576)||!int(resources.maxOutputTokens,1,8192))fail('RESOURCES');
    const provider=resources.providerId,bytes=resources.inputBytes,tokens=resources.maxOutputTokens,key=version+'/'+id,token=randomUUID();
+   const boundProfile=profiles.get(resources.profileId)??null;
+   if(boundProfile&&!boundProfile.startsWith(provider+':'))fail('PROFILE_BINDING');
+   let profileKey=null;
    const admitted=await tx(async c=>{
-    await lockRoot(c);
+    const root=await lockRoot(c);
     if(first(await c.query('SELECT invocation_id FROM sutra_inference.dispatch_claims WHERE namespace=$1 AND version=$2 AND invocation_id=$3',[namespace,version,id])))return false;
-    for(const [kind,scope] of allScopes(version,provider)){
+    if(root.require_profile_scope&&!boundProfile)fail('PROFILE_BINDING');
+    profileKey=boundProfile;
+    for(const [kind,scope] of allScopes(version,provider,profileKey)){
      const r=first(await c.query('UPDATE sutra_inference.dispatch_scopes SET used_calls=used_calls+1,used_input_bytes=used_input_bytes+$4::bigint,used_output_tokens=used_output_tokens+$5::bigint,active=active+1 WHERE namespace=$1 AND kind=$2 AND scope_key=$3 AND used_calls<max_calls AND used_input_bytes+$4::bigint<=max_input_bytes AND used_output_tokens+$5::bigint<=max_output_tokens AND active<max_active RETURNING scope_key',[namespace,kind,scope,bytes,tokens]));
      // A missing policy and an exhausted scope both fail closed. The transaction
      // rolls back every earlier scope increment on a later refusal.
      if(!r)fail('QUOTA_OR_POLICY');
     }
-    await c.query("INSERT INTO sutra_inference.dispatch_claims(namespace,version,invocation_id,provider_id,claim_token,input_bytes,output_tokens,state) VALUES($1,$2,$3,$4,$5::uuid,$6,$7,'reserved')",[namespace,version,id,provider,token,bytes,tokens]);
+    await c.query("INSERT INTO sutra_inference.dispatch_claims(namespace,version,invocation_id,provider_id,profile_key,claim_token,input_bytes,output_tokens,state) VALUES($1,$2,$3,$4,$5,$6::uuid,$7,$8,'reserved')",[namespace,version,id,provider,profileKey,token,bytes,tokens]);
     return true;
    });
-   if(admitted)owned.set(key,{token,provider,bytes,tokens});return admitted;
+   if(admitted)owned.set(key,{token,provider,profileKey,bytes,tokens});return admitted;
   },
   async reconcile(identity,actual){
    const [version,id]=identify(identity),key=version+'/'+id,claim=owned.get(key);
@@ -56,7 +69,7 @@ export function createPostgresDispatchAuthority(pool,{namespace}={}){
      if(row.actual_input_bytes!==actual.actualInputBytes||row.actual_output_tokens!==actual.actualOutputTokens)fail('SETTLEMENT_CONFLICT');
      return;
     }
-    for(const [kind,scope] of allScopes(version,claim.provider)){
+    for(const [kind,scope] of allScopes(version,claim.provider,claim.profileKey)){
      const r=first(await c.query('UPDATE sutra_inference.dispatch_scopes SET active=active-1 WHERE namespace=$1 AND kind=$2 AND scope_key=$3 AND active>0 RETURNING scope_key',[namespace,kind,scope]));
      if(!r)fail('CORRUPT_SCOPE');
     }

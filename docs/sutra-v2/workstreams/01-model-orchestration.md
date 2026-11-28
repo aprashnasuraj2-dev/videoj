@@ -103,3 +103,7 @@ semantic/empirical authority. Exact-head CI pending; no broad gate closure.
 ## Phase 2 — PostgreSQL shared dispatch reservation
 
 Optional trusted server-side authority with preprovisioned namespace, provider and version ceilings. Global row lock, atomic reservations and exact logical invocation key; successful known response releases only active count through local claim capability, unknown retains active indefinitely. Existing injected provider workspace remains portable, and local per-profile limits remain in force. Disposable loopback PostgreSQL tests cover contention, transactional rollback, scope isolation and actual approved route integration. No external deployment or billing claims. Exact-head CI pending.
+
+## Phase 2 — durable credential-profile accounting
+
+Database-required profile policies now join global/provider/version reservations in the same atomic transaction. Host maps each opaque handle ID to a stable provider-qualified alias; mapping cannot be rebound. Multiple workspace generations sharing an alias contend on the same profile cap. Missing stable binding or policy fails closed. Prior three-scope compatibility remains explicitly optional. Exact-head CI pending.

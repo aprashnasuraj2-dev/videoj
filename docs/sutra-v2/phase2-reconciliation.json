@@ -1742,6 +1742,21 @@
         "packages/sutra-research/test/postgres-provider.integration.mjs"
       ],
       "ci": "pending"
+    },
+    {
+      "id": "phase2-postgres-profile-scope",
+      "parent": "6b14faa41cde59f9c6b10de9cc5d5e03d7b7ff18",
+      "qualification": "Database-required durable profile scope through stable trusted host mappings. Three-scope compatibility does not claim profile durability.",
+      "changedFiles": [
+        "packages/sutra-inference/provider-workspace.js",
+        "packages/sutra-inference/storage/postgres-dispatch-schema.sql",
+        "packages/sutra-inference/storage/postgres-dispatch-authority.mjs",
+        "packages/sutra-research/test/postgres-provider.integration.mjs",
+        "packages/sutra-inference/README.md",
+        "docs/sutra-v2/workstreams/01-model-orchestration.md",
+        "docs/sutra-v2/phase2-reconciliation.json"
+      ],
+      "ci": "pending"
     }
   ]
 }
