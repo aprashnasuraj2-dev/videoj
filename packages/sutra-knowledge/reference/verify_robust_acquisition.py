@@ -8,6 +8,14 @@ from verify_living_version import check_wire,ERRORS
 from verify_world_grid import calculate_grid
 VERSION='sutra-robust-acquisition/v1'
 MAX_BYTES=262144
+MAX_POLICY_TREE_NODES=4096
+def assert_tree_bound(plan):
+    stack=[plan];count=0
+    while stack:
+        node=stack.pop();count+=1
+        require(count<=MAX_POLICY_TREE_NODES)
+        if node['kind']=='observe':stack.extend(b['next'] for b in node['branches'])
+    return count
 STATES=('constraint_satisfied','constraint_refuted')
 QUAL='Exact minimax of declared abstract terminal loss plus upper-bound acquisition/read costs under a worst-branch exposure cap. Overlapping possible readings and failed observations are adversarial, not probabilistic; no correlation constraints across actions, no physical feasibility, real cost, completeness, recommendation or execution authority. All programs and worlds are supplied synthetic cases.'
 def amount(x):return type(x) is int and 0<=x<=1000000
@@ -62,6 +70,7 @@ def calculate(version_text,version_pin,grid_text,grid_pin,policy_text,policy_pin
         memo[key]=best
         return best
     all_cells=frozenset(cell_map);no=stop(all_cells);plan=visit(all_cells,frozenset(actions),frozenset(p['initiallyAcquired']),p['exposureBudget'])
+    assert_tree_bound(plan)
     lower=max(min(d['loss'][c['state']] for d in decisions) for c in cells)
     available=[dict(id=aid,outcomeCells=[dict(label=l,cells=[c['id'] for c in cells if l in a['labels'][c['id']]]) for l in sorted({l for ls in a['labels'].values() for l in ls})]) for aid,a in sorted(actions.items())]
     return dict(base,status='FINITE_DECLARED_POLICY',costUnit=p['costUnit'],exposureUnit=p['exposureUnit'],exposureBudget=p['exposureBudget'],cells=cells,availableActions=available,plan=plan,noObservation=no,perfectInformationLowerBound=lower,worstCaseImprovement=no['worstObjective']-plan['worstObjective'],statesEvaluated=len(memo),qualification=QUAL)

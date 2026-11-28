@@ -347,7 +347,7 @@
       "id": "V2-ACQ-011",
       "queueState": "remaining",
       "acceptance": "Add independent oracle/replay coverage for multi-action noisy/shared-cost cases.",
-      "reconciliation": "uninspected at requirement level",
+      "reconciliation": "partial; implementation candidate",
       "implementation": [],
       "evidence": [],
       "missingAcceptance": "Add independent oracle/replay coverage for multi-action noisy/shared-cost cases."
@@ -420,7 +420,7 @@
       "id": "V2-VER-007",
       "queueState": "remaining",
       "acceptance": "Record CPU/memory/input-size bounds for independent verification and refuse oversized artifacts deterministically.",
-      "reconciliation": "uninspected at requirement level",
+      "reconciliation": "partial; implementation candidate",
       "implementation": [],
       "evidence": [],
       "missingAcceptance": "Record CPU/memory/input-size bounds for independent verification and refuse oversized artifacts deterministically."
@@ -1066,7 +1066,7 @@
       "id": "V2-LK12-ACQUISITION",
       "queueState": "remaining",
       "acceptance": "Noisy/failed observations, shared/uncertain costs and decision value are handled under explicit assumptions.",
-      "reconciliation": "uninspected at requirement level",
+      "reconciliation": "partial; implementation candidate",
       "implementation": [],
       "evidence": [],
       "missingAcceptance": "Noisy/failed observations, shared/uncertain costs and decision value are handled under explicit assumptions."
@@ -1796,6 +1796,19 @@
         "packages/sutra-knowledge/streaming-counterfactual-search.js",
         "packages/sutra-knowledge/test/streaming-counterfactual-search.test.mjs",
         "docs/sutra-v2/workstreams/06-counterfactuals.md",
+        "docs/sutra-v2/phase2-reconciliation.json"
+      ],
+      "ci": "pending"
+    },
+    {
+      "id": "phase2-bounded-expanded-acquisition-plan",
+      "parent": "1b4a2c3a6494ae546eaa5ba4493e704fe3f3d06e",
+      "qualification": "Separate expanded tree ceiling in JS and Python; fixture aligned with source policy. Full verifier resource profiling pending.",
+      "changedFiles": [
+        "packages/sutra-knowledge/test/robust-acquisition.test.mjs",
+        "packages/sutra-knowledge/robust-acquisition.js",
+        "packages/sutra-knowledge/reference/verify_robust_acquisition.py",
+        "docs/sutra-v2/workstreams/04-evidence-acquisition.md",
         "docs/sutra-v2/phase2-reconciliation.json"
       ],
       "ci": "pending"

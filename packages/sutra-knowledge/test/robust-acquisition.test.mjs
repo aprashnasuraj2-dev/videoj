@@ -155,11 +155,12 @@ test('replay an explicitly declared observation path, preserve surviving worlds 
 
 test('observation receipt binds exact Unicode source span without claiming measurement authenticity',async()=>{
  const f=await fixture(),policyText=JSON.stringify(f.policy),policyPin=await casePin(policyText),traceText=JSON.stringify({version:1,policyPin,events:[{actionId:'read',outcome:'high'}]}),tracePin=await casePin(traceText),sourceText='測定: high';
- const receipt={actionId:'read',outcome:'high',sourceId:'measurement',sourceText,sourcePin:await casePin(sourceText),start:4,end:8};
+ const receipt={actionId:'read',outcome:'high',sourceId:'source',sourceText,sourcePin:await casePin(sourceText),start:4,end:8};
  const wire={version:1,tracePin,receipts:[receipt]};
  const run=async w=>{const receiptsText=JSON.stringify(w);return replaySourceBoundAcquisitionPath({versionText:f.v.versionText,versionPin:f.v.digest,gridText:f.gridText,gridPin:f.gridPin,policyText,policyPin,traceText,tracePin,receiptsText,receiptsPin:await casePin(receiptsText)});};
  const result=await run(wire);assert.equal(result.path.declaredDecision,'choose_true');assert.equal(result.observationAuthentication,'NOT_ESTABLISHED');assert.equal(result.decisionAuthority,'NONE');
  await assert.rejects(run({...wire,receipts:[{...receipt,sourceText:'測定: high amended'}]}),/ACQUISITION_PATH_RECEIPT_SOURCE_PIN/);
  await assert.rejects(run({...wire,receipts:[{...receipt,start:3}]}),/ACQUISITION_PATH_RECEIPT_MAPPING/);
  await assert.rejects(run({...wire,receipts:[]}),/ACQUISITION_PATH_RECEIPT_SHAPE/);
+ await assert.rejects(run({...wire,receipts:[{...receipt,sourceId:'measurement'}]}),/ACQUISITION_PATH_RECEIPT_MAPPING/);
 });
