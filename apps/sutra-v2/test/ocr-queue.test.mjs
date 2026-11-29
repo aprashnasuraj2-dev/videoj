@@ -65,9 +65,13 @@ test('bounds refuse excess image pixels, tile fan-out, concurrency and unknown r
  }finally{await q.destroy();}
 });
 test('image signature must match MIME and OCR answer is not silently truncated into question',async()=>{
- const png=new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,0,0,0,0,0]);
+ const png=new Uint8Array(32);
+ png.set([137,80,78,71,13,10,26,10],0);png.set([73,72,68,82],12);
+ png.set([0,0,0,20,0,0,0,10],16);
  const file=new File([png],'example.png',{type:'image/png'});
- assert.deepEqual(await validateOCRImage(file),{bytes:16,mediaType:'image/png'});
+ assert.deepEqual(await validateOCRImage(file),{bytes:32,mediaType:'image/png',width:20,height:10});
+ const oversized=new Uint8Array(png);oversized.set([0,0,16,0,0,0,16,0],16);
+ await assert.rejects(validateOCRImage(new File([oversized],'oversized.png',{type:'image/png'})),/OCR_IMAGE_BOUNDS/);
  const bad=new File([png],'renamed.jpg',{type:'image/jpeg'});
  await assert.rejects(validateOCRImage(bad),/OCR_SIGNATURE/);
  await assert.rejects(validateOCRImage(new File(['<svg xmlns="x"/>'],'x.svg',{type:'image/svg+xml'})),/OCR_FILE_TYPE_OR_SIZE/);
