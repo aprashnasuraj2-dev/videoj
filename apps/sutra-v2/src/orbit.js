@@ -465,20 +465,21 @@ function initialize(){
  },
  canStart(){return !activeReview&&!activeChallenge&&!$('studio-run').disabled;},
  saveFile:saveReviewFile,
- getEvidenceSelection(){
+ getEvidenceSelection({preferOCR=false}={}){
   if(latest?.busy)return null;
+  const imageSource=latest?.sources.filter(x=>x.lineage==='unverified_local_ocr'&&x.text.trim()).at(-1);
+  const localOCR=()=>{
+   if(!imageSource)return null;
+   let end=Math.min(512,imageSource.text.length);
+   if(end>0){const cp=imageSource.text.charCodeAt(end-1);if(cp>=0xD800&&cp<=0xDBFF)end--;}
+   if(!end)return null;
+   return {sourceId:imageSource.id,sourceText:imageSource.text,start:0,end};
+  };
+  if(preferOCR){const candidate=localOCR();if(candidate)return candidate;}
   const field=$('review-select-text'),sourceId=$('review-source-pick')?.value,s=latest?.sources.find(x=>x.id===sourceId);
   if(s&&field&&field.value===s.text&&field.selectionEnd>field.selectionStart)
    return {sourceId,sourceText:s.text,start:field.selectionStart,end:field.selectionEnd};
-  // Local OCR is already source-admitted and can be offered automatically to
-  // the agent's read-only evidence tool without a manual textarea selection.
-  // The router's existing exact-source/span disclosure approval is unchanged.
-  const imageSource=latest?.sources.filter(x=>x.lineage==='unverified_local_ocr'&&x.text.trim()).at(-1);
-  if(!imageSource)return null;
-  let end=Math.min(512,imageSource.text.length);
-  if(end>0){const cp=imageSource.text.charCodeAt(end-1);if(cp>=0xD800&&cp<=0xDBFF)end--;}
-  if(!end)return null;
-  return {sourceId:imageSource.id,sourceText:imageSource.text,start:0,end};
+  return localOCR();
  },
  stageSource(c){if(!latest||latest.busy||activeReview||activeChallenge||checkpointBusy||recoveryBusy||autonomousActive||latest.sources.length>=8||latest.sources.some(s=>s.id===c.id))return false;const fields=[$('review-source-id'),$('review-lineage'),$('review-source-text')];if(fields.some(e=>!e||e.disabled||e.value.trim()))return false;[fields[0].value,fields[1].value,fields[2].value]=[c.id,c.lineage,c.text];researchSourceHandoff.offer(c);go('review-source-text');return true;},
  onState(active,details){autonomousActive=active;if(active)adaptiveWorkspace.startResearch();else adaptiveWorkspace.endResearch(details?.status);researchActivity.reset();if(active&&simulation){playing=false;simulation=false;renderControls();}for(const a of agents){a.status='idle';a.station=null;}renderInspector();frameDriver.wake();},
