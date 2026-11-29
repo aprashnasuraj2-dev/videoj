@@ -17,18 +17,18 @@ test('all required living-knowledge object kinds share one typed immutable graph
  const g=createKnowledgeObjectGraph({versionDigest:pin('f'),objects,edges});
  assert.equal(g.nodes.length,12);assert.equal(Object.isFrozen(g),true);assert.equal(Object.isFrozen(g.nodes[0].provenance),true);
  assert.deepEqual(new Set(g.nodes.map(x=>x.kind)),new Set(KNOWLEDGE_OBJECT_KINDS));
- assert.deepEqual(traceDependencies(g,'proof'),new Set(['claim','derived_value','observation']));
+ assert.deepEqual(traceDependencies(g,'proof'),new Set(['claim','derived_value','observation','ev']));
 });
 test('informational contradiction/support cycles survive but executable dependency cycles fail closed',()=>{
- const base=[obj('ev','evidence','1'),obj('a','claim','2'),obj('b','claim','3'),obj('v','derived_value','4')];
+ const base=[obj('ev','evidence','1'),obj('a','claim','2'),obj('b','claim','3'),obj('v','derived_value','4'),obj('w','derived_value','5')];
  const info=[
   {dependent:'a',dependency:'b',relation:'supports',executable:false,authority:'reviewed'},
   {dependent:'b',dependency:'a',relation:'contradicts',executable:false,authority:'reviewed'}
  ];
  assert.equal(createKnowledgeObjectGraph({versionDigest:pin('f'),objects:base,edges:info}).edges.length,2);
  const cycle=[
-  {dependent:'a',dependency:'v',relation:'derives_from',executable:true,authority:'compiler'},
-  {dependent:'v',dependency:'a',relation:'derives_from',executable:true,authority:'compiler'}
+  {dependent:'v',dependency:'w',relation:'derives_from',executable:true,authority:'compiler'},
+  {dependent:'w',dependency:'v',relation:'derives_from',executable:true,authority:'compiler'}
  ];
  assert.throws(()=>createKnowledgeObjectGraph({versionDigest:pin('f'),objects:base,edges:cycle}),/EXECUTABLE_CYCLE/);
 });
