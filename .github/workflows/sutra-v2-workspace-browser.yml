@@ -89,6 +89,7 @@ jobs:
             apps/sutra-v2/test-output/authenticated-workspace-path.*
             apps/sutra-v2/test-output/observation-*.json
             apps/sutra-v2/test-output/observation-signer.pem
+            apps/sutra-v2/test-output/objective-observation-revision*
           if-no-files-found: warn
       - name: Exercise research disagreement through reviewed revision and proof export
         run: |
