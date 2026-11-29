@@ -143,6 +143,8 @@ jobs:
           cat sutra-temporal-corpus-independent.json
           cat sutra-context-contrast-benchmark.json
       - name: Measure integrated investigation performance and scaling
+        env:
+          SUTRA_BENCHMARK_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
         run: node packages/sutra-knowledge/evaluation/integrated-system-performance.mjs
       - uses: actions/upload-artifact@v4
         if: always()

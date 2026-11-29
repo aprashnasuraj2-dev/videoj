@@ -49,7 +49,7 @@ const profile='1'.repeat(32),ledger=createProviderBudgetLedger({global:{maxCalls
 ledger.reserve({profileId:profile,inputBytes:16,maxOutputTokens:4,now:0});const refusal=await measure(async()=>{try{ledger.reserve({profileId:profile,inputBytes:1,maxOutputTokens:1,now:0});throw Error('quota accepted');}catch(e){if(e.code!=='QUOTA')throw e;}});
 const maxRssKb=process.resourceUsage().maxRSS,incMedian=median(incrementalSamples),fullMedian=median(fullSamples);
 const report={
- schema:'sutra-integrated-system-performance/v1',revision:process.env.GITHUB_SHA??null,
+ schema:'sutra-integrated-system-performance/v1',revision:process.env.SUTRA_BENCHMARK_REVISION??process.env.GITHUB_SHA??null,
  environment:{node:process.version,platform:process.platform,arch:process.arch,cpuModel:os.cpus()[0]?.model??null,cpuCount:os.cpus().length,totalMemoryBytes:os.totalmem(),maxRssKb,measurementNote:'maxRSS is process high-water on Linux CI; timings are local synthetic laboratory observations, not production capacity.'},
  semantic:{initialReplayMs:semanticInitial.ms,incrementalRevisionMs:semanticRevision.ms,freshRevisionMs:semanticFull.ms,impactAnalysisMs:impact.ms,reportSerialization100xMs:serialization.ms,serializedReportBytes:Buffer.byteLength(serialized),candidateCount:semanticRevision.value.report.investigation.candidates.length},
  execution:{taskCount:64,taskGraphMs:taskRun.ms,projectMs:projection.ms,layoutMs:layout.ms,layoutMode:layout.value.mode,concurrentSessions:8,concurrentSessionsMs:concurrent.ms,cancellationLatencyMs},
