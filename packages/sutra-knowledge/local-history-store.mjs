@@ -36,7 +36,7 @@ export function assertHistoryFilesystemType(type){
  return profile;
 }
 export async function inspectHistoryFilesystem(directory){
- if(!historyStorePlatformSupported(process.platform)||typeof directory!=='string'||!directory||principalPin!==undefined&&(typeof principalPin!=='string'||!PIN.test(principalPin)))fail('PLATFORM_OR_PATH');
+ if(!historyStorePlatformSupported(process.platform)||typeof directory!=='string'||!directory)fail('PLATFORM_OR_PATH');
  const info=await statfs(resolve(directory));return assertHistoryFilesystemType(info.type);
 }
 const checked=p=>{if(typeof p!=='string'||!PIN.test(p))fail('PIN');return p;};
@@ -158,7 +158,7 @@ async function createFlockedStore(directory,profile,principalPin){
  const parent=await open(resolve(dir,'..'),constants.O_RDONLY|constants.O_DIRECTORY|constants.O_NOFOLLOW);try{await parent.sync();}finally{await parent.close();}
  return openStore(dir,{lockMode:'kernel-flock',profile,principalPin});
 }
-export async function openLocalHistoryStore(directory,{lockMode='exclusive-create'}={}){return openStore(directory,{lockMode,profile:'primary'});}
+export async function openLocalHistoryStore(directory,{lockMode='exclusive-create',principalPin}={}){return openStore(directory,{lockMode,profile:'primary',principalPin});}
 export async function createFlockedHistoryStore(directory,{principalPin}={}){return createFlockedStore(directory,'primary',principalPin);}
-export async function openLocalReviewedMergeStore(directory){return openStore(directory,{lockMode:'kernel-flock',profile:'reviewed-merge'});}
+export async function openLocalReviewedMergeStore(directory,{principalPin}={}){return openStore(directory,{lockMode:'kernel-flock',profile:'reviewed-merge',principalPin});}
 export async function createFlockedReviewedMergeStore(directory,{principalPin}={}){return createFlockedStore(directory,'reviewed-merge',principalPin);}
