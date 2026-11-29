@@ -54,7 +54,7 @@ function normalizeCapabilityCatalog(catalog){
  });
 }
 
-function sanitizeProviderValue(value,isSecret,{depth=0,budget={chars:0,nodes:0}}={}){
+function sanitizeProviderValue(value,isSecret,{depth=0,budget={chars:0,nodes:0,fragments:[]}}={}){
  if(depth>12||++budget.nodes>512)stop('PROVIDER_RESULT');
  if(value===null||typeof value==='boolean')return value;
  if(typeof value==='number'){
@@ -63,6 +63,7 @@ function sanitizeProviderValue(value,isSecret,{depth=0,budget={chars:0,nodes:0}}
  if(typeof value==='string'){
   budget.chars+=value.length;if(budget.chars>65536)stop('PROVIDER_RESULT');
   if(isSecret(value))stop('SECRET_ECHO');
+  budget.fragments.push(value);
   return value;
  }
  if(Array.isArray(value)){
@@ -109,7 +110,15 @@ export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimi
  // dispatch may have advanced the ledger while an earlier request is pending.
  let lastTick=-1;
  const readClock=()=>{const now=clock();if(!Number.isSafeInteger(now)||now<0||now<lastTick)stop('CLOCK');lastTick=now;return now;};
- const admitOperation=operation=>sanitizeProviderValue(operation,vault.containsSecret);
+ const admitOperation=operation=>{
+  const budget={chars:0,nodes:0,fragments:[]};
+  const checked=sanitizeProviderValue(operation,vault.containsSecret,{budget});
+  // Deliberately conservative: concatenate bounded string leaves in traversal
+  // order to catch split canaries. May refuse unrelated fragments that happen
+  // to form a secret. Does not claim detection across requests or reordered data.
+  if(budget.fragments.length>1&&vault.containsSecret(budget.fragments.join('')))stop('SECRET_ECHO');
+  return checked;
+ };
  const negotiateCapabilities=input=>{
   if(!closed(input,['handle','model','required']))stop('CAPABILITY');
   const profile=profileMeta(input.handle),model=input.model,required=capabilityList(input.required);
