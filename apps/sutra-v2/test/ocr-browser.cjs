@@ -52,7 +52,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   assert.equal(await page.locator('#orb-ocr-text').getAttribute('readonly'),'','Transcript is an automatic read-only diagnostic');
   assert.equal(await page.locator('#orb-ocr-status').getAttribute('data-state'),'completed','No human review gate');
   assert.equal(external.length,0,'No image, source text, OCR assets or secrets sent to any external host');
-  assert.equal(calls.some(x=>x.startsWith('/api/')),false,'No model or SUTRA host API calls');
+  assert.equal(calls.some(x=>x.startsWith('/api/')),false,'OCR ingestion made no host or provider API calls');
+  // The normal browser-agent action must automatically select the OCR-backed
+  // evidence graph without the user clicking Prepare selected evidence.
+  await page.locator('#orb-autonomous-browser-prepare').click();
+  await page.waitForFunction(()=>['refused','previewed'].includes(document.querySelector('#orb-autonomous-status')?.dataset.state),null,{timeout:10000});
+  assert.ok(calls.some(x=>x==='/agents/reviewed-investigation.network.json'),'Agent route selected local OCR evidence automatically');
+  assert.ok(!calls.some(x=>x.startsWith('/api/v1')),'No publisher model invoked without external approval');
   assert.deepEqual(errors,[]);
   await context.close();
   console.log(JSON.stringify({status:'passed',ocrAssetRequests:calls.filter(x=>x.includes('/ocr-assets/')).length,recognitionContainsExpectedText:true,questionAutomatic:true,evidenceAutomatic:true,externalCalls:0}));
