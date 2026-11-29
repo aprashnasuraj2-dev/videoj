@@ -196,9 +196,9 @@ test('empty chunks cannot bypass response budget; finite empties and timer cance
 
 // The same client must not turn a lost response into a new contact.
 test('unknown external MCP discovery outcome blocks a subsequent approval from retrying the recipient',async()=>{
- let calls=0;const client=createExternalReadMcp({url:externalUrl,inspector:createConsentInspector({decide:()=> 'allow'}),fetchImpl:async()=>{calls++;throw Error('lost response');}});
+ let calls=0,decisions=0;const client=createExternalReadMcp({url:externalUrl,inspector:createConsentInspector({decide:()=>{decisions++;return 'allow';}}),fetchImpl:async()=>{calls++;throw Error('lost response');}});
  await assert.rejects(client.listTools());assert.equal(client.outcome().outcomeState,'outcome_unknown');
- await assert.rejects(client.listTools());assert.equal(calls,1);assert.equal(client.outcome().blocked,true);
+ await assert.rejects(client.listTools());assert.equal(calls,1);assert.equal(decisions,1);assert.equal(client.outcome().blocked,true);
 });
 test('source MCP unknown tool outcome blocks later calls without disclosing new query',async()=>{
  let calls=0;const client=createSourceMcp({origin,sources:catalog(),fetchImpl:async(_url,opts)=>{

@@ -1,5 +1,5 @@
 import test from 'node:test';
-import {authorityGenerationPin,openWitnessedAuthority,bindWitnessedConsent} from '../witnessed-authority.js';
+import {authorityGenerationPin,openWitnessedAuthority,bindWitnessedConsent,witnessedIntentPin} from '../witnessed-authority.js';
 import {createConsentInspector} from '../../sutra-consent/index.js';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync,createHash,createPrivateKey,createPublicKey,sign,verify} from 'node:crypto';
@@ -136,9 +136,22 @@ test('unobserved witness transition is not retried and old grants remain blocked
  await assert.rejects(a.rotate(),e=>e.code==='ADVANCE_AMBIGUOUS');await assert.rejects(a.reconcile(),e=>e.code==='ADVANCE_UNRESOLVED');assert.equal(attempts,1);assert.equal(cap.signal.aborted,true);
 });
 test('witness-bound consent rechecks after human approval and blocks stale dispatch',async t=>{
- const f=await authorityFixture(t),a=await openWitnessedAuthority(f.args),b=await openWitnessedAuthority(f.args),cap=await a.issue(f.request);
+ const f=await authorityFixture(t),a=await openWitnessedAuthority(f.args),b=await openWitnessedAuthority(f.args);
+ const contact={origin:'https://example.com',kind:'peer_manifest',purpose:'Read fixture',disclosure:['network name']},binding=witnessedIntentPin(contact),cap=await a.issue({...f.request,binding});
  let contacts=0;const inspector=createConsentInspector({decide:async()=>{await b.rotate();return {decision:'allow',scope:'once'};}});
- const guarded=bindWitnessedConsent({authority:a,capability:cap,inspector,purpose:f.request.purpose,binding:f.request.binding});
- await assert.rejects(guarded.perform({origin:'https://example.com',kind:'peer_manifest',purpose:'Read fixture',disclosure:['network name']},()=>{contacts++;}),e=>['CONTACT_FAILED','CANCELLED','STALE_ANCHOR'].includes(e.code));
+ const guarded=bindWitnessedConsent({authority:a,capability:cap,inspector,purpose:f.request.purpose,binding});
+ await assert.rejects(guarded.perform(contact,()=>{contacts++;}),e=>['CONTACT_FAILED','CANCELLED','STALE_ANCHOR'].includes(e.code));
  assert.equal(contacts,0);assert.equal(a.snapshot().mode,'blocked');
+});
+
+test('witness consent capability pins the exact recipient and preview before prompting or effect',async t=>{
+ const f=await authorityFixture(t),a=await openWitnessedAuthority(f.args);
+ const contact={origin:'https://example.com',kind:'mcp_call',purpose:'Read fixture',disclosure:['query text'],preview:{'query text':'public alpha'},resource:'https://example.com/mcp'},binding=witnessedIntentPin(contact);
+ const cap=await a.issue({...f.request,binding});let decisions=0,contacts=0;
+ const guard=bindWitnessedConsent({authority:a,capability:cap,inspector:createConsentInspector({decide:()=>{decisions++;return 'allow';}}),purpose:f.request.purpose,binding});
+ for(const modified of [{...contact,preview:{'query text':'public beta'}},{...contact,origin:'https://other.example',resource:'https://other.example/mcp'}]){
+  assert.throws(()=>guard.perform(modified,()=>{contacts++;}),e=>e.code==='INTENT_BINDING');
+ }
+ assert.equal(decisions,0);assert.equal(contacts,0);
+ await guard.perform(contact,()=>{contacts++;return 'ok';});assert.equal(decisions,1);assert.equal(contacts,1);
 });

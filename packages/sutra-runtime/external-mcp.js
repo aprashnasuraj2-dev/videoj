@@ -51,8 +51,9 @@ export function createExternalReadMcp(options,{signal}={}){
  const fence=createRemoteOutcomeFence({maxAttempts:8});
  const contact=(kind,purpose,disclosure,preview)=>({origin,kind,purpose,disclosure,resource:url,...(preview?{preview}:{})});
  const check=active=>{if(active?.aborted)fail('MCP_CANCELLED','Third-party MCP operation was cancelled.');};
+ const checkOutcome=()=>{try{fence.check();}catch{fail('MCP_OUTCOME_UNKNOWN','Previous external contact has unknown outcome.');}};
  async function rpc(method,params,notification=false,active=signal){
-  check(active);try{fence.check();}catch{fail('MCP_OUTCOME_UNKNOWN','Previous external contact has unknown outcome.');}if(++rpcCount>8)fail('MCP_LIMIT','External MCP request budget exceeded.');
+  check(active);checkOutcome();if(++rpcCount>8)fail('MCP_LIMIT','External MCP request budget exceeded.');
   const controller=new AbortController(),cancel=()=>controller.abort();
   active?.addEventListener('abort',cancel,{once:true});if(active?.aborted)cancel();
   const timeout=setTimeout(cancel,5000),id=++sequence,attempt=fence.begin();let status='failed';
@@ -71,14 +72,14 @@ export function createExternalReadMcp(options,{signal}={}){
    if(notification){if(bytes?.byteLength)fail('MCP_RESPONSE','Expected empty 202 for MCP notification.');status='completed';return null;}
    const result=parseJsonRpcResult(bytes,id,code=>fail('MCP_'+code,'External MCP returned invalid or mismatched JSON-RPC data.'));status='completed';return result;
   }catch(error){
-   if(active?.aborted)fail('MCP_CANCELLED','Third-party MCP operation was cancelled.');
+   if(active?.aborted){status='cancelled';fail('MCP_CANCELLED','Third-party MCP operation was cancelled.');}
    if(controller.signal.aborted)fail('MCP_TIMEOUT','Third-party MCP endpoint exceeded the five-second operation limit.');
    if(error instanceof BoundedResponseError)fail(error.code==='REDIRECT'?'MCP_REDIRECT':error.code==='SIZE'?'MCP_SIZE':error.code==='TRANSPORT'?'MCP_TRANSPORT':'MCP_RESPONSE','External MCP transport response was refused.');
    throw error;
   }finally{attempt.finish(status);clearTimeout(timeout);active?.removeEventListener('abort',cancel);controller.abort();}
  }
  async function discover(){
-  check(signal);if(initialized)return;
+  check(signal);checkOutcome();if(initialized)return;
   if(!initialization)initialization=(async()=>{
    // One approval covers the fixed initialization/read-only discovery sequence.
    await inspector.perform(contact('mcp_discovery','Discover one preapproved public read-only tool',['tool name']),async(_contact,approvedSignal)=>{
@@ -108,7 +109,7 @@ export function createExternalReadMcp(options,{signal}={}){
   async callTool(name,args){
    check(signal);if(name!==readTool.name)fail('MCP_TOOL','Unapproved MCP tool name.');
    try{args=Object.freeze(snapshotDataRecord(args,2));validateData(readTool.inputSchema,args);if(!args.query.trim()||/[\u0000-\u001f\u007f]/.test(args.query))throw Error('Invalid query');}catch{fail('MCP_ARGUMENTS','External MCP argument schema refused input.');}
-   await discover();check(signal);
+   await discover();check(signal);checkOutcome();
    return inspector.perform(contact('mcp_call','Read a preapproved public data record',['tool name','query text'],{'tool name':name,'query text':args.query}),async(_contact,approvedSignal)=>{
     const active=signal&&approvedSignal?AbortSignal.any([signal,approvedSignal]):signal??approvedSignal;
     const response=await rpc('tools/call',{name,arguments:args},false,active);check(active);

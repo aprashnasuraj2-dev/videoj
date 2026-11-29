@@ -19,8 +19,9 @@ export function createSourceMcp(input={}){
  const local=createSourceTools(sources),definitions=local.list(),seenReceiptKeys=new Set();let sequence=0,initialized=false,initialization=null,calls=0;
  const fence=createRemoteOutcomeFence({maxAttempts:12});
  const checkCancelled=()=>{if(signal?.aborted)bad('SOURCE_CANCELLED');};
+ const checkOutcome=()=>{try{fence.check();}catch{bad('SOURCE_OUTCOME_UNKNOWN');}};
  async function rpc(method,params,notification=false){
-  checkCancelled();try{fence.check();}catch{bad('SOURCE_OUTCOME_UNKNOWN');}if(++calls>12)bad();
+  checkCancelled();checkOutcome();if(++calls>12)bad();
   const controller=new AbortController(),cancel=()=>controller.abort();
   signal?.addEventListener('abort',cancel,{once:true});if(signal?.aborted)cancel();
   const timer=setTimeout(cancel,5000),id=++sequence,attempt=fence.begin();let status='failed';
@@ -39,13 +40,13 @@ export function createSourceMcp(input={}){
    if(notification){if(bytes?.byteLength)bad('SOURCE_RESPONSE');status='completed';return;}
    const result=parseJsonRpcResult(bytes,id,()=>bad());status='completed';return result;
   }catch(error){
-   if(controller.signal.aborted)bad('SOURCE_CANCELLED');
+   if(controller.signal.aborted){status='cancelled';bad('SOURCE_CANCELLED');}
    if(error instanceof BoundedResponseError)bad(error.code==='REDIRECT'?'SOURCE_RESPONSE':'SOURCE_CAPABILITY');
    throw error;
   }finally{attempt.finish(status);clearTimeout(timer);signal?.removeEventListener('abort',cancel);controller.abort();}
  }
  async function ready(){
-  checkCancelled();if(initialized)return;
+  checkCancelled();checkOutcome();if(initialized)return;
   if(!initialization)initialization=(async()=>{
    const result=await rpc('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'sutra-bounded-host',version:'0.1.0'}});
    // An explicitly declared tool catalog must be static. Older narrow

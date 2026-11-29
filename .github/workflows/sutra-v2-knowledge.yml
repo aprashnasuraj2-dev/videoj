@@ -73,6 +73,7 @@ jobs:
       - name: Execute threat-register runtime and API regressions
         run: |
           node --test packages/sutra-runtime/test/private-context.test.mjs packages/sutra-runtime/test/peer-boundary.test.mjs packages/sutra-runtime/test/peer-invocation.test.mjs packages/sutra-runtime/test/combined-transport-isolation.test.mjs
+          node --test packages/sutra-runtime/test/bounded-response.test.mjs packages/sutra-runtime/test/external-mcp.test.mjs packages/sutra-runtime/test/source-response-integrity.test.mjs
           node --test services/sutra-api/test/inference.test.mjs
       - name: Go offline checkpoint contract and adversarial tests
         run: |

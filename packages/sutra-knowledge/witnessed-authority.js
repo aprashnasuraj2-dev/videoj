@@ -2,7 +2,7 @@
 // prerequisites. This is not distributed atomic dispatch or remote cancellation.
 import {createHash} from 'node:crypto';
 import {createAuthorityLifecycle} from '../sutra-consent/authority-lifecycle.js';
-import {pinConsentInspector} from '../sutra-consent/index.js';
+import {pinConsentInspector,normalizeContact,normalizeDisclosureIntent} from '../sutra-consent/index.js';
 const fail=code=>{throw Object.assign(Error('Witnessed authority refused ('+code+').'),{code});};
 const pin=x=>typeof x==='string'&&/^sha256:[a-f0-9]{64}$/.test(x);
 const MAX=2147483647;
@@ -71,10 +71,21 @@ export async function openWitnessedAuthority({principalPin,witness,trustedView,n
 }
 // Host chooses the opaque cap for the exact independently pinned intent. Consent
 // alone cannot bypass the witness generation. No credentials or grants persist.
-export function bindWitnessedConsent({authority,capability,inspector,purpose,binding}={}){
+export function witnessedIntentPin(input,kind='contact'){
+ const normalized=kind==='contact'?normalizeContact(input):kind==='disclosure'?normalizeDisclosureIntent(input):fail('INTENT_KIND');
+ const canonical={...normalized,...(normalized.preview?{preview:Object.fromEntries(normalized.disclosure.map(label=>[label,normalized.preview[label]]))}:{})};
+ return hash(JSON.stringify(['sutra-witnessed-consent-intent/v1',kind,canonical]));
+}
+export function bindWitnessedConsent({authority,capability,inspector,purpose,binding,intentKind='contact'}={}){
  const pinned=pinConsentInspector(inspector);
- if(!authority||typeof authority.perform!=='function'||!pin(binding)||typeof purpose!=='string')fail('CONFIG');
+ if(!authority||typeof authority.perform!=='function'||!pin(binding)||typeof purpose!=='string'||!['contact','disclosure'].includes(intentKind))fail('CONFIG');
  return Object.freeze({perform(input,effect,{signal,...options}={}){
-  return authority.perform(capability,active=>pinned.perform(input,(intent,approvedSignal)=>authority.perform(capability,inner=>effect(intent,inner),{signal:approvedSignal?AbortSignal.any([active,approvedSignal]):active,purpose,binding}),{...options,signal:active}),{signal,purpose,binding});
+  if(typeof effect!=='function')fail('EFFECT');
+  const normalized=intentKind==='contact'?normalizeContact(input):normalizeDisclosureIntent(input);
+  if(witnessedIntentPin(normalized,intentKind)!==binding)fail('INTENT_BINDING');
+  return authority.perform(capability,active=>pinned.perform(normalized,(intent,approvedSignal)=>{
+   if(witnessedIntentPin(intent,intentKind)!==binding)fail('INTENT_BINDING');
+   return authority.perform(capability,inner=>effect(intent,inner),{signal:approvedSignal?AbortSignal.any([active,approvedSignal]):active,purpose,binding});
+  },{...options,signal:active}),{signal,purpose,binding});
  }});
 }

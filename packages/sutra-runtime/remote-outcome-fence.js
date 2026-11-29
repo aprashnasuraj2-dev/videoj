@@ -20,7 +20,7 @@ export function createRemoteOutcomeFence({maxAttempts=12}={}){
  }
  function snapshot(){
   const rows=attempts.map(r=>Object.freeze({...r,outcomeState:classifyOutcomeState(r)}));
-  return Object.freeze({schema:'sutra-remote-outcome-fence/v1',outcomeState:unknown?'outcome_unknown':rows.some(r=>r.status==='executing')?'running':rows.at(-1)?.outcomeState??'not_started',attempts:Object.freeze(rows),blocked:unknown});
+  return Object.freeze({schema:'sutra-remote-outcome-fence/v1',qualification:'RPC transport outcome only; not application admission or factual truth.',outcomeState:unknown?'outcome_unknown':rows.some(r=>r.status==='executing')?'running':rows.at(-1)?.outcomeState??'not_started',attempts:Object.freeze(rows),blocked:unknown});
  }
  return Object.freeze({check,begin,snapshot});
 }
