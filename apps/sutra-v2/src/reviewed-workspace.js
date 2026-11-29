@@ -1419,6 +1419,7 @@ by('clarification-run').onclick=()=>work(async ticket=>{
  'Unresolved candidates: '+(plan.unresolved.map(c=>c.candidateIds.join(', ')+' · '+c.state).join('; ')||'none'),
  'Synthetic probes: '+plan.witnessSearch.evaluated+' / '+plan.witnessSearch.possible+(plan.witnessSearch.truncated?' (truncated)':''),
  ...plan.witnessSearch.witnesses.map(w=>w.left+' / '+w.right+' differ under '+w.replacements.map(r=>r.bindingId+' = '+r.value).join(', ')),
+ 'Review state: '+plan.reviewState+'; '+plan.agreementNotProven.length+' agreeing pair(s) not proven equivalent.',
  'No witness does not prove equivalence. No candidate is selected or approved.'].join('\n');
  for(const q of plan.questions){
   const label=document.createElement('label'),select=document.createElement('select');select.id='review-clarification-'+q.facet;label.htmlFor=select.id;label.textContent=q.question;
