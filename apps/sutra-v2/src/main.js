@@ -138,6 +138,8 @@ import './agent-studio.js';
 
 import './operator-model-console.js';
 
+import './browser-agent-console.js';
+
 import './semantic-intake.js';
 
 // The static HTML includes legacy tools used by the controllers. Reveal the
