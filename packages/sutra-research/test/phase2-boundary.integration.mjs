@@ -64,7 +64,7 @@ test('combined authenticated witness, durable lifecycle, no-fallback and recover
  await pool.query('DELETE FROM sutra_research.recovery_artifacts WHERE tenant_id=$1',[principal.tenantId]);
  await pool.query('DELETE FROM sutra_research.recovery_key_policy WHERE tenant_id=$1',[principal.tenantId]);
  t.after(async()=>{await pool.query('DELETE FROM sutra_research.recovery_artifacts WHERE tenant_id=$1',[principal.tenantId]).catch(()=>{});});
- await pool.query("INSERT INTO sutra_research.tenant_limits(tenant_id,max_sessions,max_events_per_session,max_report_bytes) VALUES($1,20,100000,100000) ON CONFLICT DO NOTHING",[principal.tenantId]);
+ await pool.query("INSERT INTO sutra_research.tenant_limits(tenant_id,max_active,max_session_cost_micros,max_daily_cost_micros) VALUES($1,20,100000,100000) ON CONFLICT DO NOTHING",[principal.tenantId]);
  const adapters=['model-provider','research-model','external-mcp','source-mcp'];
  for(const [kind,key] of [['global','global'],['principal',principalPin],['investigation',investigation],...adapters.flatMap(a=>[['provider',a],['operation',a]])])
   await pool.query('INSERT INTO sutra_operations.scopes(namespace,kind,scope_key,max_calls,max_units,max_active) VALUES($1,$2,$3,50,50,10)',[namespace,kind,key]);
