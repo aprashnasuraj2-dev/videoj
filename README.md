@@ -12,6 +12,16 @@ SUTRA is the single active product in this repository. `main` is the canonical i
 
 The current system is the advanced continuation of all earlier SUTRA engineering. Runtime, consent, privacy, evidence, provider, browser, source-integrity and interoperability work developed earlier remains part of SUTRA wherever the current system depends on it.
 
+## Current product direction — Corrigible Knowledge Web
+
+SUTRA now focuses its existing semantic, evidence, counterfactual, revision, consent, provider-neutral runtime and replay engines on one open-web primitive: **knowledge that independent sites can challenge, fork, correct and replay without rebuilding the investigation or trusting the original publisher**.
+
+- [Product architecture](docs/sutra-v2/CORRIGIBLE-KNOWLEDGE-WEB.md)
+- [Single master product + Devpost checklist](docs/sutra-v2/MASTER-CHECKLIST.md)
+- [Continuation contract](docs/sutra-v2/CONTINUE.md)
+
+The orbital investigation workspace and existing UI ambition remain part of the product; this is not a migration to a generic chatbot.
+
 SUTRA is a living computational knowledge system for discovering, challenging, maintaining, revising and acting on important knowledge through persistent, accountable and model-replaceable investigations.
 
 ## Active architecture
