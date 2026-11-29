@@ -96,6 +96,19 @@ export async function knowledgeLinkDigest(input){
  const bytes=new TextEncoder().encode(input),raw=await crypto.subtle.digest('SHA-256',bytes);
  return 'sha256:'+Array.from(new Uint8Array(raw),b=>b.toString(16).padStart(2,'0')).join('');
 }
+export async function loadPinnedKnowledgeResource({url,expectedDigest,inspector,fetchImpl=fetch,signal,timeoutMs=5000,maxBytes=65536}={}){
+ if(!hash(expectedDigest))fail('PIN');
+ const target=resource(url),u=new URL(target);
+ const response=await fetchJsonWithConsent({
+  inspector,
+  contact:{origin:u.origin+'/',kind:'knowledge_link',purpose:'Load one exact linked SUTRA knowledge resource.',disclosure:['resource','expected_digest'],resource:target,preview:{resource:target,expected_digest:expectedDigest}},
+  url:target,fetchImpl,maxBytes,signal,timeoutMs,withDigest:true
+ });
+ const actual='sha256:'+response.sha256;
+ if(actual!==expectedDigest)fail('PIN_MISMATCH');
+ return freeze({value:response.value,resource:target,resourceDigest:actual,bytes:response.bytes,
+  qualification:'Exact linked JSON bytes matched the separately supplied digest. This establishes byte integrity only, not publisher identity, source truth, freshness or empirical independence.'});
+}
 export async function loadKnowledgeLink({url,inspector,fetchImpl=fetch,signal,timeoutMs=5000}={}){
  const target=resource(url),u=new URL(target);
  const response=await fetchJsonWithConsent({
