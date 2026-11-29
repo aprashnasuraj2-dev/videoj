@@ -81,7 +81,7 @@ function admitDisclosure(role,input,objective,scope){
 }
 export function createResearchModelBroker({authorization,credentials={},resourceAuthority,exchangeFactory=createHostedModelExchange,resolveAll=async host=>(await lookup(host,{all:true,verbatim:true})).map(({address,family})=>({address,family}))}={}){
  assertModelAuthorization(authorization);const policy=authorization.plan.modelPolicy,roles=new Map(policy.roles.map(r=>[r.role,r]));
- const resourceMethods=['reserve','markUnknown','settle','releaseBeforeEffect'];if(resourceAuthority!==undefined){const d=resourceAuthority&&typeof resourceAuthority==='object'?Object.getOwnPropertyDescriptors(resourceAuthority):null;if(!d||resourceMethods.some(k=>typeof d[k]?.value!=='function'))fail('MODEL_RESOURCE_AUTHORITY');}
+ const resourceMethods=['reserve','assertActive','markUnknown','settle','releaseBeforeEffect'];if(resourceAuthority!==undefined){const d=resourceAuthority&&typeof resourceAuthority==='object'?Object.getOwnPropertyDescriptors(resourceAuthority):null;if(!d||resourceMethods.some(k=>typeof d[k]?.value!=='function'))fail('MODEL_RESOURCE_AUTHORITY');}
  const vendors=[...new Set(policy.roles.map(r=>r.vendor))];
  for(const vendor of vendors)if(typeof credentials[vendor]!=='string'||!/^[\x21-\x7e]{8,512}$/.test(credentials[vendor]))fail('MODEL_CREDENTIAL');
  const routes=vendors.map(v=>({connectionId:v,endpoint:MODEL_PROFILES[v].endpoint,protocol:MODEL_PROFILES[v].protocol,authMode:MODEL_PROFILES[v].authMode,models:[...new Set(policy.roles.filter(r=>r.vendor===v).map(r=>r.model))]}));
@@ -111,7 +111,9 @@ export function createResearchModelBroker({authorization,credentials={},resource
      catch(e){if(e?.code==='QUOTA')fail('MODEL_RESOURCE_BUDGET');if(e?.code==='OUTCOME_UNKNOWN')fail('MODEL_OUTCOME_UNKNOWN');if(e?.code==='DUPLICATE_OPERATION')fail('MODEL_DUPLICATE_OPERATION');fail('MODEL_RESOURCE_AUTHORITY');}
     }
     await beforeDispatch();assertModelAuthorization(authorization);if(closed||signal?.aborted)fail('MODEL_CANCELLED');
-    const active=signal?AbortSignal.any([authorization.signal,signal]):authorization.signal;contacted=true;
+    const active=signal?AbortSignal.any([authorization.signal,signal]):authorization.signal;
+    if(sharedLease){try{resourceAuthority.assertActive(sharedLease.leaseId);}catch{fail('MODEL_RESOURCE_LEASE_INACTIVE');}}
+    contacted=true;
     const raw=await exchange.exchange({connectionId:r.vendor,protocol:profile.protocol,transportClass:'hosted',endpoint:profile.endpoint,model:r.model,credential:keys[r.vendor],bodyText,maxOutputTokens:r.maxOutputTokens},{signal:active});
     assertModelAuthorization(authorization);if(closed||active.aborted)fail('MODEL_CANCELLED');
     const decoded=parseResponse(raw,profile.protocol,r.maxOutputTokens);

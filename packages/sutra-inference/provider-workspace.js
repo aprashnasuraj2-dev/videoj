@@ -85,7 +85,7 @@ function sanitizeProviderValue(value,isSecret,{depth=0,budget={chars:0,nodes:0,f
 
 export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimits,providerLimits=[],dispatchGuard,dispatchReconcile,dispatchRelease,resourceAuthority,leaseTicks=45000,randomBytes,transports=[],clock=()=>Math.floor(globalThis.performance?.now()??Date.now())}={}){
  if(dispatchGuard!==undefined&&typeof dispatchGuard!=='function'||dispatchReconcile!==undefined&&(typeof dispatchReconcile!=='function'||!dispatchGuard)||dispatchRelease!==undefined&&(typeof dispatchRelease!=='function'||!dispatchGuard))stop('CONFIG');
- const resourceMethods=['reserve','markUnknown','settle','releaseBeforeEffect'];
+ const resourceMethods=['reserve','assertActive','markUnknown','settle','releaseBeforeEffect'];
  if(resourceAuthority!==undefined){const d=resourceAuthority&&typeof resourceAuthority==='object'?Object.getOwnPropertyDescriptors(resourceAuthority):null;if(!d||resourceMethods.some(k=>typeof d[k]?.value!=='function'))stop('CONFIG');}
  const normalizedCatalog=normalizeCapabilityCatalog(catalog);
  const vault=createEphemeralCredentialVault({catalog:normalizedCatalog.map(x=>x.vault),randomBytes});
@@ -240,6 +240,7 @@ export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimi
      // Never release credentials with an expired reservation.
      ledger.prune(readClock());
      if(ledger.inspectLease(lease.leaseId).state!=='active')stop('LEASE_EXPIRED');
+     if(sharedLease){try{resourceAuthority.assertActive(sharedLease.leaseId);}catch{stop('RESOURCE_LEASE_INACTIVE');}}
      return vault.use(handle,profile.providerId,(secret,meta)=>{
       contacted=true;
       return transport(Object.freeze({providerId:meta.providerId,model,credential:secret,leaseId:lease.leaseId,operation:checkedOperation}),{signal});
