@@ -530,7 +530,7 @@ export function resolveSymbolicPeerLinks(definition,document,networkName,callerO
  return result;
 }
 
-async function loadPeerNetworkData({peerUrl,inspector,fetchImpl=fetch,signal,allowSourceTools=false,contactTimeoutMs}={}){
+async function loadPeerNetworkData({peerUrl,inspector,fetchImpl=fetch,signal,allowSourceTools=false,contactTimeoutMs,expectedArtifactDigests}={}){
  const {base,networkName}=parsePeerNetworkReference(peerUrl);
  const manifestUrl=new URL('agent-manifest.json',base);
  let manifest,manifestReceipt;
@@ -538,7 +538,7 @@ async function loadPeerNetworkData({peerUrl,inspector,fetchImpl=fetch,signal,all
   inspector,
   contact:{origin:manifestUrl.origin,kind:'peer_manifest',purpose:'Resolve the exact published peer network',disclosure:['network name'],network:networkName},
   url:manifestUrl.href,fetchImpl,maxBytes:16384,signal,timeoutMs:contactTimeoutMs,withDigest:true
- });manifest=manifestReceipt.value;}
+ });if(expectedArtifactDigests&&manifestReceipt.sha256!==expectedArtifactDigests.manifest)fail('ARTIFACT_CHANGED','Peer manifest changed after inspection.');manifest=manifestReceipt.value;}
  catch(error){if(/^CONTACT_(?:FAILED|RESPONSE|SIZE|JSON|FETCH|REDIRECT|TIMEOUT)$/.test(error?.code??''))fail('MANIFEST_UNAVAILABLE','The peer manifest was unavailable or not a valid public JSON response.');throw error;}
  if(!plain(manifest)||!Array.isArray(manifest.networks)||manifest.networks.length<1||manifest.networks.length>32)fail('MANIFEST','Invalid public peer network index.');
  if(Object.hasOwn(manifest,'schema')||Object.hasOwn(manifest,'version'))fail('UNSUPPORTED_FIELD','Explicit manifest schema/version is unsupported by this unversioned resolved-JSON profile.');
@@ -557,7 +557,7 @@ async function loadPeerNetworkData({peerUrl,inspector,fetchImpl=fetch,signal,all
   inspector,
   contact:{origin:graphUrl.origin,kind:'peer_graph',purpose:'Retrieve the declared peer network definition',disclosure:['network name'],network:networkName},
   url:graphUrl.href,fetchImpl,maxBytes:65536,signal,timeoutMs:contactTimeoutMs,withDigest:true
- });definition=definitionReceipt.value;}
+ });if(expectedArtifactDigests&&definitionReceipt.sha256!==expectedArtifactDigests.definition)fail('ARTIFACT_CHANGED','Peer definition changed after inspection.');definition=definitionReceipt.value;}
  catch(error){if(/^CONTACT_(?:FAILED|RESPONSE|SIZE|JSON|FETCH|REDIRECT|TIMEOUT)$/.test(error?.code??''))fail('GRAPH_UNAVAILABLE','The declared peer graph was unavailable or not a valid public JSON response.');throw error;}
  compileNetwork(definition,{name:networkName,frontMan:entry.front_man,allowSourceTools});
  return {definition,name:networkName,frontMan:entry.front_man,artifacts:{manifest:manifestUrl.href,definition:graphUrl.href},origin:base.origin,artifactDigests:Object.freeze({manifest:manifestReceipt.sha256,definition:definitionReceipt.sha256}),artifactBytes:Object.freeze({manifest:manifestReceipt.bytes,definition:definitionReceipt.bytes})};
@@ -584,9 +584,10 @@ function budgetPeerInspector(inspector,budget){
 
 export async function loadPeerNetwork(input={}){
  let options;
- try{options=snapshotContactConfig(input,['peerUrl','inspector','fetchImpl','signal','timeoutMs','contactTimeoutMs','allowSourceTools','disclosureBudget'],'PEER_CONFIG');}
+ try{options=snapshotContactConfig(input,['peerUrl','inspector','fetchImpl','signal','timeoutMs','contactTimeoutMs','allowSourceTools','disclosureBudget','expectedArtifactDigests'],'PEER_CONFIG');}
  catch{fail('PEER_CONFIG','Peer loader configuration must contain supported own data fields.');}
- const {signal,timeoutMs=5000,contactTimeoutMs:suppliedContactTimeout,disclosureBudget,...contactOptions}=options;
+ const {signal,timeoutMs=5000,contactTimeoutMs:suppliedContactTimeout,disclosureBudget,expectedArtifactDigests:rawExpected,...contactOptions}=options;
+ const expectedArtifactDigests=expectedPeerDigests(rawExpected);
  if(!Number.isInteger(timeoutMs)||timeoutMs<1||timeoutMs>60000)fail('LIMIT_CONFIG','Peer load budget must be 1–60000 ms.');
  const contactTimeoutMs=suppliedContactTimeout===undefined?Math.min(timeoutMs,5000):suppliedContactTimeout;
  if(!Number.isInteger(contactTimeoutMs)||contactTimeoutMs<1||contactTimeoutMs>5000)fail('LIMIT_CONFIG','Each approved GET budget must be 1–5000 ms.');
@@ -600,7 +601,7 @@ export async function loadPeerNetwork(input={}){
  let stop;const stopped=new Promise((_,reject)=>{stop=()=>reject(controller.signal.reason);controller.signal.addEventListener('abort',stop,{once:true});});
  stopped.catch(()=>{});
  const timer=setTimeout(()=>controller.abort(new RuntimeError('ARTIFACT_TIMEOUT','Peer artifact loading exceeded its time limit.')),timeoutMs);
- try{const inspector=budgetPeerInspector(pinConsentInspector(contactOptions.inspector),disclosureBudget);return await Promise.race([loadPeerNetworkData({...contactOptions,inspector,contactTimeoutMs,signal:controller.signal}),stopped]);}
+ try{const inspector=budgetPeerInspector(pinConsentInspector(contactOptions.inspector),disclosureBudget);return await Promise.race([loadPeerNetworkData({...contactOptions,inspector,contactTimeoutMs,signal:controller.signal,expectedArtifactDigests}),stopped]);}
  catch(error){
   if(controller.signal.aborted&&controller.signal.reason instanceof RuntimeError)throw controller.signal.reason;
   if(error instanceof RuntimeError||error?.name==='ConsentError')throw error;
