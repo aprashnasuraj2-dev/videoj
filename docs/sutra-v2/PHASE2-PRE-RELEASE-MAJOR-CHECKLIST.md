@@ -1,0 +1,69 @@
+# SUTRA V2 — Phase 2 acceptance and pre-release major checklist
+
+Observed 2026-11-29. This is the compact control plane for the 25 major tasks.
+It does not replace the detailed canonical checklist; it prevents already-complete
+components from being repeatedly treated as open.
+
+Status discipline:
+
+- `[x]` = requirement has prior exact-revision executable evidence and no changed
+  code in this closure branch invalidates that evidence.
+- `[~]` = implementation needed for the major requirement is on PR #74, but this
+  exact head has not executed because connector-originated GitHub events did not
+  launch Actions. Do not promote to `[x]` until exact-head execution is observed.
+- `[ ]` = material engineering scope remains.
+- `[!]` = completion materially depends on human, physical-device, public-HTTPS,
+  production-account or owner release authorization. Synthetic evidence cannot close it.
+
+A component can be complete while the system requirement remains open.
+
+| # | Major task | State | Current evidence / exact residual |
+|---:|---|:---:|---|
+| 1 | Durable credential authority | [~] | PR #74 composes authenticated principal generation, independent witnessed authority, exact consent intent and the existing five-scope durable operation authority in `host-operation-boundary.mjs`. Combined adversarial regression exists. Remaining before acceptance: exact-head execution and proof that every concrete production host adapter is forced through this boundary. |
+| 2 | Multi-tenant isolation | [ ] | PostgreSQL provider/recovery and private-context isolation already exist; PR #74 binds authenticated recovery to current generation and adds cross-owner/generation replay/tamper tests. Remaining: principal ownership across the wider receipt/profile/cache classes and database-rollback defense across those classes. |
+| 3 | Rollback-resistant recovery | [~] | Recovery v3 binds `principalPin + authorityGeneration`; encrypted PostgreSQL AAD includes generation; combined test rotates an independent witness and proves stale generation recovery refusal. Exact-head PostgreSQL execution remains required. |
+| 4 | Unified operation lifecycle | [~] | Common lifecycle maps reserved/contacting outcomes to `awaiting_approval → running → verified_complete / outcome_unknown / refused`, supports disclosure and contact intents, and blocks cross-adapter fallback after unknown. Remaining: exact-head run and concrete adapter/UI conformance. |
+| 5 | Credential lifetime and deletion | [x] | Canonical `V2-SEC-002` and `V2-SEC-010` are accepted: bounded credential generation/lifetime/revocation plus explicit secure-deletion limits without false remote-deletion claims. PR #74 only strengthens generation coupling. |
+| 6 | Integrated security regression | [~] | Canonical `V2-SEC-011` is checked, but its reconciliation record lost exact job lineage. PR #74 adds a stronger single PostgreSQL + independent-witness adversarial trace spanning auth, consent, model/research/MCP/source logical adapters, unknown outcome, no fallback and persistent recovery. Exact-head execution is required to repair the evidence lineage. |
+| 7 | Natural-language semantic induction | [x] | `V2-SEM-001..009` are accepted. Reviewed intent IR, unseen-question induction, controlled-language round-trip and semantic-world/counterfactual machinery already exist; do not rebuild this stream. |
+| 8 | Advanced ambiguity resolution | [x] | Accepted semantic pathway covers denominator, timeframe, scope/qualifier review, negation/modality and consequence-directed clarification. Human review-time measurement remains a separate UX/evaluation gate, not a semantic implementation blocker. |
+| 9 | Autonomous research planner | [x] | `packages/sutra-research` exact revision `995d69ed...` passed its whole `node --test test/*.test.mjs` suite in Actions run 46250899754, job 141308671169. Planner decomposes objectives/questions, ranks evidence gaps/counterevidence, enforces bounded priorities and stopping. |
+| 10 | Recursive evidence discovery | [x] | Same exact research-package run verifies bounded frontier/link traversal, depth/contact limits, acquisition identity and counterevidence handling. Recursive discovery is authorization- and budget-bounded rather than an unrestricted crawler. |
+| 11 | Multi-agent collaboration | [ ] | Structured councils, mixed local/hosted roles, challenge rounds, route/credential separation and non-transferable authority exist. Remaining requirement is objective-driven **dynamic specialist composition** rather than operator/fixed-role composition, plus integrated acceptance. |
+| 12 | Advanced knowledge synthesis | [x] | Exact research-package run 46250899754/141308671169 covers evidence packets, claim review, disagreement withholding, numeric/semantic conflict reconciliation and source identity. It does not convert unresolved conflict into false consensus. |
+| 13 | Production-grade Obscura integration | [ ] | Current adapter explicitly reports `binaryAttestation:'not_verified'`; OS/process isolation is not equivalent to verified actual Rust binary execution, egress enforcement and complete resource measurement. Keep open. |
+| 14 | Document intelligence | [ ] | Actual Linux Bubblewrap/Poppler PDF sandbox, page coordinates, hostile active-content tests and resource ceilings passed at 995d (run 46250899754, pdf-sandbox job 141308670931). Remaining: OCR and table intelligence plus full-document extraction/reflow acceptance with verifiable coordinates. |
+| 15 | Persistent knowledge evolution | [ ] | Knowledge graph/revision/version-control components and recovery paths are strong, but the completion requirement is one integrated user journey combining retained evidence, selective invalidation, revision and recovery. Broad workspace acceptance remains open. |
+| 16 | Unified resource governance | [ ] | Existing model/provider resource budgets and the five-scope operation authority are deliberately separate from disclosure accounting. PR #74 strengthens operational coordination. Remaining: one host integration that coordinates these dimensions without pretending calls, bytes, tokens, money and privacy exposure are interchangeable units. |
+| 17 | Statistical and causal reasoning | [~] | Statistical profiles are accepted. Existing `causal-assumption-review.js` explicitly models consistency, exchangeability, positivity, interference, temporal ordering, measurement, missingness and transportability with `causalAuthority:'NONE'`. PR #74 adds dedicated adversarial tests; exact-head knowledge execution pending. |
+| 18 | Independent verification | [ ] | Independent arithmetic/structural/export verification is extensive, but the major requirement asks for complete realistic investigations. Specialist/domain review and two full realistic journeys remain unclosed; synthetic computation is not enough. |
+| 19 | Procedural orbital universe | [ ] | Event Horizon register has 100 formal gates; 91 already carry scoped implementation evidence, but none is formally promoted. Dynamic topology exists as partial implementation; system-level acceptance and evidence promotion remain. |
+| 20 | Adaptive investigation workspace | [ ] | Core unified workspace/history/recovery/projection components are implemented and heavily tested. Remaining Event Horizon acceptance includes objective-specific adaptive controls plus human/physical accessibility and full integrated recovery presentation. |
+| 21 | Open agentic-web explorer | [ ] | Optional web module gates are accepted, and peer/MCP discovery exists under explicit consent. Remaining requirement is discover/inspect/compose/invoke across compatible external networks with public/independent interoperability evidence; arbitrary external origins stay unsupported unless policy-admitted. |
+| 22 | Live execution visualization | [ ] | Runtime projection already distinguishes actual activity/artifacts/outcomes and preserves cancellation/unknown states. Remaining is formal Event Horizon synchronization acceptance over real participant activity, revisions and recovery across all host paths. |
+| 23 | Mobile and rendering efficiency | [!] | Automated narrow-screen/reflow/reduced-motion/performance candidates exist. Completion still requires physical mobile and assistive-technology/human acceptance; CI emulation cannot substitute for that evidence. |
+| 24 | Comparative evaluation framework | [ ] | The staged development ledger has 200 cases and several ablations/independent oracles. Still open: independently annotated/public cases, actual model/tool/debate/domain baselines, leakage-audited splits, real token/latency/cost and human review-effort measurements, plus reproducibility crosswalk. |
+| 25 | Production infrastructure | [!] | Static/Cloudflare architecture, ingress tests, rollback concepts, observability/cost controls and dry-run evidence exist. Production deployment, DNS/public HTTPS, live quota/billing proof, repository protection and promotion/rollback rehearsal remain release-blocking and require owner/account authorization. |
+
+## Current closure branch
+
+Draft PR #74: `sutra/v2-phase2-closure-20261129`.
+
+New closure work on this branch includes:
+
+- generation-bound recovery v3 with legacy v1/v2 compatibility;
+- authenticated PostgreSQL recovery generation injection and AAD binding;
+- immediate sticky unknown transition in the existing five-scope operation authority;
+- common authenticated + witnessed + consent-bound host operation lifecycle;
+- combined Phase-2 adversarial PostgreSQL regression with independent witness process;
+- causal-assumption profile adversarial tests;
+- Event Horizon F08 dynamic recovery tamper/plan/dependency/bound tests;
+- J03 browser credential canary across DOM, URL, browser storage, logs, receipts and unrelated contact metadata;
+- E09 explicit caller/peer ancestry and authorization evidence;
+- E11 explicit two-source graph provenance, neutral-name assertion and unchanged neutral-consumer frontend digest.
+
+## Immediate promotion rule
+
+Do not change PR #74 candidate rows from `[~]` to `[x]` until an exact-head run
+executes the affected Node, PostgreSQL and browser suites. The current absence of an
+Actions run is an evidence-transport blocker, not a passing test and not a failing test.
