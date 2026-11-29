@@ -692,6 +692,18 @@
       "sourceRevision": "98eec0a9e9cd0f48bdf16da0725c5f272bd068ce",
       "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46190117633/job/141118761238",
       "description": "PR #66 candidate only. Independent Python interval replay covers all twenty admitted arithmetic/comparator combinations over three distinct ranges, sixty candidate results and four repinned unsupported-operation mutations. Supported interval semantics and unsupported operations are explicitly documented; affine/statistical uncertainty is not claimed."
+    },
+    {
+      "id": "V2-ACQ-009",
+      "sourceRevision": "3c8b82e7e5b3d89545738c9121ad69f7cc4143c9",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46207619685/job/141173827255",
+      "description": "PR #66 candidate only. Verified signed observations carry process-local admission identity; distinct signer aliases resolve to one key, duplicated source bytes and repeated origins are grouped, and unknown distinct origins remain unknown. Copied, fabricated and sparse records refuse; reverified imports cannot inherit endpoint claims. No proof of real-world independence."
+    },
+    {
+      "id": "V2-SEC-006",
+      "sourceRevision": "3c8b82e7e5b3d89545738c9121ad69f7cc4143c9",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46207619685/job/141173827255",
+      "description": "PR #66 candidate only. Finite raw, hex, Base64, Base64url and percent-escaped representations plus ordered split string leaves are refused at tested request and result boundaries. Credential removal clears derived forms. Residual non-DLP limits explicitly exclude arbitrary transformations, permutations and covert channels."
     }
   ],
   "release": "not_authorized",
@@ -13051,18 +13063,18 @@
     "validationPr": 61,
     "validationMergeAllowed": false,
     "activeTask": "V2-ORCH-003",
-    "remainingTasks": 122,
+    "remainingTasks": 120,
     "activeTasks": 1,
-    "completedSinceReset": 46,
-    "remainingIncludingActive": 123,
+    "completedSinceReset": 48,
+    "remainingIncludingActive": 121,
     "externalBlockers": 6,
     "optionalRemainingTasks": 4,
-    "foundationRemainingIncludingActive": 119,
+    "foundationRemainingIncludingActive": 117,
     "explicitPriorityCounts": {
       "P0": 11,
       "P1": 16,
       "P2": 3,
-      "unclassified": 93
+      "unclassified": 91
     },
     "priorityCountQualification": "Explicit roadmap/checklist priorities only; unclassified checklist tasks use dependency order, no inferred priority labels."
   },
@@ -13627,7 +13639,7 @@
   },
   "phase2CandidateAcceptance": {
     "pr": 66,
-    "sourceRevision": "98eec0a9e9cd0f48bdf16da0725c5f272bd068ce",
+    "sourceRevision": "3c8b82e7e5b3d89545738c9121ad69f7cc4143c9",
     "closed": [
       "V2-ORCH-002",
       "V2-ORCH-004",
@@ -13647,10 +13659,12 @@
       "V2-ACQ-007",
       "V2-VER-005",
       "V2-CF-003",
-      "V2-VER-001"
+      "V2-VER-001",
+      "V2-ACQ-009",
+      "V2-SEC-006"
     ],
     "scope": "PR candidate only; release/main unchanged",
     "targetCount": 50,
-    "remainingTargets": 31
+    "remainingTargets": 29
   }
 }

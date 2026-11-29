@@ -408,9 +408,9 @@
     },
     {
       "id": "V2-ACQ-009",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Add source ancestry/independence representation so repeated URLs or signer identity do not imply independent evidence.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-knowledge/test/structural-exposure.test.mjs",
         "packages/sutra-knowledge/test/source-provenance.test.mjs",
@@ -419,9 +419,11 @@
         "packages/sutra-knowledge/test/authenticated-acquisition.test.mjs"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46207619685/job/141173827255"
       ],
-      "missingAcceptance": "Exact candidate CI and source-bound acceptance reconciliation for the new signed ancestry profile remain pending."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Verified signed observations carry process-local admission identity; distinct signer aliases resolve to one key, duplicated source bytes and repeated origins are grouped, and unknown distinct origins remain unknown. Copied, fabricated and sparse records refuse; reverified imports cannot inherit endpoint claims. No proof of real-world independence."
     },
     {
       "id": "V2-ACQ-010",
@@ -772,9 +774,9 @@
     },
     {
       "id": "V2-SEC-006",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Expand secret adversaries beyond exact canaries: split/encoded/alternative representations where technically supportable; explicitly document residual non-DLP scope.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-research/model-broker.js",
         "packages/sutra-inference/provider-workspace.js",
@@ -785,9 +787,11 @@
       "evidence": [
         "docs/sutra-v2/workstreams/01-model-orchestration.md",
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194933",
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46207619685/job/141173827255"
       ],
-      "missingAcceptance": "Split/alternate encodings and residual non-DLP scope need expanded explicit tests."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Finite raw, hex, Base64, Base64url and percent-escaped representations plus ordered split string leaves are refused at tested request and result boundaries. Credential removal clears derived forms. Residual non-DLP limits explicitly exclude arbitrary transformations, permutations and covert channels."
     },
     {
       "id": "V2-SEC-007",
@@ -2302,8 +2306,8 @@
   "targetAudit": {
     "schema": "sutra-phase2-target-audit/v1",
     "baseline": "c5feac5af48b97e420a1cd958ef525c5cabaa3a4",
-    "latestVerifiedSource": "98eec0a9e9cd0f48bdf16da0725c5f272bd068ce",
-    "currentCandidate": "20093f8973d50cd694921a78555646a3d7f2eb2f",
+    "latestVerifiedSource": "3c8b82e7e5b3d89545738c9121ad69f7cc4143c9",
+    "currentCandidate": "99e7f695911f64bac9d3cc6e6377903b80724758",
     "targetCount": 50,
     "canonicalClosures": 0,
     "qualification": "Exact candidate acceptances are individually pinned to completed 16/16 workflow source revisions, not inherited by newer heads; canonical main and release acceptance remain unchanged.",
@@ -2627,9 +2631,9 @@
       },
       {
         "id": "V2-ACQ-009",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Signed receipt ancestry now represents repeated source IDs, exact bytes, stable public-key fingerprints across aliases and host-observed endpoints; absent overlap still does not establish independent origin.",
-        "missingAcceptance": "Exact candidate CI and source-bound acceptance reconciliation for the new signed ancestry profile remain pending.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "Verified signed observations carry process-local admission identity; distinct signer aliases resolve to one key, duplicated source bytes and repeated origins are grouped, and unknown distinct origins remain unknown. Copied, fabricated and sparse records refuse; reverified imports cannot inherit endpoint claims. No proof of real-world independence.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -2646,7 +2650,10 @@
         ],
         "changedInSession": [
           "51b56b1fed058a69b5c0c7329c03923c3d35873b",
-          "20093f8973d50cd694921a78555646a3d7f2eb2f"
+          "20093f8973d50cd694921a78555646a3d7f2eb2f",
+          "3872d1372775749bc3763f8bb1e5465ef7154b47",
+          "001b8db44529ef58fc96e666816809d386994087",
+          "3c8b82e7e5b3d89545738c9121ad69f7cc4143c9"
         ]
       },
       {
@@ -2807,7 +2814,7 @@
       {
         "id": "V2-VER-006",
         "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Independent replay distinguishes topology and stale receipts; source coordinates/digests and semantic envelope mutation cases are exercised.",
+        "observation": "Independent replay distinguishes topology and stale receipts; source coordinates/digests and semantic envelope mutation cases are exercised. Added forged, copied, sparse and accessor mutation coverage at authenticated ancestry and streaming fast-merge admission; full all-profile adversarial coverage remains open.",
         "missingAcceptance": "New streaming and manual acquisition mutants need current exact CI; full cross-component combined adversarial suite remains open.",
         "evidence": [
           {
@@ -2826,13 +2833,14 @@
         "changedInSession": [
           "1b4a2c3a6494ae546eaa5ba4493e704fe3f3d06e",
           "1894760af43fe178eef19d863e261e0beb2b8466",
-          "583d2764d84a6d9b2a895951dde625aec4d6f5d5"
+          "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+          "99e7f695911f64bac9d3cc6e6377903b80724758"
         ]
       },
       {
         "id": "V2-VER-007",
         "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Existing bounded history scale and grid input-size guards; new expanded policy tree bound in JS/Python.",
+        "observation": "Existing bounded history scale and grid input-size guards; new expanded policy tree bound in JS/Python. Measured isolated offline verifier CPU/RSS with explicit OS ceilings and deterministic repinned oversize refusal for all 21 CLI profiles; valid fixture coverage is incomplete, so acceptance remains open.",
         "missingAcceptance": "Measure independent verifier CPU and peak memory across all supported profiles and adversarial maximum inputs.",
         "evidence": [
           {
@@ -2843,7 +2851,8 @@
           }
         ],
         "changedInSession": [
-          "92ed084473ccb140e3258238bec9ff0424bd0679"
+          "92ed084473ccb140e3258238bec9ff0424bd0679",
+          "001b8db44529ef58fc96e666816809d386994087"
         ]
       },
       {
@@ -2961,7 +2970,7 @@
       {
         "id": "V2-CF-006",
         "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Streaming fixture bounds evaluated worlds/output, not full domain; counters track fresh and reused computations.",
+        "observation": "Streaming fixture bounds evaluated worlds/output, not full domain; counters track fresh and reused computations. Added fresh-process candidate/world/graph scale benchmark with counters and resource measurements; exact-head CI and worst-case coverage not yet reconciled.",
         "missingAcceptance": "Measure wall time and peak memory across worlds/candidate counts, including worst-case graphs.",
         "evidence": [
           {
@@ -2972,7 +2981,8 @@
           }
         ],
         "changedInSession": [
-          "1b4a2c3a6494ae546eaa5ba4493e704fe3f3d06e"
+          "1b4a2c3a6494ae546eaa5ba4493e704fe3f3d06e",
+          "99e7f695911f64bac9d3cc6e6377903b80724758"
         ]
       },
       {
@@ -3108,9 +3118,9 @@
       },
       {
         "id": "V2-SEC-006",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Exact decoded JSON canary checks handle escaped credential data across profiles and metadata; secret generation fence remains.",
-        "missingAcceptance": "Split/alternate encodings and residual non-DLP scope need expanded explicit tests.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "Finite raw, hex, Base64, Base64url and percent-escaped representations plus ordered split string leaves are refused at tested request and result boundaries. Credential removal clears derived forms. Residual non-DLP limits explicitly exclude arbitrary transformations, permutations and covert channels.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -3125,7 +3135,11 @@
             "anchor": "protected host string is refused in decoded model arguments"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [
+          "6910561702efe2d7c89e6faea0de9e5a827fecea",
+          "001b8db44529ef58fc96e666816809d386994087",
+          "3c8b82e7e5b3d89545738c9121ad69f7cc4143c9"
+        ]
       },
       {
         "id": "V2-SEC-007",
@@ -3425,7 +3439,7 @@
         "changedInSession": []
       }
     ],
-    "candidateClosures": 19,
+    "candidateClosures": 21,
     "promotions": [
       {
         "id": "V2-ORCH-002",
@@ -3578,6 +3592,22 @@
         "job": 141118761238,
         "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46190117633/job/141118761238",
         "description": "Independent Python interval replay covers all twenty admitted arithmetic/comparator combinations over three distinct ranges, sixty candidate results and four repinned unsupported-operation mutations. Supported interval semantics and unsupported operations are explicitly documented; affine/statistical uncertainty is not claimed."
+      },
+      {
+        "id": "V2-ACQ-009",
+        "sourceRevision": "3c8b82e7e5b3d89545738c9121ad69f7cc4143c9",
+        "run": 46207619685,
+        "job": 141173827255,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46207619685/job/141173827255",
+        "description": "Verified signed observations carry process-local admission identity; distinct signer aliases resolve to one key, duplicated source bytes and repeated origins are grouped, and unknown distinct origins remain unknown. Copied, fabricated and sparse records refuse; reverified imports cannot inherit endpoint claims. No proof of real-world independence."
+      },
+      {
+        "id": "V2-SEC-006",
+        "sourceRevision": "3c8b82e7e5b3d89545738c9121ad69f7cc4143c9",
+        "run": 46207619685,
+        "job": 141173827255,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46207619685/job/141173827255",
+        "description": "Finite raw, hex, Base64, Base64url and percent-escaped representations plus ordered split string leaves are refused at tested request and result boundaries. Credential removal clears derived forms. Residual non-DLP limits explicitly exclude arbitrary transformations, permutations and covert channels."
       }
     ],
     "acceptanceSources": {
@@ -3673,6 +3703,38 @@
           {
             "run": 46190117633,
             "job": 141118761278,
+            "conclusion": "success"
+          }
+        ]
+      },
+      "3c8b82e7e5b3d89545738c9121ad69f7cc4143c9": {
+        "successfulRuns": [
+          46207619778,
+          46207619663,
+          46207619762,
+          46207619753,
+          46207619523,
+          46207619733,
+          46207619533,
+          46207619580,
+          46207619657,
+          46207619734,
+          46207619744,
+          46207619749,
+          46207619724,
+          46207619779,
+          46207619685,
+          46207619735
+        ],
+        "jobs": [
+          {
+            "run": 46207619685,
+            "job": 141173827255,
+            "conclusion": "success"
+          },
+          {
+            "run": 46207619685,
+            "job": 141173827418,
             "conclusion": "success"
           }
         ]
