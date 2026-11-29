@@ -12,7 +12,10 @@ export const KNOWLEDGE_RELATIONS=Object.freeze([
 const kinds=new Set(KNOWLEDGE_OBJECT_KINDS),relations=new Set(KNOWLEDGE_RELATIONS);
 const PIN=/^sha256:[a-f0-9]{64}$/,ID=/^[A-Za-z][A-Za-z0-9_.:-]{0,159}$/;
 const fail=x=>{throw TypeError('KNOWLEDGE_GRAPH_'+x);};
-const exact=(x,ks)=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===ks.length&&ks.every(k=>Object.hasOwn(x,k));
+const exact=(x,ks)=>x!==null&&typeof x==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(x))&&Reflect.ownKeys(x).length===ks.length&&ks.every(k=>{const d=Object.getOwnPropertyDescriptor(x,k);return d?.enumerable&&Object.hasOwn(d,'value');});
+const dense=(a,max)=>Array.isArray(a)&&Object.getPrototypeOf(a)===Array.prototype&&a.length<=max&&Reflect.ownKeys(a).length===a.length+1&&Array.from({length:a.length},(_,i)=>{const d=Object.getOwnPropertyDescriptor(a,String(i));return d?.enumerable&&Object.hasOwn(d,'value');}).every(Boolean);
+const admitted=new WeakSet();
+const pin=x=>typeof x==='string'&&PIN.test(x);
 const text=(x,n)=>typeof x==='string'&&x.length>0&&x.length<=n&&!/[\u0000-\u001f\u007f]/.test(x)&&!/[\ud800-\udfff]/u.test(x);
 const freeze=x=>{if(x&&typeof x==='object'&&!Object.isFrozen(x)){Object.values(x).forEach(freeze);Object.freeze(x);}return x;};
 const pairRules=Object.freeze({
@@ -44,13 +47,15 @@ function executableCycle(nodes,edges){
  for(let i=0;i<ready.length;i++){const id=ready[i];seen.push(id);for(const child of children.get(id)){const n=degree.get(child)-1;degree.set(child,n);if(n===0)ready.push(child);}}
  return seen.length!==nodes.size;
 }
-export function createKnowledgeObjectGraph({versionDigest,objects,edges}={}){
- if(!PIN.test(versionDigest)||!Array.isArray(objects)||objects.length>4096||!Array.isArray(edges)||edges.length>16384)fail('SHAPE');
+export function createKnowledgeObjectGraph(input={}){
+ if(!exact(input,['versionDigest','objects','edges']))fail('SHAPE');
+ const {versionDigest,objects,edges}=input;
+ if(!pin(versionDigest)||!dense(objects,4096)||!dense(edges,16384))fail('SHAPE');
  const nodeIndex=new Map(),outNodes=[];
  for(const o of objects){
-  if(!exact(o,['id','kind','contentDigest','provenance','state'])||typeof o.id!=='string'||!ID.test(o.id)||nodeIndex.has(o.id)||!kinds.has(o.kind)||!PIN.test(o.contentDigest)||!text(o.state,64))fail('OBJECT');
-  if(!exact(o.provenance,['authority','sourceIds'])||!text(o.provenance.authority,96)||!Array.isArray(o.provenance.sourceIds)||o.provenance.sourceIds.length>32||!o.provenance.sourceIds.every(x=>typeof x==='string'&&ID.test(x))||new Set(o.provenance.sourceIds).size!==o.provenance.sourceIds.length)fail('PROVENANCE');
-  const n=freeze({...o,versionDigest});nodeIndex.set(n.id,n);outNodes.push(n);
+  if(!exact(o,['id','kind','contentDigest','provenance','state'])||typeof o.id!=='string'||!ID.test(o.id)||nodeIndex.has(o.id)||!kinds.has(o.kind)||!pin(o.contentDigest)||!text(o.state,64))fail('OBJECT');
+  if(!exact(o.provenance,['authority','sourceIds'])||!text(o.provenance.authority,96)||!dense(o.provenance.sourceIds,32)||!o.provenance.sourceIds.every(x=>typeof x==='string'&&ID.test(x))||new Set(o.provenance.sourceIds).size!==o.provenance.sourceIds.length)fail('PROVENANCE');
+  const n=freeze({...o,provenance:{authority:o.provenance.authority,sourceIds:[...o.provenance.sourceIds]},versionDigest});nodeIndex.set(n.id,n);outNodes.push(n);
  }
  const seen=new Set(),outEdges=[];
  for(const e of edges){
@@ -61,15 +66,24 @@ export function createKnowledgeObjectGraph({versionDigest,objects,edges}={}){
   const key=[e.dependent,e.dependency,e.relation,e.executable,e.authority].join('\0');if(seen.has(key))fail('DUPLICATE_EDGE');seen.add(key);outEdges.push(freeze({...e}));
  }
  if(executableCycle(nodeIndex,outEdges))fail('EXECUTABLE_CYCLE');
- return freeze({schema:'sutra-investigation-graph-extension/v1',versionDigest,nodes:outNodes,edges:outEdges,
+ const graph=freeze({schema:'sutra-investigation-graph-extension/v1',versionDigest,nodes:outNodes,edges:outEdges,
   qualification:'Typed, version-bound provenance graph over caller/admitted records. Source/evidence, interpretation, computation, receipt and revision nodes remain data objects; graph structure does not establish truth, independence or permission. Informational cycles may represent mutual support or contradiction; executable dependency cycles are refused.'});
+ admitted.add(graph);return graph;
+}
+// Portable graphs require the same structural admission as newly constructed graphs.
+// This is not authentication; retain the graph/version pin independently.
+export function openKnowledgeObjectGraph(graph){
+ if(admitted.has(graph))return graph;
+ if(!exact(graph,['schema','versionDigest','nodes','edges','qualification'])||graph.schema!=='sutra-investigation-graph-extension/v1'||!pin(graph.versionDigest)||!dense(graph.nodes,4096)||!dense(graph.edges,16384))fail('SHAPE');
+ const objects=graph.nodes.map(n=>{if(!exact(n,['id','kind','contentDigest','provenance','state','versionDigest'])||n.versionDigest!==graph.versionDigest)fail('OBJECT');const {versionDigest,...object}=n;return object;});
+ const rebuilt=createKnowledgeObjectGraph({versionDigest:graph.versionDigest,objects,edges:graph.edges});if(graph.qualification!==rebuilt.qualification)fail('SHAPE');return rebuilt;
 }
 function rootSet(graph,changedIds){
- if(graph?.schema!=='sutra-investigation-graph-extension/v1'||!Array.isArray(changedIds)||!changedIds.length||changedIds.some(id=>typeof id!=='string'||!graph.nodes.some(o=>o.id===id)))fail('INVALIDATION_INPUT');
- return new Set(changedIds);
+ if(!dense(changedIds,4096)||!changedIds.length)fail('INVALIDATION_INPUT');
+ const ids=new Set(graph.nodes.map(n=>n.id)),roots=new Set(changedIds);if(roots.size!==changedIds.length||changedIds.some(id=>typeof id!=='string'||!ids.has(id)))fail('INVALIDATION_INPUT');return roots;
 }
 export function incrementalKnowledgeInvalidation(graph,changedIds){
- const affected=rootSet(graph,changedIds),children=new Map();
+ graph=openKnowledgeObjectGraph(graph);const affected=rootSet(graph,changedIds),children=new Map();
  for(const e of graph.edges)if(e.executable){if(!children.has(e.dependency))children.set(e.dependency,[]);children.get(e.dependency).push(e.dependent);}
  const queue=[...affected];let traversedEdges=0;
  for(let i=0;i<queue.length;i++)for(const child of children.get(queue[i])??[]){traversedEdges++;if(!affected.has(child)){affected.add(child);queue.push(child);}}
@@ -77,7 +91,7 @@ export function incrementalKnowledgeInvalidation(graph,changedIds){
 }
 // Independent deliberately-simple fixed-point oracle for tests/diagnostics.
 export function fullKnowledgeInvalidation(graph,changedIds){
- const affected=rootSet(graph,changedIds);let changed=true,passes=0;
+ graph=openKnowledgeObjectGraph(graph);const affected=rootSet(graph,changedIds);let changed=true,passes=0;
  while(changed){changed=false;passes++;for(const e of graph.edges)if(e.executable&&affected.has(e.dependency)&&!affected.has(e.dependent)){affected.add(e.dependent);changed=true;}}
  return freeze({affected:[...affected].sort(),passes});
 }

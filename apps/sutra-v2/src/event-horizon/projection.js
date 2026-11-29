@@ -23,7 +23,13 @@ export function projectTaskRun(run,events=[]){
  for(const t of run.tasks.slice(0,64)){
   if(!valid(t.id)||tasks.has(t.id))continue;
   const routeAttempts=Array.isArray(t.routeAttempts)?t.routeAttempts.slice(0,16).map(a=>({routeId:safe(a.routeId),phase:safe(a.phase??a.status)})):[];
-  const taskProviderEvents=events.filter(e=>e?.runId===run.runId&&e?.version===run.version&&e?.origin===run.origin&&e?.type==='provider.phase'&&e?.payload?.taskId===t.id),dispatched=taskProviderEvents.some(e=>e.payload.phase==='dispatch-attempt'),responseObserved=taskProviderEvents.some(e=>e.payload.phase==='response');
+  // A response from one consultation slot/round cannot resolve another slot's dispatch.
+  const attempts=new Map();
+  for(const e of events){if(e?.runId!==run.runId||e?.version!==run.version||e?.origin!==run.origin||e?.payload?.taskId!==t.id||!['provider.phase','consultation.phase'].includes(e.type))continue;
+   const q=e.payload,k=e.type==='provider.phase'?key(e.type,q.routeId,q.planPin):key(e.type,q.slotId,q.round,q.planPin);
+   if(q.phase==='dispatch-attempt')attempts.set(k,false);else if(['response','transport-response'].includes(q.phase)&&attempts.has(k))attempts.set(k,true);
+  }
+  const dispatched=attempts.size>0,responseObserved=dispatched&&[...attempts.values()].every(Boolean);
   const n=entity(run.runId,'task',t.id,t.id,t.status,{taskKind:safe(t.kind),agentId:safe(t.agentId),waitingFor:Array.isArray(t.waitingFor)?t.waitingFor.filter(valid):[],routeAttempts,consultationSlots:Array.isArray(t.consultationSlots)?t.consultationSlots.slice(0,16).map(a=>({slotId:safe(a.slotId),phase:safe(a.phase??a.status)})):[],outcomeState:classifyOutcomeState({status:state(t.status),dispatched,responseObserved,recoverable:['partial','paused','stale','incomplete','unadmitted'].includes(state(t.status))})});
   tasks.set(t.id,n);nodes.push(n);
   if(agents.has(t.agentId))edges.push(relation(agents.get(t.agentId).key,n.key,'assignment','admitted manifest'));

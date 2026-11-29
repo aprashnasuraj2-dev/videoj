@@ -6,7 +6,7 @@ const phases=new Set(['consent-requested','consent-granted','consent-denied','di
 export function classifyOutcomeState({status,phase,dispatched=false,responseObserved=false,recoverable=false}={}){
  if(typeof status!=='string'||!statuses.has(status)||phase!==undefined&&(typeof phase!=='string'||!phases.has(phase))||typeof dispatched!=='boolean'||typeof responseObserved!=='boolean'||typeof recoverable!=='boolean')throw TypeError('OUTCOME_STATE_INPUT');
  if(responseObserved&&!dispatched)throw TypeError('OUTCOME_STATE_RESPONSE_WITHOUT_DISPATCH');
- if(dispatched&&!responseObserved&&['failed','cancelled','stopped','unknown','timeout','stale','partial','refused'].includes(status))return 'outcome_unknown';
+ if(dispatched&&!responseObserved&&(['failed','cancelled','stopped','unknown','timeout','stale','partial','refused','completed','blocked','abstained','rejected','paused','incomplete','unadmitted','proposal-admitted'].includes(status)||recoverable||['response','refused','cancelled'].includes(phase)))return 'outcome_unknown';
  if(recoverable||['partial','paused','stale','incomplete','unadmitted'].includes(status))return 'recoverable';
  if(phase==='consent-requested'||status==='waiting')return 'awaiting_approval';
  if(['executing','validating','running','working','proposal-admitted'].includes(status)||phase==='consent-granted'||phase==='dispatch-attempt')return 'running';

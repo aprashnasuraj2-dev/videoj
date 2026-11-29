@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {KNOWLEDGE_OBJECT_KINDS,createKnowledgeObjectGraph,incrementalKnowledgeInvalidation,fullKnowledgeInvalidation} from '../knowledge-object-graph.js';
+import {KNOWLEDGE_OBJECT_KINDS,createKnowledgeObjectGraph,openKnowledgeObjectGraph,incrementalKnowledgeInvalidation,fullKnowledgeInvalidation} from '../knowledge-object-graph.js';
 import {traceDependencies} from '../../../apps/sutra-v2/src/investigation-graph.js';
 const pin=c=>'sha256:'+c.repeat(64),obj=(id,kind,n)=>({id,kind,contentDigest:pin(n),provenance:{authority:'REVIEWED_TEST_FIXTURE',sourceIds:['evidence','source'].includes(kind)?[]:['ev']},state:'reviewed'});
 test('all required living-knowledge object kinds share one typed immutable graph contract',()=>{
@@ -74,4 +74,26 @@ test('candidate interpretation, computation, receipt and revision relationships 
  assert.equal(graph.nodes.find(x=>x.id==='cand').kind,'candidate_interpretation');assert.match(graph.qualification,/does not establish truth/);
  assert.deepEqual(incrementalKnowledgeInvalidation(graph,['obs']).affected,['calc','claim','obs','proof','qty','rev']);
  assert.throws(()=>createKnowledgeObjectGraph({versionDigest:pin('f'),objects,edges:[...edges,{dependent:'receipt',dependency:'proof',relation:'records',executable:true,authority:'host'}]}),/EXECUTABLE_RELATION/);
+});
+
+test('graph admission refuses accessors, sparse arrays and digest coercion without executing hostile payloads',()=>{
+ let reads=0;const n=obj('ev','evidence','1'),request={versionDigest:pin('a'),objects:[n],edges:[]};
+ assert.throws(()=>createKnowledgeObjectGraph({...request,get versionDigest(){reads++;return pin('a');}}),/SHAPE/);
+ assert.throws(()=>createKnowledgeObjectGraph({...request,objects:[{...n,contentDigest:{toString(){reads++;return pin('a');}}}]}),/OBJECT/);
+ assert.throws(()=>createKnowledgeObjectGraph({...request,objects:[{...n,provenance:{authority:'fixture',sourceIds:Array(1)}}]}),/PROVENANCE/);
+ assert.equal(reads,0);assert.equal(createKnowledgeObjectGraph(request).nodes.length,1);
+});
+test('graph admission snapshots provenance without mutating caller-owned records',()=>{
+ const n=obj('a','claim','1'),g=createKnowledgeObjectGraph({versionDigest:pin('f'),objects:[n],edges:[]});
+ assert.equal(Object.isFrozen(n.provenance),false);n.provenance.sourceIds.push('changed');
+ assert.deepEqual(g.nodes[0].provenance.sourceIds,['ev']);assert.equal(Object.isFrozen(g.nodes[0].provenance),true);
+});
+test('portable graph invalidation requires re-admission, exact version and bounded unique roots',()=>{
+ const g=createKnowledgeObjectGraph({versionDigest:pin('f'),objects:[obj('ev','evidence','1'),obj('a','claim','2')],edges:[{dependent:'a',dependency:'ev',relation:'derives_from',executable:true,authority:'fixture'}]});
+ const copy=JSON.parse(JSON.stringify(g));assert.deepEqual(openKnowledgeObjectGraph(copy),g);
+ assert.deepEqual(incrementalKnowledgeInvalidation(copy,['ev']).affected,['a','ev']);
+ const tampered=JSON.parse(JSON.stringify(g));tampered.nodes[0].versionDigest=pin('e');
+ assert.throws(()=>incrementalKnowledgeInvalidation(tampered,['ev']),/OBJECT/);
+ assert.throws(()=>fullKnowledgeInvalidation(g,['ev','ev']),/INVALIDATION_INPUT/);
+ assert.throws(()=>incrementalKnowledgeInvalidation(g,Array(4097).fill('ev')),/INVALIDATION_INPUT/);
 });

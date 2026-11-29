@@ -11,3 +11,9 @@ test('approval, recovery and refusal states remain distinct',()=>{
  assert.equal(classifyOutcomeState({status:'refused'}),'refused');
  assert.equal(describeOutcomeState('outcome_unknown'),'Remote outcome unknown');
 });
+
+test('local terminal claims cannot turn a dispatched but unobserved effect into completion or safe recovery',()=>{
+ for(const status of ['completed','blocked','rejected','abstained','paused','incomplete','unadmitted','proposal-admitted'])assert.equal(classifyOutcomeState({status,dispatched:true,responseObserved:false}),'outcome_unknown');
+ assert.equal(classifyOutcomeState({status:'completed',dispatched:true,responseObserved:true}),'verified_complete');
+ assert.equal(classifyOutcomeState({status:'completed'}),'verified_complete');
+});

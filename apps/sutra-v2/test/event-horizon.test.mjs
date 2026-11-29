@@ -710,3 +710,18 @@ test('Event Horizon replays the exact retained version into the full typed knowl
  const divergentModel=await replayedKnowledgeProjection(divergentWorkspace),contradiction=divergentModel.nodes.find(n=>n.kind==='contradiction');
  assert.ok(contradiction);assert.equal(contradiction.provenance.authority,'SYSTEM_CONDITIONAL_DIVERGENCE');assert.ok(knowledgeRelations(divergentModel,contradiction.key).upstream.has('derived_value:secondary_view'));
 });
+
+test('one consultation response cannot hide another slot unknown outcome in task or run projection',()=>{
+ const task={id:'consult',kind:'model_consult',agentId:'owner',dependsOn:[]},version='sha256:'+'a'.repeat(64);
+ function projected(complete){
+  const journal=createExecutionJournal(),runId=complete?'complete_consultation':'mixed_consultation',e=createExecutionEmitter({runId,version,origin:'host-task',publish:journal.accept});
+  assert.equal(e.emit('run.open',{tasks:[task]}),true);
+  const {id:taskId,kind,agentId}=task,identity={taskId,kind,agentId},base={...identity,planPin:version,round:1};
+  assert.equal(e.emit('task.state',{...identity,status:'executing'}),true);
+  for(const [slotId,phase] of [['a','dispatch-attempt'],['b','dispatch-attempt'],['a','transport-response'],['a','proposal-admitted'],...(complete?[['b','transport-response'],['b','proposal-admitted']]:[['b','rejected']])])assert.equal(e.emit('consultation.phase',{...base,slotId,phase}),true);
+  for(const status of ['validating','completed'])assert.equal(e.emit('task.state',{...identity,status}),true);
+  assert.equal(e.emit('run.close',{status:'completed'}),true);
+  return projectTaskRun(journal.snapshot(runId),journal.events(runId));
+ }
+ const g=projected(false);assert.equal(g.nodes.find(n=>n.kind==='task').outcomeState,'outcome_unknown');assert.equal(g.outcomeState,'outcome_unknown');assert.equal(projected(true).outcomeState,'verified_complete');
+});
