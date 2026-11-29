@@ -245,3 +245,8 @@ test('Phase 2 reconciliation requires knowledge verification without exempting u
  assert.ok(r.requiredWorkflows.includes('Validate SUTRA knowledge kernel'));
  assert.deepEqual(classifyChangedFiles(['docs/sutra-v2/tools/unknown.mjs'],map).unmapped,['docs/sutra-v2/tools/unknown.mjs']);
 });
+
+test('evidence receipt ledger tools explicitly require knowledge verification',()=>{
+ const r=classifyChangedFiles(["docs/sutra-v2/tools/evidence-delta.mjs","docs/sutra-v2/tools/evidence-delta.test.mjs","docs/sutra-v2/tools/verify-evidence-delta-ci.mjs"],map);assert.deepEqual(r.unmapped,[]);assert.deepEqual(r.affectedSuites,['v2-knowledge-verification']);assert.ok(r.requiredWorkflows.includes('Validate SUTRA knowledge kernel'));
+ assert.deepEqual(classifyChangedFiles(['docs/sutra-v2/tools/unreviewed-ledger.mjs'],map).unmapped,['docs/sutra-v2/tools/unreviewed-ledger.mjs']);
+});

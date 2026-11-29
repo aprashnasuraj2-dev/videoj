@@ -4,7 +4,7 @@ import {createPathwayReviewHost} from '../semantic-pathway-review-host.js';
 import {PATHWAYS} from '../semantic-input-pathways.js';
 import {sealReviewedDraft} from '../reviewed-draft.js';
 import {reviewSpecialistContract} from '../specialist-review-bundle.js';
-const type={kind:'count',unit:'one',scope:'same_measure',dimension:[0,0,0]};
+const type={kind:'count',unit:'items',scope:'same_measure',dimension:[0,0,0]};
 function payloads(){
  const text='10; 20',question='Is current greater than prior?',source={id:'s',text,lineage:'fixture'},bindings=[{id:'a',sourceId:'s',start:0,end:2,type},{id:'b',sourceId:'s',start:4,end:6,type}],evidence={version:1,question,sources:[source],bindings},roles={left:'b',right:'a'},mode='DIRECT_COMPARISON',operator='>';
  return {structured_table:{version:2,question,source,bindingColumns:['id','sourceId','start','end','type'],bindingRows:bindings.map(b=>[b.id,b.sourceId,b.start,b.end,b.type]),mode,operator,columns:['role','bindingId'],rows:Object.entries(roles)},template_rule:{version:2,evidence,template:mode,operator,arguments:roles},user_expression:{version:2,evidence,declaredMode:mode,operator,roles,expression:'[b]>[a]'},document_extract:{version:2,question,document:source,relationship:{mode,operator},selections:{left:{bindingId:'b',start:4,end:6,type},right:{bindingId:'a',start:0,end:2,type}}},model_proposal:{version:2,authority:'UNTRUSTED_PROPOSAL',reviewedEvidence:evidence,proposal:{mode,operator,roles}}};

@@ -375,7 +375,10 @@
         "docs/sutra-v2/evaluation/critical-semantic-execution-20261128.json",
         "docs/sutra-v2/evaluation/dependency-inventory-20261128.json",
         "docs/sutra-v2/tools/checklist.mjs",
-        "docs/sutra-v2/tools/checklist.test.mjs"
+        "docs/sutra-v2/tools/checklist.test.mjs",
+        "docs/sutra-v2/tools/evidence-delta.mjs",
+        "docs/sutra-v2/tools/evidence-delta.test.mjs",
+        "docs/sutra-v2/tools/verify-evidence-delta-ci.mjs"
       ],
       "requiredWorkflows": [
         "Validate SUTRA knowledge kernel"
