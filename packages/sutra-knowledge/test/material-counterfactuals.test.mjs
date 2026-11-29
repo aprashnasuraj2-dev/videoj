@@ -51,7 +51,7 @@ test('material year sign denominator population aggregation unit and causal prob
  const reports=[];
  for(const c of cases){
   const v=await fixture(c);
-  const byId=new Map(v.investigation.candidates.map(x=>[x.id,x]));
+  const byId=new Map(v.report.investigation.candidates.map(x=>[x.id,x]));
   for(const id of ['a','b']){
    assert.equal(byId.get(id).computation.status,'CONDITIONALLY_SATISFIED',c.id);
    assert.equal(byId.get(id).meaningStatus,'PROPOSED_UNVERIFIED',c.id);
