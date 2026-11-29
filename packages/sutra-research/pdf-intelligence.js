@@ -10,7 +10,7 @@ const fail=code=>Object.assign(Error('PDF intelligence refused: '+code),{code});
 export const PDF_OCR_PAGE_LIMIT=12,PDF_WORD_LIMIT=100000,PDF_TABLE_LIMIT=100;
 const MAX_BBOX_BYTES=2097152,MAX_RASTER_BYTES=8388608,MAX_TSV_BYTES=524288;
 const XML_NUMBER=/^-?(?:\d+|\d+\.\d+|\.\d+)$/;
-const binaries=Object.freeze({bbox:'/usr/bin/pdftotext',raster:'/usr/bin/pdftoppm',ocr:'/usr/bin/tesseract'});
+const binaries=Object.freeze({bbox:'/usr/bin/pdftotext',raster:'/usr/bin/pdftocairo',ocr:'/usr/bin/tesseract'});
 const sharedBinds=Object.freeze([
  '--ro-bind','/usr/lib','/usr/lib','--ro-bind-try','/usr/lib64','/usr/lib64',
  '--ro-bind-try','/lib','/lib','--ro-bind-try','/lib64','/lib64',
@@ -66,7 +66,7 @@ export async function runSandboxedPdfBbox(body,{signal,spawnProcess=spawn}={}){
 }
 export async function runSandboxedPdfRaster(body,page,{signal,spawnProcess=spawn}={}){
  pdf(body);if(!Number.isSafeInteger(page)||page<1||page>200)throw fail('PDF_PAGE');
- return sandbox('raster',['-f',String(page),'-l',String(page),'-singlefile','-r','144','-png','-','-'],body,{signal,spawnProcess,maxBytes:MAX_RASTER_BYTES,timeoutMs:20000});
+ return sandbox('raster',['-png','-singlefile','-f',String(page),'-l',String(page),'-r','144','-','-'],body,{signal,spawnProcess,maxBytes:MAX_RASTER_BYTES,timeoutMs:20000});
 }
 export async function runSandboxedOcrTsv(image,{signal,spawnProcess=spawn}={}){
  if(!Buffer.isBuffer(image)||image.length<16||image.length>MAX_RASTER_BYTES)throw fail('OCR_INPUT');
@@ -101,7 +101,7 @@ export function parseOcrTsv(output,page){
  for(let i=1;i<lines.length;i++){
   if(!lines[i])continue;const f=lines[i].split('\t');if(f.length<12)throw fail('OCR_TSV');
   const nums=f.slice(0,11).map((v,j)=>j===10?Number(v):Number.parseInt(v,10));if(nums.some(Number.isNaN))throw fail('OCR_TSV');
-  const [level,,, ,,,left,top,width,height,conf]=nums;
+  const level=nums[0],left=nums[6],top=nums[7],width=nums[8],height=nums[9],conf=nums[10];
   if(level===1){if(width<=0||height<=0)throw fail('OCR_TSV');imageWidth=width;imageHeight=height;continue;}
   if(level!==5)continue;const value=f.slice(11).join('\t').trim();if(!value)continue;
   if(!Number.isInteger(left)||!Number.isInteger(top)||!Number.isInteger(width)||!Number.isInteger(height)||left<0||top<0||width<=0||height<=0||!Number.isFinite(conf)||conf<-1||conf>100)throw fail('OCR_TSV');
