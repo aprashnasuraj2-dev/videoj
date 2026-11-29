@@ -222,22 +222,18 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
    // Keep the original dispatch contract independent from adapter mutations.
    let offeredTools,offeredMessages;
    try{const snapshot=snapshotJsonData({tools:args.tools,messages:args.messages},bounds.maxContextBytes,'CONTEXT_LIMIT');offeredTools=snapshot.tools;offeredMessages=snapshot.messages;}catch(error){if(error instanceof RuntimeError&&error.code==='CONTEXT_LIMIT')throw error;fail('MODEL_INPUT','Model input could not be isolated.');}
-   const rawToPublic=new Map(),publicToRaw=new Map();
+   const rawToPublic=new Map(),publicToRaw=new Map(),schemaByName=new Map();
+   // Canonical schemas remain owned by the runner. The adapter receives only
+   // detached copies and therefore cannot weaken validation by mutating them.
    for(const tool of args.tools){
     const raw=tool.function.name,shown=raw.startsWith('mcp_website_')?raw.slice(4):raw;
-    if(publicToRaw.has(shown))fail('TOOL_NAME_COLLISION','Distinct capabilities cannot share one model-facing tool name.');
-    rawToPublic.set(raw,shown);publicToRaw.set(shown,raw);
+    if(publicToRaw.has(shown)||schemaByName.has(shown))fail('TOOL_NAME_COLLISION','Distinct capabilities cannot share one model-facing tool name.');
+    rawToPublic.set(raw,shown);publicToRaw.set(shown,raw);schemaByName.set(shown,tool.function.parameters);
    }
    for(const tool of offeredTools)tool.function.name=rawToPublic.get(tool.function.name)??tool.function.name;
    for(const message of offeredMessages){
     if(Array.isArray(message.tool_calls))for(const call of message.tool_calls)if(call?.function?.name)call.function.name=rawToPublic.get(call.function.name)??call.function.name;
     if(typeof message.name==='string')message.name=rawToPublic.get(message.name)??message.name;
-   }
-   const schemaByName=new Map();
-   for(const tool of offeredTools){
-    const name=tool.function.name;
-    if(schemaByName.has(name))fail('TOOL_NAME_COLLISION','Distinct capabilities cannot share one model-facing tool name.');
-    schemaByName.set(name,tool.function.parameters);
    }
    startedModelCalls++;
    const candidate=await Promise.race([Reflect.apply(adapterChat,model,[{...args,tools:offeredTools,messages:offeredMessages,model:approvedModel,signal:controller.signal,onContentDelta:undefined}]),stopped]);check();

@@ -151,7 +151,7 @@ test('invalid selected manifest front and oversized artifact location refuse bef
 test('explicit unsupported publication schema/version and executable descriptors refuse before graph contact',async()=>{
  for(const [field,value,code] of [
   ['version',99,'UNSUPPORTED_FIELD'],['schema','unknown/v99','UNSUPPORTED_FIELD'],
-  ['coded_tools',null,'UNSUPPORTED_CAPABILITY'],['actions',false,'UNSUPPORTED_CAPABILITY']
+  ['coded_tools',null,'UNSUPPORTED_CAPABILITY'],['actions',false,'MANIFEST_ACTIONS']
  ]){
   const body={...manifest(),[field]:value};
   let localFetches=0;await assert.rejects(loadLocalNetwork({baseUrl:'https://local.example/agents/',expectedOrigin:'https://local.example',networkName:'transit',fetchImpl:async()=>{localFetches++;return response(body);}}),e=>e.code===code);
