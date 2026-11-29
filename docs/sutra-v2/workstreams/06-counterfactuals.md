@@ -56,3 +56,6 @@ assertions remain mandatory. The maximum combined eight-candidate,
 observations, not production latency targets. Local fast-merge now checks
 dense own data and process-local brand before reading caller-controlled
 properties; imported chunks still require replay. Exact-head CI pending.
+
+## Phase 2 — material perturbation regression matrix
+Seven frozen synthetic contrast cases explicitly exercise year, sign, denominator (including division by zero), population, aggregation, units and causal assumptions. Each case declares expected distinguishing assignment and states before execution, preserves the exact reviewed source version, and independently replays both the actual chunks and a repinned witness mutation in Python. Unit mismatches are not implicitly converted; the alternate normalized quantity is a caller-declared binding. The causal case is conditional arithmetic over competing assumptions, not causal identification. No automatic semantic adoption or human correctness claim. Exact candidate CI required.
