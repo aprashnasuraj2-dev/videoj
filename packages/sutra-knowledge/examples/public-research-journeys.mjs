@@ -80,7 +80,7 @@ function span(source,token){
  if(matches.length!==1)throw Error('PUBLIC_JOURNEY_SPAN');
  return {start:matches[0].index,end:matches[0].index+token.length};
 }
-async function create(spec){
+async function create(spec,previousDigest=null){
  const sources=spec.sources.map(({id,lineage,text})=>({id,lineage,text}));
  const bindings=spec.bindings.map(({id,sourceId,token,type})=>({id,sourceId,type,...span(sources.find(s=>s.id===sourceId),token)}));
  const {contractText,pin}=await sealReviewedDraft(JSON.stringify({version:1,question:spec.question,sources,bindings}));
@@ -90,7 +90,11 @@ async function create(spec){
   const facets=Object.fromEntries(FACETS.map(k=>[k,null]));facets[c.facet]={statement:c.meaning,references:c.refs.map(id=>({kind:'binding',id}))};candidates.push({id:c.id,meaning:c.meaning,facets});
  }
  const batchText=JSON.stringify({version:1,contractDigest:pin,proposals}),annotationText=JSON.stringify({version:1,contractDigest:pin,batchDigest:await casePin(batchText),candidates});
- return sealInvestigationVersion({previousDigest:null,contractText,contractPin:pin,batchText,annotationText,annotationPin:await casePin(annotationText)});
+ return sealInvestigationVersion({previousDigest,contractText,contractPin:pin,batchText,annotationText,annotationPin:await casePin(annotationText)});
+}
+export async function publicResearchVersion(domain,revised=false,previousDigest=null){
+ if(typeof revised!=='boolean'||!(previousDigest===null||typeof previousDigest==='string'))throw Error('PUBLIC_JOURNEY_VERSION');
+ return create(specFor(domain,revised),previousDigest);
 }
 export async function runPublicResearchJourney(domain){
  const spec=specFor(domain,['finance','engineering'].includes(domain));
