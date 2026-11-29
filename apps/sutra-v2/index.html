@@ -6,6 +6,23 @@
 <main data-sutra-boot="pending">
 <section id="sutra-boot" role="status" aria-live="polite"><p class="eyebrow">SUTRA / LIVING KNOWLEDGE SYSTEM</p><h1>Preparing your investigation workspace.</h1><p>Loading the local browser tools. No model or external source is contacted during startup.</p><noscript><p>JavaScript is required to run the local workspace. Enable it and reload to use SUTRA.</p></noscript></section>
 <section class="intro"><p class="eyebrow">SUTRA 2.0 / KNOWLEDGE COMPILER</p><h1>A debugger for conclusions.</h1><p>Attack the evidence. See what survives, what to check next, and what someone else can reproduce.</p></section>
+<section class="panel knowledge-web" id="knowledge-web" aria-labelledby="knowledge-title">
+<div class="section-head"><div><p class="eyebrow">OPEN AGENTIC WEB / CORRIGIBLE KNOWLEDGE</p><h2 id="knowledge-title">A conclusion you can challenge, fork and correct.</h2></div><span class="tag">Portable knowledge link</span></div>
+<p class="knowledge-lead">Load a published conclusion together with the exact evidence snapshots, unresolved obligations and replay/revision operations it declares. A matching digest proves bytes, not truth.</p>
+<div class="knowledge-picker">
+<div class="controls"><button id="knowledge-load-finance" type="button">Load cash-flow investigation</button><button id="knowledge-load-engineering" type="button" class="secondary">Load resilience investigation</button></div>
+<div class="knowledge-external"><label for="knowledge-url">External knowledge-link URL</label><div><input id="knowledge-url" type="url" maxlength="2048" autocomplete="off" placeholder="https://publisher.example/knowledge/example.knowledge.json"><button id="knowledge-load-external" type="button" class="secondary">Inspect external link</button></div></div>
+</div>
+<p id="knowledge-status" role="status" aria-live="polite" data-state="idle">Choose a published investigation. No external contact occurs automatically.</p>
+<div class="knowledge-map">
+<section class="knowledge-nucleus" aria-labelledby="knowledge-claim-heading"><span class="hint">Claim nucleus</span><h3 id="knowledge-claim-heading"><span id="knowledge-claim-label">No claim loaded</span></h3><strong id="knowledge-claim-state">—</strong><p><span class="hint">Publisher origin</span><br><code id="knowledge-origin">—</code></p><p><span class="hint">Descriptor digest</span><br><code id="knowledge-digest">—</code></p></section>
+<section class="knowledge-orbit" aria-labelledby="knowledge-evidence-heading"><span class="hint">Evidence orbit</span><h3 id="knowledge-evidence-heading">Declared dependencies</h3><div id="knowledge-evidence" class="knowledge-evidence-grid"><p class="hint">No dependencies loaded.</p></div></section>
+<section class="knowledge-obligations" aria-labelledby="knowledge-obligation-heading"><span class="hint">Challenge trajectory</span><h3 id="knowledge-obligation-heading">What remains unresolved?</h3><ul id="knowledge-unresolved"><li><span>Load a knowledge link to see its declared unresolved obligations.</span></li></ul><p id="knowledge-next" class="knowledge-next">No challenge selected.</p><p class="hint">Available operations</p><p id="knowledge-operations" class="mono">—</p></section>
+</div>
+<div class="knowledge-actions controls"><button id="knowledge-investigation-verify" type="button" disabled>Verify linked investigation bytes</button><button id="knowledge-fork" type="button" class="secondary" disabled>Prepare local fork preview</button></div>
+<p id="knowledge-proof" class="hint">No portable descriptor loaded.</p><pre id="knowledge-fork-result" aria-label="Local fork preview">No local fork prepared.</pre>
+<dialog id="knowledge-consent" aria-labelledby="knowledge-consent-title"><h3 id="knowledge-consent-title">Approve one public knowledge contact?</h3><p id="knowledge-consent-purpose"></p><p id="knowledge-consent-url" class="mono"></p><p id="knowledge-consent-fields" class="hint"></p><div class="controls"><button id="knowledge-consent-deny" type="button" class="secondary">Deny</button><button id="knowledge-consent-allow" type="button">Allow this GET once</button></div></dialog>
+</section>
 <section class="panel debugger" aria-labelledby="debug-title" data-ready="false">
 <div class="section-head"><div><p class="eyebrow">01 / INVESTIGATION · NO AI REQUIRED</p><h2 id="debug-title">Is the system within its limit?</h2></div></div>
 <p class="case-rule">Rule: a + b ≤ 1. Separate control: c = 1. Eight possible worlds.</p>
