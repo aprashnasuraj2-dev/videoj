@@ -8,7 +8,9 @@
     "build:investigation": "node apps/sutra-v2/build.mjs",
     "test:investigation-browser": "node apps/sutra-v2/test/browser.cjs",
     "benchmark:pilot": "node packages/sutra-knowledge/evaluation/living-pilot.mjs",
-    "setup:investigation": "npm ci --prefix apps/sutra-v2"
+    "setup:investigation": "npm ci --prefix apps/sutra-v2",
+    "build:pages": "sh deploy/sutra-pages/build-git-pages.sh",
+    "test:pages": "node --test apps/sutra-v2/test/build-contract.test.mjs"
   },
   "engines": {
     "node": ">=22.12"
