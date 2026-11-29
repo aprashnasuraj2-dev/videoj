@@ -93,5 +93,5 @@ export function openOperationAuthority(pool,{namespace,principalPin,leaseMs=3000
    for(const r of rows)await expire(c,r);return rows.length;
   });
  }
- return Object.freeze({reserve,begin:cap=>transition(cap,'begin'),renew:cap=>transition(cap,'renew'),cancel:cap=>transition(cap,'cancel'),settle:(cap,pin)=>transition(cap,'settle',pin),status,reap});
+ return Object.freeze({principalPin,reserve,begin:cap=>transition(cap,'begin'),renew:cap=>transition(cap,'renew'),cancel:cap=>transition(cap,'cancel'),settle:(cap,pin)=>transition(cap,'settle',pin),status,reap});
 }

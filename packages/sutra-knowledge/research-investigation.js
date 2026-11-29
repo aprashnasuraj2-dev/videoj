@@ -5,10 +5,12 @@ import {admitResearchPlan} from './research-plan.js';
 import {pinConsentInspector} from '../sutra-consent/index.js';
 import {admitSourceRoutes,createPublicSourceReader} from '../sutra-inference/public-source-reader.js';
 import {runTaskGraph} from '../sutra-runtime/investigation-tasks.js';
+import {researchSourceIntent} from './witnessed-research-dispatch.js';
 import {sealRoleArtifact} from './role-artifact-provenance.js';
 const fail=code=>{const e=Error('Research plan refused ('+code+').');e.code=code;throw e;};
-export async function prepareResearchInvestigation({planText,resolveAll,io,now=()=>new Date().toISOString()}={}){
- if(typeof now!=='function')fail('CONFIG');
+export async function prepareResearchInvestigation({planText,resolveAll,io,dispatchAuthority,now=()=>new Date().toISOString()}={}){
+ if(typeof now!=='function'||dispatchAuthority!==undefined&&typeof dispatchAuthority?.perform!=='function')fail('CONFIG');
+ const durable=dispatchAuthority?.perform.bind(dispatchAuthority);
  const p=await admitResearchPlan(planText),{planPin,tasks,preview}=p,sources=admitSourceRoutes(p.sources);
  let consumed=false;
  return Object.freeze({preview,planPin,async execute({approvedPlanPin,consentInspector,runId,signal,onExecutionEvent,assertCurrent=()=>{}}={}){
@@ -21,7 +23,7 @@ export async function prepareResearchInvestigation({planText,resolveAll,io,now=(
    research_frame:typed('research_frame',()=>out('research_frame',{planPin,sourceIds:sources.map(s=>s.id),adoption:'NONE'})),
    research_fetch:typed('research_fetch',async({task,signal:taskSignal})=>{
     const s=sources[Number(task.id.slice(7))];if(!s)fail('SOURCE');
-    const value=await inspector.perform({operation:'public_source_read',destination:s.url,purpose:'Retrieve this exact public document for a quarantined research candidate.',disclosure:['destination path','network address'],planPin},async(_intent,grantSignal)=>{
+    const read=async(_intent,grantSignal)=>{
      const active=grantSignal?AbortSignal.any([grantSignal,taskSignal]):taskSignal;
      assertCurrent();if(active.aborted)fail('CANCELLED');
      const r=await reader.read(s.id,{signal:active});
@@ -31,7 +33,8 @@ export async function prepareResearchInvestigation({planText,resolveAll,io,now=(
      if(typeof retrievedAt!=='string'||!Number.isFinite(Date.parse(retrievedAt))||new Date(retrievedAt).toISOString()!==retrievedAt)fail('CLOCK');
      if(active.aborted)fail('CANCELLED');assertCurrent();
      return {sourceId:s.id,url:s.url,mediaType:s.mediaType,bytes:r.bytes,contentDigest,retrievedAt,sourceCandidate:{id:s.id,text:r.bodyText,digest:contentDigest,lineage:'unverified_external'},truthStatus:'UNVERIFIED',adoption:'NONE'};
-    },{signal:taskSignal});
+    };
+    const value=durable?await durable({source:s,planPin,versionPin:p.versionPin,inspector,signal:taskSignal,read}):await inspector.perform(researchSourceIntent(s,planPin),read,{signal:taskSignal});
     return out('research_fetch',value);
    }),
    research_coordinate:typed('research_coordinate',({inputs})=>out('research_coordinate',{planPin,sourceCandidates:inputs.map(a=>({sourceId:a.value.sourceId,url:a.value.url,contentDigest:a.value.contentDigest,bytes:a.value.bytes})),totalBytes:inputs.reduce((n,a)=>n+a.value.bytes,0),adoption:'NONE',qualification:'All sources remain quarantined; inspect exact text and assign reviewed lineage before any explicit contract revision.'}))

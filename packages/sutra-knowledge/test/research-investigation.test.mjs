@@ -48,3 +48,52 @@ test('portable research result binds exact current version, source requests and 
  const x=JSON.parse(out.text);x.sources[0].url='https://data.example.com/substitute.txt';const text=JSON.stringify(x);
  await assert.rejects(openResearchResult({text,expectedPin:await casePin(text),expectedVersion:f.v.digest}),e=>e.code==='CANDIDATE');
 });
+
+import {createWitnessedResearchDispatch,researchSourceIntent,sourceOperationId} from '../witnessed-research-dispatch.js';
+import {witnessedIntentPin,openWitnessedAuthority,authorityGenerationPin} from '../witnessed-authority.js';
+// The independent signed witness transport is exercised in history-witness-client.
+// This fixture isolates combined source admission and durable callback ordering.
+async function combined(f,p,{loseBegin=false,denyWitnessAfterBegin=false}={}){
+ const principalPin='sha256:'+'7'.repeat(64),genesisPin=authorityGenerationPin(principalPin,1);
+ let seq=0,view={genesisPin,headPin:genesisPin,sequence:0,viewPin:'sha256:'+'8'.repeat(64)};
+ const witness={verifyTrusted:v=>v,attest:async()=>view,advance:async()=>{throw Error('UNUSED');}};
+ const authority=await openWitnessedAuthority({principalPin,witness,trustedView:view,now:()=>0});
+ const capabilities=new Map();
+ for(const s of p.preview.sources){
+  const binding=witnessedIntentPin(researchSourceIntent(s,p.planPin),'disclosure');
+  capabilities.set(binding,await authority.issue({purpose:'research-source-read',binding,expiresAt:1000}));
+ }
+ const rows=new Map(),events=[];
+ const ledger={principalPin,async reserve(r){events.push(['reserve',r.operationId]);if(rows.has(r.operationId))return null;const cap={};rows.set(r.operationId,{cap,state:'reserved'});return cap;},
+ async begin(cap){const row=[...rows.values()].find(r=>r.cap===cap);row.state='dispatching';events.push(['begin']);if(denyWitnessAfterBegin){seq++;view={genesisPin,headPin:authorityGenerationPin(principalPin,seq+1),sequence:seq,viewPin:'sha256:'+'9'.repeat(64)};}if(loseBegin)throw Error('LOST_ACK');},
+ async cancel(cap){const row=[...rows.values()].find(r=>r.cap===cap);row.state='not_contacted';events.push(['cancel']);},
+ async settle(cap,pin){const row=[...rows.values()].find(r=>r.cap===cap);row.state='settled';events.push(['settle',pin]);}};
+ return {ledger,authority,capabilities,rows,events,dispatch:createWitnessedResearchDispatch({authority,ledger,capabilities})};
+}
+test('actual static research path uses witnessed durable dispatch; duplicate reconstructed run never contacts',async()=>{
+ const f=await fixture(),preview=await prepareResearchInvestigation(f),c=await combined(f,preview);
+ const prepare=()=>prepareResearchInvestigation({...f,dispatchAuthority:c.dispatch});
+ const execute=p=>p.execute({approvedPlanPin:p.planPin,consentInspector:createDisclosureConsentInspector({decide:()=> 'allow'}),runId:'research'});
+ const first=await execute(await prepare());assert.equal(first.status,'completed');assert.equal(f.requests.length,2);
+ assert.equal(c.rows.size,2);assert.ok([...c.rows.values()].every(r=>r.state==='settled'));
+ assert.ok(c.events.every(e=>['reserve','begin','settle'].includes(e[0])));
+ const second=await execute(await prepare());assert.equal(second.status,'partial');assert.equal(f.requests.length,2);
+ const expected=sourceOperationId(c.ledger.principalPin,f.v.digest,f.sources[0].url);assert.ok(c.rows.has(expected));
+ assert.throws(()=>createWitnessedResearchDispatch({authority:c.authority,ledger:{...c.ledger,principalPin:'sha256:'+'0'.repeat(64)},capabilities:c.capabilities}),{code:'PRINCIPAL'});
+});
+test('lost begin acknowledgement and stale witness after begin refuse all affected network contact and never cancel',async()=>{
+ for(const options of [{loseBegin:true},{denyWitnessAfterBegin:true}]){
+  const f=await fixture(),preview=await prepareResearchInvestigation(f),c=await combined(f,preview,options),p=await prepareResearchInvestigation({...f,dispatchAuthority:c.dispatch});
+  const result=await p.execute({approvedPlanPin:p.planPin,consentInspector:createDisclosureConsentInspector({decide:()=> 'allow'}),runId:'research'});
+  assert.equal(result.status,'partial');assert.equal(f.requests.length,0);
+  assert.ok(c.events.some(e=>e[0]==='begin'));assert.ok(!c.events.some(e=>e[0]==='settle'));
+  // Concurrent sibling may cancel its own still-reserved operation on stale witness,
+  // but no begun operation may become not_contacted.
+  assert.ok([...c.rows.values()].some(r=>r.state==='dispatching'));
+ }
+});
+test('denied consent reserves no durable operation and never contacts',async()=>{
+ const f=await fixture(),preview=await prepareResearchInvestigation(f),c=await combined(f,preview),p=await prepareResearchInvestigation({...f,dispatchAuthority:c.dispatch});
+ const result=await p.execute({approvedPlanPin:p.planPin,consentInspector:createDisclosureConsentInspector({decide:()=> 'deny'}),runId:'research'});
+ assert.equal(result.status,'partial');assert.equal(c.events.length,0);assert.equal(f.requests.length,0);
+});
