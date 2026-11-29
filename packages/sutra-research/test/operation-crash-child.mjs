@@ -1,0 +1,12 @@
+import pg from 'pg';
+import {openOperationAuthority} from '../../sutra-inference/storage/postgres-operation-authority.mjs';
+const url=process.env.SUTRA_TEST_POSTGRES;
+if(!url||new URL(url).pathname!=='/sutra_ci'||!['127.0.0.1','localhost'].includes(new URL(url).hostname)||!process.send)throw Error('TEST_CONFIG');
+const [namespace,principal,operationId,investigation,requestPin,phase]=process.argv.slice(2);
+if(!['reserved','dispatching'].includes(phase))throw Error('TEST_PHASE');
+const pool=new pg.Pool({connectionString:url,max:2});
+const authority=openOperationAuthority(pool,{namespace,principalPin:principal,leaseMs:300000});
+const cap=await authority.reserve({operationId,investigationPin:investigation,provider:'fixture',kind:'source-read',requestPin,units:1});
+if(cap&&phase==='dispatching')await authority.begin(cap);
+process.send({admitted:!!cap});
+if(cap)setInterval(()=>{},1000);else await pool.end().then(()=>process.disconnect());
