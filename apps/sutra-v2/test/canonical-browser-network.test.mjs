@@ -52,7 +52,7 @@ test('canonical public graph executes six roles in browser runtime with sponsor-
  });
  const model=canonicalFixtureModel();
  const prepared=await prepareBrowserInvestigation({origin,objective:'Inspect current SUTRA state and challenge the investigation.',networkName:'sutra',modelAdapter:model,siteTools,fetchImpl});
- assert.equal(prepared.preview.network,'sutra');assert.equal(prepared.preview.backend,'browser_direct');assert.equal(prepared.preview.actionPolicy.registeredSiteActions,3);assert.equal(prepared.preview.limits.maxModelCalls,20);
+ assert.equal(prepared.preview.network,'sutra');assert.equal(prepared.preview.backend,'browser_direct');assert.equal(prepared.preview.actionPolicy.registeredSiteActions,3);assert.equal(prepared.preview.limits.maxDepth,4);assert.equal(prepared.preview.limits.maxModelCalls,20);
  const result=await prepared.run({decidePeer:()=>{throw Error('Peer contact was not requested by fixture.');}});
  assert.match(result.qualification,/six-role SUTRA network executed in this browser/);
  assert.equal(result.receipt.network,'sutra');assert.equal(result.receipt.backend,'browser_direct');assert.equal(result.receipt.actionPolicy.registeredSiteActions,3);
