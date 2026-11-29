@@ -11,22 +11,14 @@
     "workspaceRun": 46171194990
   },
   "tranche": {
-    "id": "phase2-authority-typed-graph-reconciliation-2026-11-29",
-    "parent": "90081a07c311950f5bbc0432b692db777119f55e",
-    "qualification": "Exact-head 16/16 CI at the parent supports bounded candidate promotion of SEC-003, SEC-008, UX-007 and LK08 only. ORCH-003, SEC-001/005/009 and UX-008 remain engineering work; human/external gates are unchanged.",
+    "id": "phase2-adversarial-hardening-2026-11-29",
+    "parent": "a30e37e81a7bc2eb6b8cdf487c4ba327b9674961",
+    "qualification": "20 separately tracked implementation/regression targets across five code commits; no acceptance-state promotion. Native inference/runtime/knowledge regression steps succeeded at the final code head; complete workflow status is independently tracked and must not be inherited by later heads.",
     "changedFiles": [
       "docs/sutra-v2/phase2-reconciliation.json",
-      "docs/sutra-v2/progress.json",
-      "docs/sutra-v2/roadmap.json",
-      "docs/sutra-v2/CHECKLIST.md",
-      "docs/sutra-v2/CONTINUE.md",
-      "docs/sutra-v2/workstreams/01-model-orchestration.md",
-      "docs/sutra-v2/workstreams/02-persistent-knowledge.md",
-      "docs/sutra-v2/workstreams/07-security-recovery.md",
-      "docs/sutra-v2/workstreams/08-unified-workspace.md",
-      "docs/sutra-v2/phase2-task-ledger-2026-11-29.md"
+      "docs/sutra-v2/phase2-task-ledger-2026-11-29-hardening.md"
     ],
-    "ci": "parent 90081a07c311950f5bbc0432b692db777119f55e: 16/16 successful workflows"
+    "ci": "eab73d39fe6f7009da3d6407ad07c1f13604351c: 16/16 successful, 0 pending, 0 failed; 1157ed9b1fabec1ad2ccf7f00e25ebb200781849: 16/16 successful, 0 pending, 0 failed; bb65973d538b895d9ef8fb80d16575610193edde: 16/16 successful, 0 pending, 0 failed; 9d0f3219cb80252a037943981a2954e68b605cb4: 15/16 successful, 1 pending, 0 failed; a30e37e81a7bc2eb6b8cdf487c4ba327b9674961: 15/16 successful, 1 pending, 0 failed"
   },
   "items": [
     {
@@ -64,14 +56,19 @@
         "packages/sutra-knowledge/council-scheduler.js",
         "packages/sutra-knowledge/expression-council.js",
         "packages/sutra-knowledge/approved-expression-council.js",
-        "packages/sutra-research/test/postgres-provider.integration.mjs"
+        "packages/sutra-research/test/postgres-provider.integration.mjs",
+        "packages/sutra-inference/shared-resource-authority.js",
+        "packages/sutra-inference/test/shared-resource-authority.test.mjs",
+        "packages/sutra-research/model-broker.js",
+        "packages/sutra-inference/test/shared-resource-integration.test.mjs"
       ],
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194875",
         "docs/sutra-v2/workstreams/01-model-orchestration.md",
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514581/job/141082569074"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514581/job/141082569074",
+        "docs/sutra-v2/phase2-task-ledger-2026-11-29-hardening.md"
       ],
-      "missingAcceptance": "Research broker, peer and acquisition resources are not yet one shared provider-wide monetary authority."
+      "missingAcceptance": "Provider workspace and research model broker now share an in-process operational resource authority with exact large-cost accounting and precontact lease freshness. Peer/acquisition monetary and operational resource scope, cross-host durable shared authority and integrated contention/unknown settlement remain."
     },
     {
       "id": "V2-ORCH-004",
@@ -749,13 +746,18 @@
         "packages/sutra-inference/authorized-routing.js",
         "packages/sutra-knowledge/investigation-role-review.js",
         ".github/workflows/sutra-v2-operator-browser.yml",
-        "packages/sutra-inference/test/authorized-routing.test.mjs"
+        "packages/sutra-inference/test/authorized-routing.test.mjs",
+        "packages/sutra-consent/authority-lifecycle.js",
+        "packages/sutra-consent/test/authority-lifecycle.test.mjs",
+        "packages/sutra-inference/credential-vault.js",
+        "packages/sutra-inference/test/credential-vault.test.mjs"
       ],
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514444/job/141082568593",
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "docs/sutra-v2/phase2-task-ledger-2026-11-29-hardening.md"
       ],
-      "missingAcceptance": "Durable credential lifecycle across all host integration paths and revoked grants after restart."
+      "missingAcceptance": "Bounded capability retention, monotonic expiry, reentrancy-safe generation and credential allocation, and a delayed provider publication fence are implemented. Durable metadata-only generation across all host paths and independently witnessed revocation across restart remain."
     },
     {
       "id": "V2-SEC-002",
@@ -815,13 +817,18 @@
       "reconciliation": "partial; implementation candidate",
       "implementation": [
         "packages/sutra-research/test/postgres-provider.integration.mjs",
-        "packages/sutra-runtime/test/private-context.test.mjs"
+        "packages/sutra-runtime/test/private-context.test.mjs",
+        "packages/sutra-runtime/execution-recovery.js",
+        "packages/sutra-runtime/investigation-tasks.js",
+        "packages/sutra-knowledge/investigation-role-review.js",
+        "packages/sutra-knowledge/test/role-recovery.test.mjs"
       ],
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514581/job/141082569074",
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "docs/sutra-v2/phase2-task-ledger-2026-11-29-hardening.md"
       ],
-      "missingAcceptance": "Integrated cross-user/session test over storage, approval, receipts, credentials and cached investigations with no shared authority."
+      "missingAcceptance": "Principal-scoped recovery v2 requires the authenticated host principal at admission and consumption, rejecting cross-principal and legacy downgrade attempts. Actual trusted host assignment, durable authenticated ownership across storage/receipts/profile metadata/caches and integrated cross-tenant replay remain."
     },
     {
       "id": "V2-SEC-006",
@@ -877,11 +884,13 @@
         "packages/sutra-consent/disclosure-budget.js",
         "packages/sutra-inference/authorized-routing.js",
         "packages/sutra-runtime/index.js",
-        "packages/sutra-knowledge/test/authenticated-acquisition.test.mjs"
+        "packages/sutra-knowledge/test/authenticated-acquisition.test.mjs",
+        "packages/sutra-consent/test/disclosure-budget.test.mjs"
       ],
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46227207947/job/141234852826"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46227207947/job/141234852826",
+        "docs/sutra-v2/phase2-task-ledger-2026-11-29-hardening.md"
       ],
       "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate."
     },
@@ -989,12 +998,17 @@
       "reconciliation": "partial; implementation candidate",
       "implementation": [
         "packages/sutra-knowledge/test/investigation-history.test.mjs",
-        "packages/sutra-knowledge/test/role-recovery.test.mjs"
+        "packages/sutra-knowledge/test/role-recovery.test.mjs",
+        "packages/sutra-runtime/outcome-state.js",
+        "packages/sutra-runtime/test/outcome-state.test.mjs",
+        "apps/sutra-v2/src/event-horizon/projection.js",
+        "apps/sutra-v2/test/event-horizon.test.mjs"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "docs/sutra-v2/phase2-task-ledger-2026-11-29-hardening.md"
       ],
-      "missingAcceptance": "Unified status semantics across every host flow and integrated cancellation/recovery accessibility."
+      "missingAcceptance": "Outcome classification preserves unresolved dispatch even when a local task completes, and Event Horizon correlates responses by route or consultation slot/round/plan. Unified provider/research/MCP/source/recovery status and accessible end-to-end no-fallback acceptance remain."
     },
     {
       "id": "V2-UX-009",
@@ -1356,12 +1370,15 @@
         "packages/sutra-knowledge/test/knowledge-object-projection.test.mjs",
         "apps/sutra-v2/src/event-horizon/knowledge-model.js",
         "apps/sutra-v2/src/event-horizon/explorers.js",
-        "apps/sutra-v2/test/event-horizon.test.mjs"
+        "apps/sutra-v2/test/event-horizon.test.mjs",
+        "packages/sutra-knowledge/test/knowledge-object-graph.test.mjs",
+        "packages/sutra-knowledge/test/knowledge-object-graph-verifier.test.mjs"
       ],
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959",
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46227207947/job/141234852826"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46227207947/job/141234852826",
+        "docs/sutra-v2/phase2-task-ledger-2026-11-29-hardening.md"
       ],
       "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate."
     },
@@ -2416,6 +2433,16 @@
         "docs/sutra-v2/phase2-task-ledger-2026-11-29.md"
       ],
       "ci": "parent 90081a07c311950f5bbc0432b692db777119f55e: 16/16 successful workflows"
+    },
+    {
+      "id": "phase2-adversarial-hardening-2026-11-29",
+      "parent": "a30e37e81a7bc2eb6b8cdf487c4ba327b9674961",
+      "qualification": "20 separately tracked implementation/regression targets across five code commits; no acceptance-state promotion. Native inference/runtime/knowledge regression steps succeeded at the final code head; complete workflow status is independently tracked and must not be inherited by later heads.",
+      "changedFiles": [
+        "docs/sutra-v2/phase2-reconciliation.json",
+        "docs/sutra-v2/phase2-task-ledger-2026-11-29-hardening.md"
+      ],
+      "ci": "eab73d39fe6f7009da3d6407ad07c1f13604351c: 16/16 successful, 0 pending, 0 failed; 1157ed9b1fabec1ad2ccf7f00e25ebb200781849: 16/16 successful, 0 pending, 0 failed; bb65973d538b895d9ef8fb80d16575610193edde: 16/16 successful, 0 pending, 0 failed; 9d0f3219cb80252a037943981a2954e68b605cb4: 15/16 successful, 1 pending, 0 failed; a30e37e81a7bc2eb6b8cdf487c4ba327b9674961: 15/16 successful, 1 pending, 0 failed"
     }
   ],
   "targetAudit": {
@@ -2491,7 +2518,7 @@
         "id": "V2-ORCH-003",
         "reviewState": "SCOPED_EVIDENCE_RECONCILED",
         "observation": "Four-scope durable reservations use stable profile aliases; actual PostgreSQL contention and rollback are tested.",
-        "missingAcceptance": "Research broker, peer and acquisition resources are not yet one shared provider-wide monetary authority.",
+        "missingAcceptance": "Provider workspace and research model broker now share an in-process operational resource authority with exact large-cost accounting and precontact lease freshness. Peer/acquisition monetary and operational resource scope, cross-host durable shared authority and integrated contention/unknown settlement remain.",
         "evidence": [
           {
             "job": "postgres",
@@ -2506,7 +2533,8 @@
             "anchor": "provider concurrency ceiling rolls back other scopes atomically"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [],
+        "residualScope": "Provider workspace and research model broker now share an in-process operational resource authority with exact large-cost accounting and precontact lease freshness. Peer/acquisition monetary and operational resource scope, cross-host durable shared authority and integrated contention/unknown settlement remain."
       },
       {
         "id": "V2-ORCH-004",
@@ -3205,7 +3233,7 @@
         "id": "V2-SEC-001",
         "reviewState": "SCOPED_EVIDENCE_RECONCILED",
         "observation": "Actual operator-browser credential lifecycle passes; stale generation and revocation block provider dispatch.",
-        "missingAcceptance": "Durable credential lifecycle across all host integration paths and revoked grants after restart.",
+        "missingAcceptance": "Bounded capability retention, monotonic expiry, reentrancy-safe generation and credential allocation, and a delayed provider publication fence are implemented. Durable metadata-only generation across all host paths and independently witnessed revocation across restart remain.",
         "evidence": [
           {
             "job": "operator",
@@ -3220,7 +3248,8 @@
             "anchor": "credential generation and version changes invalidate plan"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [],
+        "residualScope": "Bounded capability retention, monotonic expiry, reentrancy-safe generation and credential allocation, and a delayed provider publication fence are implemented. Durable metadata-only generation across all host paths and independently witnessed revocation across restart remain."
       },
       {
         "id": "V2-SEC-003",
@@ -3283,7 +3312,7 @@
         "id": "V2-SEC-005",
         "reviewState": "SCOPED_EVIDENCE_RECONCILED",
         "observation": "Database namespace/profile alias isolation, peer origin grants and private retained history sessions verified separately.",
-        "missingAcceptance": "Integrated cross-user/session test over storage, approval, receipts, credentials and cached investigations with no shared authority.",
+        "missingAcceptance": "Principal-scoped recovery v2 requires the authenticated host principal at admission and consumption, rejecting cross-principal and legacy downgrade attempts. Actual trusted host assignment, durable authenticated ownership across storage/receipts/profile metadata/caches and integrated cross-tenant replay remain.",
         "evidence": [
           {
             "job": "postgres",
@@ -3298,7 +3327,8 @@
             "anchor": "returning private context needs an independent toCaller grant"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [],
+        "residualScope": "Principal-scoped recovery v2 requires the authenticated host principal at admission and consumption, rejecting cross-principal and legacy downgrade attempts. Actual trusted host assignment, durable authenticated ownership across storage/receipts/profile metadata/caches and integrated cross-tenant replay remain."
       },
       {
         "id": "V2-SEC-006",
@@ -3511,7 +3541,7 @@
         "id": "V2-UX-008",
         "reviewState": "SCOPED_EVIDENCE_RECONCILED",
         "observation": "Host history client distinguishes definite refusal and unknown writes; deterministic recovery excludes cancellation/staleness.",
-        "missingAcceptance": "Unified status semantics across every host flow and integrated cancellation/recovery accessibility.",
+        "missingAcceptance": "Outcome classification preserves unresolved dispatch even when a local task completes, and Event Horizon correlates responses by route or consultation slot/round/plan. Unified provider/research/MCP/source/recovery status and accessible end-to-end no-fallback acceptance remain.",
         "evidence": [
           {
             "job": "knowledge",
@@ -3528,7 +3558,8 @@
         ],
         "changedInSession": [
           "d8b501b85e68eabafe5cef6cbd928ef8dcdb1d10"
-        ]
+        ],
+        "residualScope": "Outcome classification preserves unresolved dispatch even when a local task completes, and Event Horizon correlates responses by route or consultation slot/round/plan. Unified provider/research/MCP/source/recovery status and accessible end-to-end no-fallback acceptance remain."
       },
       {
         "id": "V2-UX-009",
@@ -4723,17 +4754,17 @@
     "remainingEngineeringDependencies": [
       {
         "id": "V2-ORCH-003",
-        "rootCause": "Provider and research-model operations now share bounded global/provider/investigation/operation reservations, but peer/acquisition resource semantics are not one shared resource authority and disclosure exposure must not be conflated with monetary/provider resource units.",
+        "rootCause": "Provider workspace and research model broker now share an in-process operational resource authority with exact large-cost accounting and precontact lease freshness. Peer/acquisition monetary and operational resource scope, cross-host durable shared authority and integrated contention/unknown settlement remain.",
         "required": "Define which non-model resources genuinely belong in the shared authority, integrate them without mixing monetary and disclosure units, and prove cross-path contention/unknown settlement at the actual host boundary."
       },
       {
         "id": "V2-SEC-001",
-        "rootCause": "Generation-bound opaque capabilities, credential restart fences, rotation/revocation and historical-receipt nonauthority are implemented, but one independently retained durable revocation head is not yet integrated across every host/consent path.",
+        "rootCause": "Bounded capability retention, monotonic expiry, reentrancy-safe generation and credential allocation, and a delayed provider publication fence are implemented. Durable metadata-only generation across all host paths and independently witnessed revocation across restart remain.",
         "required": "Bind every host generation and consent capability to durable metadata-only authority that survives cold restart and local checkpoint rollback without ever serializing secrets."
       },
       {
         "id": "V2-SEC-005",
-        "rootCause": "Database/session consent/cache and authority-capability isolation are tested, but portable task-recovery artifacts remain integrity-bound rather than authenticated-principal-bound; identifier knowledge alone must not be enough.",
+        "rootCause": "Principal-scoped recovery v2 requires the authenticated host principal at admission and consumption, rejecting cross-principal and legacy downgrade attempts. Actual trusted host assignment, durable authenticated ownership across storage/receipts/profile metadata/caches and integrated cross-tenant replay remain.",
         "required": "Add host-authenticated principal/session ownership to recovery, receipts/profile metadata and remaining caches, then run cross-tenant replay attacks over all artifact classes."
       },
       {
@@ -4743,7 +4774,7 @@
       },
       {
         "id": "V2-UX-008",
-        "rootCause": "A common outcome taxonomy and retained-dispatch unknown semantics exist, but provider/research/MCP/source/recovery hosts are not yet one end-to-end recovery acceptance proving every uncertain remote outcome blocks automatic recipient fallback.",
+        "rootCause": "Outcome classification preserves unresolved dispatch even when a local task completes, and Event Horizon correlates responses by route or consultation slot/round/plan. Unified provider/research/MCP/source/recovery status and accessible end-to-end no-fallback acceptance remain.",
         "required": "Run one common-status integration across all host adapters, including accessible cancellation/recovery presentation and explicit no-retry/no-fallback behavior after unknown remote outcomes."
       }
     ]
