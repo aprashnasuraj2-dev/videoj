@@ -17,15 +17,15 @@ test('induces exact comparison and delegates actual conditional computation',asy
  const input=await fixture('Is now greater than prior?'),p=await induceReviewedQuestion(input);
  assert.equal(p.state,'UNREVIEWED_PLAN');assert.equal(p.candidateCount,1);assert.equal(p.reviewRequired,true);assert.equal(p.decisionAuthority,'NONE');
  const result=await computeInducedQuestion(input,p.planPin);
- assert.equal(result.result.candidates[0].conditionalState,'CONDITIONALLY_SATISFIED');
+ assert.equal(result.results[0].compiled.target.status,'CONDITIONALLY_SATISFIED');
  assert.equal(result.reviewRequired,true);assert.equal(result.decisionAuthority,'NONE');
  assert.deepEqual(await induceReviewedQuestion(input),p);
 });
 test('preserves multiple alias mappings and all generic change modes',async()=>{
  const input=await fixture('Is the change from prior to now greater than limit?',undefined,[{alias:'prior',bindingIds:['prior','alternative']},{alias:'now',bindingIds:['now']},{alias:'limit',bindingIds:['limit']}]);
  const p=await induceReviewedQuestion(input);assert.equal(p.candidateCount,4);
- const result=await computeInducedQuestion(input,p.planPin);assert.equal(result.result.candidates.length,4);
- assert.ok(result.result.candidates.some(c=>c.conditionalState==='BLOCKED_TYPE'));
+ const result=await computeInducedQuestion(input,p.planPin);assert.equal(result.results.length,4);
+ assert.ok(result.results.some(c=>c.compiled.target.status==='BLOCKED_TYPE'));
 });
 test('unknown aliases do not select a plausible substitute',async()=>{
  const p=await induceReviewedQuestion(await fixture('Is revenue greater than prior?'));
@@ -40,8 +40,8 @@ test('negated comparison remains inclusive and source selection uses UTF-16',asy
  const input=await fixture('Is 𐐀 current not greater than 前期?',undefined,[{alias:'𐐀 current',bindingIds:['now']},{alias:'前期',bindingIds:['prior']}]);
  const p=await induceReviewedQuestion(input);assert.equal(p.relation,'not greater than');
  const plan=JSON.parse(p.planText);assert.equal(plan.left.end-plan.left.start,'𐐀 current'.length);
- const result=await computeInducedQuestion(input,p.planPin);assert.equal(result.result.candidates[0].conditionalState,'CONDITIONALLY_REFUTED');
- assert.equal(result.result.left.span.end-result.result.left.span.start,new TextEncoder().encode('𐐀 current').length);
+ const result=await computeInducedQuestion(input,p.planPin);assert.equal(result.results[0].compiled.target.status,'CONDITIONALLY_REFUTED');
+ assert.equal(result.results[0].candidate.mapping.left,'now');
 });
 test('candidate cap refuses rather than truncates',async()=>{
  const m=['prior','now','limit'].map(alias=>({alias,bindingIds:['prior','now','limit']}));
@@ -64,4 +64,10 @@ test('stale catalog, stale plan and forged fields fail closed',async()=>{
 test('pre-aborted input refuses without compilation',async()=>{
  const x=await fixture('Is now greater than prior?'),a=new AbortController();a.abort();
  await assert.rejects(induceReviewedQuestion({...x,signal:a.signal}),/INDUCTION_CANCELLED/);
+});
+
+test('execution is re-derived by the canonical semantic-question engine rather than trusting the alias plan',async()=>{
+ const input=await fixture('Is now greater than prior?'),proposal=await induceReviewedQuestion(input),result=await computeInducedQuestion(input,proposal.planPin);
+ assert.equal(result.results.length,1);assert.equal(result.results[0].previewPin,result.semanticPreviewPin);assert.equal(result.results[0].candidate.mapping.left,'now');assert.equal(result.results[0].candidate.mapping.right,'prior');
+ assert.match(result.qualification,/canonical semantic-question engine/);assert.equal(result.decisionAuthority,'NONE');
 });

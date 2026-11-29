@@ -3,7 +3,7 @@
 import {parseUniqueJson} from '../sutra-consent/strict-json.js';
 import {casePin} from './pinned-investigation.js';
 import {validateReviewedContract} from './reviewed-claim-compiler.js';
-import {compileReviewedQuestion} from './reviewed-question.js';
+import {previewSemanticQuestion,compileSemanticCandidate} from './semantic-question-engine.js';
 
 export const VERSION='sutra-alias-intent-induction/v1';
 const MAX=262144;
@@ -84,8 +84,17 @@ export async function computeInducedQuestion(input,expectedPlanPin){
  const preview=await induceReviewedQuestion(input);
  if(preview.state!=='UNREVIEWED_PLAN'||typeof expectedPlanPin!=='string'||preview.planPin!==expectedPlanPin)fail('PLAN_NOT_RETAINED');
  cancelled(input.signal);
- const result=await compileReviewedQuestion(input.contractText,input.contractPin,preview.planText,preview.planPin);
+ // The independently replayable alias artifact is proposal evidence only.
+ // Canonical semantic parsing/compiler owns executable candidate induction.
+ const semanticPreview=await previewSemanticQuestion(input);
+ if(semanticPreview.state!=='UNREVIEWED_CANDIDATES'||semanticPreview.candidates.length!==preview.candidateCount||semanticPreview.candidates.length<1||semanticPreview.candidates.length>8)fail('ENGINE_DIVERGENCE');
+ const results=[];
+ for(const candidate of semanticPreview.candidates){
+  cancelled(input.signal);
+  results.push(await compileSemanticCandidate(input,candidate.id,semanticPreview.previewPin));
+ }
  cancelled(input.signal);
- if(result.decisionAuthority!=='NONE')fail('AUTHORITY');
- return freeze({version:VERSION,preview,result,decisionAuthority:'NONE',reviewRequired:true});
+ if(results.some(x=>x.decisionAuthority!=='NONE'))fail('AUTHORITY');
+ return freeze({version:VERSION,preview,semanticPreviewPin:semanticPreview.previewPin,results,decisionAuthority:'NONE',reviewRequired:true,
+  qualification:'Alias induction is an independently replayable review proposal; executable candidates are re-derived and compiled only by the canonical semantic-question engine.'});
 }
