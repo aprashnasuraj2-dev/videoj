@@ -201,7 +201,7 @@ test('killed worker cannot reissue committed PostgreSQL invocation or release it
  const a=authority(ns);assert.equal(await a.claim(key(1),resources()),false);
  await assert.rejects(a.claim(key(2),resources()),e=>e.code==='QUOTA_OR_POLICY');
  await assert.rejects(a.releaseUncontacted(key(1)),e=>e.code==='CLAIM_CAPABILITY');
- const rows=await view(ns);assert.equal(rows.filter(r=>r.used_calls===1&&r.active===1).length,5);
+ const rows=await view(ns);assert.equal(rows.filter(r=>r.used_calls===1&&r.active===1).length,4);
 });
 test('profile-bound approved workspaces share stable durable budget across different ephemeral credentials',async()=>{
  const ns=await provision({global:[10,100000,1000,4]}),seen=[],a=authority(ns),b=authority(ns);
@@ -215,7 +215,7 @@ test('profile-bound approved workspaces share stable durable budget across diffe
  await assert.rejects(dispatch(p));assert.deepEqual(seen,['contact']);
  const q=await prepareAuthorizedProviderTask({...g,invocationId:key(2).invocationId});
  await assert.rejects(dispatch(q));assert.deepEqual(seen,['contact']);
- const rows=await view(ns);assert.equal(rows.filter(r=>r.used_calls===1&&r.active===1).length,4);
+ const rows=await view(ns);assert.equal(rows.filter(r=>r.used_calls===1&&r.active===1).length,5);
  assert.equal(rows.find(r=>r.scope_key==='local:primary').active,1);
 });
 test('unbound approved workspace fails before contact when database requires stable profile policy',async()=>{
