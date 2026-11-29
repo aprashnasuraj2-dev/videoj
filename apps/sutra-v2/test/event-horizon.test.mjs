@@ -37,7 +37,7 @@ test('browser ancestry uses actual unknown agent names, not role slots',()=>{
  assert.equal(send('c','p','novel_specialist','end','ok'),true);
  assert.equal(send('c','p','novel_specialist','end','ok'),false);
  const g=p.snapshot();assert.equal(g.agentCount,null);assert.equal(g.invocationCount,2);assert.equal(g.edges.length,1);assert.notEqual(g.nodes[0].key,g.nodes[1].key);assert.equal(g.nodes[0].status,'executing');
- p.end();assert.equal(p.snapshot().nodes[0].status,'unknown');assert.equal(send('late',null,'other','start'),false);
+ p.end();assert.equal(p.snapshot().nodes[0].status,'unknown');assert.equal(p.snapshot().nodes[0].outcomeState,'outcome_unknown');assert.equal(send('late',null,'other','start'),false);
 });
 test('missing parent not replaced by imaginary agent',()=>{
  const p=createResearchProjection();p.begin();assert.equal(p.accept({kind:'browser.tool',id:'t',parent:'missing',tool:'source_read',operation:'start'},'browser_runtime'),true);
@@ -682,4 +682,15 @@ test('comparison retains competing candidate meanings and only recorded evidence
  const graph={nodes:nodes.map(n=>({id:n.key})),edges:[{dependency:'a',dependent:'c1'}]};
  const result=competingCandidates({nodes,graph,edges:[{from:'a',to:'c1'}]});
  assert.equal(result.length,2);assert.deepEqual(result[0].dependencies,[{key:'a',label:'a',kind:'evidence'}]);assert.deepEqual(result[1].dependencies,[]);assert.equal(result[1].status,'REFUSED');
+});
+
+test('post-dispatch cancellation projects remote outcome unknown instead of implying remote stop',()=>{
+ const journal=createExecutionJournal(),emitter=createExecutionEmitter({runId:'provider_unknown',version:'version1',origin:'authorized-provider',publish:journal.accept});
+ const task={id:'model_task',kind:'model',agentId:'owner',dependsOn:[]};assert.equal(emitter.emit('run.open',{tasks:[task]}),true);
+ assert.equal(emitter.emit('task.state',{taskId:task.id,kind:task.kind,agentId:task.agentId,status:'executing'}),true);
+ const planPin='sha256:'+'a'.repeat(64),base={taskId:task.id,kind:task.kind,agentId:task.agentId,routeId:'route',planPin};
+ for(const phase of ['consent-requested','consent-granted','dispatch-attempt','cancelled'])assert.equal(emitter.emit('provider.phase',{...base,phase}),true);
+ assert.equal(emitter.emit('task.state',{taskId:task.id,kind:task.kind,agentId:task.agentId,status:'cancelled'}),true);assert.equal(emitter.emit('run.close',{status:'cancelled'}),true);
+ const graph=projectTaskRun(journal.snapshot('provider_unknown'),journal.events('provider_unknown')),node=graph.nodes.find(n=>n.kind==='task');
+ assert.equal(node.status,'cancelled');assert.equal(node.outcomeState,'outcome_unknown');assert.equal(graph.outcomeState,'outcome_unknown');
 });

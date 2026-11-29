@@ -1,3 +1,4 @@
+import {classifyOutcomeState} from '../../../../packages/sutra-runtime/outcome-state.js';
 // Read-only presentation of admitted task journals and bounded research telemetry.
 // No execution, inference, network, storage, or permission authority.
 const ID=/^[A-Za-z0-9_.:/-]{1,160}$/;
@@ -7,7 +8,7 @@ const terminal=new Set(['completed','failed','blocked','cancelled','refused','st
 const states=new Set(['queued','executing','validating','completed','failed','blocked','cancelled','waiting','refused','idle','stopped','unknown','running','paused','working','not-run','incomplete','unadmitted','partial','timeout','stale']);
 const state=x=>states.has(x)?x:'unknown';
 const key=(...parts)=>parts.map(x=>encodeURIComponent(String(x))).join('/');
-const entity=(run,kind,id,label,status,extra={})=>Object.freeze({key:key(run,kind,id),kind,id,label,status:state(status),...extra});
+const entity=(run,kind,id,label,status,extra={})=>{const normalized=state(status),outcomeState=extra.outcomeState??classifyOutcomeState({status:normalized,recoverable:['partial','paused','stale','incomplete','unadmitted'].includes(normalized)});return Object.freeze({key:key(run,kind,id),kind,id,label,status:normalized,...extra,outcomeState});};
 const relation=(from,to,kind,authority)=>Object.freeze({key:key(from,to,kind),from,to,kind,authority});
 const freezeGraph=g=>Object.freeze({...g,nodes:Object.freeze(g.nodes),edges:Object.freeze(g.edges),events:Object.freeze(g.events??[])});
 const origins=Object.freeze({'local-scripted':'Local scripted council','deterministic':'Local deterministic task graph','host-task':'Host task graph','authorized-provider':'Authorized provider task graph'});
@@ -21,7 +22,8 @@ export function projectTaskRun(run,events=[]){
  }
  for(const t of run.tasks.slice(0,64)){
   if(!valid(t.id)||tasks.has(t.id))continue;
-  const n=entity(run.runId,'task',t.id,t.id,t.status,{taskKind:safe(t.kind),agentId:safe(t.agentId),waitingFor:Array.isArray(t.waitingFor)?t.waitingFor.filter(valid):[],routeAttempts:Array.isArray(t.routeAttempts)?t.routeAttempts.slice(0,16).map(a=>({routeId:safe(a.routeId),phase:safe(a.phase??a.status)})):[],consultationSlots:Array.isArray(t.consultationSlots)?t.consultationSlots.slice(0,16).map(a=>({slotId:safe(a.slotId),phase:safe(a.phase??a.status)})):[]});
+  const routeAttempts=Array.isArray(t.routeAttempts)?t.routeAttempts.slice(0,16).map(a=>({routeId:safe(a.routeId),phase:safe(a.phase??a.status)})):[],dispatched=routeAttempts.some(a=>a.phase==='dispatch-attempt'),responseObserved=routeAttempts.some(a=>a.phase==='response');
+  const n=entity(run.runId,'task',t.id,t.id,t.status,{taskKind:safe(t.kind),agentId:safe(t.agentId),waitingFor:Array.isArray(t.waitingFor)?t.waitingFor.filter(valid):[],routeAttempts,consultationSlots:Array.isArray(t.consultationSlots)?t.consultationSlots.slice(0,16).map(a=>({slotId:safe(a.slotId),phase:safe(a.phase??a.status)})):[],outcomeState:classifyOutcomeState({status:state(t.status),dispatched,responseObserved,recoverable:['partial','paused','stale','incomplete','unadmitted'].includes(state(t.status))})});
   tasks.set(t.id,n);nodes.push(n);
   if(agents.has(t.agentId))edges.push(relation(agents.get(t.agentId).key,n.key,'assignment','admitted manifest'));
  }
@@ -30,7 +32,8 @@ export function projectTaskRun(run,events=[]){
   for(const id of t.dependsOn){const source=tasks.get(id);if(source)edges.push(relation(source.key,target.key,'dependency','admitted manifest'));}
  }
  const journal=events.slice(-120).filter(e=>e.runId===run.runId&&e.version===run.version&&e.origin===run.origin).map(e=>Object.freeze({sequence:e.sequence,label:safe(e.type),detail:[e.payload?.taskId,e.payload?.agentId,e.payload?.phase,e.payload?.status].filter(valid).join(' · '),entityKey:tasks.get(e.payload?.taskId)?.key??null,motion:e.type==='task.state'&&e.payload?.status==='executing'}));
- return freezeGraph({id:key('task',run.runId),label:origins[run.origin],runId:run.runId,version:run.version,journalBacked:true,status:state(run.status),nodes,edges,events:journal,agentCount:agents.size,invocationCount:null,qualification:'Recorded task manifest and validated journal. Assignment and dependency edges are not observed messages. Deterministic task owners are logical scheduler assignments, not live AI models. Model independence and factual truth are not established.'});
+ const normalizedRun=state(run.status),outcomeState=nodes.some(n=>n.outcomeState==='outcome_unknown')?'outcome_unknown':classifyOutcomeState({status:normalizedRun,recoverable:['partial','paused','stale','incomplete','unadmitted'].includes(normalizedRun)});
+ return freezeGraph({id:key('task',run.runId),label:origins[run.origin],runId:run.runId,version:run.version,journalBacked:true,status:normalizedRun,outcomeState,nodes,edges,events:journal,agentCount:agents.size,invocationCount:null,qualification:'Recorded task manifest and validated journal. Assignment and dependency edges are not observed messages. Deterministic task owners are logical scheduler assignments, not live AI models. Model independence and factual truth are not established.'});
 }
 export function createResearchProjection({maxNodes=512,maxEvents=120}={}){
  if(!Number.isInteger(maxNodes)||maxNodes<1||maxNodes>512||!Number.isInteger(maxEvents)||maxEvents<1||maxEvents>512)throw Error('PROJECTION_LIMIT');
@@ -129,18 +132,19 @@ export function createResearchProjection({maxNodes=512,maxEvents=120}={}){
  function snapshot(){
   if(!generation)return null;
   const list=[...nodes.values()];
-  return freezeGraph({id:key('research',generation),runId:session??'research-'+generation,label:transport==='browser_runtime'?'Browser runtime trace':transport==='injected_fixture'?'Injected research fixture':transport==='local_host_transport'?'Local host research':'Research observation',status:runStatus,nodes:list,edges:[...edges.values()],events:[...events],agentCount:null,invocationCount:list.filter(n=>n.kind==='invocation').length,qualification:'Observed invocation spans and operation receipts, not an admitted agent-instance manifest. Missing identity, ancestry, billing and terminal outcomes remain unknown.'+(overflow?' Display limit reached; some observations omitted.':'')});
+  const normalized=state(runStatus),outcomeState=list.some(n=>n.outcomeState==='outcome_unknown')?'outcome_unknown':classifyOutcomeState({status:normalized,recoverable:['partial','paused','stale','incomplete','unadmitted'].includes(normalized)});
+  return freezeGraph({id:key('research',generation),runId:session??'research-'+generation,label:transport==='browser_runtime'?'Browser runtime trace':transport==='injected_fixture'?'Injected research fixture':transport==='local_host_transport'?'Local host research':'Research observation',status:normalized,outcomeState,nodes:list,edges:[...edges.values()],events:[...events],agentCount:null,invocationCount:list.filter(n=>n.kind==='invocation').length,qualification:'Observed invocation spans and operation receipts, not an admitted agent-instance manifest. Missing identity, ancestry, billing and terminal outcomes remain unknown.'+(overflow?' Display limit reached; some observations omitted.':'')});
  }
  return Object.freeze({begin,accept,end,snapshot});
 }
 export function emptyGraph(){
- return freezeGraph({id:'empty',label:'No recorded execution',runId:null,status:'idle',nodes:[],edges:[],events:[],agentCount:0,invocationCount:0,qualification:'Choose an objective or a local worked example. No agents have been instantiated by this view.'});
+ return freezeGraph({id:'empty',label:'No recorded execution',runId:null,status:'idle',outcomeState:'not_started',nodes:[],edges:[],events:[],agentCount:0,invocationCount:0,qualification:'Choose an objective or a local worked example. No agents have been instantiated by this view.'});
 }
 
 export function localToolGraph({id,label,status}){
  if(!valid(id)||typeof label!=='string'||label.length>120||!['executing','completed','refused'].includes(status))return null;
  const n=entity(id,'tool','exact_quantity',label,status);
- return freezeGraph({id:key('local-tool',id),runId:id,label:'Direct local computation',status,nodes:[n],edges:[],events:[],agentCount:0,invocationCount:0,qualification:'Actual local tool operation; no AI agent, model request or external contact. Exact proof is available in the computation view; this display is not itself a proof receipt.'});
+ return freezeGraph({id:key('local-tool',id),runId:id,label:'Direct local computation',status,outcomeState:n.outcomeState,nodes:[n],edges:[],events:[],agentCount:0,invocationCount:0,qualification:'Actual local tool operation; no AI agent, model request or external contact. Exact proof is available in the computation view; this display is not itself a proof receipt.'});
 }
 
 // A retained observation is not an invoice, total dispatch count, or claim

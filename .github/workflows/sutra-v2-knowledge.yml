@@ -56,7 +56,7 @@ jobs:
       - name: Validate executable SUTRA v2 threat model coverage
         run: node docs/sutra/tools/threat-model-check.mjs
       - name: Verify typed investigation task runtime
-        run: node --test packages/sutra-runtime/test/investigation-tasks.test.mjs packages/sutra-runtime/test/execution-events.test.mjs packages/sutra-runtime/test/investigation-stress.test.mjs
+        run: node --test packages/sutra-runtime/test/investigation-tasks.test.mjs packages/sutra-runtime/test/execution-events.test.mjs packages/sutra-runtime/test/outcome-state.test.mjs packages/sutra-runtime/test/investigation-stress.test.mjs
       - name: Run bounded inference and opaque credential boundary tests
         env:
           SUTRA_PROVIDER_HISTORY_OUTPUT: ${{ runner.temp }}/sutra-provider-result-history
