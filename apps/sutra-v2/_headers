@@ -43,6 +43,14 @@
 /agents/.well-known/nsdeploy.json
   Access-Control-Allow-Origin: *
 
+/knowledge/*
+  Cache-Control: public, max-age=0, must-revalidate
+  Access-Control-Allow-Origin: *
+
+/.well-known/sutra-knowledge.json
+  Cache-Control: public, max-age=0, must-revalidate
+  Access-Control-Allow-Origin: *
+
 /runtime.js
   Cache-Control: public, max-age=0, must-revalidate
   Access-Control-Allow-Origin: *
