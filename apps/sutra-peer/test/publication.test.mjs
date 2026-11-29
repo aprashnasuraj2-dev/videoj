@@ -22,7 +22,9 @@ test('origin configuration distinguishes local preview from proposed undeployed 
 
 test('Pages guide candidate has scoped public JSON CORS and no functions',()=>{
  const headers=fs.readFileSync(path.join(root,'dist/_headers'),'utf8');assert.match(headers,/\/agents\/\*\n  Access-Control-Allow-Origin: \*/);
- assert.equal((headers.match(/Access-Control-Allow-Origin/g)||[]).length,1);
+ assert.match(headers,/\/\.well-known\/sutra-knowledge\.json\n  Access-Control-Allow-Origin: \*/);
+ assert.match(headers,/\/knowledge\/\*\n  Access-Control-Allow-Origin: \*/);
+ assert.equal((headers.match(/Access-Control-Allow-Origin/g)||[]).length,3);
  assert.doesNotMatch(headers,/Access-Control-Allow-Credentials/);
  const cfg=read('wrangler.jsonc');assert.equal(cfg.name,'sutra-guide');assert.equal(cfg.pages_build_output_dir,'./dist');assert.equal(cfg.services,undefined);assert.equal(cfg.routes,undefined);
  assert.equal(fs.existsSync(path.join(root,'functions')),false);
