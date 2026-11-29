@@ -45,9 +45,9 @@
     },
     {
       "id": "V2-ORCH-003",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Implement global, per-provider, per-investigation and per-call concurrency/budget accounting with conservative unknown-charge handling.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact-source candidate acceptance verified",
       "implementation": [
         "packages/sutra-inference/budget-ledger.js",
         "packages/sutra-inference/provider-workspace.js",
@@ -60,15 +60,19 @@
         "packages/sutra-inference/shared-resource-authority.js",
         "packages/sutra-inference/test/shared-resource-authority.test.mjs",
         "packages/sutra-research/model-broker.js",
-        "packages/sutra-inference/test/shared-resource-integration.test.mjs"
+        "packages/sutra-inference/test/shared-resource-integration.test.mjs",
+        "packages/sutra-inference/storage/postgres-dispatch-schema.sql",
+        "packages/sutra-inference/storage/postgres-dispatch-authority.mjs"
       ],
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194875",
         "docs/sutra-v2/workstreams/01-model-orchestration.md",
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514581/job/141082569074",
-        "docs/sutra-v2/phase2-task-ledger-2026-11-29-hardening.md"
+        "docs/sutra-v2/phase2-task-ledger-2026-11-29-hardening.md",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46253334503/job/141316298513",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46253334492"
       ],
-      "missingAcceptance": "Provider workspace and research model broker now share an in-process operational resource authority with exact large-cost accounting and precontact lease freshness. Peer/acquisition monetary and operational resource scope, cross-host durable shared authority and integrated contention/unknown settlement remain."
+      "missingAcceptance": "Candidate engineering acceptance is complete for provider/model operational resources. Search/document acquisition and disclosure remain in their existing research/consent ledgers because their units are not interchangeable with provider calls, bytes, tokens or monetary estimates; live paid-provider billing remains separately external."
     },
     {
       "id": "V2-ORCH-004",
@@ -2474,8 +2478,8 @@
   "targetAudit": {
     "schema": "sutra-phase2-target-audit/v1",
     "baseline": "c5feac5af48b97e420a1cd958ef525c5cabaa3a4",
-    "latestVerifiedSource": "90081a07c311950f5bbc0432b692db777119f55e",
-    "currentCandidate": "90081a07c311950f5bbc0432b692db777119f55e",
+    "latestVerifiedSource": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+    "currentCandidate": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
     "targetCount": 50,
     "canonicalClosures": 0,
     "qualification": "Exact candidate acceptances are individually pinned to completed 16/16 workflow source revisions, not inherited by newer heads; canonical main and release acceptance remain unchanged.",
@@ -2542,9 +2546,9 @@
       },
       {
         "id": "V2-ORCH-003",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Four-scope durable reservations use stable profile aliases; actual PostgreSQL contention and rollback are tested.",
-        "missingAcceptance": "Provider workspace and research model broker now share an in-process operational resource authority with exact large-cost accounting and precontact lease freshness. Peer/acquisition monetary and operational resource scope, cross-host durable shared authority and integrated contention/unknown settlement remain.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "A shared PostgreSQL dispatch authority now serializes global, provider, investigation and per-call claims across independent clients, with atomic call/input/output/concurrency/cost reservations, conservative unknown outcomes, known settlement and actual-cost overrun accounting. Provider workspace and research model broker contend through the same authority.",
+        "missingAcceptance": "Candidate engineering acceptance is complete for provider/model operational resources. Search/document acquisition and disclosure remain in their existing research/consent ledgers because their units are not interchangeable with provider calls, bytes, tokens or monetary estimates; live paid-provider billing remains separately external.",
         "evidence": [
           {
             "job": "postgres",
@@ -2559,8 +2563,10 @@
             "anchor": "provider concurrency ceiling rolls back other scopes atomically"
           }
         ],
-        "changedInSession": [],
-        "residualScope": "Provider workspace and research model broker now share an in-process operational resource authority with exact large-cost accounting and precontact lease freshness. Peer/acquisition monetary and operational resource scope, cross-host durable shared authority and integrated contention/unknown settlement remain."
+        "changedInSession": [
+          "71ab53b634ced6ac09398fd0c0f96b3dc642108f"
+        ],
+        "residualScope": "Engineering authority semantics are accepted for bounded provider/model dispatch. No currency accuracy, live-provider billing, multi-region database availability or cross-unit conversion of search/document/disclosure budgets is claimed."
       },
       {
         "id": "V2-ORCH-004",
@@ -3769,7 +3775,7 @@
         "residualScope": "Blocked acceptance is not a completion or waiver; existing missing engineering/factual obligations remain unchanged."
       }
     ],
-    "candidateClosures": 41,
+    "candidateClosures": 42,
     "promotions": [
       {
         "id": "V2-ORCH-002",
@@ -4098,6 +4104,14 @@
         "job": 141234852826,
         "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46227207947/job/141234852826",
         "description": "Exact version replay materializes the full admitted typed investigation vocabulary, including source/evidence/observation/quantity/derived value/definition/claim/assumption/hypothesis/candidate interpretation/conditional contradiction/question/decision/plan/computation/proof/receipt/revision. Executable dependencies are cycle-safe, invalidation is independently reconstructed in Python, and Event Horizon consumes the replayed graph without granting truth, consent, permission or execution authority."
+      },
+      {
+        "id": "V2-ORCH-003",
+        "sourceRevision": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+        "run": 46253334503,
+        "job": 141316298513,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46253334503/job/141316298513",
+        "description": "Exact-head PostgreSQL acceptance proves durable global/provider/investigation/per-call dispatch claims, conservative cost and unknown-response accounting, provider↔research contention through one shared authority, known completion release, and restart-safe refusal after an unknown research response. Search/document/disclosure budgets remain intentionally separate by unit semantics."
       }
     ],
     "acceptanceSources": {
@@ -4769,6 +4783,38 @@
             "conclusion": "success"
           }
         ]
+      },
+      "71ab53b634ced6ac09398fd0c0f96b3dc642108f": {
+        "successfulRuns": [
+          46253334443,
+          46253334433,
+          46253334546,
+          46253334467,
+          46253334484,
+          46253334499,
+          46253334483,
+          46253334535,
+          46253334442,
+          46253334430,
+          46253334492,
+          46253334447,
+          46253334503,
+          46253334495,
+          46253334436,
+          46253334463
+        ],
+        "jobs": [
+          {
+            "run": 46253334492,
+            "job": 141316298321,
+            "conclusion": "success"
+          },
+          {
+            "run": 46253334503,
+            "job": 141316298513,
+            "conclusion": "success"
+          }
+        ]
       }
     },
     "humanDependentTargets": [
@@ -4779,11 +4825,6 @@
     ],
     "blockerPolicy": "Blocked targets retain every acceptance criterion, receive zero closure credit and cannot be relabeled complete without exact-source acceptance. Engineering gaps are not disguised as external blockers.",
     "remainingEngineeringDependencies": [
-      {
-        "id": "V2-ORCH-003",
-        "rootCause": "Provider workspace and research model broker now share an in-process operational resource authority with exact large-cost accounting and precontact lease freshness. Peer/acquisition monetary and operational resource scope, cross-host durable shared authority and integrated contention/unknown settlement remain.",
-        "required": "Define which non-model resources genuinely belong in the shared authority, integrate them without mixing monetary and disclosure units, and prove cross-path contention/unknown settlement at the actual host boundary."
-      },
       {
         "id": "V2-SEC-001",
         "rootCause": "An opt-in Node host boundary verifies independently signed principal-generation views on cold start and before/after effects, blocks stale/ambiguous authority, and binds normalized exact consent intent. All production host paths must still use the boundary; witness key/state protection and atomic dispatch versus revocation across independent domains remain.",
