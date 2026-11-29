@@ -2,6 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {runTaskGraph} from '../investigation-tasks.js';
 import {createTaskRecoveryCheckpoint,prepareTaskRecovery} from '../execution-recovery.js';
 import {createAuthorityLifecycle} from '../../sutra-consent/authority-lifecycle.js';
+import {createConsentInspector} from '../../sutra-consent/index.js';
 import {sealRoleArtifact} from '../../sutra-knowledge/role-artifact-provenance.js';
 const version='sha256:'+'a'.repeat(64),profile='deterministic-recovery/v1';
 const tasks=[{id:'first',kind:'compute',agentId:'local',dependsOn:[]},{id:'second',kind:'compute',agentId:'local',dependsOn:['first']}];
@@ -20,4 +21,32 @@ test('restored deterministic knowledge cannot restore revoked execution authorit
  const freshGrant=authority.issue({purpose:'deterministic_recovery',binding:version,expiresAt:500});
  const resumed=await runTaskGraph({tasks,handlers,runId:'fresh_restart',version,executionOrigin:'deterministic',recovery:recoveryAgain,recoveryProfile:profile,sealArtifact:sealRoleArtifact,assertCurrent:()=>authority.assertCurrent(freshGrant,{purpose:'deterministic_recovery',binding:version})});
  assert.equal(resumed.status,'completed');assert.equal(resumed.artifacts.length,2);assert.equal(resumed.artifacts[1].value.value,2);
+});
+
+test('recovery checkpoints do not restore session consent for new external contact',async()=>{
+ const events=[];
+ const completed=await runTaskGraph({tasks:[tasks[0]],handlers,runId:'consent_checkpoint',version,executionOrigin:'deterministic',recoveryProfile:profile,sealArtifact:sealRoleArtifact,onExecutionEvent:e=>events.push(e)});
+ assert.equal(completed.status,'completed');
+ const checkpoint=await createTaskRecoveryCheckpoint({result:completed,events,recoveryProfile:profile});
+ const oldContact={origin:'https://peer.example',kind:'peer_manifest',purpose:'Read fixture',disclosure:['network name'],network:'fixture'};
+ let oldDecisions=0,oldEffects=0;
+ const oldInspector=createConsentInspector({decide:()=>{oldDecisions++;return {decision:'allow',scope:'session'};}});
+ await oldInspector.perform(oldContact,async()=>{oldEffects++;});
+ await oldInspector.perform(oldContact,async()=>{oldEffects++;});
+ assert.equal(oldDecisions,1);assert.equal(oldEffects,2);
+ assert.equal(checkpoint.text.includes('peer.example'),false,'portable computation checkpoint must not persist consent contact records');
+
+ // A restart can recover deterministic knowledge, but the old session-scoped
+ // consent cache is process-local and is not reconstructed from the checkpoint.
+ const recovered=await prepareTaskRecovery({text:checkpoint.text,expectedPin:checkpoint.pin,expectedVersion:version,recoveryProfile:profile});
+ assert.equal(recovered.artifacts.length,1);
+ let deniedEffects=0,deniedDecisions=0;
+ const restartedDenied=createConsentInspector({decide:()=>{deniedDecisions++;return {decision:'deny',scope:'once'};}});
+ await assert.rejects(restartedDenied.perform(oldContact,async()=>{deniedEffects++;}),e=>e.code==='CONSENT_DENIED');
+ assert.equal(deniedDecisions,1);assert.equal(deniedEffects,0);
+
+ let freshEffects=0;
+ const freshApproval=createConsentInspector({decide:()=>({decision:'allow',scope:'once'})});
+ await freshApproval.perform(oldContact,async()=>{freshEffects++;});
+ assert.equal(freshEffects,1);
 });
