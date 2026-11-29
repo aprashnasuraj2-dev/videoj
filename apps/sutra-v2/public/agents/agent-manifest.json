@@ -1,6 +1,12 @@
 {
   "networks": [
     {
+      "name": "sutra",
+      "front_man": "planner",
+      "hocon": "./sutra.network.json",
+      "description": "Canonical six-role SUTRA browser network with bounded website grounding, human-confirmed local proposals and optional caller-consented peer composition."
+    },
+    {
       "name": "investigation",
       "front_man": "planner",
       "hocon": "./investigation.network.json",
