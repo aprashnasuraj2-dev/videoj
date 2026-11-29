@@ -7,7 +7,7 @@
   "next": [
     "V2-HIST-009"
   ],
-  "state": "Latest-base successor reconciliation preserves exact ORCH-003 acceptance and later Phase 2 closure evidence; successor-only implementation remains candidate until exact-head workflows run. Canonical main, deployment and release authorization are unchanged.",
+  "state": "Exact-head closure verification in progress. ORCH-003 retains prior exact acceptance; no active engineering cursor is asserted until the next dependency-ready checklist item is deliberately activated. Successor-only implementation receives no closure credit before exact-head CI.",
   "verified": [
     {
       "id": "V2-M01",
@@ -14113,14 +14113,14 @@
     "validationBranch": "sutra/v2-validation/v2-182",
     "validationPr": 61,
     "validationMergeAllowed": false,
-    "activeTask": "V2-ORCH-003",
+    "activeTask": null,
     "remainingTasks": 44,
-    "activeTasks": 1,
-    "completedSinceReset": 120,
-    "remainingIncludingActive": 45,
+    "activeTasks": 0,
+    "completedSinceReset": 121,
+    "remainingIncludingActive": 44,
     "externalBlockers": 10,
     "optionalRemainingTasks": 0,
-    "foundationRemainingIncludingActive": 45,
+    "foundationRemainingIncludingActive": 44,
     "explicitPriorityCounts": {
       "P0": 2,
       "P1": 7,
