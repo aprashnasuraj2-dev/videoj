@@ -4,7 +4,7 @@
 
 ### Autonomous image workflow
 
-1. In the existing investigation question field, use **Add image or screenshot · automatic local reading** and choose a PNG/JPEG/WebP, paste an image, or drop one on the objective/OCR control. No separate OCR start, copy-to-question, source-staging, or "Add Source" click is required.
+1. In the existing investigation question field, use **Image OCR** and choose a PNG/JPEG/WebP, paste an image, or drop one on the objective/OCR control. No separate OCR start, copy-to-question, source-staging, or "Add Source" click is required.
 2. This user-supplied local image causes same-origin OCR assets to load lazily and recognition to start **automatically**. The queue owns the image bitmap, sequential tiles and cancellation; it refuses unsupported/oversized or stale image replacements.
 3. A result enters the canonical reviewed-investigation workspace **automatically** with `lineage: unverified_local_ocr`, image/text scoped source identity and **zero automatically declared numeric bindings**. If the objective was blank, SUTRA creates a neutral image-investigation objective. OCR text is never elevated into an authoritative user instruction; existing questions remain untouched. Existing questions are not overwritten.
 4. The browser agent's evidence-read planning path can select an OCR-backed source without manual span selection. The same existing browser plan exposes the exact source/UTF-16 span and retains its separately approved external model-disclosure boundary. OCR itself never authorizes an external call, sends image pixels or spends model tokens; the agent can use already extracted local text when a run is authorized.

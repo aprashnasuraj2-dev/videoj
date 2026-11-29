@@ -45,3 +45,10 @@
 #sutra-orbit .orb-ocr-actions button{flex:1 1 145px;min-height:36px;font-size:.75rem;line-height:1.2}
 #sutra-orbit .orb-ocr-actions button:disabled{cursor:not-allowed;opacity:.58}
 #sutra-orbit .orb-ocr p{margin:3px 0;line-height:1.4}
+
+/* A closed OCR picker is an inline affordance, not another stacked row.
+   Preserve the first-screen geometry of the original question/agent actions. */
+#sutra-orbit .orb-ocr-host{position:relative}
+#sutra-orbit .orb-ocr-host>label{display:block;margin-bottom:4px}
+#sutra-orbit .orb-ocr-host>.orb-ocr:not([open]){position:absolute;top:0;right:0;width:auto;max-width:112px;margin:0;padding:0 5px;border:0;background:var(--surface);z-index:2}
+#sutra-orbit .orb-ocr-host>.orb-ocr:not([open])>summary{min-height:0;margin:0;padding:0;font-size:.72rem;white-space:nowrap}
