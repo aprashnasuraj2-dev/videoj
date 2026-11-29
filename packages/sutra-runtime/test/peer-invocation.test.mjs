@@ -131,7 +131,7 @@ test('peer publisher metadata disclosure is cumulatively charged after consent a
  const peerRuntime={inspector:approved(),fetchImpl,disclosureBudget:budget};
  const first=await drive({peerRuntime});assert.match(first.text,/Scripted orchestration test complete/);assert.equal(contacts,2);
  assert.deepEqual(budget.snapshot().used,{bytes:bytes*2,fields:2});
- await assert.rejects(drive({peerRuntime:{inspector:approved(),fetchImpl,disclosureBudget:budget}}),e=>e.code==='PEER_LOAD_FAILED'||e.name==='DisclosureBudgetError');
+ await assert.rejects(drive({peerRuntime:{inspector:approved(),fetchImpl,disclosureBudget:budget}}),e=>e.code==='PEER_MANIFEST_UNAVAILABLE');
  assert.equal(contacts,2,'exhausted cumulative metadata budget must stop before a third peer contact');
 });
 test('denied peer consent does not charge disclosure budget',async()=>{
