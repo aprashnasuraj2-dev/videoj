@@ -11,7 +11,7 @@ import {createProviderAdapter} from '../../../packages/sutra-inference/client.js
 const GUIDE_ORIGIN='https://sutra-guide.aafnaipatro.com';
 const peerLimits=Object.freeze({maxDepth:3,maxAgents:3,maxModelCalls:6,maxSteps:3,concurrency:1,timeoutMs:60000,maxOutputChars:12000,maxToolCalls:6,maxContextBytes:32768});
 const defaultLimits=Object.freeze({maxDepth:2,maxAgents:2,maxModelCalls:4,maxSteps:3,concurrency:1,timeoutMs:60000,maxOutputChars:12000,maxToolCalls:4,maxContextBytes:32768});
-const canonicalLimits=Object.freeze({maxDepth:3,maxAgents:12,maxModelCalls:16,maxSteps:8,concurrency:2,timeoutMs:60000,maxOutputChars:16000,maxToolCalls:20,maxContextBytes:65536});
+const canonicalLimits=Object.freeze({maxDepth:3,maxAgents:12,maxModelCalls:20,maxSteps:8,concurrency:2,timeoutMs:60000,maxOutputChars:16000,maxToolCalls:20,maxContextBytes:65536});
 const canonicalRoles=Object.freeze(['planner','researcher','coder','analyst','critic','coordinator']);
 const fail=code=>{throw Error(code);};
 const validOrigin=origin=>{const u=new URL(origin);return u.origin===origin&&(u.protocol==='https:'||u.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(u.hostname));};
