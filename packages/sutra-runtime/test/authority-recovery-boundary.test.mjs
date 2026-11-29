@@ -1,0 +1,23 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {runTaskGraph} from '../investigation-tasks.js';
+import {createTaskRecoveryCheckpoint,prepareTaskRecovery} from '../execution-recovery.js';
+import {createAuthorityLifecycle} from '../../sutra-consent/authority-lifecycle.js';
+import {sealRoleArtifact} from '../../sutra-knowledge/role-artifact-provenance.js';
+const version='sha256:'+'a'.repeat(64),profile='deterministic-recovery/v1';
+const tasks=[{id:'first',kind:'compute',agentId:'local',dependsOn:[]},{id:'second',kind:'compute',agentId:'local',dependsOn:['first']}];
+const handlers={compute:{execute:({task,inputs})=>({versionDigest:version,kind:task.kind,decisionAuthority:'NONE',value:inputs.length?inputs[0].value.value+1:1}),admit:v=>v}};
+test('restored deterministic knowledge cannot restore revoked execution authority',async()=>{
+ let now=100;const authority=createAuthorityLifecycle({now:()=>now}),oldGrant=authority.issue({purpose:'deterministic_recovery',binding:version,expiresAt:500}),events=[];
+ const paused=await runTaskGraph({tasks,handlers,runId:'before_restart',version,executionOrigin:'deterministic',maxNewTasks:1,recoveryProfile:profile,sealArtifact:sealRoleArtifact,assertCurrent:()=>authority.assertCurrent(oldGrant,{purpose:'deterministic_recovery',binding:version}),onExecutionEvent:e=>events.push(e)});
+ assert.equal(paused.status,'paused');assert.equal(paused.artifacts.length,1);
+ const checkpoint=await createTaskRecoveryCheckpoint({result:paused,events,recoveryProfile:profile}),retained=authority.snapshot();
+ const recovery=await prepareTaskRecovery({text:checkpoint.text,expectedPin:checkpoint.pin,expectedVersion:version,recoveryProfile:profile});
+ const rotated=authority.rotate();assert.equal(rotated.generation,retained.generation+1);assert.equal(oldGrant.signal.aborted,true);
+ const stale=await runTaskGraph({tasks,handlers,runId:'stale_restart',version,executionOrigin:'deterministic',recovery,recoveryProfile:profile,sealArtifact:sealRoleArtifact,assertCurrent:()=>authority.assertCurrent(oldGrant,{purpose:'deterministic_recovery',binding:version})});
+ assert.equal(stale.status,'stale');assert.deepEqual(stale.artifacts,[],'restored artifact must not publish under revoked authority');
+ assert.throws(()=>createAuthorityLifecycle({persisted:retained,minimumGeneration:rotated.generation,now:()=>now}),e=>e.code==='ROLLBACK');
+ const recoveryAgain=await prepareTaskRecovery({text:checkpoint.text,expectedPin:checkpoint.pin,expectedVersion:version,recoveryProfile:profile});
+ const freshGrant=authority.issue({purpose:'deterministic_recovery',binding:version,expiresAt:500});
+ const resumed=await runTaskGraph({tasks,handlers,runId:'fresh_restart',version,executionOrigin:'deterministic',recovery:recoveryAgain,recoveryProfile:profile,sealArtifact:sealRoleArtifact,assertCurrent:()=>authority.assertCurrent(freshGrant,{purpose:'deterministic_recovery',binding:version})});
+ assert.equal(resumed.status,'completed');assert.equal(resumed.artifacts.length,2);assert.equal(resumed.artifacts[1].value.value,2);
+});
