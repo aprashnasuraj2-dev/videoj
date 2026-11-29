@@ -12,6 +12,7 @@ const run=(cmd,args)=>{const r=spawnSync(cmd,args,{cwd:root,stdio:'inherit',env:
 if(!existsSync(vite))throw Error('Missing pinned SUTRA toolchain. Run npm ci --prefix apps/sutra-v2 first.');
 run('sh',['packages/sutra-knowledge/support-lattice/build-wasm.sh']);
 run(node,[vite,'build','apps/sutra-v2','--config','apps/sutra-v2/vite.config.mjs']);
+run(node,['packages/sutra-knowledge/examples/export-knowledge-links.mjs','apps/sutra-v2/dist']);
 // OCR assets are copied from exact npm-ci dependencies, not fetched at runtime.
 // Prefix is versioned so the opt-in PWA cannot reuse stale workers/core/models.
 const ocr=resolve(here,'dist/ocr-assets/v1');
