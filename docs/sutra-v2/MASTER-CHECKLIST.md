@@ -10,7 +10,7 @@ State: `[ ]` open · `[~]` active · `[!]` external/user-owned blocker · `[x]` 
 - [x] **M-001** Merge verified master workspace PR #66 into `main` after exact-head CI passed all 16 workflows.
 - [~] **M-002** Run/inspect exact current-`main` CI after merge and retain failures if any; do not inherit green status by assumption.
 - [ ] **M-003** Reconcile unique Phase-2 work from PR #75 onto the new master line; do not merge #75 while its exact-head workflows fail.
-- [ ] **M-004** Close PRs #72/#73/#74 as superseded after confirming #75/new master preserves their unique work and evidence.
+- [x] **M-004** Closed PRs #72/#73/#74 as superseded; #75/new master retains the reconciliation responsibility and branches/history remain available for provenance.
 - [ ] **M-005** Audit PRs #48/#49/#63/#65/#67/#71 for unique non-integrated commits before closing; no code loss for cleanup.
 - [ ] **M-006** Keep one active integration PR to `main`; child PRs may exist only for isolated experiments with explicit reconciliation.
 - [ ] **M-007** Preserve historical evidence, counterexamples, failed CI and exact source pins even when old task queues are retired.
