@@ -70,6 +70,8 @@ jobs:
             packages/sutra-knowledge/test/semantic-readiness.test.mjs \
             packages/sutra-knowledge/test/local-semantic-runner.test.mjs \
             packages/sutra-knowledge/test/semantic-context-analyzer.test.mjs \
+            packages/sutra-knowledge/test/alias-intent-artifact.test.mjs \
+            packages/sutra-knowledge/test/alias-intent-induction.test.mjs \
             packages/sutra-knowledge/test/semantic-question-engine.test.mjs \
             packages/sutra-knowledge/test/semantic-intent-ir.test.mjs \
             packages/sutra-knowledge/test/controlled-intent-roundtrip.test.mjs \
