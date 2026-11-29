@@ -61,3 +61,54 @@ test('canonical public graph executes six roles in browser runtime with sponsor-
  assert.ok(model.seenTools.includes('website_read_workspace'));assert.ok(!model.seenTools.some(x=>x.startsWith('mcp_website_')));
  assert.equal(applied,0,'model must not mutate question without separate human confirmation');assert.ok(reviews>=0);
 });
+
+test('canonical researcher can consent to a second-origin peer and run its graph locally under the caller model',async()=>{
+ const origin='https://sutra.example',guideOrigin='https://sutra-guide.aafnaipatro.com';
+ const [manifest,graph,links,peerManifest,peerGraph]=await Promise.all([
+  readJson('agent-manifest.json'),readJson('sutra.network.json'),readJson('links.json'),
+  readJson(resolve(here,'../../sutra-peer/public/agents/agent-manifest.json')),
+  readJson(resolve(here,'../../sutra-peer/public/agents/checklist.network.json'))
+ ]);
+ const fetchImpl=async url=>{
+  const u=new URL(url),key=u.origin+u.pathname;
+  const docs=new Map([
+   [origin+'/agents/agent-manifest.json',manifest],[origin+'/agents/sutra.network.json',graph],[origin+'/agents/links.json',links],
+   [guideOrigin+'/agents/agent-manifest.json',peerManifest],[guideOrigin+'/agents/checklist.network.json',peerGraph]
+  ]);
+  if(!docs.has(key))throw Error('Unexpected fetch '+key);
+  return new Response(JSON.stringify(docs.get(key)),{status:200,headers:{'Content-Type':'application/json'}});
+ };
+ let sequence=0,peerModelCalls=0,siteReads=0;
+ const call=(name,args)=>({content:'',toolCalls:[{id:'peer-fixture-'+(++sequence),type:'function',function:{name,arguments:JSON.stringify(args)}}]});
+ const model={mode:'provider',approvedModel:'fixture/peer-v1',endpoint:'https://model.invalid/v1/chat/completions',providerLabel:'fixture',async chat({messages,tools,origin:callOrigin,signal}){
+  signal?.throwIfAborted();const names=tools.map(t=>t.function.name),system=String(messages[0]?.content||''),toolMessages=messages.filter(m=>m.role==='tool');
+  if(callOrigin===guideOrigin){
+   peerModelCalls++;
+   if(system.includes('Delegate source selection')&&names.includes('source_select')&&!toolMessages.length)return call('source_select',{request:'Report the actual fixture limitation.'});
+   return {content:'Peer fixture reports that rights-cleared lesson sources and factual reviewer evidence are pending.',toolCalls:[]};
+  }
+  if(system.includes('You are the front agent.')){
+   const completed=new Set(toolMessages.map(m=>m.name));
+   if(!completed.has('researcher')||!completed.has('coder'))return {content:'',toolCalls:[call('researcher',{request:'Use the published guide and current site state.'}).toolCalls[0],call('coder',{request:'Inspect runtime implications.'}).toolCalls[0]]};
+   if(!completed.has('analyst')||!completed.has('critic'))return {content:'',toolCalls:[call('analyst',{request:'Analyze assumptions.'}).toolCalls[0],call('critic',{request:'Challenge the conclusion.'}).toolCalls[0]]};
+   if(!completed.has('coordinator'))return call('coordinator',{request:'Coordinate completed specialist findings.'});
+   return {content:'Canonical peer fixture complete; peer guidance remains unverified and site state remains distinct.',toolCalls:[]};
+  }
+  if(system.includes('external checklist')&&names.includes('checklist')&&!toolMessages.some(m=>m.name==='checklist'))return call('checklist',{request:'Identify missing evidence.'});
+  if(names.includes('website_read_workspace')&&!toolMessages.some(m=>m.name==='website_read_workspace'))return call('website_read_workspace',{});
+  return {content:'Local specialist fixture result.',toolCalls:[]};
+ }};
+ const siteTools=createSiteMcp({
+  readState:()=>{siteReads++;return {question:'Peer test?',sourceCount:1,authority:'NONE'};},
+  reviewLivingVersion:()=>({status:'NO_CURRENT_LIVING_VERSION',authority:'NONE'}),
+  applyQuestion:()=>{throw Error('No write expected');}
+ });
+ const prepared=await prepareBrowserInvestigation({origin,objective:'Use the guide peer and current SUTRA state to challenge this investigation.',networkName:'sutra',modelAdapter:model,siteTools,fetchImpl});
+ const result=await prepared.run({decidePeer:()=>({decision:'allow',scope:'once'})});
+ assert.ok(peerModelCalls>=2);assert.ok(siteReads>=1);
+ assert.ok(result.receipt.peerArtifacts?.some(x=>x.name==='checklist'));
+ assert.ok(result.receipt.consent.some(x=>x.type==='decision'&&x.decision==='allow'));
+ assert.ok(result.receipt.events.some(e=>e.kind==='agent'&&e.agent==='checklist'&&e.origin===guideOrigin&&e.status==='ok'));
+ assert.ok(result.receipt.events.some(e=>e.kind==='agent'&&e.agent==='source_select'&&e.origin===guideOrigin&&e.status==='ok'));
+ assert.ok(result.modelCalls<=20,'canonical peer path exceeded disclosed model-call ceiling');
+});
