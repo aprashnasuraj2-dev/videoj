@@ -480,7 +480,10 @@ export async function admitLocalOCRSource(candidate,{questionCandidate='',isCurr
     typeof candidate.text!=='string'||!candidate.text.trim()||candidate.text.length>16384||
     /[\r\u0000\ud800-\udfff]/u.test(candidate.text)||
     typeof questionCandidate!=='string'||questionCandidate.length>1000||typeof isCurrent!=='function'||!isCurrent())return {status:'refused',reason:'OCR_CONTRACT'};
- if(busy||sources.length>=8||sources.some(s=>s.id===candidate.id)||
+ const existingSource=sources.find(s=>s.id===candidate.id);
+ if(existingSource&&existingSource.text===candidate.text&&existingSource.lineage===candidate.lineage)
+  return {status:'admitted',alreadyPresent:true,sourceId:candidate.id,question:by('question').value,sourceCount:sources.length,authority:'NONE'};
+ if(busy||sources.length>=8||existingSource||
     researchSourceHandoff.read()||['source-id','lineage','source-text'].some(id=>by(id)?.value.trim()))return {status:'refused',reason:'OCR_WORKSPACE_BUSY'};
  busy=true;const ticket=epoch;control();
  try{
@@ -495,10 +498,11 @@ export async function admitLocalOCRSource(candidate,{questionCandidate='',isCurr
   refresh();
   by('source-pick').value=candidate.id;
   by('select-text').value=candidate.text;
+  renderStudio();
   return {status:'admitted',sourceId:candidate.id,question:by('question').value,sourceCount:sources.length,authority:'NONE'};
  }catch(error){
   return {status:'refused',reason:typeof error?.message==='string'&&/^DRAFT_[A-Z_]+$/.test(error.message)?error.message:'OCR_ADMISSION'};
- }finally{busy=false;control();}
+ }finally{busy=false;control();renderStudio();}
 }
 async function loadGuidedCase(domain,corrected,ticket){
  const c=await guidedLivingCase(domain,corrected);if(ticket!==epoch)return;
