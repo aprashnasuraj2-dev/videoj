@@ -6,7 +6,8 @@ import {loadPeerNetwork,compileNetwork,runNetwork,executionLimits} from './index
 
 const fail=code=>{throw Object.assign(Error('External network explorer refused ('+code+').'),{code});};
 const ID=/^[A-Za-z][A-Za-z0-9_]{0,59}$/;
-const pin=/^sha256:[a-f0-9]{64}$/;
+const rawPin=/^[a-f0-9]{64}$/;
+const displayPin=value=>'sha256:'+value;
 const plain=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&[Object.prototype,null].includes(Object.getPrototypeOf(x));
 function baseUrl(raw){
  if(typeof raw!=='string'||raw.length>2048||/[\u0000-\u0020\u007f]/.test(raw))fail('PUBLISHER_URL');
@@ -43,8 +44,9 @@ export function createExternalNetworkExplorer({inspector,fetchImpl=fetch,disclos
  }
  async function inspect(peerUrl,{signal}={}){
   const loaded=await loadPeerNetwork({peerUrl,inspector:consent,fetchImpl:transport,disclosureBudget:budget,signal,timeoutMs:10000,contactTimeoutMs:5000});
-  if(!pin.test(loaded.artifactDigests.manifest)||!pin.test(loaded.artifactDigests.definition))fail('INSPECTION');
-  const token=Object.freeze({schema:'sutra-external-network-inspection/v1',peerUrl,name:loaded.name,frontMan:loaded.frontMan,origin:loaded.origin,artifacts:Object.freeze({...loaded.artifacts}),digests:Object.freeze({...loaded.artifactDigests}),agents:Object.freeze(loaded.definition.tools.map(x=>Object.freeze({name:x.name,description:String(x.function?.description??'').slice(0,240)}))),authority:'NONE'});
+  if(!rawPin.test(loaded.artifactDigests.manifest)||!rawPin.test(loaded.artifactDigests.definition))fail('INSPECTION');
+  const displayDigests=Object.freeze({manifest:displayPin(loaded.artifactDigests.manifest),definition:displayPin(loaded.artifactDigests.definition)});
+  const token=Object.freeze({schema:'sutra-external-network-inspection/v1',peerUrl,name:loaded.name,frontMan:loaded.frontMan,origin:loaded.origin,artifacts:Object.freeze({...loaded.artifacts}),digests:displayDigests,agents:Object.freeze(loaded.definition.tools.map(x=>Object.freeze({name:x.name,description:String(x.function?.description??'').slice(0,240)}))),authority:'NONE'});
   inspections.set(token,Object.freeze({peerUrl,loaded}));return token;
  }
  function compose({definition,name='learner',frontMan='learner',links}={}){
@@ -58,7 +60,7 @@ export function createExternalNetworkExplorer({inspector,fetchImpl=fetch,disclos
    pins.push(Object.freeze({peerUrl:saved.peerUrl,manifest:saved.loaded.artifactDigests.manifest,definition:saved.loaded.artifactDigests.definition}));
   }
   compileNetwork(draft,{name,frontMan,limits:bounds,allowPeers:true});
-  const plan=Object.freeze({schema:'sutra-external-network-plan/v1',name,frontMan,peers:Object.freeze(links.map(row=>Object.freeze({attachTo:row.attachTo,peerUrl:inspections.get(row.inspection).peerUrl,name:inspections.get(row.inspection).loaded.name,digests:Object.freeze({...inspections.get(row.inspection).loaded.artifactDigests})}))),authority:'NONE',oneShot:true});
+  const plan=Object.freeze({schema:'sutra-external-network-plan/v1',name,frontMan,peers:Object.freeze(links.map(row=>{const saved=inspections.get(row.inspection);return Object.freeze({attachTo:row.attachTo,peerUrl:saved.peerUrl,name:saved.loaded.name,digests:Object.freeze({manifest:displayPin(saved.loaded.artifactDigests.manifest),definition:displayPin(saved.loaded.artifactDigests.definition)})});})),authority:'NONE',oneShot:true});
   plans.set(plan,Object.freeze({definition:draft,name,frontMan,pins:Object.freeze(pins)}));return plan;
  }
  async function invoke(plan,{request,signal,onEvent}={}){
