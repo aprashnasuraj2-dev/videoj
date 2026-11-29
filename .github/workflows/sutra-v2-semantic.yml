@@ -83,11 +83,15 @@ jobs:
             packages/sutra-knowledge/test/ambient-human-ambiguity.test.mjs \
             packages/sutra-knowledge/test/semantic-model-authored-corpus.test.mjs \
             packages/sutra-knowledge/test/semantic-operation-heldout.test.mjs \
-            packages/sutra-knowledge/test/semantic-review-burden.test.mjs
+            packages/sutra-knowledge/test/semantic-review-burden.test.mjs \
+            packages/sutra-knowledge/test/semantic-gap-review-plan.test.mjs
       - name: Emit semantic review and residual-error measurement
         run: |
           node packages/sutra-knowledge/evaluation/semantic-review-burden.mjs > sutra-semantic-review-burden.json
           cat sutra-semantic-review-burden.json
+          node packages/sutra-knowledge/evaluation/semantic-gap-review-plan.mjs > sutra-gap-review-plan.json
+          node packages/sutra-knowledge/evaluation/semantic-gap-review-plan.mjs --packet sutra-gap-review-packet.json
+          cat sutra-gap-review-plan.json
       - name: Verify external-human and model-authored corpus boundaries
         run: |
           node - <<'NODE'
