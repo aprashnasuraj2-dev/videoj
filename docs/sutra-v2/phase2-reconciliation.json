@@ -546,17 +546,22 @@
     },
     {
       "id": "V2-VER-006",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Expand mutation corpus for stale pins, forged receipts, cycles, duplicate identities, semantic-envelope tampering and unsupported profiles.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-knowledge/test/independent-generated-replay.test.mjs",
-        "packages/sutra-knowledge/test/source-provenance.test.mjs"
+        "packages/sutra-knowledge/test/source-provenance.test.mjs",
+        "packages/sutra-knowledge/reference/test_cross_profile_mutations.py",
+        "packages/sutra-knowledge/reference/measure_offline_verifier.py",
+        ".github/workflows/sutra-v2-knowledge.yml"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46209822622/job/141180791802"
       ],
-      "missingAcceptance": "New streaming and manual acquisition mutants need current exact CI; full cross-component combined adversarial suite remains open."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Combined independent adversarial corpus on actual exported artifacts: 21 standalone positive controls plus two browser overlay positive controls, 153 refused attacks across stale outer and nested pins, forged nested receipts, cyclic merge edges, duplicate identities and wire keys, semantic authority mutations, invalid UTF-8, and unsupported or substituted profiles. Repinned mutants exercise structural and semantic boundaries, not digest mismatch alone. Finite corpus, not exhaustive security proof."
     },
     {
       "id": "V2-VER-007",
@@ -2324,8 +2329,8 @@
   "targetAudit": {
     "schema": "sutra-phase2-target-audit/v1",
     "baseline": "c5feac5af48b97e420a1cd958ef525c5cabaa3a4",
-    "latestVerifiedSource": "853ab13f8e685a1b013adf5685dddda57ada1897",
-    "currentCandidate": "e437d2f5eb9e3a70044074e02ca670531e9b3482",
+    "latestVerifiedSource": "e437d2f5eb9e3a70044074e02ca670531e9b3482",
+    "currentCandidate": "b883fa6412b8f2de500f9eb346e2fe168eeb3832",
     "targetCount": 50,
     "canonicalClosures": 0,
     "qualification": "Exact candidate acceptances are individually pinned to completed 16/16 workflow source revisions, not inherited by newer heads; canonical main and release acceptance remain unchanged.",
@@ -2831,9 +2836,9 @@
       },
       {
         "id": "V2-VER-006",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Independent replay distinguishes topology and stale receipts; source coordinates/digests and semantic envelope mutation cases are exercised. Added forged, copied, sparse and accessor mutation coverage at authenticated ancestry and streaming fast-merge admission; full all-profile adversarial coverage remains open.",
-        "missingAcceptance": "New streaming and manual acquisition mutants need current exact CI; full cross-component combined adversarial suite remains open.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "Combined independent adversarial corpus on actual exported artifacts: 21 standalone positive controls plus two browser overlay positive controls, 153 refused attacks across stale outer and nested pins, forged nested receipts, cyclic merge edges, duplicate identities and wire keys, semantic authority mutations, invalid UTF-8, and unsupported or substituted profiles. Repinned mutants exercise structural and semantic boundaries, not digest mismatch alone. Finite corpus, not exhaustive security proof.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -2852,7 +2857,8 @@
           "1b4a2c3a6494ae546eaa5ba4493e704fe3f3d06e",
           "1894760af43fe178eef19d863e261e0beb2b8466",
           "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
-          "99e7f695911f64bac9d3cc6e6377903b80724758"
+          "99e7f695911f64bac9d3cc6e6377903b80724758",
+          "e437d2f5eb9e3a70044074e02ca670531e9b3482"
         ]
       },
       {
@@ -3462,7 +3468,7 @@
         "changedInSession": []
       }
     ],
-    "candidateClosures": 26,
+    "candidateClosures": 27,
     "promotions": [
       {
         "id": "V2-ORCH-002",
@@ -3671,6 +3677,14 @@
         "job": 141179343596,
         "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46209364500/job/141179343596",
         "description": "Version-, domain-, chunk- and stream-pinned review evidence links decisive counterfactual witnesses to explicitly declared ambiguity distinctions without adopting either interpretation. Seven material-facet benchmark fixtures and independent Python replay check the relationship; actual browser export is independently reconstructed and repinned authority, human-time and count mutations are refused. Structural review-item counts only; human time and error remain unmeasured under CF-007."
+      },
+      {
+        "id": "V2-VER-006",
+        "sourceRevision": "e437d2f5eb9e3a70044074e02ca670531e9b3482",
+        "run": 46209822622,
+        "job": 141180791802,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46209822622/job/141180791802",
+        "description": "Combined independent adversarial corpus on actual exported artifacts: 21 standalone positive controls plus two browser overlay positive controls, 153 refused attacks across stale outer and nested pins, forged nested receipts, cyclic merge edges, duplicate identities and wire keys, semantic authority mutations, invalid UTF-8, and unsupported or substituted profiles. Repinned mutants exercise structural and semantic boundaries, not digest mismatch alone. Finite corpus, not exhaustive security proof."
       }
     ],
     "acceptanceSources": {
@@ -3938,6 +3952,33 @@
           {
             "run": 46209364500,
             "job": 141179343596,
+            "conclusion": "success"
+          }
+        ]
+      },
+      "e437d2f5eb9e3a70044074e02ca670531e9b3482": {
+        "successfulRuns": [
+          46209822590,
+          46209822656,
+          46209822645,
+          46209822632,
+          46209822674,
+          46209822593,
+          46209822595,
+          46209822703,
+          46209822659,
+          46209822592,
+          46209822591,
+          46209822626,
+          46209822648,
+          46209822691,
+          46209822596,
+          46209822622
+        ],
+        "jobs": [
+          {
+            "run": 46209822622,
+            "job": 141180791802,
             "conclusion": "success"
           }
         ]
