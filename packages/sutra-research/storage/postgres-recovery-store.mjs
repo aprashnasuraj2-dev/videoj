@@ -56,8 +56,8 @@ export function createPostgresRecoveryStore(pool,{encryptionKey,keyRing,activeKe
    const own=principal(p),expectedPrincipalPin=recoveryPrincipalPin(p);identity(pin,version,recoveryProfile);if(!generation(authorityGeneration))fail('AUTHORITY_GENERATION');
    if(typeof text!=='string'||Buffer.byteLength(text)<1||Buffer.byteLength(text)>262144||digest(text)!==pin||!generation(authorityGeneration)||!int(lifetimeSeconds,1,maxLifetimeSeconds))fail('CHECKPOINT');
    // Admit the actual scoped artifact, not just a caller-supplied digest.
-   await prepareTaskRecovery({text,expectedPin:pin,expectedVersion:version,recoveryProfile,expectedPrincipalPin});
-   const {nonce,ciphertext}=encrypt(own,pin,version,recoveryProfile,text);
+   await prepareTaskRecovery({text,expectedPin:pin,expectedVersion:version,recoveryProfile,expectedPrincipalPin,...(authorityGeneration===undefined?{}:{expectedAuthorityGeneration:authorityGeneration})});
+   const {nonce,ciphertext}=encrypt(own,pin,version,recoveryProfile,text,authorityGeneration);
    return tx(async c=>{
     await assertWriteKey(c,own[0]);
     // Count tombstones too: no silent eviction enabling old checkpoint replay.
@@ -76,7 +76,7 @@ export function createPostgresRecoveryStore(pool,{encryptionKey,keyRing,activeKe
     if(row.expired){await c.query('UPDATE sutra_research.recovery_artifacts SET '+scrub+' WHERE '+where,[...own,pin,'expired']);return null;}
     if(row.version!==version||row.recoveryProfile!==recoveryProfile)fail('IDENTITY');
     const text=decrypt(own,pin,version,recoveryProfile,row);
-    const capability=await prepareTaskRecovery({text,expectedPin:pin,expectedVersion:version,recoveryProfile,expectedPrincipalPin});
+    const capability=await prepareTaskRecovery({text,expectedPin:pin,expectedVersion:version,recoveryProfile,expectedPrincipalPin,...(authorityGeneration===undefined?{}:{expectedAuthorityGeneration:authorityGeneration})});
     // Expiry can occur while validating. No expired claim is published.
     const consumed=first(await c.query("UPDATE sutra_research.recovery_artifacts SET "+scrub+" WHERE "+where+" AND state='available' AND expires_at>clock_timestamp() RETURNING checkpoint_pin",[...own,pin,'consumed']));
     if(!consumed){await c.query('UPDATE sutra_research.recovery_artifacts SET '+scrub+' WHERE '+where,[...own,pin,'expired']);return null;}
@@ -96,8 +96,8 @@ export function createPostgresRecoveryStore(pool,{encryptionKey,keyRing,activeKe
      const args=[...own,row.pin];
      if(row.expired){await c.query('UPDATE sutra_research.recovery_artifacts SET '+scrub+' WHERE '+where,[...args,'expired']);expired++;continue;}
      const text=decrypt(own,row.pin,row.version,row.recoveryProfile,row);
-     await prepareTaskRecovery({text,expectedPin:row.pin,expectedVersion:row.version,recoveryProfile:row.recoveryProfile,expectedPrincipalPin});
-     const {nonce,ciphertext}=encrypt(own,row.pin,row.version,row.recoveryProfile,text);
+     await prepareTaskRecovery({text,expectedPin:row.pin,expectedVersion:row.version,recoveryProfile:row.recoveryProfile,expectedPrincipalPin,...(row.authorityGeneration===null?{}:{expectedAuthorityGeneration:row.authorityGeneration})});
+     const {nonce,ciphertext}=encrypt(own,row.pin,row.version,row.recoveryProfile,text,row.authorityGeneration??undefined);
      const changed=first(await c.query("UPDATE sutra_research.recovery_artifacts SET nonce=$4,ciphertext=$5,key_id=$6 WHERE "+where+" AND state='available' AND expires_at>clock_timestamp() RETURNING checkpoint_pin",[...args,nonce,ciphertext,writeId]));
      if(changed)migrated++;else{await c.query('UPDATE sutra_research.recovery_artifacts SET '+scrub+' WHERE '+where,[...args,'expired']);expired++;}
     }
