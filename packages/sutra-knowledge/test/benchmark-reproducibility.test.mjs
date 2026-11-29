@@ -23,7 +23,7 @@ test('release-shaped declared external evidence clears structural gaps without a
 });
 test('missing case, duplicated arm, wrong stage count and repinned text are refused',async()=>{
  const f=await fixture({external:true});
- const run=JSON.parse(f.runText);run.arms[0].cases.pop();let text=JSON.stringify(run);await assert.rejects(auditComparativeEvaluation({...f,runText:text,runPin:await casePin(text)}),/CASE/);
+ const run=JSON.parse(f.runText);run.arms[0].cases.pop();let text=JSON.stringify(run);await assert.rejects(auditComparativeEvaluation({...f,runText:text,runPin:await casePin(text)}),/BENCHMARK_CROSSWALK_ARM/);
  const dup=JSON.parse(f.runText);dup.arms[1].id=dup.arms[0].id;text=JSON.stringify(dup);await assert.rejects(auditComparativeEvaluation({...f,runText:text,runPin:await casePin(text)}),/ARM/);
  const manifest=JSON.parse(f.caseManifestText);manifest.cases[0].group='revision';const mt=JSON.stringify(manifest);await assert.rejects(auditComparativeEvaluation({...f,caseManifestText:mt,caseManifestPin:await casePin(mt)}),/GROUP_COUNTS/);
  await assert.rejects(auditComparativeEvaluation({...f,runPin:'sha256:'+'0'.repeat(64)}),/PIN/);
