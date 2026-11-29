@@ -49,7 +49,45 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   await probe.close();
   const page=await browser.newPage({viewport:{width:360,height:800},acceptDownloads:true}),errors=[],external=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{const u=new URL(r.url());if(u.protocol==='blob:'&&u.origin===origin)return;if(u.origin!==origin||u.protocol!=='http:')external.push(r.url());});
-  await page.goto(origin);await page.locator('#engineering-labs > summary').click();
+  await page.goto(origin);
+  // Corrigible Knowledge Web: bundled portable link, held-out second origin,
+  // consent before contact, exact linked-resource pins and mobile containment.
+  await page.getByRole('button',{name:'Load cash-flow investigation'}).click();
+  await page.waitForFunction(()=>document.querySelector('#knowledge-status').dataset.state==='loaded');
+  assert.match(await page.locator('#knowledge-claim-label').innerText(),/cash-flow proxy/i);
+  assert.equal(await page.locator('.knowledge-evidence-card').count(),2);
+  await page.getByRole('button',{name:'Verify linked investigation bytes'}).click();
+  await page.waitForFunction(()=>document.querySelector('#knowledge-status').dataset.state==='verified');
+  assert.match(await page.locator('#knowledge-status').innerText(),/byte integrity only/i);
+  const peerBeforeKnowledge=peerRequests.length,heldout=peerOrigin+'/knowledge/heldout.knowledge.json';
+  await page.getByLabel('External knowledge-link URL').fill(heldout);
+  await page.getByRole('button',{name:'Inspect external link'}).click();
+  await page.getByRole('dialog',{name:'Approve one public knowledge contact?'}).waitFor();
+  assert.equal(peerRequests.length,peerBeforeKnowledge);
+  await page.getByRole('button',{name:'Deny'}).click();
+  await page.waitForFunction(()=>document.querySelector('#knowledge-status').dataset.state==='refused');
+  assert.equal(peerRequests.length,peerBeforeKnowledge);
+  await page.getByRole('button',{name:'Inspect external link'}).click();
+  await page.getByRole('dialog',{name:'Approve one public knowledge contact?'}).waitFor();
+  await page.getByRole('button',{name:'Allow this GET once'}).click();
+  await page.waitForFunction(()=>document.querySelector('#knowledge-status').dataset.state==='loaded');
+  assert.equal(await page.locator('#knowledge-origin').innerText(),peerOrigin);
+  assert.equal(await page.locator('.knowledge-evidence-card').count(),1);
+  assert.equal(peerRequests.filter(x=>x.path==='/knowledge/heldout.knowledge.json').length,1);
+  await page.getByRole('button',{name:'Verify linked investigation bytes'}).click();
+  await page.getByRole('dialog',{name:'Approve one public knowledge contact?'}).waitFor();
+  await page.getByRole('button',{name:'Allow this GET once'}).click();
+  await page.waitForFunction(()=>document.querySelector('#knowledge-status').dataset.state==='verified');
+  assert.equal(peerRequests.filter(x=>x.path==='/knowledge/heldout.investigation.json').length,1);
+  await page.locator('.knowledge-evidence-card button').click();
+  await page.getByRole('dialog',{name:'Approve one public knowledge contact?'}).waitFor();
+  await page.getByRole('button',{name:'Allow this GET once'}).click();
+  await page.waitForFunction(()=>document.querySelector('.knowledge-evidence-card button').dataset.state==='verified');
+  assert.equal(peerRequests.filter(x=>x.path==='/knowledge/heldout.source.json').length,1);
+  await page.getByRole('button',{name:'Prepare local fork preview'}).click();
+  assert.match(await page.locator('#knowledge-fork-result').innerText(),/heldout_route_capacity/);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await page.locator('#engineering-labs > summary').click();
   // Provider-neutral Agent Studio uses real council and verifier, no external model calls.
   await page.getByRole('button',{name:'Run local agent council'}).click();
   assert.equal(await page.locator('#studio-status').getAttribute('data-state'),'refused');
