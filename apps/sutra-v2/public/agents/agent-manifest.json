@@ -35,7 +35,6 @@
   },
   "deployment": {
     "mode": "static",
-    "runtime": "/runtime.js",
     "self_contained_runtime": true,
     "browser_mock": false,
     "direct_byok": true,
