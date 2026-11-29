@@ -1608,7 +1608,7 @@ by('history-durable-read').onclick=()=>work(async ticket=>{
  inspectedDurableHistory=null;
  let checked,opened;
  try{checked=await historyHost.read(expected);opened=await openInvestigationHistory(checked.historyText,checked.digest);}
- catch(e){if(ticket===epoch&&h===history){const state=historySaveUncertain?'unknown':/STALE_OR_ROLLED_BACK_HEAD/.test(e?.message??'')?'stale':'refused';durableHistoryStatus(state,'Saved digest not confirmed. Local history and draft unchanged; no retry.');}throw e;}
+ catch(e){if(ticket===epoch&&h===history){const state=historySaveUncertain?'unknown':/STALE_OR_ROLLED_BACK_HEAD/.test(e?.message??'')?'stale':'refused';durableHistoryStatus(state,'Saved digest not confirmed. Local history and draft unchanged; no retry.');if(historySaveUncertain){status('unknown','UNKNOWN: saved digest remains unconfirmed. No retry or state adoption.');return;}}throw e;}
  if(ticket!==epoch||h!==history||by('history-durable-pin').value.trim()!==expected)return;
  inspectedDurableHistory=opened;historySaveUncertain=false;
  const local=history?.snapshot().digest??null,same=local===checked.digest;

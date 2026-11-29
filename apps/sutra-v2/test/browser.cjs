@@ -1141,7 +1141,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
      assert.match(await samplePage.locator('#review-history-result').innerText(),/1 exact version.*1 branch/);
      rootHistoryPin=await samplePage.locator('#review-history-digest').innerText();
      await samplePage.locator('#review-history-durable-panel > summary').click();
-     await samplePage.locator('#review-history-durable-initialize').click();await sampleState('refused');
+     await samplePage.locator('#review-history-durable-initialize').click();await sampleState('unknown');
      const durableStatus=samplePage.locator('#review-history-durable-status'),durablePin=samplePage.locator('#review-history-durable-pin');
      assert.equal(await durableStatus.getAttribute('data-state'),'unknown');assert.match(await durableStatus.innerText(),/Save outcome unknown/);
      assert.equal(await durablePin.inputValue(),rootHistoryPin);assert.equal((await durableHistory.read(rootHistoryPin)).digest,rootHistoryPin);
@@ -1149,7 +1149,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
      assert.equal(initializationWrites,1);assert.equal(appendWrites,0);
      await durablePin.fill('');assert.equal(await samplePage.locator('#review-history-durable-initialize').isDisabled(),true);
      await durablePin.fill('sha256:'+'0'.repeat(64));assert.equal(await samplePage.locator('#review-history-durable-append').isDisabled(),true);
-     await samplePage.locator('#review-history-durable-read').click();await sampleState('refused');assert.equal(await durableStatus.getAttribute('data-state'),'unknown');
+     await samplePage.locator('#review-history-durable-read').click();await sampleState('unknown');assert.equal(await durableStatus.getAttribute('data-state'),'unknown');
      assert.equal(await samplePage.locator('#review-history-durable-append').isDisabled(),true);
      await durablePin.fill(rootHistoryPin);await samplePage.locator('#review-history-durable-read').click();await sampleState('history_durable_ready');
      assert.equal(await durableStatus.getAttribute('data-state'),'ready');assert.match(await durableStatus.innerText(),/In-memory history matches it/);
