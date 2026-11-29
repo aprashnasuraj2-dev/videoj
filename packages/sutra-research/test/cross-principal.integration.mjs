@@ -9,7 +9,7 @@ const url=process.env.SUTRA_TEST_POSTGRES;
 if(!url||new URL(url).pathname!=='/sutra_ci'||!['127.0.0.1','localhost'].includes(new URL(url).hostname))throw Error('Disposable loopback sutra_ci required');
 const pin=x=>'sha256:'+x.repeat(64);
 const graph=JSON.stringify({schemaVersion:1,nodes:[{id:'a',kind:'input',value:'1',dimension:[0,0,0],basis:'fixture'},{id:'b',kind:'input',value:'2',dimension:[0,0,0],basis:'fixture'},{id:'sum',kind:'derive',op:'add',args:['a','b']}]});
-const manifestText=JSON.stringify({schema:'sutra-autonomous-research/v1',objective:'Principal isolation fixture',scope:{publicWeb:true,queryDisclosureAllowed:true,allowPrivateNetworks:false,allowAuthentication:false,allowExternalWrites:false,privateEvidenceDisclosureAllowed:false},budget:{maxSearches:1,maxDocuments:1,maxLinkDepth:0,maxDurationSeconds:60,maxDownloadBytes:1048576,maxCostMicros:1000},providers:[{id:'brave',estimatedMaxCostMicros:1000}]});
+const manifestText=JSON.stringify({schema:'sutra-autonomous-research/v1',objective:'Principal isolation fixture',scope:{publicWeb:true,queryDisclosureAllowed:true,allowPrivateNetworks:false,allowAuthentication:false,allowExternalWrites:false,privateEvidenceDisclosureAllowed:false},budget:{maxSearches:2,maxDocuments:1,maxLinkDepth:0,maxDurationSeconds:60,maxDownloadBytes:1048576,maxCostMicros:1000},providers:[{id:'brave',estimatedMaxCostMicros:1000}]});
 const approval={manifestText,approvedPlanPin:admitManifest(manifestText).planPin,approvePublicContact:true,approveEstimatedCost:true};
 test('simultaneous principals cannot reuse storage, approvals, capabilities or in-process caches',async()=>{
  const pool=new pg.Pool({connectionString:url,max:8});try{

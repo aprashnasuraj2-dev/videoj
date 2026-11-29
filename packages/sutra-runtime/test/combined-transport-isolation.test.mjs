@@ -46,7 +46,7 @@ test('provider credential authority cannot cross into peer, MCP, acquisition or 
   trustedKeys:[{keyId:'sensor_a',publicKey:pem(signer.publicKey,'spki')}],consentInspector:disclosure(),providerCredential:canary,
   randomBytes:n=>Buffer.alloc(n,7),fetchImpl:async(url,init)=>{observationWire.push({url,init});throw Error('controlled stop');}
  });
- await assert.rejects(observation.collect({endpointUrl:'https://observe.example/observe',actionId:'read',sourceId:'source'}),e=>e.code==='TRANSPORT');
+ await assert.rejects(observation.collect({endpointUrl:'https://observe.example/observe',actionId:'read',sourceId:'source'}),e=>e instanceof TypeError&&e.message==='AUTH_ACQUISITION_TRANSPORT');
  assert.equal(observationWire.length,1);assert.doesNotMatch(JSON.stringify({url:observationWire[0].url,headers:observationWire[0].init.headers,body:observationWire[0].init.body}),/BYOK-PRIVATE-CREDENTIAL-CANARY/);
  assert.equal(observationWire[0].init.credentials,'omit');assert.equal(observationWire[0].init.redirect,'error');
 
