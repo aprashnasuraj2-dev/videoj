@@ -128,13 +128,14 @@ export function compileNetwork(definition,{name='learner',frontMan='learner',lim
 export async function runNetwork({definition,name='learner',frontMan='learner',request,model,limits={},signal,onEvent,sourceTools,workspaceEvidence,peerRuntime,thirdPartyMcp,privateContext,peerContextGrants}={}){
  let admittedPeer=null;
  if(peerRuntime!==undefined){
-  try{peerRuntime=snapshotContactConfig(peerRuntime,['inspector','fetchImpl'],'PEER_CONFIG');}
+  try{peerRuntime=snapshotContactConfig(peerRuntime,['inspector','fetchImpl','disclosureBudget'],'PEER_CONFIG');}
   catch{fail('PEER_CONFIG','Peer invocation requires supported own data fields for inspector and optional fetch implementation.');}
-  const fetchImpl=peerRuntime.fetchImpl;
+  const fetchImpl=peerRuntime.fetchImpl,disclosureBudget=peerRuntime.disclosureBudget;
   if(fetchImpl!==undefined&&typeof fetchImpl!=='function')fail('PEER_CONFIG','Peer invocation requires a callable optional fetch implementation.');
+  if(disclosureBudget!==undefined&&typeof disclosureBudget?.reserve!=='function')fail('PEER_CONFIG','Peer disclosure budget must expose a reserve operation.');
   let inspector;
   try{inspector=pinConsentInspector(peerRuntime.inspector);}catch{fail('PEER_CONFIG','Peer invocation requires an explicit contact inspector.');}
-  admittedPeer=Object.freeze({inspector,fetchImpl:fetchImpl??fetch});
+  admittedPeer=Object.freeze({inspector,fetchImpl:fetchImpl??fetch,disclosureBudget});
  }
  const third=thirdPartyMcp===undefined?null:validateExternalMcpConfig(thirdPartyMcp);
  let evidence=null,evidenceCurrent=null;
@@ -272,7 +273,7 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
   if(remainingDepth<1)return stopRun(new RuntimeError('DEPTH','No composition depth remains for a peer.'));
   let loaded,peer;
   try{
-   loaded=await loadPeerNetwork({peerUrl:url,inspector:admittedPeer.inspector,fetchImpl:admittedPeer.fetchImpl,signal:controller.signal,timeoutMs:bounds.timeoutMs,contactTimeoutMs:Math.min(bounds.timeoutMs,5000)});
+   loaded=await loadPeerNetwork({peerUrl:url,inspector:admittedPeer.inspector,fetchImpl:admittedPeer.fetchImpl,disclosureBudget:admittedPeer.disclosureBudget,signal:controller.signal,timeoutMs:bounds.timeoutMs,contactTimeoutMs:Math.min(bounds.timeoutMs,5000)});
    check();assertPublicText(loaded.definition);peer=compileNetwork(loaded.definition,{name:loaded.name,frontMan:loaded.frontMan,limits:{...bounds,maxDepth:remainingDepth}});
    peerArtifacts.push(Object.freeze({name:loaded.name,front:loaded.frontMan,origin:loaded.origin,artifacts:Object.freeze({...loaded.artifacts}),digests:loaded.artifactDigests,bytes:loaded.artifactBytes}));
   }catch(error){
@@ -542,11 +543,24 @@ async function loadPeerNetworkData({peerUrl,inspector,fetchImpl=fetch,signal,all
  * separately approved contacts; redirects are fail-closed until redirect-policy
  * handling is implemented.
  */
+function budgetPeerInspector(inspector,budget){
+ if(budget===undefined)return inspector;
+ if(!budget||typeof budget.reserve!=='function')fail('PEER_CONFIG','Peer disclosure budget must expose a reserve operation.');
+ const encoder=new TextEncoder();
+ return Object.freeze({perform(contact,effect,options){
+  return inspector.perform(contact,normalized=>{
+   const disclosed=typeof normalized.network==='string'?normalized.network:'';
+   budget.reserve({recipient:normalized.origin,bytes:encoder.encode(disclosed).length,fields:1,exposureClass:'metadata'});
+   return effect(normalized);
+  },options);
+ }});
+}
+
 export async function loadPeerNetwork(input={}){
  let options;
- try{options=snapshotContactConfig(input,['peerUrl','inspector','fetchImpl','signal','timeoutMs','contactTimeoutMs','allowSourceTools'],'PEER_CONFIG');}
+ try{options=snapshotContactConfig(input,['peerUrl','inspector','fetchImpl','signal','timeoutMs','contactTimeoutMs','allowSourceTools','disclosureBudget'],'PEER_CONFIG');}
  catch{fail('PEER_CONFIG','Peer loader configuration must contain supported own data fields.');}
- const {signal,timeoutMs=5000,contactTimeoutMs:suppliedContactTimeout,...contactOptions}=options;
+ const {signal,timeoutMs=5000,contactTimeoutMs:suppliedContactTimeout,disclosureBudget,...contactOptions}=options;
  if(!Number.isInteger(timeoutMs)||timeoutMs<1||timeoutMs>60000)fail('LIMIT_CONFIG','Peer load budget must be 1–60000 ms.');
  const contactTimeoutMs=suppliedContactTimeout===undefined?Math.min(timeoutMs,5000):suppliedContactTimeout;
  if(!Number.isInteger(contactTimeoutMs)||contactTimeoutMs<1||contactTimeoutMs>5000)fail('LIMIT_CONFIG','Each approved GET budget must be 1–5000 ms.');
@@ -560,7 +574,7 @@ export async function loadPeerNetwork(input={}){
  let stop;const stopped=new Promise((_,reject)=>{stop=()=>reject(controller.signal.reason);controller.signal.addEventListener('abort',stop,{once:true});});
  stopped.catch(()=>{});
  const timer=setTimeout(()=>controller.abort(new RuntimeError('ARTIFACT_TIMEOUT','Peer artifact loading exceeded its time limit.')),timeoutMs);
- try{return await Promise.race([loadPeerNetworkData({...contactOptions,inspector:pinConsentInspector(contactOptions.inspector),contactTimeoutMs,signal:controller.signal}),stopped]);}
+ try{const inspector=budgetPeerInspector(pinConsentInspector(contactOptions.inspector),disclosureBudget);return await Promise.race([loadPeerNetworkData({...contactOptions,inspector,contactTimeoutMs,signal:controller.signal}),stopped]);}
  catch(error){
   if(controller.signal.aborted&&controller.signal.reason instanceof RuntimeError)throw controller.signal.reason;
   if(error instanceof RuntimeError||error?.name==='ConsentError')throw error;
