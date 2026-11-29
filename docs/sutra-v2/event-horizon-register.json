@@ -5,11 +5,11 @@
   "branch": "sutra/master-investigation-ui",
   "pullRequest": 66,
   "scope": "Enhancement overlay; does not supersede CHECKLIST.md, DEVPOST-PRE-RELEASE.md or canonical main authority.",
-  "statusPolicy": "All 100 new enhancement gates remain open until dependency and full acceptance evidence is present. Partial implementation observations are recorded without promotion. Existing release totals remain unchanged.",
+  "statusPolicy": "Accepted gates require completed dependencies plus exact-source executable evidence. EH-A01–EH-A12 and EH-B01–EH-B12 are accepted at 71ab53b634ced6ac09398fd0c0f96b3dc642108f; the remaining 76 enhancement gates remain open. Existing production/release authority and release totals are unchanged.",
   "counts": {
     "total": 100,
-    "remaining": 100,
-    "accepted": 0
+    "remaining": 76,
+    "accepted": 24
   },
   "categories": [
     {
@@ -127,7 +127,7 @@
       "title": "Inventory and migration map",
       "priority": "P0",
       "phase": 1,
-      "status": "remaining",
+      "status": "accepted",
       "acceptanceScope": "engineering and exact-head evidence",
       "dependencies": [],
       "reuse": "existing ROLE/STATIONS, DOM IDs, commands and tests",
@@ -140,9 +140,17 @@
           "jobId": 140928547824,
           "scope": "Migration inventory and preserved original paths; comprehensive control inventory still open.",
           "acceptance": "not accepted"
+        },
+        {
+          "kind": "exact_head_acceptance",
+          "commit": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+          "runId": 46253334492,
+          "jobId": 141316298321,
+          "scope": "Dedicated EH-A01 acceptance is included in apps/sutra-v2/test/event-horizon-acceptance.test.mjs; the complete exact-head workspace/browser workflow passed after canonical build, real Chromium OCR/offline/cancellation, adaptive/legacy workspace, recovery, independent replay, research/peer/document adversarial paths, accessibility and performance checks.",
+          "acceptance": "accepted"
         }
       ],
-      "limitations": "Existing components are starting points, not acceptance credit."
+      "limitations": "Engineering acceptance only. Runtime authority, provider/public deployment, factual validity and human usability are not expanded unless separately accepted; existing execution/consent limits remain binding."
     },
     {
       "id": "EH-A02",
@@ -150,7 +158,7 @@
       "title": "Participant identity contract",
       "priority": "P0",
       "phase": 1,
-      "status": "remaining",
+      "status": "accepted",
       "acceptanceScope": "engineering and exact-head evidence",
       "dependencies": [
         "EH-A01"
@@ -165,9 +173,17 @@
           "jobId": 140928547824,
           "scope": "Stable run-scoped task and trace keys; not every actor definition/instance contract tested.",
           "acceptance": "not accepted"
+        },
+        {
+          "kind": "exact_head_acceptance",
+          "commit": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+          "runId": 46253334492,
+          "jobId": 141316298321,
+          "scope": "Dedicated EH-A02 acceptance is included in apps/sutra-v2/test/event-horizon-acceptance.test.mjs; the complete exact-head workspace/browser workflow passed after canonical build, real Chromium OCR/offline/cancellation, adaptive/legacy workspace, recovery, independent replay, research/peer/document adversarial paths, accessibility and performance checks.",
+          "acceptance": "accepted"
         }
       ],
-      "limitations": "Existing components are starting points, not acceptance credit."
+      "limitations": "Engineering acceptance only. Runtime authority, provider/public deployment, factual validity and human usability are not expanded unless separately accepted; existing execution/consent limits remain binding."
     },
     {
       "id": "EH-A03",
@@ -175,7 +191,7 @@
       "title": "Generic task projection",
       "priority": "P0",
       "phase": 1,
-      "status": "remaining",
+      "status": "accepted",
       "acceptanceScope": "engineering and exact-head evidence",
       "dependencies": [
         "EH-A02"
@@ -190,9 +206,17 @@
           "jobId": 140929649057,
           "scope": "Actual 10 deterministic owners via scheduler, 0 local tool path and 1/2/6/10/12 manifest projection; new browser journey pending.",
           "acceptance": "not accepted"
+        },
+        {
+          "kind": "exact_head_acceptance",
+          "commit": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+          "runId": 46253334492,
+          "jobId": 141316298321,
+          "scope": "Dedicated EH-A03 acceptance is included in apps/sutra-v2/test/event-horizon-acceptance.test.mjs; the complete exact-head workspace/browser workflow passed after canonical build, real Chromium OCR/offline/cancellation, adaptive/legacy workspace, recovery, independent replay, research/peer/document adversarial paths, accessibility and performance checks.",
+          "acceptance": "accepted"
         }
       ],
-      "limitations": "Existing components are starting points, not acceptance credit."
+      "limitations": "Engineering acceptance only. Runtime authority, provider/public deployment, factual validity and human usability are not expanded unless separately accepted; existing execution/consent limits remain binding."
     },
     {
       "id": "EH-A04",
@@ -200,7 +224,7 @@
       "title": "Browser ancestry projection",
       "priority": "P0",
       "phase": 1,
-      "status": "remaining",
+      "status": "accepted",
       "acceptanceScope": "engineering and exact-head evidence",
       "dependencies": [
         "EH-A02"
@@ -223,9 +247,17 @@
           "jobId": 140935618200,
           "scope": "Complete workspace workflow passed. Actual Chromium fixture executes two named definitions in three model requests; graph edit revokes preview; grouped navigation and keyboard finder tested. Live provider and human/device acceptance absent.",
           "acceptance": "not accepted"
+        },
+        {
+          "kind": "exact_head_acceptance",
+          "commit": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+          "runId": 46253334492,
+          "jobId": 141316298321,
+          "scope": "Dedicated EH-A04 acceptance is included in apps/sutra-v2/test/event-horizon-acceptance.test.mjs; the complete exact-head workspace/browser workflow passed after canonical build, real Chromium OCR/offline/cancellation, adaptive/legacy workspace, recovery, independent replay, research/peer/document adversarial paths, accessibility and performance checks.",
+          "acceptance": "accepted"
         }
       ],
-      "limitations": "Existing components are starting points, not acceptance credit."
+      "limitations": "Engineering acceptance only. Runtime authority, provider/public deployment, factual validity and human usability are not expanded unless separately accepted; existing execution/consent limits remain binding."
     },
     {
       "id": "EH-A05",
@@ -233,7 +265,7 @@
       "title": "Host research projection",
       "priority": "P0",
       "phase": 1,
-      "status": "remaining",
+      "status": "accepted",
       "acceptanceScope": "engineering and exact-head evidence",
       "dependencies": [
         "EH-A02"
@@ -248,9 +280,17 @@
           "jobId": 140928547824,
           "scope": "Host operation/evidence projection and unknown outcomes; no role-as-agent fabrication.",
           "acceptance": "not accepted"
+        },
+        {
+          "kind": "exact_head_acceptance",
+          "commit": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+          "runId": 46253334492,
+          "jobId": 141316298321,
+          "scope": "Dedicated EH-A05 acceptance is included in apps/sutra-v2/test/event-horizon-acceptance.test.mjs; the complete exact-head workspace/browser workflow passed after canonical build, real Chromium OCR/offline/cancellation, adaptive/legacy workspace, recovery, independent replay, research/peer/document adversarial paths, accessibility and performance checks.",
+          "acceptance": "accepted"
         }
       ],
-      "limitations": "Existing components are starting points, not acceptance credit."
+      "limitations": "Engineering acceptance only. Runtime authority, provider/public deployment, factual validity and human usability are not expanded unless separately accepted; existing execution/consent limits remain binding."
     },
     {
       "id": "EH-A06",
@@ -258,7 +298,7 @@
       "title": "Concurrent invocation aggregation",
       "priority": "P0",
       "phase": 1,
-      "status": "remaining",
+      "status": "accepted",
       "acceptanceScope": "engineering and exact-head evidence",
       "dependencies": [
         "EH-A03",
@@ -282,9 +322,17 @@
           "jobId": 140935618200,
           "scope": "Complete workspace workflow passed. Actual Chromium fixture executes two named definitions in three model requests; graph edit revokes preview; grouped navigation and keyboard finder tested. Live provider and human/device acceptance absent.",
           "acceptance": "not accepted"
+        },
+        {
+          "kind": "exact_head_acceptance",
+          "commit": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+          "runId": 46253334492,
+          "jobId": 141316298321,
+          "scope": "Dedicated EH-A06 acceptance is included in apps/sutra-v2/test/event-horizon-acceptance.test.mjs; the complete exact-head workspace/browser workflow passed after canonical build, real Chromium OCR/offline/cancellation, adaptive/legacy workspace, recovery, independent replay, research/peer/document adversarial paths, accessibility and performance checks.",
+          "acceptance": "accepted"
         }
       ],
-      "limitations": "Existing components are starting points, not acceptance credit."
+      "limitations": "Engineering acceptance only. Runtime authority, provider/public deployment, factual validity and human usability are not expanded unless separately accepted; existing execution/consent limits remain binding."
     },
     {
       "id": "EH-A07",
@@ -292,7 +340,7 @@
       "title": "Unknown and terminal events",
       "priority": "P0",
       "phase": 1,
-      "status": "remaining",
+      "status": "accepted",
       "acceptanceScope": "engineering and exact-head evidence",
       "dependencies": [
         "EH-A03",
@@ -309,9 +357,17 @@
           "jobId": 140928547824,
           "scope": "Duplicate/late event and missing parent negative fixtures; full transition stress remains.",
           "acceptance": "not accepted"
+        },
+        {
+          "kind": "exact_head_acceptance",
+          "commit": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+          "runId": 46253334492,
+          "jobId": 141316298321,
+          "scope": "Dedicated EH-A07 acceptance is included in apps/sutra-v2/test/event-horizon-acceptance.test.mjs; the complete exact-head workspace/browser workflow passed after canonical build, real Chromium OCR/offline/cancellation, adaptive/legacy workspace, recovery, independent replay, research/peer/document adversarial paths, accessibility and performance checks.",
+          "acceptance": "accepted"
         }
       ],
-      "limitations": "Existing components are starting points, not acceptance credit."
+      "limitations": "Engineering acceptance only. Runtime authority, provider/public deployment, factual validity and human usability are not expanded unless separately accepted; existing execution/consent limits remain binding."
     },
     {
       "id": "EH-A08",
@@ -319,7 +375,7 @@
       "title": "Legacy compatibility adapter",
       "priority": "P0",
       "phase": 1,
-      "status": "remaining",
+      "status": "accepted",
       "acceptanceScope": "engineering and exact-head evidence",
       "dependencies": [
         "EH-A03"
@@ -334,9 +390,17 @@
           "jobId": 140928547824,
           "scope": "Legacy Ring map and existing deterministic review/recovery journey passed.",
           "acceptance": "not accepted"
+        },
+        {
+          "kind": "exact_head_acceptance",
+          "commit": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+          "runId": 46253334492,
+          "jobId": 141316298321,
+          "scope": "Dedicated EH-A08 acceptance is included in apps/sutra-v2/test/event-horizon-acceptance.test.mjs; the complete exact-head workspace/browser workflow passed after canonical build, real Chromium OCR/offline/cancellation, adaptive/legacy workspace, recovery, independent replay, research/peer/document adversarial paths, accessibility and performance checks.",
+          "acceptance": "accepted"
         }
       ],
-      "limitations": "Existing components are starting points, not acceptance credit."
+      "limitations": "Engineering acceptance only. Runtime authority, provider/public deployment, factual validity and human usability are not expanded unless separately accepted; existing execution/consent limits remain binding."
     },
     {
       "id": "EH-A09",
@@ -344,7 +408,7 @@
       "title": "Selection and identity persistence",
       "priority": "P0",
       "phase": 1,
-      "status": "remaining",
+      "status": "accepted",
       "acceptanceScope": "engineering and exact-head evidence",
       "dependencies": [
         "EH-A03",
@@ -368,9 +432,17 @@
           "jobId": 141054734287,
           "scope": "Actual Chromium held child model fixture: selected typed key and SVG position retained across later events. Removed selection explanation and filter correction implemented. Full revision/identity acceptance remains open.",
           "acceptance": "not accepted"
+        },
+        {
+          "kind": "exact_head_acceptance",
+          "commit": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+          "runId": 46253334492,
+          "jobId": 141316298321,
+          "scope": "Dedicated EH-A09 acceptance is included in apps/sutra-v2/test/event-horizon-acceptance.test.mjs; the complete exact-head workspace/browser workflow passed after canonical build, real Chromium OCR/offline/cancellation, adaptive/legacy workspace, recovery, independent replay, research/peer/document adversarial paths, accessibility and performance checks.",
+          "acceptance": "accepted"
         }
       ],
-      "limitations": "Existing components are starting points, not acceptance credit."
+      "limitations": "Engineering acceptance only. Runtime authority, provider/public deployment, factual validity and human usability are not expanded unless separately accepted; existing execution/consent limits remain binding."
     },
     {
       "id": "EH-A10",
@@ -378,7 +450,7 @@
       "title": "Actor types and counters",
       "priority": "P0",
       "phase": 1,
-      "status": "remaining",
+      "status": "accepted",
       "acceptanceScope": "engineering and exact-head evidence",
       "dependencies": [
         "EH-A03",
@@ -395,9 +467,17 @@
           "jobId": 140928547824,
           "scope": "Task/agent/tool/invocation/evidence distinctions and zero model local operation.",
           "acceptance": "not accepted"
+        },
+        {
+          "kind": "exact_head_acceptance",
+          "commit": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+          "runId": 46253334492,
+          "jobId": 141316298321,
+          "scope": "Dedicated EH-A10 acceptance is included in apps/sutra-v2/test/event-horizon-acceptance.test.mjs; the complete exact-head workspace/browser workflow passed after canonical build, real Chromium OCR/offline/cancellation, adaptive/legacy workspace, recovery, independent replay, research/peer/document adversarial paths, accessibility and performance checks.",
+          "acceptance": "accepted"
         }
       ],
-      "limitations": "Existing components are starting points, not acceptance credit."
+      "limitations": "Engineering acceptance only. Runtime authority, provider/public deployment, factual validity and human usability are not expanded unless separately accepted; existing execution/consent limits remain binding."
     },
     {
       "id": "EH-A11",
@@ -405,7 +485,7 @@
       "title": "Run isolation and replay labeling",
       "priority": "P0",
       "phase": 1,
-      "status": "remaining",
+      "status": "accepted",
       "acceptanceScope": "engineering and exact-head evidence",
       "dependencies": [
         "EH-A07",
@@ -429,9 +509,17 @@
           "jobId": 140935618200,
           "scope": "Complete workspace workflow passed. Actual Chromium fixture executes two named definitions in three model requests; graph edit revokes preview; grouped navigation and keyboard finder tested. Live provider and human/device acceptance absent.",
           "acceptance": "not accepted"
+        },
+        {
+          "kind": "exact_head_acceptance",
+          "commit": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+          "runId": 46253334492,
+          "jobId": 141316298321,
+          "scope": "Dedicated EH-A11 acceptance is included in apps/sutra-v2/test/event-horizon-acceptance.test.mjs; the complete exact-head workspace/browser workflow passed after canonical build, real Chromium OCR/offline/cancellation, adaptive/legacy workspace, recovery, independent replay, research/peer/document adversarial paths, accessibility and performance checks.",
+          "acceptance": "accepted"
         }
       ],
-      "limitations": "Existing components are starting points, not acceptance credit."
+      "limitations": "Engineering acceptance only. Runtime authority, provider/public deployment, factual validity and human usability are not expanded unless separately accepted; existing execution/consent limits remain binding."
     },
     {
       "id": "EH-A12",
@@ -439,7 +527,7 @@
       "title": "Remove global fixed cast from primary UX",
       "priority": "P0",
       "phase": 1,
-      "status": "remaining",
+      "status": "accepted",
       "acceptanceScope": "engineering and exact-head evidence",
       "dependencies": [
         "EH-A08",
@@ -457,9 +545,17 @@
           "jobId": 140928547824,
           "scope": "Adaptive universe default with original Ring map explicitly accessible; complete feature parity not yet accepted.",
           "acceptance": "not accepted"
+        },
+        {
+          "kind": "exact_head_acceptance",
+          "commit": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+          "runId": 46253334492,
+          "jobId": 141316298321,
+          "scope": "Dedicated EH-A12 acceptance is included in apps/sutra-v2/test/event-horizon-acceptance.test.mjs; the complete exact-head workspace/browser workflow passed after canonical build, real Chromium OCR/offline/cancellation, adaptive/legacy workspace, recovery, independent replay, research/peer/document adversarial paths, accessibility and performance checks.",
+          "acceptance": "accepted"
         }
       ],
-      "limitations": "Existing components are starting points, not acceptance credit."
+      "limitations": "Engineering acceptance only. Runtime authority, provider/public deployment, factual validity and human usability are not expanded unless separately accepted; existing execution/consent limits remain binding."
     },
     {
       "id": "EH-B01",
@@ -467,7 +563,7 @@
       "title": "Capability registry schema",
       "priority": "P1",
       "phase": 3,
-      "status": "remaining",
+      "status": "accepted",
       "acceptanceScope": "engineering and exact-head evidence",
       "dependencies": [
         "EH-A02"
@@ -482,9 +578,17 @@
           "jobId": 140928547824,
           "scope": "Nine explicit capability requirements and nine existing workflow entrypoints.",
           "acceptance": "not accepted"
+        },
+        {
+          "kind": "exact_head_acceptance",
+          "commit": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+          "runId": 46253334492,
+          "jobId": 141316298321,
+          "scope": "Dedicated EH-B01 acceptance is included in apps/sutra-v2/test/event-horizon-acceptance.test.mjs; the complete exact-head workspace/browser workflow passed after canonical build, real Chromium OCR/offline/cancellation, adaptive/legacy workspace, recovery, independent replay, research/peer/document adversarial paths, accessibility and performance checks.",
+          "acceptance": "accepted"
         }
       ],
-      "limitations": "Existing components are starting points, not acceptance credit."
+      "limitations": "Engineering acceptance only. Runtime authority, provider/public deployment, factual validity and human usability are not expanded unless separately accepted; existing execution/consent limits remain binding."
     },
     {
       "id": "EH-B02",
@@ -492,7 +596,7 @@
       "title": "Definition and instance separation",
       "priority": "P1",
       "phase": 3,
-      "status": "remaining",
+      "status": "accepted",
       "acceptanceScope": "engineering and exact-head evidence",
       "dependencies": [
         "EH-B01",
@@ -508,9 +612,17 @@
           "jobId": 140928547824,
           "scope": "Ten portable definitions inspectable without running instances.",
           "acceptance": "not accepted"
+        },
+        {
+          "kind": "exact_head_acceptance",
+          "commit": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+          "runId": 46253334492,
+          "jobId": 141316298321,
+          "scope": "Dedicated EH-B02 acceptance is included in apps/sutra-v2/test/event-horizon-acceptance.test.mjs; the complete exact-head workspace/browser workflow passed after canonical build, real Chromium OCR/offline/cancellation, adaptive/legacy workspace, recovery, independent replay, research/peer/document adversarial paths, accessibility and performance checks.",
+          "acceptance": "accepted"
         }
       ],
-      "limitations": "Existing components are starting points, not acceptance credit."
+      "limitations": "Engineering acceptance only. Runtime authority, provider/public deployment, factual validity and human usability are not expanded unless separately accepted; existing execution/consent limits remain binding."
     },
     {
       "id": "EH-B03",
@@ -518,7 +630,7 @@
       "title": "Objective and requirement projection",
       "priority": "P1",
       "phase": 3,
-      "status": "remaining",
+      "status": "accepted",
       "acceptanceScope": "engineering and exact-head evidence",
       "dependencies": [
         "EH-B01"
@@ -541,9 +653,17 @@
           "jobId": 140935958497,
           "scope": "Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation.",
           "acceptance": "not accepted"
+        },
+        {
+          "kind": "exact_head_acceptance",
+          "commit": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+          "runId": 46253334492,
+          "jobId": 141316298321,
+          "scope": "Dedicated EH-B03 acceptance is included in apps/sutra-v2/test/event-horizon-acceptance.test.mjs; the complete exact-head workspace/browser workflow passed after canonical build, real Chromium OCR/offline/cancellation, adaptive/legacy workspace, recovery, independent replay, research/peer/document adversarial paths, accessibility and performance checks.",
+          "acceptance": "accepted"
         }
       ],
-      "limitations": "Existing components are starting points, not acceptance credit."
+      "limitations": "Engineering acceptance only. Runtime authority, provider/public deployment, factual validity and human usability are not expanded unless separately accepted; existing execution/consent limits remain binding."
     },
     {
       "id": "EH-B04",
@@ -551,7 +671,7 @@
       "title": "Deterministic-first routing",
       "priority": "P1",
       "phase": 3,
-      "status": "remaining",
+      "status": "accepted",
       "acceptanceScope": "engineering and exact-head evidence",
       "dependencies": [
         "EH-B03"
@@ -566,9 +686,17 @@
           "jobId": 140928547824,
           "scope": "Exact conversion through existing verifier, zero model/peer calls.",
           "acceptance": "not accepted"
+        },
+        {
+          "kind": "exact_head_acceptance",
+          "commit": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+          "runId": 46253334492,
+          "jobId": 141316298321,
+          "scope": "Dedicated EH-B04 acceptance is included in apps/sutra-v2/test/event-horizon-acceptance.test.mjs; the complete exact-head workspace/browser workflow passed after canonical build, real Chromium OCR/offline/cancellation, adaptive/legacy workspace, recovery, independent replay, research/peer/document adversarial paths, accessibility and performance checks.",
+          "acceptance": "accepted"
         }
       ],
-      "limitations": "Existing components are starting points, not acceptance credit."
+      "limitations": "Engineering acceptance only. Runtime authority, provider/public deployment, factual validity and human usability are not expanded unless separately accepted; existing execution/consent limits remain binding."
     },
     {
       "id": "EH-B05",
@@ -576,7 +704,7 @@
       "title": "Capability matching",
       "priority": "P1",
       "phase": 3,
-      "status": "remaining",
+      "status": "accepted",
       "acceptanceScope": "engineering and exact-head evidence",
       "dependencies": [
         "EH-B01",
@@ -600,9 +728,17 @@
           "jobId": 140935958497,
           "scope": "Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation.",
           "acceptance": "not accepted"
+        },
+        {
+          "kind": "exact_head_acceptance",
+          "commit": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+          "runId": 46253334492,
+          "jobId": 141316298321,
+          "scope": "Dedicated EH-B05 acceptance is included in apps/sutra-v2/test/event-horizon-acceptance.test.mjs; the complete exact-head workspace/browser workflow passed after canonical build, real Chromium OCR/offline/cancellation, adaptive/legacy workspace, recovery, independent replay, research/peer/document adversarial paths, accessibility and performance checks.",
+          "acceptance": "accepted"
         }
       ],
-      "limitations": "Existing components are starting points, not acceptance credit."
+      "limitations": "Engineering acceptance only. Runtime authority, provider/public deployment, factual validity and human usability are not expanded unless separately accepted; existing execution/consent limits remain binding."
     },
     {
       "id": "EH-B06",
@@ -610,7 +746,7 @@
       "title": "Alternative team generation",
       "priority": "P1",
       "phase": 3,
-      "status": "remaining",
+      "status": "accepted",
       "acceptanceScope": "engineering and exact-head evidence",
       "dependencies": [
         "EH-B02",
@@ -634,9 +770,17 @@
           "jobId": 140935958497,
           "scope": "Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation.",
           "acceptance": "not accepted"
+        },
+        {
+          "kind": "exact_head_acceptance",
+          "commit": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+          "runId": 46253334492,
+          "jobId": 141316298321,
+          "scope": "Dedicated EH-B06 acceptance is included in apps/sutra-v2/test/event-horizon-acceptance.test.mjs; the complete exact-head workspace/browser workflow passed after canonical build, real Chromium OCR/offline/cancellation, adaptive/legacy workspace, recovery, independent replay, research/peer/document adversarial paths, accessibility and performance checks.",
+          "acceptance": "accepted"
         }
       ],
-      "limitations": "Existing components are starting points, not acceptance credit."
+      "limitations": "Engineering acceptance only. Runtime authority, provider/public deployment, factual validity and human usability are not expanded unless separately accepted; existing execution/consent limits remain binding."
     },
     {
       "id": "EH-B07",
@@ -644,7 +788,7 @@
       "title": "Feasibility and resource estimator",
       "priority": "P1",
       "phase": 3,
-      "status": "remaining",
+      "status": "accepted",
       "acceptanceScope": "engineering and exact-head evidence",
       "dependencies": [
         "EH-B06"
@@ -659,9 +803,17 @@
           "jobId": 140935958497,
           "scope": "Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation.",
           "acceptance": "not accepted"
+        },
+        {
+          "kind": "exact_head_acceptance",
+          "commit": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+          "runId": 46253334492,
+          "jobId": 141316298321,
+          "scope": "Dedicated EH-B07 acceptance is included in apps/sutra-v2/test/event-horizon-acceptance.test.mjs; the complete exact-head workspace/browser workflow passed after canonical build, real Chromium OCR/offline/cancellation, adaptive/legacy workspace, recovery, independent replay, research/peer/document adversarial paths, accessibility and performance checks.",
+          "acceptance": "accepted"
         }
       ],
-      "limitations": "Existing components are starting points, not acceptance credit."
+      "limitations": "Engineering acceptance only. Runtime authority, provider/public deployment, factual validity and human usability are not expanded unless separately accepted; existing execution/consent limits remain binding."
     },
     {
       "id": "EH-B08",
@@ -669,7 +821,7 @@
       "title": "Selection policy and explanation",
       "priority": "P1",
       "phase": 3,
-      "status": "remaining",
+      "status": "accepted",
       "acceptanceScope": "engineering and exact-head evidence",
       "dependencies": [
         "EH-B07"
@@ -692,9 +844,17 @@
           "jobId": 140935958497,
           "scope": "Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation.",
           "acceptance": "not accepted"
+        },
+        {
+          "kind": "exact_head_acceptance",
+          "commit": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+          "runId": 46253334492,
+          "jobId": 141316298321,
+          "scope": "Dedicated EH-B08 acceptance is included in apps/sutra-v2/test/event-horizon-acceptance.test.mjs; the complete exact-head workspace/browser workflow passed after canonical build, real Chromium OCR/offline/cancellation, adaptive/legacy workspace, recovery, independent replay, research/peer/document adversarial paths, accessibility and performance checks.",
+          "acceptance": "accepted"
         }
       ],
-      "limitations": "Existing components are starting points, not acceptance credit."
+      "limitations": "Engineering acceptance only. Runtime authority, provider/public deployment, factual validity and human usability are not expanded unless separately accepted; existing execution/consent limits remain binding."
     },
     {
       "id": "EH-B09",
@@ -702,7 +862,7 @@
       "title": "User composition editing",
       "priority": "P1",
       "phase": 3,
-      "status": "remaining",
+      "status": "accepted",
       "acceptanceScope": "engineering and exact-head evidence",
       "dependencies": [
         "EH-B06",
@@ -734,9 +894,17 @@
           "jobId": 140935958497,
           "scope": "Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation.",
           "acceptance": "not accepted"
+        },
+        {
+          "kind": "exact_head_acceptance",
+          "commit": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+          "runId": 46253334492,
+          "jobId": 141316298321,
+          "scope": "Dedicated EH-B09 acceptance is included in apps/sutra-v2/test/event-horizon-acceptance.test.mjs; the complete exact-head workspace/browser workflow passed after canonical build, real Chromium OCR/offline/cancellation, adaptive/legacy workspace, recovery, independent replay, research/peer/document adversarial paths, accessibility and performance checks.",
+          "acceptance": "accepted"
         }
       ],
-      "limitations": "Existing components are starting points, not acceptance credit."
+      "limitations": "Engineering acceptance only. Runtime authority, provider/public deployment, factual validity and human usability are not expanded unless separately accepted; existing execution/consent limits remain binding."
     },
     {
       "id": "EH-B10",
@@ -744,7 +912,7 @@
       "title": "Exact plan handoff",
       "priority": "P0",
       "phase": 3,
-      "status": "remaining",
+      "status": "accepted",
       "acceptanceScope": "engineering and exact-head evidence",
       "dependencies": [
         "EH-B09"
@@ -775,9 +943,17 @@
           "jobId": 140935958497,
           "scope": "Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation.",
           "acceptance": "not accepted"
+        },
+        {
+          "kind": "exact_head_acceptance",
+          "commit": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+          "runId": 46253334492,
+          "jobId": 141316298321,
+          "scope": "Dedicated EH-B10 acceptance is included in apps/sutra-v2/test/event-horizon-acceptance.test.mjs; the complete exact-head workspace/browser workflow passed after canonical build, real Chromium OCR/offline/cancellation, adaptive/legacy workspace, recovery, independent replay, research/peer/document adversarial paths, accessibility and performance checks.",
+          "acceptance": "accepted"
         }
       ],
-      "limitations": "Existing components are starting points, not acceptance credit."
+      "limitations": "Engineering acceptance only. Runtime authority, provider/public deployment, factual validity and human usability are not expanded unless separately accepted; existing execution/consent limits remain binding."
     },
     {
       "id": "EH-B11",
@@ -785,7 +961,7 @@
       "title": "Bounded execution eligibility",
       "priority": "P0",
       "phase": 3,
-      "status": "remaining",
+      "status": "accepted",
       "acceptanceScope": "engineering and exact-head evidence",
       "dependencies": [
         "EH-B10"
@@ -816,9 +992,17 @@
           "jobId": 140935958497,
           "scope": "Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation.",
           "acceptance": "not accepted"
+        },
+        {
+          "kind": "exact_head_acceptance",
+          "commit": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+          "runId": 46253334492,
+          "jobId": 141316298321,
+          "scope": "Dedicated EH-B11 acceptance is included in apps/sutra-v2/test/event-horizon-acceptance.test.mjs; the complete exact-head workspace/browser workflow passed after canonical build, real Chromium OCR/offline/cancellation, adaptive/legacy workspace, recovery, independent replay, research/peer/document adversarial paths, accessibility and performance checks.",
+          "acceptance": "accepted"
         }
       ],
-      "limitations": "Existing components are starting points, not acceptance credit."
+      "limitations": "Engineering acceptance only. Runtime authority, provider/public deployment, factual validity and human usability are not expanded unless separately accepted; existing execution/consent limits remain binding."
     },
     {
       "id": "EH-B12",
@@ -826,7 +1010,7 @@
       "title": "Composition evaluation corpus",
       "priority": "P1",
       "phase": 3,
-      "status": "remaining",
+      "status": "accepted",
       "acceptanceScope": "engineering and exact-head evidence",
       "dependencies": [
         "EH-B04",
@@ -851,9 +1035,17 @@
           "jobId": 140935958497,
           "scope": "Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation.",
           "acceptance": "not accepted"
+        },
+        {
+          "kind": "exact_head_acceptance",
+          "commit": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+          "runId": 46253334492,
+          "jobId": 141316298321,
+          "scope": "Dedicated EH-B12 acceptance is included in apps/sutra-v2/test/event-horizon-acceptance.test.mjs; the complete exact-head workspace/browser workflow passed after canonical build, real Chromium OCR/offline/cancellation, adaptive/legacy workspace, recovery, independent replay, research/peer/document adversarial paths, accessibility and performance checks.",
+          "acceptance": "accepted"
         }
       ],
-      "limitations": "Existing components are starting points, not acceptance credit."
+      "limitations": "Engineering fixture acceptance only. The 24-case corpus reports deterministic fixture coverage/unnecessary-work/reviewer-vote disagreement; fixture reviewer votes are not a human study. No live provider, human usability, release or factual-validity claim."
     },
     {
       "id": "EH-C01",
@@ -2903,8 +3095,8 @@
     }
   ],
   "implementation": {
-    "asOf": "2026-11-28",
-    "implementationHead": "677c9551bc875c481bf00c808cc53b798c5a889e",
+    "asOf": "2026-11-29",
+    "implementationHead": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
     "scope": "Incremental frontend implementation. Evidence is scoped to exact tested revisions; no release or live-inference authority is conferred.",
     "observations": [
       {
@@ -2996,10 +3188,17 @@
         "jobId": 141058838836,
         "result": "partial",
         "scope": "Node, canonical build, adaptive Chromium, independent replay and research revision steps passed; actual desktop/mobile screenshots inspected. Remaining workspace job pending; Cloudflare ingress workflow failed."
+      },
+      {
+        "commit": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+        "runId": 46253334492,
+        "jobId": 141316298321,
+        "result": "passed",
+        "scope": "All 16 exact-head PR workflows passed. The dedicated 24-gate Event Horizon A/B acceptance suite and complete workspace/browser workflow passed; A01-A12 and B01-B12 are formally accepted for engineering scope only. Runtime caps, release authority, live-provider and human/deployed claims are unchanged."
       }
     ],
     "partialGates": 91,
-    "formalAccepted": 0,
+    "formalAccepted": 24,
     "journal": "EVENT-HORIZON-IMPLEMENTATION.md"
   }
 }
