@@ -264,7 +264,7 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
    for(const tool of offeredTools){
     const name=tool.function.name;
     if(schemaByName.has(name))fail('TOOL_NAME_COLLISION','Distinct capabilities cannot share one model-facing tool name.');
-    schemaByName.set(name,tool.function.parameters);
+    schemaByName.set(name,structuredClone(tool.function.parameters));
    }
    startedModelCalls++;
    const candidate=await Promise.race([Reflect.apply(adapterChat,model,[{...args,tools:offeredTools,messages:offeredMessages,model:approvedModel,signal:controller.signal,onContentDelta:undefined}]),stopped]);check();
