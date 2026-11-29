@@ -10,9 +10,9 @@ function identify(x){
  return [x.version,x.invocationId];
 }
 const first=r=>r.rows[0]??null;
-const scopes=[['global','global'],['provider',null],['investigation',null]];
-export function createPostgresDispatchAuthority(pool,{namespace}={}){
- if(!pool||typeof pool.connect!=='function'||typeof namespace!=='string'||!NS.test(namespace))fail('CONFIG');
+const scopes=[['global','global'],['provider',null],['principal',null],['investigation',null]];
+export function createPostgresDispatchAuthority(pool,{namespace,principalPin}={}){
+ if(!pool||typeof pool.connect!=='function'||typeof namespace!=='string'||!NS.test(namespace)||typeof principalPin!=='string'||!PIN.test(principalPin))fail('CONFIG');
  // Only the local successful claimant can settle. Losing the capability on
  // restart is intentionally conservative; no automatic unknown-charge release.
  const owned=new Map(),profiles=new Map();
@@ -25,7 +25,7 @@ export function createPostgresDispatchAuthority(pool,{namespace}={}){
  async function lockRoot(c){
   const root=first(await c.query("SELECT scope_key,require_profile_scope FROM sutra_inference.dispatch_scopes WHERE namespace=$1 AND kind='global' AND scope_key='global' FOR UPDATE",[namespace]));if(!root)fail('NAMESPACE');return root;
  }
- const allScopes=(version,provider,profileKey)=>[...scopes.map(([kind,key])=>[kind,key??(kind==='provider'?provider:version)]),...(profileKey?[['profile',profileKey]]:[])];
+ const allScopes=(version,provider,profileKey)=>[...scopes.map(([kind,key])=>[kind,key??(kind==='provider'?provider:kind==='principal'?principalPin:version)]),...(profileKey?[['profile',profileKey]]:[])];
  async function terminal(identity,state,actual){
   const [version,id]=identify(identity),key=version+'/'+id,claim=owned.get(key);
   if(!claim)fail('CLAIM_CAPABILITY');
@@ -33,7 +33,7 @@ export function createPostgresDispatchAuthority(pool,{namespace}={}){
   const input=actual?.actualInputBytes??null,output=actual?.actualOutputTokens??null;
   await tx(async c=>{
    await lockRoot(c);
-   const row=first(await c.query('SELECT state,actual_input_bytes,actual_output_tokens FROM sutra_inference.dispatch_claims WHERE namespace=$1 AND version=$2 AND invocation_id=$3 AND claim_token=$4::uuid FOR UPDATE',[namespace,version,id,claim.token]));
+   const row=first(await c.query('SELECT state,actual_input_bytes,actual_output_tokens FROM sutra_inference.dispatch_claims WHERE namespace=$1 AND principal_pin=$2 AND version=$3 AND invocation_id=$4 AND claim_token=$5::uuid FOR UPDATE',[namespace,principalPin,version,id,claim.token]));
    if(!row)fail('CLAIM_CAPABILITY');
    if(row.state!=='reserved'){
     if(row.state!==state||row.actual_input_bytes!==input||row.actual_output_tokens!==output)fail('SETTLEMENT_CONFLICT');
@@ -43,7 +43,7 @@ export function createPostgresDispatchAuthority(pool,{namespace}={}){
     const r=first(await c.query('UPDATE sutra_inference.dispatch_scopes SET active=active-1 WHERE namespace=$1 AND kind=$2 AND scope_key=$3 AND active>0 RETURNING scope_key',[namespace,kind,scope]));
     if(!r)fail('CORRUPT_SCOPE');
    }
-   await c.query("UPDATE sutra_inference.dispatch_claims SET state=$5,actual_input_bytes=$6,actual_output_tokens=$7 WHERE namespace=$1 AND version=$2 AND invocation_id=$3 AND claim_token=$4::uuid",[namespace,version,id,claim.token,state,input,output]);
+   await c.query("UPDATE sutra_inference.dispatch_claims SET state=$6,actual_input_bytes=$7,actual_output_tokens=$8 WHERE namespace=$1 AND principal_pin=$2 AND version=$3 AND invocation_id=$4 AND claim_token=$5::uuid",[namespace,principalPin,version,id,claim.token,state,input,output]);
   });
   return Object.freeze({status:state,authority:'NONE'});
  }
@@ -64,7 +64,7 @@ export function createPostgresDispatchAuthority(pool,{namespace}={}){
    let profileKey=null;
    const admitted=await tx(async c=>{
     const root=await lockRoot(c);
-    if(first(await c.query('SELECT invocation_id FROM sutra_inference.dispatch_claims WHERE namespace=$1 AND version=$2 AND invocation_id=$3',[namespace,version,id])))return false;
+    if(first(await c.query('SELECT invocation_id FROM sutra_inference.dispatch_claims WHERE namespace=$1 AND principal_pin=$2 AND version=$3 AND invocation_id=$4',[namespace,principalPin,version,id])))return false;
     if(root.require_profile_scope&&!boundProfile)fail('PROFILE_BINDING');
     profileKey=boundProfile;
     for(const [kind,scope] of allScopes(version,provider,profileKey)){
@@ -73,7 +73,7 @@ export function createPostgresDispatchAuthority(pool,{namespace}={}){
      // rolls back every earlier scope increment on a later refusal.
      if(!r)fail('QUOTA_OR_POLICY');
     }
-    await c.query("INSERT INTO sutra_inference.dispatch_claims(namespace,version,invocation_id,provider_id,profile_key,claim_token,input_bytes,output_tokens,state) VALUES($1,$2,$3,$4,$5,$6::uuid,$7,$8,'reserved')",[namespace,version,id,provider,profileKey,token,bytes,tokens]);
+    await c.query("INSERT INTO sutra_inference.dispatch_claims(namespace,principal_pin,version,invocation_id,provider_id,profile_key,claim_token,input_bytes,output_tokens,state) VALUES($1,$2,$3,$4,$5,$6,$7::uuid,$8,$9,'reserved')",[namespace,principalPin,version,id,provider,profileKey,token,bytes,tokens]);
     return true;
    });
    if(admitted)owned.set(key,{token,provider,profileKey,bytes,tokens});return admitted;
