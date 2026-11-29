@@ -46,8 +46,9 @@ export function validateExternalMcpConfig(value){
  return Object.freeze({url:parsed.href,origin:parsed.origin,inspector,fetchImpl:fetchImpl??fetch,beforeDispatch:beforeDispatch??(async()=>{})});
 }
 export function createExternalReadMcp(options,{signal}={}){
- const {url,origin,inspector,fetchImpl}=validateExternalMcpConfig(options);
- let sequence=0,rpcCount=0,initialized=false,initialization=null;
+ const {url,origin,inspector,fetchImpl,beforeDispatch}=validateExternalMcpConfig(options);
+ let sequence=0,rpcCount=0,initialized=false,initialization=null,dispatchStarted=false;
+ const beginDispatch=async()=>{if(dispatchStarted)return;await beforeDispatch();dispatchStarted=true;};
  const fence=createRemoteOutcomeFence({maxAttempts:8});
  const contact=(kind,purpose,disclosure,preview)=>({origin,kind,purpose,disclosure,resource:url,...(preview?{preview}:{})});
  const check=active=>{if(active?.aborted)fail('MCP_CANCELLED','Third-party MCP operation was cancelled.');};
