@@ -167,9 +167,10 @@ export function mountObjectiveOCR({objective,ingestSource}={}){
    message('Local text extracted · integrating into the investigation...','integrating');
    const id=await sourceId(selected,recognized);
    if(token!==epoch||closed)return;
-   const questionCandidate=objective.value.trim()||(
-     recognized.length<=1000?recognized:'Investigate the user-supplied image as unverified source text.'
-   );
+   // Never turn OCR content into a privileged user/model instruction. The
+   // exact transcript is available as an untrusted local source/tool result.
+   const questionCandidate=objective.value.trim()||
+     'Investigate the question and evidence in my uploaded image using unverified local OCR text.';
    const admitted=await ingestSource({id,lineage:'unverified_local_ocr',text:recognized},{
      questionCandidate,isCurrent:()=>token===epoch&&!closed
    });
