@@ -10,7 +10,7 @@ self.addEventListener('fetch',event=>{
  const relative=url.pathname.slice(scope.pathname.length);
 // Only versioned, same-origin OCR *engine/model assets* are cacheable.
 // Images, OCR text, investigation exports, API requests and remote origins stay out.
-if(!url.search&&/^ocr-assets\\/v1\\/(?:worker\\.min\\.js|lang\\/eng\\.traineddata\\.gz|core\\/tesseract-core(?:-simd)?(?:-lstm)?\\.wasm(?:\\.js)?)$/.test(relative)){
+if(!url.search&&/^ocr-assets\/v1\/(?:worker\.min\.js|lang\/eng\.traineddata\.gz|core\/tesseract-core(?:-simd)?(?:-lstm)?\.wasm(?:\.js)?)$/.test(relative)){
  event.respondWith((async()=>{
   const cache=await caches.open(CACHE),hit=await cache.match(request);
   if(hit)return hit;
