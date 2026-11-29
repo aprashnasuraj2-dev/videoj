@@ -482,6 +482,10 @@ jobs:
         run: |
           python3 packages/sutra-knowledge/reference/test_investigation_history.py apps/sutra-v2/test-output apps/sutra-v2/test-output/sutra-proof-verifier.pyz > apps/sutra-v2/test-output/history-reference.txt
           cat apps/sutra-v2/test-output/history-reference.txt
+      - name: Independently replay actual browser reviewed two-parent merge and mutated parent edges
+        run: |
+          python3 packages/sutra-knowledge/reference/test_reviewed_merge_browser.py apps/sutra-v2/test-output > apps/sutra-v2/test-output/reviewed-merge-reference.txt
+          cat apps/sutra-v2/test-output/reviewed-merge-reference.txt
       - name: Independently replay actual browser robust acquisition policy
         run: |
           python3 packages/sutra-knowledge/reference/test_robust_acquisition.py apps/sutra-v2/test-output apps/sutra-v2/test-output/sutra-proof-verifier.pyz > apps/sutra-v2/test-output/acquisition-reference.txt

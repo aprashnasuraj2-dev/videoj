@@ -1173,6 +1173,44 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
      const comparisonBytes=fs.readFileSync(await (await comparisonDownload).path());fs.writeFileSync(path.join(output,'living-history-comparison.json'),comparisonBytes);
      const comparison=JSON.parse(comparisonBytes);assert.equal(comparison.historyDigest,historyPin);assert.equal(comparison.baseDigest,savedHistory.versions[0].digest);assert.equal(comparison.decisionAuthority,'NONE');
      await samplePage.locator('#review-history-compare-right').selectOption(savedHistory.versions[0].digest);assert.equal(await samplePage.locator('#review-history-compare-export').isDisabled(),true);
+     // Create the actual portable reviewed merge in a separate model-free
+     // browser context, retaining and explicitly reviewing both parent branches.
+     const mergeContext=await browser.newContext({viewport:{width:360,height:800}});
+     try{
+      const mp=await mergeContext.newPage(),state=async name=>mp.waitForFunction(n=>document.querySelector('#review-status').dataset.state===n&&!document.querySelector('#review-reset').disabled,name);
+      mp.on('pageerror',e=>errors.push(e.message));mp.on('request',r=>{if(new URL(r.url()).origin!==origin)external.push(r.url());});
+      await mp.goto(origin);await mp.locator('#review-open').click();
+      await mp.locator('#review-history-panel > summary').click();
+      await mp.locator('#review-history-file').setInputFiles({name:'history.json',mimeType:'application/json',buffer:historyBytes});
+      await mp.locator('#review-history-pin').fill(historyPin);await mp.locator('#review-history-import').click();await state('history_ready');
+      await mp.locator('#review-history-version').selectOption(savedHistory.versions[1].digest);await mp.locator('#review-history-restore').click();await state('baseline_ready');
+      await mp.locator('#review-sample-panel > summary').click();await mp.locator('#review-sample-finance-corrected').click();await state('sample_ready');
+      await mp.locator('#review-meaning-operating_cash').fill('Primary branch explicit alternative declaration');
+      await mp.locator('#review-correspondence').check();await mp.locator('#review-semantic-run').click();await state('semantic_ready');
+      await mp.locator('#review-history-branch').selectOption('main');await mp.locator('#review-history-append').click();await state('history_ready');
+      const primaryPin=await mp.locator('#review-history-digest').innerText(),currentPin=await mp.locator('#review-semantic-pin').innerText();
+      await mp.locator('#review-merge-panel > summary').click();
+      await mp.locator('#review-merge-target').selectOption('main');await mp.locator('#review-merge-source').selectOption('alternative');
+      await mp.locator('#review-merge-prepare').click();await state('merge_preview_ready');
+      assert.match(await mp.locator('#review-merge-preview').innerText(),/CONFLICTING_CHANGES/);
+      assert.equal(await mp.locator('#review-merge-apply').isDisabled(),true);
+      const selections=mp.locator('#review-merge-choices select'),n=await selections.count();assert.ok(n>0);
+      for(let i=0;i<n;i++){await selections.nth(i).selectOption({index:1});await mp.locator('#review-merge-reason-'+i).fill('Explicitly retain the reviewed child identity for this test.');}
+      await mp.locator('#review-merge-apply').click();await state('merge_ready');
+      assert.equal(await mp.locator('#review-history-digest').innerText(),primaryPin);assert.equal(await mp.locator('#review-semantic-pin').innerText(),currentPin);
+      assert.match(await mp.locator('#review-merge-result').innerText(),/1 reviewed merge/);
+      const dl=mp.waitForEvent('download');await mp.locator('#review-merge-export').click();const bytes=fs.readFileSync(await (await dl).path());
+      const pd=mp.waitForEvent('download');await mp.locator('#review-merge-export-pin').click();const pin=fs.readFileSync(await (await pd).path(),'utf8').trim();
+      assert.equal(pin,'sha256:'+require('node:crypto').createHash('sha256').update(bytes).digest('hex'));
+      const record=JSON.parse(bytes),primary=JSON.parse(record.historyText);assert.equal(record.merges.length,1);assert.equal(primary.versions.length,5);
+      assert.equal(record.merges[0].leftDigest,currentPin);assert.equal(record.merges[0].rightDigest,savedHistory.versions[2].digest);
+      fs.writeFileSync(path.join(output,'living-reviewed-merge.json'),bytes);fs.writeFileSync(path.join(output,'living-reviewed-merge.sha256'),pin+'\n');
+      await mp.locator('#review-merge-clear').click();await state('merge_cleared');
+      await mp.locator('#review-merge-file').setInputFiles({name:'merged.json',mimeType:'application/json',buffer:bytes});
+      await mp.locator('#review-merge-pin').fill('sha256:'+'0'.repeat(64));await mp.locator('#review-merge-import').click();await state('refused');assert.equal(await mp.locator('#review-merge-export').isDisabled(),true);
+      await mp.locator('#review-merge-pin').fill(pin);await mp.locator('#review-merge-import').click();await state('merge_ready');
+      assert.match(await mp.locator('#review-merge-result').innerText(),new RegExp(pin));assert.equal(await mp.locator('#review-history-digest').innerText(),primaryPin);
+     }finally{await mergeContext.close();}
      // A second, independent browser context and filesystem host publish the
      // exact same proposed history from the retained root. Its append ack is lost.
      const secondContext=await browser.newContext({viewport:{width:360,height:800}});

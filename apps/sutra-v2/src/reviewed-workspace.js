@@ -2,6 +2,7 @@ import {installHybridSemanticPanel} from './hybrid-semantic-panel.js';
 import {updateMaster} from './master.js';
 import {openWorkspaceCheckpoint,exportWorkspaceCheckpoint} from '../../../packages/sutra-knowledge/workspace-checkpoint.js';
 import {createHistoryHostClient} from './history-host.js';
+import {installReviewedMergePanel} from './reviewed-merge-panel.js';
 import {openDraftCheckpoint,exportDraftCheckpoint} from '../../../packages/sutra-knowledge/draft-checkpoint.js';
 import {admitLocalBindingConfig,recoverLocalBindingPlan,verifyLocalBindingTransfer,LOCAL_BINDING_VERSION} from '../../../packages/sutra-knowledge/local-binding-config.js';
 import {previewBindingSuggestions,applyReviewedBindingSuggestions} from '../../../packages/sutra-knowledge/binding-suggestions.js';
@@ -54,7 +55,7 @@ const questionMode=()=>by('question-path-mode').value==='change';
 const activeQuestionSides=()=>questionMode()?questionSides:questionSides.slice(0,2);
 let tablePreview=null,tableSelections=[],history=null,acquisitionCurrent=null,intervalCurrent=null,binomialCurrent=null,fisherCurrent=null;
 const historyHost=createHistoryHostClient();
-let historyComparison=null;
+let historyComparison=null,mergeControl=()=>{};
 let streamingCurrent=null,streamingController=null;
 let acquisitionTrace=null;
 const STREAM_LIMIT=4096,STREAM_CHUNKS=64;
@@ -461,7 +462,7 @@ function refresh(){
 }
 async function work(fn){
  if(busy)return;busy=true;const ticket=epoch;control();
- try{await fn(ticket);}catch(e){if(ticket===epoch)status('refused','REFUSED: '+(typeof e?.message==='string'&&/^(DRAFT|COMPILER|SEMANTIC|REVISION|CASE|RESTORE|CLARIFICATION|EXPRESSION|WORLD_GRID|COUNTERFACTUAL|BRANCH|TABLE|HISTORY|ACQUISITION|INTERVAL|BINOMIAL|FISHER|QUESTION|TEXT_FILE|PROBE_SUITE|EVIDENCE_RECOVERY|PROVENANCE|BINDING_SUGGESTION|MAPPING_REVIEW)_[A-Z0-9_]{1,64}$/.test(e.message)?e.message:'invalid input or resource limit')+'.');}
+ try{await fn(ticket);}catch(e){if(ticket===epoch)status('refused','REFUSED: '+(typeof e?.message==='string'&&/^(DRAFT|COMPILER|SEMANTIC|REVISION|CASE|RESTORE|CLARIFICATION|EXPRESSION|WORLD_GRID|COUNTERFACTUAL|BRANCH|TABLE|HISTORY|ACQUISITION|INTERVAL|BINOMIAL|FISHER|QUESTION|TEXT_FILE|PROBE_SUITE|EVIDENCE_RECOVERY|PROVENANCE|BINDING_SUGGESTION|MAPPING_REVIEW|MERGE_HISTORY)_[A-Z0-9_]{1,64}$/.test(e.message)?e.message:'invalid input or resource limit')+'.');}
  finally{busy=false;control();}
 }
 async function loadGuidedCase(domain,corrected,ticket){
@@ -1510,7 +1511,7 @@ function historyControl(){
  by('history-compare').disabled=busy||!s||!left||!right||left===right;
  const fresh=historyComparison?.historyDigest===s?.digest&&historyComparison?.leftDigest===left&&historyComparison?.rightDigest===right;
  by('history-compare-export').disabled=busy||!historyComparison||!fresh;
- durableHistoryControl();
+ durableHistoryControl();mergeControl();
 }
 function clearHistoryComparison(){
  historyComparison=null;
@@ -1647,6 +1648,7 @@ by('impact-export').onclick=()=>work(async ticket=>{
  if(projection(impact)!==projection(shown))throw Error('REVISION_SESSION_IMPACT_DIVERGENCE');
  download(JSON.stringify({beforeVersion:base.versionText,beforeDigest:base.digest,afterVersion:version.versionText,afterDigest:version.digest,impact}),'sutra-investigation-impact.json','application/json');
 });
+mergeControl=installReviewedMergePanel({parent:by('history-panel'),getState:()=>({history,current:semanticCurrent,busy,epoch}),work,status,download});
 renderBatch();refresh();baselineState();control();
 
 // Same-tab offers are not auto-applied, even if they came from the Studio.
