@@ -55,16 +55,20 @@ function requirePublication(files,manifest,expected,html,caller){
  }
 }
 // Static publication is deliberately closed to an exact inventory plus the
-// two generated Vite entry assets. Unknown payloads cannot ride along with
-// byte-identical copying from a compromised or stale source directory.
+// exact Vite asset set produced by the source build. Unknown matching JS/CSS
+// cannot ride along merely because it has a plausible hashed asset filename.
 const ocrFixed=['ocr-assets/v1/worker.min.js','ocr-assets/v1/lang/eng.traineddata.gz',...['tesseract-core-lstm.wasm','tesseract-core-lstm.wasm.js','tesseract-core-simd-lstm.wasm','tesseract-core-simd-lstm.wasm.js'].map(name=>'ocr-assets/v1/core/'+name)];
 const callerFixed=['index.html','_headers','_routes.json','runtime.js','agents/agent-manifest.json','agents/links.json','agents/agent-mcp.json','agents/site-actions.js','agents/.well-known/nsdeploy-agent.json','agents/.well-known/nsdeploy.json','agents/bridge/action-bridge.html','agents/bridge/agent-manifest.json','agents/bridge/bridge-actions.js','agents/bridge/action-bridge.js',...callerNetworks.map(n=>'agents/'+n[2].slice(2)),'support-lattice.wasm','sutra-proof-verifier.pyz','sutra-proof-verifier.pyz.sha256','offline.html','orbit-sw.js','orbit.webmanifest','sutra-orbit.svg','LICENSE.txt','NOTICE.txt','nsdeploy-LICENSE.txt','nsdeploy-NOTICE.txt',...ocrFixed];
 const guideFixed=['index.html','_headers','agents/agent-manifest.json','agents/checklist.network.json','agents/links.json','peer.config.json','src/main.js','src/style.css','LICENSE.txt','NOTICE.txt'];
+const sourceAssets=src.filter(p=>/^assets\/[A-Za-z0-9_-]+\.(?:js|css)$/.test(p));
 function exactInventory(files,fixed,caller){
  const assets=files.filter(p=>/^assets\/[A-Za-z0-9_-]+\.(?:js|css)$/.test(p));
- if(caller){assert.ok(assets.some(p=>p.endsWith('.css')),'Missing generated CSS asset');assert.ok(assets.some(p=>p.endsWith('.js')),'Missing generated application JS asset');}
- else assert.equal(assets.length,0);
- assert.deepEqual([...files].sort(),[...fixed,...assets].sort(),'Unexpected or missing static artifact');
+ if(caller){
+  assert.ok(sourceAssets.some(p=>p.endsWith('.css')),'Missing generated CSS asset');
+  assert.ok(sourceAssets.some(p=>p.endsWith('.js')),'Missing generated application JS asset');
+  assert.deepEqual([...assets].sort(),[...sourceAssets].sort(),'Generated runtime asset inventory drift');
+ }else assert.equal(assets.length,0);
+ assert.deepEqual([...files].sort(),[...fixed,...sourceAssets].sort(),'Unexpected or missing static artifact');
 }
 exactInventory(dst,callerFixed,true);exactInventory(peer,guideFixed,false);
 const licenseSources=[["LICENSE.txt","LICENSE"],["NOTICE.txt","NOTICE"],["nsdeploy-LICENSE.txt","packages/sutra-runtime/vendor/nsdeploy/LICENSE.txt"],["nsdeploy-NOTICE.txt","packages/sutra-runtime/vendor/nsdeploy/NOTICE.md"]];
