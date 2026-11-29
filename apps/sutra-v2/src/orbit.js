@@ -445,7 +445,12 @@ function initialize(){
  ingestLocalOCR(candidate,context){
   if(autonomousActive||activeReview||activeChallenge||checkpointBusy||recoveryBusy)
    return {status:'refused',reason:'OCR_RUNTIME_BUSY'};
-  return admitLocalOCRSource(candidate,context);
+  return admitLocalOCRSource(candidate,context).then(result=>{
+   // A new image/source changes the evidence set. Invalidate any prepared
+   // browser/host/model plan so stale approved disclosure cannot be replayed.
+   if(result?.status==='admitted'&&!result.alreadyPresent)autonomousPanel?.invalidate();
+   return result;
+  });
  },
  stageManualObjective(question){
   if(!latest||latest.busy||activeReview||activeChallenge||checkpointBusy||recoveryBusy||autonomousActive||typeof question!=='string'||!question.trim()||question.length>1000)return false;
@@ -468,7 +473,7 @@ function initialize(){
   // Local OCR is already source-admitted and can be offered automatically to
   // the agent's read-only evidence tool without a manual textarea selection.
   // The router's existing exact-source/span disclosure approval is unchanged.
-  const imageSource=latest?.sources.find(x=>x.lineage==='unverified_local_ocr'&&x.text.trim());
+  const imageSource=latest?.sources.filter(x=>x.lineage==='unverified_local_ocr'&&x.text.trim()).at(-1);
   if(!imageSource)return null;
   let end=Math.min(512,imageSource.text.length);
   if(end>0){const cp=imageSource.text.charCodeAt(end-1);if(cp>=0xD800&&cp<=0xDBFF)end--;}
