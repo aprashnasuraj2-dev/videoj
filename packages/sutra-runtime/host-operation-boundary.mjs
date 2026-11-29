@@ -23,10 +23,11 @@ const canonical=state=>({
  settled:'verified_complete',not_contacted:'refused'
 })[state]??'failed';
 
-export function createHostOperationBoundary({authenticator,session,authority,operationAuthority,purpose='external_contact',onState,clock=Date.now,maxCapabilityMs=60000}={}){
+export function createHostOperationBoundary({authenticator,session,authority,operationAuthority,resourceGovernance,purpose='external_contact',onState,clock=Date.now,maxCapabilityMs=60000}={}){
  if(!methods(authenticator,['assertCurrent'])||
   !methods(authority,['snapshot','issue','perform','revoke'])||
   !methods(operationAuthority,['reserve','begin','unknown','cancel','settle','status'])||
+  resourceGovernance!==undefined&&!methods(resourceGovernance,['reserve','settle','markUnknown','releaseBeforeEffect','snapshot'])||
   typeof operationAuthority.principalPin!=='string'||!PIN.test(operationAuthority.principalPin)||
   typeof purpose!=='string'||!purpose.length||purpose.length>64||
   onState!==undefined&&typeof onState!=='function'||typeof clock!=='function'||
@@ -38,11 +39,11 @@ export function createHostOperationBoundary({authenticator,session,authority,ope
   return c;
  }
  return Object.freeze({
-  async perform({investigationId,operationId,adapterId,intent,intentKind='contact',inspector,signal}={},effect){
+  async perform({investigationId,operationId,adapterId,intent,intentKind='contact',inspector,signal,resourcePlan}={},effect){
    if(typeof effect!=='function'||!['contact','disclosure'].includes(intentKind))fail('EFFECT');
    const id=identity({investigationId,operationId,adapterId}),c=await current(),binding=witnessedIntentPin(intent,intentKind);
    const now=clock();if(!Number.isSafeInteger(now)||now<0||c.expiresAt<=now)fail('SESSION_EXPIRED');
-   let authorityCapability,operationCapability,contacted=false,completed=false;
+   let authorityCapability,operationCapability,resourceTicket,contacted=false,completed=false;
    try{authorityCapability=await authority.issue({purpose,binding,expiresAt:Math.min(c.expiresAt,now+maxCapabilityMs)});}
    catch{fail('AUTHORITY');}
    try{
@@ -55,18 +56,23 @@ export function createHostOperationBoundary({authenticator,session,authority,ope
     const guarded=bindWitnessedConsent({authority,capability:authorityCapability,inspector,purpose,binding,intentKind});
     return await guarded.perform(intent,async(approvedIntent,activeSignal)=>{
      const again=await current();if(!same(c,again))fail('SESSION_CHANGED');
+     if(resourcePlan!==undefined){if(!resourceGovernance)fail('RESOURCE_GOVERNANCE');resourceTicket=resourceGovernance.reserve(resourcePlan);}
      await operationAuthority.begin(operationCapability);contacted=true;emit('dispatching',id);
      let value;
      try{value=await effect(approvedIntent,activeSignal);}
-     catch(error){try{await operationAuthority.unknown(operationCapability);emit('unknown',id);}catch{}throw error;}
+     catch(error){try{await operationAuthority.unknown(operationCapability);emit('unknown',id);}catch{}try{if(resourceTicket)resourceGovernance.markUnknown(resourceTicket);}catch{}throw error;}
      const completionPin=pin(JSON.stringify(['sutra-observed-operation-completion/v1',id.operationId,binding,id.adapterId]));
-     await operationAuthority.settle(operationCapability,completionPin);completed=true;emit('settled',id);return value;
+     await operationAuthority.settle(operationCapability,completionPin);
+     if(resourceTicket)resourceGovernance.settle(resourceTicket);
+     completed=true;emit('settled',id);return value;
     },{signal});
    }catch(error){
     if(operationCapability&&!contacted){
      try{await operationAuthority.cancel(operationCapability);emit('not_contacted',id);}catch{/* unresolved reservation remains conservative */}
+     try{if(resourceTicket)resourceGovernance.releaseBeforeEffect(resourceTicket);}catch{/* cumulative reservations remain conservative */}
     }else if(operationCapability&&contacted&&!completed){
      try{await operationAuthority.unknown(operationCapability);emit('unknown',id);}catch{/* durable dispatch/expiry remains conservative */}
+     try{if(resourceTicket)resourceGovernance.markUnknown(resourceTicket);}catch{/* accounting remains conservatively unresolved */}
     }
     throw error;
    }finally{try{authority.revoke(authorityCapability);}catch{}}
