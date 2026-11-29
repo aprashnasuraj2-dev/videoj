@@ -20,7 +20,7 @@ test('circular JS data rejected',()=>{const g=copy();g.metadata.self=g;assert.th
 test('peer pin admission accepts raw or portable sha256-prefixed digests but normalizes internally',async()=>{
  const hex='a'.repeat(64);
  for(const manifestPin of [hex,'sha256:'+hex])await assert.rejects(
-  runNetwork({definition:copy(),request:'x',model:null,peerRuntime:{inspector:{perform(){throw Error('unexpected contact');}},peerPins:[{peerUrl:'https://peer.example/agents/peer.network.json',manifest:manifestPin,definition:hex}]}}),
+  runNetwork({definition:copy(),request:'x',model:null,peerRuntime:{inspector:{perform(){throw Error('unexpected contact');}},peerPins:[{peerUrl:'https://peer.example/agents/peer',manifest:manifestPin,definition:hex}]}}),
   e=>e.code==='MODEL_UNAVAILABLE'
  );
 });
