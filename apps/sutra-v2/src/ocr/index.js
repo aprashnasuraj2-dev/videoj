@@ -12,7 +12,16 @@ function clippedText(text){
 }
 async function defaultWorkerFactory(language){
  const {createWorker}=await import('tesseract.js');
- return createWorker(language,1,{cacheMethod:'auto'});
+ // Self-host the worker/core/language assets from the exact built SUTRA revision.
+ // Never fall back to CDN endpoints under the existing self-only CSP.
+ const base=new URL('ocr-assets/v1/',document.baseURI);
+ return createWorker(language,1,{
+  workerPath:new URL('worker.min.js',base).href,
+  corePath:new URL('core',base).href,
+  langPath:new URL('lang',base).href,
+  workerBlobURL:false,
+  cacheMethod:'auto'
+ });
 }
 export class OCRRegion{
  constructor({id,x,y,width,height,pageIndex,priority=0}={}){
