@@ -2,16 +2,14 @@
 // host, not request-body identities. The DB role is trusted for integrity and
 // tombstone retention; a separate witness is required against database rollback.
 import {createHash,createCipheriv,createDecipheriv,randomBytes} from 'node:crypto';
+import {normalizePrincipalIdentity,principalIdentityPin} from '../../sutra-consent/principal-identity.mjs';
 import {prepareTaskRecovery} from '../../sutra-runtime/execution-recovery.js';
 const fail=code=>{throw Object.assign(Error('Recovery store refused ('+code+').'),{code});};
 const ID=/^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,127}$/,PIN=/^sha256:[a-f0-9]{64}$/,PROFILE=/^[a-z][a-z0-9-]{0,79}\/v[1-9][0-9]{0,2}$/;
 const int=(x,min,max)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
 const isPin=x=>typeof x==='string'&&PIN.test(x);
-function principal(p){
- if(!p||typeof p!=='object'||![Object.prototype,null].includes(Object.getPrototypeOf(p))||Reflect.ownKeys(p).length!==2||!['tenantId','ownerId'].every(k=>{const d=Object.getOwnPropertyDescriptor(p,k);return d?.enumerable&&Object.hasOwn(d,'value')&&typeof d.value==='string'&&ID.test(d.value);}))fail('PRINCIPAL');
- return [p.tenantId,p.ownerId];
-}
-export function recoveryPrincipalPin(p){return 'sha256:'+createHash('sha256').update(JSON.stringify(['sutra-recovery-principal/v1',...principal(p)])).digest('hex');}
+function principal(p){const v=normalizePrincipalIdentity(p);return [v.tenantId,v.ownerId];}
+export const recoveryPrincipalPin=principalIdentityPin;
 function identity(pin,version,profile){if(!isPin(pin)||!isPin(version)||typeof profile!=='string'||!PROFILE.test(profile))fail('IDENTITY');}
 const KEY_ID=/^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 const keyValid=k=>k instanceof Uint8Array&&k.byteLength===32;
