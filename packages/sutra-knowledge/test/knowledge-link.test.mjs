@@ -9,6 +9,7 @@ const sample=()=>({
  id:'cash_flow_2026',
  title:'Cash-flow obligations investigation',
  investigation:{url:'https://publisher.example/investigations/cash-flow.json',digest},
+ revision:{url:'https://publisher.example/investigations/cash-flow-revised.json',digest,label:'Reviewed candidate revision'},
  claim:{id:'cash_obligations',label:'Operating cash flow exceeds declared obligations',status:'conditional'},
  dependsOn:[
   {id:'issuer_report',url:'https://publisher.example/evidence/report.json',digest,scope:'FY2026',meaning:'operating_cash_flow',lineage:'issuer-report'},
@@ -29,6 +30,12 @@ test('rejects duplicate keys and executable/unknown surface',()=>{
  assert.throws(()=>admitKnowledgeLinkText(raw),/Invalid, ambiguous or excessive JSON/);
  const x=sample();x.run='javascript:alert(1)';
  assert.throws(()=>admitKnowledgeLinkText(JSON.stringify(x)),/KNOWLEDGE_LINK_ROOT/);
+});
+test('propose_revision requires a separately pinned revision candidate',()=>{
+ const x=sample();delete x.revision;
+ assert.throws(()=>admitKnowledgeLinkText(JSON.stringify(x)),/KNOWLEDGE_LINK_REVISION_REQUIRED/);
+ x.operations=['replay','challenge','fork'];
+ assert.equal(admitKnowledgeLinkText(JSON.stringify(x)).revision,undefined);
 });
 test('rejects unsafe origin, duplicate dependency and unsupported operation',()=>{
  const x=sample();x.investigation.url='http://example.com/private';
