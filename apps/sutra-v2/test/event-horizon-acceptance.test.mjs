@@ -33,11 +33,11 @@ test('EH-A01 migration inventory is versioned, source-pinned and preserves legac
 });
 
 test('EH-A02 participant identity is run/definition/instance/invocation scoped and collision safe',()=>{
- const registry=createIdentityRegistry();
- const a=registry.admit({runId:'run_1',definitionId:'analyst',instanceId:'analyst_1',invocationId:'call_1',origin:'manifest',entityKind:'agent'});
+ const registry=createIdentityRegistry(),raw={runId:'run_1',definitionId:'analyst',instanceId:'analyst_1',invocationId:'call_1',origin:'manifest',entityKind:'agent'};
+ const a=registry.admit(raw);
  const b=registry.admit({runId:'run_1',definitionId:'analyst',instanceId:'analyst_2',invocationId:'call_2',origin:'manifest',entityKind:'agent'});
  assert.notEqual(a.key,b.key);assert.equal(a.definitionId,b.definitionId);assert.notEqual(a.instanceId,b.instanceId);
- assert.throws(()=>registry.admit({...a}),e=>e.code==='IDENTITY_COLLISION');
+ assert.throws(()=>registry.admit(raw),e=>e.code==='IDENTITY_COLLISION');
  assert.throws(()=>registry.admit({runId:'run_1',definitionId:'other',instanceId:'analyst_1',invocationId:'call_3',origin:'manifest',entityKind:'agent'}),e=>e.code==='INSTANCE_REBOUND');
  assert.throws(()=>admitParticipantIdentity({runId:'x',definitionId:'x',instanceId:'x',invocationId:'x',origin:'invented',entityKind:'agent'}));
 });
