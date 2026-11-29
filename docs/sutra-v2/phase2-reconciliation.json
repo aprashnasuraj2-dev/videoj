@@ -1312,9 +1312,9 @@
     },
     {
       "id": "V2-LK10-VERSION-CONTROL",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Branch/diff/restore/merge preserves conflicting empirical claims and exact history.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-knowledge/investigation-history.js",
         "packages/sutra-knowledge/durable-investigation-history.mjs",
@@ -1328,14 +1328,17 @@
         ".github/workflows/sutra-v2-knowledge.yml",
         "packages/sutra-knowledge/reviewed-merge-history.js",
         "packages/sutra-knowledge/durable-reviewed-merge-history.mjs",
-        "packages/sutra-knowledge/reference/verify_reviewed_merge_history.py"
+        "packages/sutra-knowledge/reference/verify_reviewed_merge_history.py",
+        "packages/sutra-knowledge/reference/verify_reviewed_merge.py"
       ],
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959",
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761316"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761316",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46209015811/job/141178262945"
       ],
-      "missingAcceptance": "Integrate reviewed merge history with the primary browser workflow and independently verify an actual browser-produced merged history; broader product gate remains open."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Exact two-parent reviewed merge DAG preserves conflicting source and candidate claims, supports branch/diff/restore, and retains both parent revisions. Actual workspace browser produces a portable merge after explicit per-object review; independent Python verifies its five-version history and refuses mutated parents and review identity. Durable merge-store process-kill and contention evidence remains separate; the browser overlay is portable, not an implicit durable checkpoint replacement."
     },
     {
       "id": "V2-LK11-IMPACT-REPORT",
@@ -2315,8 +2318,8 @@
   "targetAudit": {
     "schema": "sutra-phase2-target-audit/v1",
     "baseline": "c5feac5af48b97e420a1cd958ef525c5cabaa3a4",
-    "latestVerifiedSource": "c2a4397656c4df833ceeccc7a032030477e85162",
-    "currentCandidate": "853ab13f8e685a1b013adf5685dddda57ada1897",
+    "latestVerifiedSource": "64b1886ee0b26d20731a282716f4911d07012d92",
+    "currentCandidate": "d51591fa454e02589e8eeb8b254184e306fd3457",
     "targetCount": 50,
     "canonicalClosures": 0,
     "qualification": "Exact candidate acceptances are individually pinned to completed 16/16 workflow source revisions, not inherited by newer heads; canonical main and release acceptance remain unchanged.",
@@ -3407,9 +3410,9 @@
       },
       {
         "id": "V2-LK10-VERSION-CONTROL",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Exact two-parent reviewed merge DAG and independent Python replay retain both conflicting parent versions; durable profile passed cross-process contention and actual process-kill recovery tests.",
-        "missingAcceptance": "Integrate reviewed merge history with the primary browser workflow and independently verify an actual browser-produced merged history; broader product gate remains open.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "Exact two-parent reviewed merge DAG preserves conflicting source and candidate claims, supports branch/diff/restore, and retains both parent revisions. Actual workspace browser produces a portable merge after explicit per-object review; independent Python verifies its five-version history and refuses mutated parents and review identity. Durable merge-store process-kill and contention evidence remains separate; the browser overlay is portable, not an implicit durable checkpoint replacement.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -3426,7 +3429,8 @@
         ],
         "changedInSession": [
           "142e45dd1238f6112107d06600581e43084d05ce",
-          "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d"
+          "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d",
+          "64b1886ee0b26d20731a282716f4911d07012d92"
         ]
       },
       {
@@ -3451,7 +3455,7 @@
         "changedInSession": []
       }
     ],
-    "candidateClosures": 24,
+    "candidateClosures": 25,
     "promotions": [
       {
         "id": "V2-ORCH-002",
@@ -3644,6 +3648,14 @@
         "job": 141177788969,
         "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46208865867/job/141177788969",
         "description": "Seven frozen material counterfactual facets (year, sign, denominator, population, aggregation, units and causal assumptions) produce independently specified witness states, including unresolved zero denominator and blocked mismatched units. Exact Python replay accepts seven records and refuses seven repinned witness mutants. No inferred physical feasibility, unit conversion, causal identification or semantic correctness."
+      },
+      {
+        "id": "V2-LK10-VERSION-CONTROL",
+        "sourceRevision": "64b1886ee0b26d20731a282716f4911d07012d92",
+        "run": 46209015811,
+        "job": 141178262945,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46209015811/job/141178262945",
+        "description": "Exact two-parent reviewed merge DAG preserves conflicting source and candidate claims, supports branch/diff/restore, and retains both parent revisions. Actual workspace browser produces a portable merge after explicit per-object review; independent Python verifies its five-version history and refuses mutated parents and review identity. Durable merge-store process-kill and contention evidence remains separate; the browser overlay is portable, not an implicit durable checkpoint replacement."
       }
     ],
     "acceptanceSources": {
@@ -3857,6 +3869,33 @@
           {
             "run": 46208865867,
             "job": 141177788969,
+            "conclusion": "success"
+          }
+        ]
+      },
+      "64b1886ee0b26d20731a282716f4911d07012d92": {
+        "successfulRuns": [
+          46209015668,
+          46209015790,
+          46209015666,
+          46209015652,
+          46209015692,
+          46209015770,
+          46209015667,
+          46209015657,
+          46209015697,
+          46209015693,
+          46209015725,
+          46209015722,
+          46209015728,
+          46209015739,
+          46209015660,
+          46209015811
+        ],
+        "jobs": [
+          {
+            "run": 46209015811,
+            "job": 141178262945,
             "conclusion": "success"
           }
         ]

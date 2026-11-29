@@ -722,6 +722,12 @@
       "sourceRevision": "c2a4397656c4df833ceeccc7a032030477e85162",
       "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46208865867/job/141177788969",
       "description": "PR #66 candidate only. Seven frozen material counterfactual facets (year, sign, denominator, population, aggregation, units and causal assumptions) produce independently specified witness states, including unresolved zero denominator and blocked mismatched units. Exact Python replay accepts seven records and refuses seven repinned witness mutants. No inferred physical feasibility, unit conversion, causal identification or semantic correctness."
+    },
+    {
+      "id": "V2-LK10-VERSION-CONTROL",
+      "sourceRevision": "64b1886ee0b26d20731a282716f4911d07012d92",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46209015811/job/141178262945",
+      "description": "PR #66 candidate only. Exact two-parent reviewed merge DAG preserves conflicting source and candidate claims, supports branch/diff/restore, and retains both parent revisions. Actual workspace browser produces a portable merge after explicit per-object review; independent Python verifies its five-version history and refuses mutated parents and review identity. Durable merge-store process-kill and contention evidence remains separate; the browser overlay is portable, not an implicit durable checkpoint replacement."
     }
   ],
   "release": "not_authorized",
@@ -13081,18 +13087,18 @@
     "validationPr": 61,
     "validationMergeAllowed": false,
     "activeTask": "V2-ORCH-003",
-    "remainingTasks": 117,
+    "remainingTasks": 116,
     "activeTasks": 1,
-    "completedSinceReset": 51,
-    "remainingIncludingActive": 118,
+    "completedSinceReset": 52,
+    "remainingIncludingActive": 117,
     "externalBlockers": 6,
     "optionalRemainingTasks": 4,
-    "foundationRemainingIncludingActive": 114,
+    "foundationRemainingIncludingActive": 113,
     "explicitPriorityCounts": {
       "P0": 11,
       "P1": 16,
       "P2": 3,
-      "unclassified": 88
+      "unclassified": 87
     },
     "priorityCountQualification": "Explicit roadmap/checklist priorities only; unclassified checklist tasks use dependency order, no inferred priority labels."
   },
@@ -13657,7 +13663,7 @@
   },
   "phase2CandidateAcceptance": {
     "pr": 66,
-    "sourceRevision": "c2a4397656c4df833ceeccc7a032030477e85162",
+    "sourceRevision": "64b1886ee0b26d20731a282716f4911d07012d92",
     "closed": [
       "V2-ORCH-002",
       "V2-ORCH-004",
@@ -13682,10 +13688,11 @@
       "V2-SEC-006",
       "V2-CF-006",
       "V2-VER-007",
-      "V2-CF-004"
+      "V2-CF-004",
+      "V2-LK10-VERSION-CONTROL"
     ],
     "scope": "PR candidate only; release/main unchanged",
     "targetCount": 50,
-    "remainingTargets": 26
+    "remainingTargets": 25
   }
 }
