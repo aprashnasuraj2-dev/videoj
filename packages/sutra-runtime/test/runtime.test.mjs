@@ -18,18 +18,13 @@ test('overdepth fails before execution',()=>assert.throws(()=>compileNetwork(cop
 test('oversized graph rejected',()=>{const g=copy();g.metadata.description='x'.repeat(70000);assert.throws(()=>compileNetwork(g),e=>e.code==='NETWORK_SIZE');});
 test('circular JS data rejected',()=>{const g=copy();g.metadata.self=g;assert.throws(()=>compileNetwork(g),e=>e.code==='NETWORK_DATA');});
 test('peer pin admission accepts raw or portable sha256-prefixed digests but normalizes internally',async()=>{
- const hex='a'.repeat(64),definition={metadata:{},max_steps:2,tools:[{name:'one',function:{description:'one',parameters:{type:'object',properties:{request:{type:'string'}},required:['request'],additionalProperties:false}},instructions:'Answer.',tools:[]}]};
- const model=scriptedModel(['ok']);
- const inspector={request:async()=>({decision:'allow',scope:'once'})};
- const manifest={networks:[{name:'peer',hocon:'./peer.network.json',front:'one'}]};
- const graph=definition;
- const fetchImpl=async url=>new Response(JSON.stringify(url.endsWith('agent-manifest.json')?manifest:graph),{status:200,headers:{'content-type':'application/json','access-control-allow-origin':'*'}});
- // Validation happens before fetched bytes are compared, so either syntax is admitted as a pin row.
+ const hex='a'.repeat(64);
  for(const manifestPin of [hex,'sha256:'+hex])await assert.rejects(
-  runNetwork({definition:base(),request:'x',model,peerRuntime:{inspector,fetchImpl,peerPins:[{peerUrl:'https://peer.example/agents/peer.network.json',manifest:manifestPin,definition:hex}]}}),
-  e=>e.code!=='PEER_PINS'
+  runNetwork({definition:base(),request:'x',model:null,peerRuntime:{peerPins:[{peerUrl:'https://peer.example/agents/peer.network.json',manifest:manifestPin,definition:hex}]}}),
+  e=>e.code==='MODEL_UNAVAILABLE'
  );
 });
+
 test('limits use bounded host maxima rather than silently widening the profile',()=>{const raised=executionLimits({maxDepth:4,maxModelCalls:20,maxToolCalls:24});assert.equal(raised.maxDepth,4);assert.equal(raised.maxModelCalls,20);assert.equal(raised.maxToolCalls,24);for(const limits of [{timeoutMs:Infinity},{maxAgents:13},{maxDepth:0},{maxDepth:5},{maxModelCalls:21},{maxToolCalls:25},{concurrency:3},{unknown:1}])assert.throws(()=>executionLimits(limits),e=>e.code==='LIMIT_CONFIG');});
 test('missing adapter never silently falls back to mock',async()=>assert.rejects(run({model:undefined}),e=>e.code==='MODEL_UNAVAILABLE'));
 test('pre-aborted run makes no model calls',async()=>{const controller=new AbortController();controller.abort();let calls=0;await assert.rejects(run({signal:controller.signal,model:{mode:'scripted-test',chat(){calls++;}}}));assert.equal(calls,0);});
