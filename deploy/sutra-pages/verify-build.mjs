@@ -71,15 +71,18 @@ function requirePublication(files,manifest,expected,html,caller){
 // cannot ride along merely because it has a plausible hashed asset filename.
 const knowledgeFixed=[
  '.well-known/sutra-knowledge.json',
- 'knowledge/cash-flow-fy25_filing.source.json',
- 'knowledge/cash-flow-fy26_filing.source.json',
+ 'knowledge/cash-flow-sales.source.json',
+ 'knowledge/cash-flow-income.source.json',
  'knowledge/cash-flow.investigation.json',
+ 'knowledge/cash-flow.revision.json',
  'knowledge/cash-flow.knowledge.json',
- 'knowledge/route-resilience-load_report.source.json',
- 'knowledge/route-resilience-route_report.source.json',
+ 'knowledge/route-resilience-planned.source.json',
+ 'knowledge/route-resilience-observed.source.json',
+ 'knowledge/route-resilience-threshold.source.json',
  'knowledge/route-resilience.investigation.json',
+ 'knowledge/route-resilience.revision.json',
  'knowledge/route-resilience.knowledge.json'
-];
+]
 const callerFixed=['index.html','_headers','_routes.json','runtime.js','agents/agent-manifest.json','agents/links.json','agents/agent-mcp.json','agents/site-actions.js','agents/.well-known/nsdeploy-agent.json','agents/.well-known/nsdeploy.json','agents/bridge/action-bridge.html','agents/bridge/agent-manifest.json','agents/bridge/bridge-actions.js','agents/bridge/action-bridge.js',...callerNetworks.map(n=>'agents/'+n[2].slice(2)),'support-lattice.wasm','sutra-proof-verifier.pyz','sutra-proof-verifier.pyz.sha256','offline.html','orbit-sw.js','orbit.webmanifest','sutra-orbit.svg','LICENSE.txt','NOTICE.txt','nsdeploy-LICENSE.txt','nsdeploy-NOTICE.txt',...OCR_FILES.map(x=>x.file),...knowledgeFixed];
 const guideFixed=['index.html','_headers','agents/agent-manifest.json','agents/checklist.network.json','agents/links.json','peer.config.json','src/main.js','src/style.css','LICENSE.txt','NOTICE.txt'];
 const sourceAssets=src.filter(p=>/^assets\/[A-Za-z0-9_-]+\.(?:js|css)$/.test(p));
