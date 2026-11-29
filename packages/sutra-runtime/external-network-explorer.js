@@ -65,7 +65,9 @@ export function createExternalNetworkExplorer({inspector,fetchImpl=fetch,disclos
  }
  async function invoke(plan,{request,signal,onEvent}={}){
   const saved=plans.get(plan);if(!saved)fail('PLAN_CAPABILITY');plans.delete(plan);
-  return runNetwork({definition:saved.definition,name:saved.name,frontMan:saved.frontMan,request,model:hostModel,limits:bounds,signal,onEvent,peerRuntime:{inspector:consent,fetchImpl:transport,disclosureBudget:budget,peerPins:saved.pins}});
+  const result=await runNetwork({definition:saved.definition,name:saved.name,frontMan:saved.frontMan,request,model:hostModel,limits:bounds,signal,onEvent,peerRuntime:{inspector:consent,fetchImpl:transport,disclosureBudget:budget,peerPins:saved.pins}});
+  const peerArtifacts=result.peerArtifacts?.map(row=>Object.freeze({...row,digests:Object.freeze({manifest:displayPin(row.digests.manifest),definition:displayPin(row.digests.definition)})}));
+  return Object.freeze({...result,...(peerArtifacts?{peerArtifacts:Object.freeze(peerArtifacts)}:{})});
  }
  return Object.freeze({discover,inspect,compose,invoke});
 }

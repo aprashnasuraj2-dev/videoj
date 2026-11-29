@@ -140,6 +140,7 @@ test('combined authenticated witness, durable lifecycle, no-fallback and recover
   exchange:async()=>{providerContacts++;return {status:200,bodyText:JSON.stringify({choices:[{index:0,finish_reason:'stop',message:{role:'assistant',content:'provider result'}}],usage:{completion_tokens:1}})};}
  });
  const profile=protocol.addProfile({providerId:'provider-a',label:'Primary',credential:'fixture-provider-secret'});
+ protocol.ensureInvestigation(investigation,providerLimits);
  const prepared=protocol.prepareRequest({handle:profile.handle,model:'fixture-model',inputBytes:1,maxOutputTokens:16,operation:{question:'bounded fixture'}},{investigationVersion:investigation,invocationId:'call_'+'6'.repeat(32)});
  const providerResult=await boundary.perform({
   investigationId:investigation,operationId:pin(206),adapterId:'model-provider',intentKind:'disclosure',dispatchMode:'explicit',

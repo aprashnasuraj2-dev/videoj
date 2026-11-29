@@ -135,13 +135,13 @@ test('tool namespace collisions are refused before model, discovery or peer cont
  }
 });
 test('adapter cannot weaken canonical tool argument schema by mutating the offered copy',async()=>{
- let calls=0;
+ let calls=0,mutationRejected=false;
  await assert.rejects(run({model:{mode:'scripted-test',async chat({tools}){
   calls++;
-  tools[0].function.parameters.properties.request.type='integer';
+  try{tools[0].function.parameters.properties.request.type='integer';}catch{mutationRejected=true;}
   return {content:'',toolCalls:[{id:'forged',type:'function',function:{name:'evidence',arguments:'{"request":12}'}}]};
  }}}),e=>e.code==='ARGUMENTS'&&e.diagnostics.completedModelCalls===0);
- assert.equal(calls,1);
+ assert.equal(calls,1);assert.equal(mutationRejected,true,'offered schema copy must be immutable to the adapter');
 });
 test('adapter-local history and tool transformations cannot pollute subsequent canonical dispatch',async()=>{
  const base=createScriptedModel();let calls=0;
