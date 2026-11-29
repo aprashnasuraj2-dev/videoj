@@ -9,13 +9,24 @@ import {guideCandidateHeaders,assertV2StaticHeaders,rootStaticPolicy,V2_STATIC_C
 const root=dirname(fileURLToPath(import.meta.url)),original=resolve(root,'../../apps/sutra-v2/dist'),candidate=resolve(root,'dist'),guide=resolve(root,'../../apps/sutra-peer/dist');
 const read=(dir,name)=>readFile(resolve(dir,name));
 const digest=b=>createHash('sha256').update(b).digest('hex');
-async function inventory(dir){
- const paths=[];let total=0;
+const OCR_PREFIX='ocr-assets/v1/';
+const OCR_FILES=Object.freeze([
+ ['worker.min.js','tesseract.js/dist/worker.min.js'],
+ ...['tesseract-core-lstm','tesseract-core-simd-lstm'].flatMap(n=>['.wasm','.wasm.js'].map(ext=>['core/'+n+ext,'tesseract.js-core/'+n+ext])),
+ ['lang/eng.traineddata.gz','@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz']
+].map(([file,dependency])=>({file:OCR_PREFIX+file,dependency})));
+const OCR_NAMES=new Set(OCR_FILES.map(x=>x.file));
+async function inventory(dir,allowOcr=false){
+ const paths=[];let total=0,ocrBytes=0,ocrCount=0;
  const base=await lstat(dir);assert.ok(base.isDirectory()&&!base.isSymbolicLink(),'Artifact root must be a real directory');
- async function walk(d){for(const entry of await readdir(d)){const p=resolve(d,entry),s=await lstat(p);if(s.isSymbolicLink())throw Error('Unexpected symbolic link');if(s.isDirectory())await walk(p);else if(s.isFile()){total+=s.size;assert.ok(paths.length<128&&total<=32*1024*1024,'Static artifact size/count bound exceeded');paths.push(relative(dir,p).split(sep).join('/'));}else throw Error('Unexpected build entry');}}
+ async function walk(d){for(const entry of await readdir(d)){const p=resolve(d,entry),stat=await lstat(p);if(stat.isSymbolicLink())throw Error('Unexpected symbolic link');if(stat.isDirectory())await walk(p);else if(stat.isFile()){const name=relative(dir,p).split(sep).join('/');
+  if(name.startsWith(OCR_PREFIX)){assert.ok(allowOcr&&OCR_NAMES.has(name),'Unexpected OCR asset path');ocrBytes+=stat.size;ocrCount++;assert.ok(stat.size>0&&stat.size<=24*1024*1024&&ocrBytes<=80*1024*1024&&ocrCount<=OCR_FILES.length,'OCR artifact size/count bound exceeded');}
+  else {total+=stat.size;assert.ok(total<=32*1024*1024,'Static artifact size/count bound exceeded');}
+  assert.ok(paths.length<160,'Static artifact count bound exceeded');paths.push(name);
+ }else throw Error('Unexpected build entry');}}
  await walk(dir);return paths.sort();
 }
-const src=await inventory(original),dst=await inventory(candidate),peer=await inventory(guide);
+const src=await inventory(original,true),dst=await inventory(candidate,true),peer=await inventory(guide);
 const index=(await read(original,'index.html')).toString();
 const {compileNetwork,resolveSymbolicPeerLinks}=await import('../../packages/sutra-runtime/index.js');
 const {parseUniqueJson}=await import('../../packages/sutra-consent/strict-json.js');
@@ -57,8 +68,18 @@ function requirePublication(files,manifest,expected,html,caller){
 // Static publication is deliberately closed to an exact inventory plus the
 // exact Vite asset set produced by the source build. Unknown matching JS/CSS
 // cannot ride along merely because it has a plausible hashed asset filename.
-const ocrFixed=['ocr-assets/v1/worker.min.js','ocr-assets/v1/lang/eng.traineddata.gz',...['tesseract-core-lstm.wasm','tesseract-core-lstm.wasm.js','tesseract-core-simd-lstm.wasm','tesseract-core-simd-lstm.wasm.js'].map(name=>'ocr-assets/v1/core/'+name)];
-const callerFixed=['index.html','_headers','_routes.json','runtime.js','agents/agent-manifest.json','agents/links.json','agents/agent-mcp.json','agents/site-actions.js','agents/.well-known/nsdeploy-agent.json','agents/.well-known/nsdeploy.json','agents/bridge/action-bridge.html','agents/bridge/agent-manifest.json','agents/bridge/bridge-actions.js','agents/bridge/action-bridge.js',...callerNetworks.map(n=>'agents/'+n[2].slice(2)),'support-lattice.wasm','sutra-proof-verifier.pyz','sutra-proof-verifier.pyz.sha256','offline.html','orbit-sw.js','orbit.webmanifest','sutra-orbit.svg','LICENSE.txt','NOTICE.txt','nsdeploy-LICENSE.txt','nsdeploy-NOTICE.txt',...ocrFixed];
+const knowledgeFixed=[
+ '.well-known/sutra-knowledge.json',
+ 'knowledge/cash-flow-fy25_filing.source.json',
+ 'knowledge/cash-flow-fy26_filing.source.json',
+ 'knowledge/cash-flow.investigation.json',
+ 'knowledge/cash-flow.knowledge.json',
+ 'knowledge/route-resilience-load_report.source.json',
+ 'knowledge/route-resilience-route_report.source.json',
+ 'knowledge/route-resilience.investigation.json',
+ 'knowledge/route-resilience.knowledge.json'
+];
+const callerFixed=['index.html','_headers','_routes.json','runtime.js','agents/agent-manifest.json','agents/links.json','agents/agent-mcp.json','agents/site-actions.js','agents/.well-known/nsdeploy-agent.json','agents/.well-known/nsdeploy.json','agents/bridge/action-bridge.html','agents/bridge/agent-manifest.json','agents/bridge/bridge-actions.js','agents/bridge/action-bridge.js',...callerNetworks.map(n=>'agents/'+n[2].slice(2)),'support-lattice.wasm','sutra-proof-verifier.pyz','sutra-proof-verifier.pyz.sha256','offline.html','orbit-sw.js','orbit.webmanifest','sutra-orbit.svg','LICENSE.txt','NOTICE.txt','nsdeploy-LICENSE.txt','nsdeploy-NOTICE.txt',...OCR_FILES.map(x=>x.file),...knowledgeFixed];
 const guideFixed=['index.html','_headers','agents/agent-manifest.json','agents/checklist.network.json','agents/links.json','peer.config.json','src/main.js','src/style.css','LICENSE.txt','NOTICE.txt'];
 const sourceAssets=src.filter(p=>/^assets\/[A-Za-z0-9_-]+\.(?:js|css)$/.test(p));
 function exactInventory(files,fixed,caller){
@@ -71,6 +92,13 @@ function exactInventory(files,fixed,caller){
  assert.deepEqual([...files].sort(),[...fixed,...(caller?sourceAssets:[])].sort(),'Unexpected or missing static artifact');
 }
 exactInventory(dst,callerFixed,true);exactInventory(peer,guideFixed,false);
+for(const {file,dependency} of OCR_FILES){
+ const installed=await read(resolve(root,'../../apps/sutra-v2/node_modules'),dependency);
+ assert.equal(digest(await read(original,file)),digest(installed),'OCR source asset mismatch: '+file);
+ assert.equal(digest(await read(candidate,file)),digest(installed),'OCR candidate asset mismatch: '+file);
+}
+assert.throws(()=>exactInventory([...dst,'ocr-assets/v1/extra.wasm'],callerFixed,true));
+assert.throws(()=>exactInventory(dst.filter(p=>p!==OCR_FILES[0].file),callerFixed,true));
 const licenseSources=[["LICENSE.txt","LICENSE"],["NOTICE.txt","NOTICE"],["nsdeploy-LICENSE.txt","packages/sutra-runtime/vendor/nsdeploy/LICENSE.txt"],["nsdeploy-NOTICE.txt","packages/sutra-runtime/vendor/nsdeploy/NOTICE.md"]];
 for(const [dir,entries] of [[candidate,licenseSources],[guide,licenseSources.slice(0,2)]])for(const [name,source] of entries){assert.deepEqual(await read(dir,name),await read(resolve(root,'../..'),source),name+' license/notice mismatch');}
 for(const [files,fixed,caller] of [[dst,callerFixed,true],[peer,guideFixed,false]])for(const name of fixed.filter(x=>/LICENSE|NOTICE/.test(x)))assert.throws(()=>exactInventory(files.filter(x=>x!==name),fixed,caller));
