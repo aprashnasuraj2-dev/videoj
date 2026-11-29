@@ -703,6 +703,6 @@ test('Event Horizon replays the exact retained version into the full typed knowl
  for(const kind of ['question','source','evidence','observation','quantity','definition','candidate_interpretation','assumption','hypothesis','plan','computation','receipt','proof','claim','decision','revision'])assert.equal(kinds.has(kind),true,kind);
  assert.equal(model.version,version.digest);assert.match(model.qualification,/No node grants empirical truth, consent, permission or execution authority/);
  const decision=model.nodes.find(n=>n.kind==='decision');assert.equal(decision.provenance.authority,'SYSTEM_TRIAGE_NO_DECISION_AUTHORITY');
- const sourceGroups=declaredLineageGroups(model);assert.deepEqual(sourceGroups.map(g=>g.sources.length),[1,1,1]);
+ const sourceGroups=declaredLineageGroups(model);assert.deepEqual(sourceGroups.map(g=>[g.lineage,g.sources.length]),[['report',2],['context_note',1]]);
  const cash=model.nodes.find(n=>n.key==='quantity:second'),rel=knowledgeRelations(model,cash.key);assert.ok(rel.upstream.has('observation:second'));assert.ok(rel.upstream.has('evidence:secondary'));
 });
