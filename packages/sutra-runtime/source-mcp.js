@@ -7,8 +7,8 @@ import {readBoundedResponse,BoundedResponseError,parseJsonRpcResult,isFullJson} 
 export class SourceMcpError extends Error{constructor(code){super('Bounded source capability stopped ('+code+').');this.name='SourceMcpError';this.code=code;}}
 const bad=code=>{throw new SourceMcpError(code??'SOURCE_CAPABILITY');};
 export function admitSourceConfig(input){
- let config;try{config=snapshotContactConfig(input,['origin','sources','fetchImpl','signal','onReceipt','maxReceipts'],'SOURCE_CONFIG');}catch{bad('SOURCE_CONFIG');}
- const {origin,sources,fetchImpl=fetch,signal,onReceipt,maxReceipts=20}=config;
+ let config;try{config=snapshotContactConfig(input,['origin','sources','fetchImpl','signal','onReceipt','maxReceipts','beforeDispatch'],'SOURCE_CONFIG');}catch{bad('SOURCE_CONFIG');}
+ const {origin,sources,fetchImpl=fetch,signal,onReceipt,maxReceipts=20,beforeDispatch=async()=>{}}=config;
  if(typeof origin!=='string'||!origin||origin.length>2048||/[\u0000-\u0020\u007f]/.test(origin)||typeof fetchImpl!=='function'||typeof beforeDispatch!=='function'||onReceipt!==undefined&&typeof onReceipt!=='function'||!Number.isInteger(maxReceipts)||maxReceipts<1||maxReceipts>20)bad('SOURCE_CONFIG');
  let base;try{base=new URL(origin);}catch{bad('SOURCE_CONFIG');}
  if(base.origin!==origin||base.protocol!=='https:'&&!(base.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(base.hostname)))bad('SOURCE_CONFIG');
