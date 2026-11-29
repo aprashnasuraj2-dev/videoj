@@ -53,7 +53,7 @@ export async function extractPdfDocument(body,url,{signal,parse=runSandboxedPdf}
 }
 
 // A known harmless document tests the actual configured sandbox before any web acquisition.
-function sandboxProbeDocument(){
+export function sandboxProbeDocument(){
  const stream='BT /F1 12 Tf 72 720 Td (SUTRA PDF sandbox probe) Tj ET\n';
  const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Length '+Buffer.byteLength(stream)+' >>\nstream\n'+stream+'endstream'];
  let text='%PDF-1.4\n';const offsets=[0];
