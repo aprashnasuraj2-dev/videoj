@@ -31,3 +31,17 @@
 #orb-checkpoint-panel label,#orb-checkpoint-panel input{display:block;max-width:100%;width:100%;min-width:0;box-sizing:border-box}#orb-checkpoint-panel label{font-size:.78rem;margin-top:8px}#orb-checkpoint-export-pin,#orb-checkpoint-status{overflow-wrap:anywhere}#orb-checkpoint-timeline p{font-size:.78rem;margin-block:4px}
 
 .orb-entry-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}.orb-entry-actions a{font-weight:650}.orb-optional-nav summary,#orb-preferences summary,#orb-rehearsal summary,#orb-local-model-settings summary,.orb-route details summary{cursor:pointer;padding:8px;font-weight:650}.orb-optional-nav[open]{flex-basis:100%}.orb-optional-nav button,#orb-preferences button{margin:3px}.orb-route details{margin-top:10px}.orb-entry-actions #orb-explore{min-height:44px}
+
+/* Optional local OCR: collapsed control is small enough not to displace the
+   objective-first actions; expanded content remains keyboard accessible. */
+#sutra-orbit .orb-ocr{margin:3px 0 0;padding:3px 6px;border:1px solid var(--orb-line, #4a6870);border-radius:7px;width:100%;max-width:100%;font-size:.78rem}
+#sutra-orbit .orb-ocr>summary{min-height:22px;padding:0 4px;cursor:pointer;font-size:.76rem;line-height:1.3}
+#sutra-orbit .orb-ocr[open]{display:grid;gap:8px;padding:10px}
+#sutra-orbit .orb-ocr input[type=file]{width:100%;max-width:100%;font-size:.78rem;min-width:0}
+#sutra-orbit .orb-ocr img{display:block;max-width:100%;width:auto;max-height:240px;object-fit:contain;border:1px solid currentColor;border-radius:6px}
+#sutra-orbit .orb-ocr img[hidden],#sutra-orbit .orb-ocr textarea[hidden]{display:none}
+#sutra-orbit .orb-ocr textarea{display:block;width:100%;max-width:100%;min-height:100px;resize:vertical;font:inherit}
+#sutra-orbit .orb-ocr-actions{display:flex;flex-wrap:wrap;gap:5px}
+#sutra-orbit .orb-ocr-actions button{flex:1 1 145px;min-height:36px;font-size:.75rem;line-height:1.2}
+#sutra-orbit .orb-ocr-actions button:disabled{cursor:not-allowed;opacity:.58}
+#sutra-orbit .orb-ocr p{margin:3px 0;line-height:1.4}
