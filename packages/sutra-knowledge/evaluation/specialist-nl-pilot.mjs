@@ -6,8 +6,8 @@ import {casePin} from '../pinned-investigation.js';
 import {sealReviewedDraft} from '../reviewed-draft.js';
 import {previewSemanticQuestion,compileSemanticCandidate} from '../semantic-question-engine.js';
 import {pairedBenchmark} from './paired-benchmark.mjs';
-const money={kind:'currency_amount',unit:'USD_million',scope:'Apple_consolidated_fiscal_years',dimension:[0,0,0]};
-const capacity={kind:'capacity',unit:'GW',scope:'US_utility_battery_additions_2024',dimension:[0,0,0]};
+const money={kind:'currency_amount',unit:'USD_million',scope:'apple_consolidated_fiscal_years',dimension:[0,0,0]};
+const capacity={kind:'capacity',unit:'GW',scope:'us_utility_battery_additions_2024',dimension:[0,0,0]};
 export async function specialistNaturalLanguageCases(){
  const eia=JSON.parse(await readFile(new URL('./eia-capacity-2024-v1.json',import.meta.url),'utf8'));
  for(const s of eia.sources)if(await casePin(s.excerpt)!==s.excerptDigest)throw Error('EIA_EXTRACT_PIN');
@@ -16,7 +16,7 @@ export async function specialistNaturalLanguageCases(){
  {id:'apple-fy24-performance',group:'apple-annual-reports',domain:'finance',question:'Is current performance greater than previous performance?',sources:[
  {id:'fy23',lineage:'apple_issuer',text:'FY2023 total net sales: 383285 USD million; net income: 96995 USD million.',url:'https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm'},
  {id:'fy24',lineage:'apple_issuer',text:'FY2024 total net sales: 391035 USD million; net income: 93736 USD million.',url:'https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm'}],
- bindings:[['sales23','fy23','383285',money],['sales24','fy24','391035',money],['income23','fy23','96995',money],['income24','fy24','93736',money]],
+ bindings:[['sales23','fy23','383285',{...money,scope:'apple_net_sales'}],['sales24','fy24','391035',{...money,scope:'apple_net_sales'}],['income23','fy23','96995',{...money,scope:'apple_net_income'}],['income24','fy24','93736',{...money,scope:'apple_net_income'}]],
  aliases:[{alias:'current performance',bindingIds:['sales24','income24']},{alias:'previous performance',bindingIds:['sales23','income23']}],
  expected:'ABSTAIN',qualification:'Normalized fact transcriptions from two issuer filings, not raw or complete documents. Fiscal 2024 and 2023 ended on different dates. Revenue and net income move in opposite directions; no investment recommendation.'},
  {id:'eia-storage-2024',group:'eia-battery-capacity',domain:'engineering',question:'Is capacity addition greater than threshold?',sources:[
