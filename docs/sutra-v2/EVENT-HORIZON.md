@@ -1,6 +1,6 @@
 # SUTRA — EVENT HORIZON V2: adaptive frontend enhancement register
 
-**Created:** 2026-11-28. **Integration baseline:** PR #66, `2dfd08284d101ea809facef065672729ad1851a3` (not released). **Status:** 100 enhancement gates remain open; 91 carry recorded scoped partial implementation evidence; zero formally accepted. **Production decision:** unchanged NO-GO.
+**Created:** 2026-11-28. **Integration baseline:** PR #66, `2dfd08284d101ea809facef065672729ad1851a3` (not released). **Status:** 24 enhancement gates accepted for engineering scope (EH-A01–A12, EH-B01–B12); 76 remain open. **Acceptance head:** `71ab53b634ced6ac09398fd0c0f96b3dc642108f`, 16/16 PR workflows green. **Production decision:** unchanged NO-GO.
 
 **Mandate:** Intelligence takes the shape of the problem. The objective selects required capabilities; agents, tools, roles, models, publishers, task graphs and views remain independent. Zero, one, six or ten participants are valid when the admitted plan warrants them. No global cast, fixed station count or forced planner. Preserve and enhance inherited engineering rather than rebuild SUTRA from zero.
 
@@ -26,6 +26,12 @@ This is the authoritative *frontend enhancement detail* for the existing [engine
 | Existing Playwright and unit suites | Keep old acceptance tests; extend for arbitrary identity, responsive interaction and security rather than weakening assertions. |
 
 Baseline evidence: [orbital viewport screenshots](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46125039428), retained artifact 15255665541; [prior cold-lab performance](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46108250196/job/140865758471) 310,537 transferred bytes, 0 observed idle frames, emulated phone ~2.86s first interactive (historical scoped baseline only). New implementation must be tested at its exact head. Current release register has 58/103 closed and 45 open; this is independent of Event Horizon.
+
+## Formal A/B acceptance checkpoint — 2026-11-29
+
+Source revision `71ab53b634ced6ac09398fd0c0f96b3dc642108f` passed all 16 PR workflows. Workspace/browser run [46253334492](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46253334492), job 141316298321 passed the dedicated 24-gate `event-horizon-acceptance.test.mjs` suite and the complete canonical Chromium workflow: real OCR/mobile/offline/cancellation, adaptive and explicit legacy modes, recovery, independent replay, browser research, signed observations, disagreement/revision/proof, document/peer adversarial isolation, accessibility and cold performance. Autonomous-research run [46253334503](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46253334503) also passed at this head. A01–A12 and B01–B12 are therefore accepted for their stated **engineering** scope. This does not approve deployment, paid inference, live-provider identity, factual truth, human usability, or any runtime-limit increase.
+
+B11 retains the important counterexample: a ten-definition graph can be authored/rendered, but a model composition with a 19-call structural lower bound is refused under the existing eight-model-call execution ceiling. Component/editor capacity is not execution authority.
 
 ## Architecture contract and design direction
 
@@ -64,189 +70,189 @@ Dependencies, not milestone numbers, determine readiness. Start with EH-A01; EH-
 
 ## Register (100 gates)
 
-| Category | Gates | Remaining |
-|---|---:|---:|
-| A — Dynamic identity and truthful runtime projection | 12 | 12 |
-| B — Capability registry and composition | 12 | 12 |
-| C — Adaptive topology and visual rendering | 12 | 12 |
-| D — Objective-specific workspace and navigation | 10 | 10 |
-| E — Open web discovery and interoperability | 12 | 12 |
-| F — Live operations, revisions and recovery | 10 | 10 |
-| G — Evidence, knowledge and proof | 10 | 10 |
-| H — Mobile, accessibility and human experience | 8 | 8 |
-| I — Performance and resource efficiency | 6 | 6 |
-| J — Security, regression and release evidence | 8 | 8 |
-| **Total** | **100** | **100** |
+| Category | Gates | Remaining | Accepted |
+|---|---:|---:|---:|
+| A — Dynamic identity and truthful runtime projection | 12 | 0 | 12 |
+| B — Capability registry and composition | 12 | 0 | 12 |
+| C — Adaptive topology and visual rendering | 12 | 12 | 0 |
+| D — Objective-specific workspace and navigation | 10 | 10 | 0 |
+| E — Open web discovery and interoperability | 12 | 12 | 0 |
+| F — Live operations, revisions and recovery | 10 | 10 | 0 |
+| G — Evidence, knowledge and proof | 10 | 10 | 0 |
+| H — Mobile, accessibility and human experience | 8 | 8 | 0 |
+| I — Performance and resource efficiency | 6 | 6 | 0 |
+| J — Security, regression and release evidence | 8 | 8 | 0 |
+| **Total** | **100** | **76** | **24** |
 
 ### A. Dynamic identity and truthful runtime projection (12)
 
 Reuse areas: `orbit.js; research-activity.js; execution-channel.js; packages/sutra-runtime/execution-events.js; investigation-tasks.js`.
 
-- [ ] **EH-A01 — Inventory and migration map** (P0; milestone 1)
+- [x] **EH-A01 — Inventory and migration map** (P0; milestone 1)
   - **Depends on:** none.
   - **Enhance/reuse:** existing ROLE/STATIONS, DOM IDs, commands and tests.
   - **Acceptance:** Enumerate every fixed-slot assumption, dependent consumer and migration adapter; record exact source revision and existing screenshots; no lost feature.
-  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Migration inventory and preserved original paths; comprehensive control inventory still open. Full acceptance remains open.
+  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Migration inventory and preserved original paths; comprehensive control inventory still open. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
 
-- [ ] **EH-A02 — Participant identity contract** (P0; milestone 1)
+- [x] **EH-A02 — Participant identity contract** (P0; milestone 1)
   - **Depends on:** EH-A01.
   - **Enhance/reuse:** execution journal run.open and task manifest.
   - **Acceptance:** Validate run-scoped stable IDs, definition IDs, invocation IDs, origin and entity kinds independently; reject collisions and malformed records.
-  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Stable run-scoped task and trace keys; not every actor definition/instance contract tested. Full acceptance remains open.
+  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Stable run-scoped task and trace keys; not every actor definition/instance contract tested. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
 
-- [ ] **EH-A03 — Generic task projection** (P0; milestone 1)
+- [x] **EH-A03 — Generic task projection** (P0; milestone 1)
   - **Depends on:** EH-A02.
   - **Enhance/reuse:** execution-events.js snapshot.
   - **Acceptance:** Render arbitrary manifest agent IDs and dependencies; exercise 0 (tool-only path), 1, 2, 6, 10 and 12 participants without synthetic activity.
-  - **Evidence:** partial implementation only; [run 46128941298](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128941298), `9255a1d`. Actual 10 deterministic owners via scheduler, 0 local tool path and 1/2/6/10/12 manifest projection; new browser journey pending. Full acceptance remains open.
+  - **Evidence:** partial implementation only; [run 46128941298](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128941298), `9255a1d`. Actual 10 deterministic owners via scheduler, 0 local tool path and 1/2/6/10/12 manifest projection; new browser journey pending. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
 
-- [ ] **EH-A04 — Browser ancestry projection** (P0; milestone 1)
+- [x] **EH-A04 — Browser ancestry projection** (P0; milestone 1)
   - **Depends on:** EH-A02.
   - **Enhance/reuse:** browser runtime trace spans and research-activity.js.
   - **Acceptance:** Resolve recorded parent/child spans for unknown valid agent names; distinguish definition, invocation and task; never guess missing ancestry.
-  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Recorded browser invocation ancestry with unknown names; no inferred root. Full acceptance remains open.
-  - **Additional scoped evidence:** [run 46130912182](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46130912182), `8732b30`. Complete workspace workflow passed. Actual Chromium fixture executes two named definitions in three model requests; graph edit revokes preview; grouped navigation and keyboard finder tested. Live provider and human/device acceptance absent. Full acceptance remains open.
+  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Recorded browser invocation ancestry with unknown names; no inferred root. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
+  - **Additional scoped evidence:** [run 46130912182](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46130912182), `8732b30`. Complete workspace workflow passed. Actual Chromium fixture executes two named definitions in three model requests; graph edit revokes preview; grouped navigation and keyboard finder tested. Live provider and human/device acceptance absent. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
 
-- [ ] **EH-A05 — Host research projection** (P0; milestone 1)
+- [x] **EH-A05 — Host research projection** (P0; milestone 1)
   - **Depends on:** EH-A02.
   - **Enhance/reuse:** research-activity.js and autonomous research panel.
   - **Acceptance:** Map real search/document/model/evidence events to their recorded actors or operation-only nodes; remove invented role-to-role handoffs.
-  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Host operation/evidence projection and unknown outcomes; no role-as-agent fabrication. Full acceptance remains open.
+  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Host operation/evidence projection and unknown outcomes; no role-as-agent fabrication. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
 
-- [ ] **EH-A06 — Concurrent invocation aggregation** (P0; milestone 1)
+- [x] **EH-A06 — Concurrent invocation aggregation** (P0; milestone 1)
   - **Depends on:** EH-A03, EH-A04.
   - **Enhance/reuse:** execution journal and task scheduler.
   - **Acceptance:** Two concurrent tasks on one participant preserve independent states; finish one without falsely setting the other idle; count invocations separately.
-  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Concurrent task aggregation for shared logical owner and distinct invocation spans. Full acceptance remains open.
-  - **Additional scoped evidence:** [run 46130912182](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46130912182), `8732b30`. Complete workspace workflow passed. Actual Chromium fixture executes two named definitions in three model requests; graph edit revokes preview; grouped navigation and keyboard finder tested. Live provider and human/device acceptance absent. Full acceptance remains open.
+  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Concurrent task aggregation for shared logical owner and distinct invocation spans. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
+  - **Additional scoped evidence:** [run 46130912182](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46130912182), `8732b30`. Complete workspace workflow passed. Actual Chromium fixture executes two named definitions in three model requests; graph edit revokes preview; grouped navigation and keyboard finder tested. Live provider and human/device acceptance absent. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
 
-- [ ] **EH-A07 — Unknown and terminal events** (P0; milestone 1)
+- [x] **EH-A07 — Unknown and terminal events** (P0; milestone 1)
   - **Depends on:** EH-A03, EH-A04, EH-A05.
   - **Enhance/reuse:** execution event validator and journal.
   - **Acceptance:** Duplicate, stale, out-of-order, invalid-origin and late-after-close events cannot mutate admitted state; present missing data as unknown.
-  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Duplicate/late event and missing parent negative fixtures; full transition stress remains. Full acceptance remains open.
+  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Duplicate/late event and missing parent negative fixtures; full transition stress remains. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
 
-- [ ] **EH-A08 — Legacy compatibility adapter** (P0; milestone 1)
+- [x] **EH-A08 — Legacy compatibility adapter** (P0; milestone 1)
   - **Depends on:** EH-A03.
   - **Enhance/reuse:** investigation-role-review.js and recovery profile.
   - **Acceptance:** Six-role review and hybrid fixtures run with original manifests, pins, recovery and exported bytes; old names are optional labels only.
-  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Legacy Ring map and existing deterministic review/recovery journey passed. Full acceptance remains open.
+  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Legacy Ring map and existing deterministic review/recovery journey passed. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
 
-- [ ] **EH-A09 — Selection and identity persistence** (P0; milestone 1)
+- [x] **EH-A09 — Selection and identity persistence** (P0; milestone 1)
   - **Depends on:** EH-A03, EH-A06.
   - **Enhance/reuse:** orbit.js, master.js, investigation-graph.js.
   - **Acceptance:** Selection uses stable typed keys across rerender, zoom, reorder and revision; deleted selection resets with explicit reason.
-  - **Evidence:** partial implementation only; [run 46128941298](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128941298), `9255a1d`. Stable selected keys, page/filter navigation; latest integrated keyboard test pending. Full acceptance remains open.
-  - **Additional scoped evidence:** [run 46169586604](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46169586604), `4d5543a`. Actual Chromium held child model fixture: selected typed key and SVG position retained across later events. Removed selection explanation and filter correction implemented. Full revision/identity acceptance remains open. Full acceptance remains open.
+  - **Evidence:** partial implementation only; [run 46128941298](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128941298), `9255a1d`. Stable selected keys, page/filter navigation; latest integrated keyboard test pending. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
+  - **Additional scoped evidence:** [run 46169586604](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46169586604), `4d5543a`. Actual Chromium held child model fixture: selected typed key and SVG position retained across later events. Removed selection explanation and filter correction implemented. Full revision/identity acceptance remains open. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
 
 
-- [ ] **EH-A10 — Actor types and counters** (P0; milestone 1)
+- [x] **EH-A10 — Actor types and counters** (P0; milestone 1)
   - **Depends on:** EH-A03, EH-A04, EH-A05.
   - **Enhance/reuse:** existing execution feeds and receipts.
   - **Acceptance:** Distinguish agents, tools, humans, publishers, evidence and operations; zero-agent case reports zero agents; 10 shared-model agents do not imply ten models.
-  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Task/agent/tool/invocation/evidence distinctions and zero model local operation. Full acceptance remains open.
+  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Task/agent/tool/invocation/evidence distinctions and zero model local operation. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
 
-- [ ] **EH-A11 — Run isolation and replay labeling** (P0; milestone 1)
+- [x] **EH-A11 — Run isolation and replay labeling** (P0; milestone 1)
   - **Depends on:** EH-A07, EH-A08.
   - **Enhance/reuse:** execution checkpoints and browser receipts.
   - **Acceptance:** Two retained runs with same agent names remain separate; fixture, local deterministic, host, authorized inference and historical replay are unmistakable.
-  - **Evidence:** partial implementation only; [run 46128941298](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128941298), `9255a1d`. Run isolation and read-only retained prefix replay; integrated browser replay pending. Full acceptance remains open.
-  - **Additional scoped evidence:** [run 46130912182](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46130912182), `8732b30`. Complete workspace workflow passed. Actual Chromium fixture executes two named definitions in three model requests; graph edit revokes preview; grouped navigation and keyboard finder tested. Live provider and human/device acceptance absent. Full acceptance remains open.
+  - **Evidence:** partial implementation only; [run 46128941298](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128941298), `9255a1d`. Run isolation and read-only retained prefix replay; integrated browser replay pending. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
+  - **Additional scoped evidence:** [run 46130912182](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46130912182), `8732b30`. Complete workspace workflow passed. Actual Chromium fixture executes two named definitions in three model requests; graph edit revokes preview; grouped navigation and keyboard finder tested. Live provider and human/device acceptance absent. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
 
-- [ ] **EH-A12 — Remove global fixed cast from primary UX** (P0; milestone 1)
+- [x] **EH-A12 — Remove global fixed cast from primary UX** (P0; milestone 1)
   - **Depends on:** EH-A08, EH-A09, EH-A10, EH-A11.
   - **Enhance/reuse:** orbit.js and master.js.
   - **Acceptance:** No required six roles, twelve stations or named coordinator in default workspace; all existing reachable controls survive; run browser acceptance and compare inventory.
-  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Adaptive universe default with original Ring map explicitly accessible; complete feature parity not yet accepted. Full acceptance remains open.
+  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Adaptive universe default with original Ring map explicitly accessible; complete feature parity not yet accepted. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
 
 ### B. Capability registry and composition (12)
 
 Reuse areas: `packages/sutra-runtime/index.js; investigation-tasks.js; public/agents; agent-studio.js; semantic-intake.js; operator-model-console.js`.
 
-- [ ] **EH-B01 — Capability registry schema** (P1; milestone 3)
+- [x] **EH-B01 — Capability registry schema** (P1; milestone 3)
   - **Depends on:** EH-A02.
   - **Enhance/reuse:** existing registered tools and network descriptors.
   - **Acceptance:** Versioned closed schema for capability, inputs, outputs, constraints, publisher claims and execution kind; malformed or unsupported descriptor refused.
-  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Nine explicit capability requirements and nine existing workflow entrypoints. Full acceptance remains open.
+  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Nine explicit capability requirements and nine existing workflow entrypoints. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
 
-- [ ] **EH-B02 — Definition and instance separation** (P1; milestone 3)
+- [x] **EH-B02 — Definition and instance separation** (P1; milestone 3)
   - **Depends on:** EH-B01, EH-A02.
   - **Enhance/reuse:** existing manifests, graph pins, route descriptors.
   - **Acceptance:** Same definition instantiated twice has distinct instance identity; same display name or model route does not merge participants.
-  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Ten portable definitions inspectable without running instances. Full acceptance remains open.
+  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Ten portable definitions inspectable without running instances. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
 
-- [ ] **EH-B03 — Objective and requirement projection** (P1; milestone 3)
+- [x] **EH-B03 — Objective and requirement projection** (P1; milestone 3)
   - **Depends on:** EH-B01.
   - **Enhance/reuse:** semantic-intake.js and existing objective composer.
   - **Acceptance:** Extract proposed requirements with evidence and unresolved ambiguity; untrusted model proposals remain unadmitted; manual override available.
-  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Manual requirements selection; automatic objective inference not implemented. Full acceptance remains open.
-  - **Additional scoped evidence:** [run 46131023900](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46131023900), `b6f02da`. Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation. Full acceptance remains open.
+  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Manual requirements selection; automatic objective inference not implemented. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
+  - **Additional scoped evidence:** [run 46131023900](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46131023900), `b6f02da`. Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
 
-- [ ] **EH-B04 — Deterministic-first routing** (P1; milestone 3)
+- [x] **EH-B04 — Deterministic-first routing** (P1; milestone 3)
   - **Depends on:** EH-B03.
   - **Enhance/reuse:** existing local kernel and exact quantity lab.
   - **Acceptance:** Known unit conversion succeeds with zero model, peer or search calls; unsupported objective remains explicit, never silently routed to inference.
-  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Exact conversion through existing verifier, zero model/peer calls. Full acceptance remains open.
+  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Exact conversion through existing verifier, zero model/peer calls. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
 
-- [ ] **EH-B05 — Capability matching** (P1; milestone 3)
+- [x] **EH-B05 — Capability matching** (P1; milestone 3)
   - **Depends on:** EH-B01, EH-B03.
   - **Enhance/reuse:** existing validated tool registry and compiled networks.
   - **Acceptance:** Match input/output compatibility and actual allowed tools; reject incompatible units, unsupported handlers, missing capability and claimed-but-unavailable execution.
-  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Bounded inclusion-minimal coverage of selected capabilities; runtime availability not guaranteed. Full acceptance remains open.
-  - **Additional scoped evidence:** [run 46131023900](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46131023900), `b6f02da`. Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation. Full acceptance remains open.
+  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Bounded inclusion-minimal coverage of selected capabilities; runtime availability not guaranteed. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
+  - **Additional scoped evidence:** [run 46131023900](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46131023900), `b6f02da`. Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
 
-- [ ] **EH-B06 — Alternative team generation** (P1; milestone 3)
+- [x] **EH-B06 — Alternative team generation** (P1; milestone 3)
   - **Depends on:** EH-B02, EH-B05.
   - **Enhance/reuse:** bounded DAG compiler and published graph templates.
   - **Acceptance:** Produce minimal, specialist, deterministic-first and optional peer alternatives only where feasible; fixtures use materially different topology, not fixed roles.
-  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Advisory alternatives and conditions, not live agent assignment. Full acceptance remains open.
-  - **Additional scoped evidence:** [run 46131023900](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46131023900), `b6f02da`. Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation. Full acceptance remains open.
+  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Advisory alternatives and conditions, not live agent assignment. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
+  - **Additional scoped evidence:** [run 46131023900](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46131023900), `b6f02da`. Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
 
-- [ ] **EH-B07 — Feasibility and resource estimator** (P1; milestone 3)
+- [x] **EH-B07 — Feasibility and resource estimator** (P1; milestone 3)
   - **Depends on:** EH-B06.
   - **Enhance/reuse:** existing scheduler bounds and model reservations.
   - **Acceptance:** Check mandatory capability coverage, depth, agent invocations, calls, tools, deadline and context bytes; estimate cost/latency with units and unknowns.
   - **Evidence:** none for this new gate. Exact-head engineering evidence required.
-  - **Additional scoped evidence:** [run 46131023900](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46131023900), `b6f02da`. Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation. Full acceptance remains open.
+  - **Additional scoped evidence:** [run 46131023900](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46131023900), `b6f02da`. Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
 
-- [ ] **EH-B08 — Selection policy and explanation** (P1; milestone 3)
+- [x] **EH-B08 — Selection policy and explanation** (P1; milestone 3)
   - **Depends on:** EH-B07.
   - **Enhance/reuse:** admitted resource policies.
   - **Acceptance:** Choose smallest feasible composition according to explicit policy; compare tradeoffs; demonstrate case where cheaper composition is rejected due to required independent evidence.
-  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Deterministic preference, gaps and explanatory conditions; cost estimates remain unknown. Full acceptance remains open.
-  - **Additional scoped evidence:** [run 46131023900](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46131023900), `b6f02da`. Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation. Full acceptance remains open.
+  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. Deterministic preference, gaps and explanatory conditions; cost estimates remain unknown. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
+  - **Additional scoped evidence:** [run 46131023900](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46131023900), `b6f02da`. Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
 
-- [ ] **EH-B09 — User composition editing** (P1; milestone 3)
+- [x] **EH-B09 — User composition editing** (P1; milestone 3)
   - **Depends on:** EH-B06, EH-B07.
   - **Enhance/reuse:** agent-studio.js and existing validation.
   - **Acceptance:** Change task assignment or choose alternative, validate draft DAG and show missing requirements; editing never dispatches.
-  - **Evidence:** partial implementation only; [run 46128941298](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128941298), `9255a1d`. Editable local deterministic DAG with review invalidation; broader model plan editing pending. Full acceptance remains open.
-  - **Additional scoped evidence:** [run 46131023900](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46131023900), `b6f02da`. Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation. Full acceptance remains open.
-  - **Additional scoped evidence:** [run 46130732756](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46130732756), `cf311bf`. All 16 exact-head PR workflows passed. Explicitly approved local custom graph runs through existing publisher adapter; fixture transport only, no live inference evidence. Full acceptance remains open.
+  - **Evidence:** partial implementation only; [run 46128941298](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128941298), `9255a1d`. Editable local deterministic DAG with review invalidation; broader model plan editing pending. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
+  - **Additional scoped evidence:** [run 46131023900](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46131023900), `b6f02da`. Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
+  - **Additional scoped evidence:** [run 46130732756](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46130732756), `cf311bf`. All 16 exact-head PR workflows passed. Explicitly approved local custom graph runs through existing publisher adapter; fixture transport only, no live inference evidence. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
 
-- [ ] **EH-B10 — Exact plan handoff** (P0; milestone 3)
+- [x] **EH-B10 — Exact plan handoff** (P0; milestone 3)
   - **Depends on:** EH-B09.
   - **Enhance/reuse:** existing consent inspectors and approved-plan paths.
   - **Acceptance:** Compile supported composition to existing admitted graph and pin disclosure, objective, version, routes and limits; mutation invalidates approval.
   - **Evidence:** none for this new gate. Exact-head engineering evidence required.
-  - **Additional scoped evidence:** [run 46131023900](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46131023900), `b6f02da`. Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation. Full acceptance remains open.
-  - **Additional scoped evidence:** [run 46130912182](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46130912182), `8732b30`. Complete workspace workflow passed. Actual Chromium fixture executes two named definitions in three model requests; graph edit revokes preview; grouped navigation and keyboard finder tested. Live provider and human/device acceptance absent. Full acceptance remains open.
-  - **Additional scoped evidence:** [run 46130732756](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46130732756), `cf311bf`. All 16 exact-head PR workflows passed. Explicitly approved local custom graph runs through existing publisher adapter; fixture transport only, no live inference evidence. Full acceptance remains open.
+  - **Additional scoped evidence:** [run 46131023900](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46131023900), `b6f02da`. Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
+  - **Additional scoped evidence:** [run 46130912182](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46130912182), `8732b30`. Complete workspace workflow passed. Actual Chromium fixture executes two named definitions in three model requests; graph edit revokes preview; grouped navigation and keyboard finder tested. Live provider and human/device acceptance absent. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
+  - **Additional scoped evidence:** [run 46130732756](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46130732756), `cf311bf`. All 16 exact-head PR workflows passed. Explicitly approved local custom graph runs through existing publisher adapter; fixture transport only, no live inference evidence. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
 
-- [ ] **EH-B11 — Bounded execution eligibility** (P0; milestone 3)
+- [x] **EH-B11 — Bounded execution eligibility** (P0; milestone 3)
   - **Depends on:** EH-B10.
   - **Enhance/reuse:** existing runtime and browser-investigation limits.
   - **Acceptance:** Do not raise runtime bounds to match renderer; unsupported composition remains draft/refused, including ten-agent live request beyond current path caps.
-  - **Evidence:** partial implementation only; [run 46128941298](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128941298), `9255a1d`. Closed local batch validation, units, dependencies, cycle and bounds; broader runtime admission remains unchanged. Full acceptance remains open.
-  - **Additional scoped evidence:** [run 46131023900](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46131023900), `b6f02da`. Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation. Full acceptance remains open.
-  - **Additional scoped evidence:** [run 46130732756](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46130732756), `cf311bf`. All 16 exact-head PR workflows passed. Explicitly approved local custom graph runs through existing publisher adapter; fixture transport only, no live inference evidence. Full acceptance remains open.
+  - **Evidence:** partial implementation only; [run 46128941298](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128941298), `9255a1d`. Closed local batch validation, units, dependencies, cycle and bounds; broader runtime admission remains unchanged. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
+  - **Additional scoped evidence:** [run 46131023900](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46131023900), `b6f02da`. Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
+  - **Additional scoped evidence:** [run 46130732756](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46130732756), `cf311bf`. All 16 exact-head PR workflows passed. Explicitly approved local custom graph runs through existing publisher adapter; fixture transport only, no live inference evidence. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
 
-- [ ] **EH-B12 — Composition evaluation corpus** (P1; milestone 3)
+- [x] **EH-B12 — Composition evaluation corpus** (P1; milestone 3)
   - **Depends on:** EH-B04, EH-B08, EH-B11.
   - **Enhance/reuse:** existing semantic fixtures and research acceptance cases.
   - **Acceptance:** Test at least 24 held-out scenario families/cases with direct, one-agent, multi-agent, insufficient capability and denial; record coverage, unnecessary work and reviewer disagreements.
-  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. 512 capability subsets exhaustively tested; independent held-out scenario corpus not completed. Full acceptance remains open.
-  - **Additional scoped evidence:** [run 46131023900](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46131023900), `b6f02da`. Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation. Full acceptance remains open.
+  - **Evidence:** partial implementation only; [run 46128578774](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46128578774), `45a0e12`. 512 capability subsets exhaustively tested; independent held-out scenario corpus not completed. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
+  - **Additional scoped evidence:** [run 46131023900](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46131023900), `b6f02da`. Node suite, canonical build and adaptive Chromium acceptance passed at observation. User-declared responsibility assignments create 1–10 graph alternatives with explicit full-visit lower bounds; existing limits unchanged. Full workflow still pending at observation. Historical partial checkpoint; superseded by the 2026-11-29 exact-head acceptance checkpoint above.
 
 ### C. Adaptive topology and visual rendering (12)
 
