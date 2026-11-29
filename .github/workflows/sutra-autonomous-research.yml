@@ -69,12 +69,15 @@ jobs:
           node-version: '22'
       - run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends bubblewrap poppler-utils poppler-data apparmor-profiles
+          sudo apt-get install -y --no-install-recommends bubblewrap poppler-utils poppler-data tesseract-ocr tesseract-ocr-eng apparmor-profiles
           uname -r
-          dpkg-query -W bubblewrap poppler-utils poppler-data apparmor-profiles
+          dpkg-query -W bubblewrap poppler-utils poppler-data tesseract-ocr tesseract-ocr-eng apparmor-profiles
           bwrap --version
           bwrap --help | grep -- --disable-userns
           pdftotext -v
+          pdftocairo -v
+          tesseract --version
+          tesseract --list-langs | grep -Fx eng
       - name: Enable only the distribution's restricted Bubblewrap AppArmor profile
         shell: bash
         run: |
