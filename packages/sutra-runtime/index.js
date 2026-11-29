@@ -299,7 +299,8 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
   if(remainingDepth<1)return stopRun(new RuntimeError('DEPTH','No composition depth remains for a peer.'));
   let loaded,peer;
   try{
-   const expected=admittedPeer.pins.get(url);if(admittedPeer.pins.size&&!expected)return stopRun(new RuntimeError('PEER_PIN_MISSING','External network is not bound to the inspected artifact set.'));\n    loaded=await loadPeerNetwork({peerUrl:url,inspector:admittedPeer.inspector,fetchImpl:admittedPeer.fetchImpl,disclosureBudget:admittedPeer.disclosureBudget,expectedArtifactDigests:expected,signal:controller.signal,timeoutMs:bounds.timeoutMs,contactTimeoutMs:Math.min(bounds.timeoutMs,5000)});
+   const expected=admittedPeer.pins.get(url);if(admittedPeer.pins.size&&!expected)return stopRun(new RuntimeError('PEER_PIN_MISSING','External network is not bound to the inspected artifact set.'));
+    loaded=await loadPeerNetwork({peerUrl:url,inspector:admittedPeer.inspector,fetchImpl:admittedPeer.fetchImpl,disclosureBudget:admittedPeer.disclosureBudget,expectedArtifactDigests:expected,signal:controller.signal,timeoutMs:bounds.timeoutMs,contactTimeoutMs:Math.min(bounds.timeoutMs,5000)});
    check();assertPublicText(loaded.definition);peer=compileNetwork(loaded.definition,{name:loaded.name,frontMan:loaded.frontMan,limits:{...bounds,maxDepth:remainingDepth}});
    peerArtifacts.push(Object.freeze({name:loaded.name,front:loaded.frontMan,origin:loaded.origin,artifacts:Object.freeze({...loaded.artifacts}),digests:loaded.artifactDigests,bytes:loaded.artifactBytes}));
   }catch(error){
