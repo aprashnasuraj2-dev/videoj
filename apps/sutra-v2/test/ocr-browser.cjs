@@ -47,7 +47,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   assert.match(objective,/Investigate the question and evidence in my uploaded image/);
   assert.notEqual(objective,result,'Untrusted OCR text must not become a privileged question/instruction');
   assert.equal(await page.locator('#review-question').inputValue(),objective,'Neutral image objective populated without another click');
-  assert.equal(await page.locator('#review-staged').innerText(),'1 staged source(s) · 0 reviewed binding(s)','Source was atomically admitted as unverified text');
+  assert.equal(await page.locator('#review-staged').textContent(),'1 staged source(s) · 0 reviewed binding(s)','Source was atomically admitted as unverified text');
   const id=await page.locator('#review-source-pick').inputValue();
   assert.match(id,/^ocr_[a-f0-9]{32}$/);
   assert.equal(await page.locator('#review-select-text').inputValue(),result,'Existing source workspace owns OCR text');

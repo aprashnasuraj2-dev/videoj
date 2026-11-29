@@ -63,7 +63,7 @@ async function initPage(browser,origin,{mobile=false,sw=false}={}){
     const first=await state(page);
     assert.equal(first.state,'completed',first.message);
     report.onlineRecognition=true;
-    assert.equal(await page.locator('#review-staged').innerText(),'1 staged source(s) · 0 reviewed binding(s)');
+    assert.equal(await page.locator('#review-staged').textContent(),'1 staged source(s) · 0 reviewed binding(s)');
     const firstText=await page.locator('#review-select-text').inputValue();
     assert.match(firstText,/SUTRA|OCR|123/i);
     const saved=await page.evaluate(async()=>{const cache=await caches.open('sutra-orbit-static-v2');return (await cache.keys()).map(k=>new URL(k.url).pathname);});
@@ -74,7 +74,7 @@ async function initPage(browser,origin,{mobile=false,sw=false}={}){
     await page.getByRole('button',{name:'Retry local OCR'}).click();
     const offline=await state(page);
     assert.equal(offline.state,'completed','Offline re-recognition failed: '+offline.message);
-    assert.equal(await page.locator('#review-staged').innerText(),'1 staged source(s) · 0 reviewed binding(s)','Retry must be idempotent');
+    assert.equal(await page.locator('#review-staged').textContent(),'1 staged source(s) · 0 reviewed binding(s)','Retry must be idempotent');
     report.offlineRetry=true;
     await page.goto(origin,{waitUntil:'load'});
     assert.match(await page.locator('body').innerText(),/offline/i,'Offline navigation must use existing shell, not fake recovered investigation');
@@ -97,7 +97,7 @@ async function initPage(browser,origin,{mobile=false,sw=false}={}){
     await page.getByRole('button',{name:'Cancel OCR'}).click();
     assert.equal((await state(page,['cancelled'],10000)).state,'cancelled');
     await page.waitForTimeout(1300);
-    assert.equal(await page.locator('#review-staged').innerText(),'0 staged source(s) · 0 reviewed binding(s)','Cancelled scan admitted evidence');
+    assert.equal(await page.locator('#review-staged').textContent(),'0 staged source(s) · 0 reviewed binding(s)','Cancelled scan admitted evidence');
     report.cancellation=true;
     assert.deepEqual(monitor.unknown,[]);
    }finally{await context.close();}
@@ -121,7 +121,7 @@ async function initPage(browser,origin,{mobile=false,sw=false}={}){
     const text=await page.locator('#review-select-text').inputValue();
     assert.match(text,/NEW|222/);
     assert.doesNotMatch(text,/OLD|111/,'A previous image was admitted after replacement');
-    assert.equal(await page.locator('#review-staged').innerText(),'1 staged source(s) · 0 reviewed binding(s)');
+    assert.equal(await page.locator('#review-staged').textContent(),'1 staged source(s) · 0 reviewed binding(s)');
     report.rapidReplacement=true;
     assert.deepEqual(monitor.unknown,[]);
    }finally{await context.close();}
