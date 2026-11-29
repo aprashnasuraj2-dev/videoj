@@ -206,6 +206,18 @@ export async function verifyCompositionPlan(sealed){
  if(!sealed||!closed(sealed,['preview','planPin'])||sealed.preview?.schema!==COMPOSITION_PLAN_SCHEMA||typeof sealed.planPin!=='string'||!PIN.test(sealed.planPin))return false;
  return await sha(sealed.preview)===sealed.planPin;
 }
+export async function compileCompositionHandoff(sealed){
+ if(!await verifyCompositionPlan(sealed))fail('COMPOSITION_PLAN_PIN');
+ const p=sealed.preview,admitted=admitDesign(p.definition),eligibility=executionEligibility(sealed);
+ if(!eligibility.eligible)fail('COMPOSITION_EXECUTION_BOUNDS');
+ const name='composition_'+sealed.planPin.slice(7,19);
+ return freeze({
+  schema:'sutra-composition-handoff/v1',compositionPlanPin:sealed.planPin,version:p.version,
+  routes:[...p.routes],disclosure:[...p.disclosure],limits:p.limits,authority:'NONE',dispatchable:false,
+  prepare:freeze({definition:admitted.definition,name,objective:p.objective,maxModelCalls:p.limits.maxModelCalls}),
+  qualification:'Non-authoritative handoff only. Existing designed execution must independently resolve and validate its configured route, publication fence and explicit approval before any dispatch.'
+ });
+}
 export function executionEligibility(sealed){
  if(!sealed?.preview||sealed.preview.schema!==COMPOSITION_PLAN_SCHEMA)return freeze({eligible:false,reasons:['invalid_plan']});
  const p=sealed.preview,a=delegationAnalysis(p.definition),descriptors=p.requirements.map(id=>descriptorById.get(id));
