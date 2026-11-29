@@ -1789,7 +1789,7 @@
         "id": "V2-L06",
         "sourceRevision": "e45aadf344b9e9a8af6976cb6a827441d9c02ca8",
         "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/45517311759/job/138879970561",
-        "description": "Actual two-origin browser scripted adviser, denial zero traffic, consented requests, 6→2 cost reduction, redundant/forged capability, exact subgroup reversal and actual export; 25 Node groups passed."
+        "description": "Actual two-origin browser scripted adviser, denial zero traffic, consented requests, 6\u21922 cost reduction, redundant/forged capability, exact subgroup reversal and actual export; 25 Node groups passed."
       },
       "scope": "Original requirement and limitations preserved verbatim in CHECKLIST.md and SESSIONS.md; existing evidence applies only at recorded revision.",
       "dependencies": [
@@ -1814,7 +1814,7 @@
         "id": "V2-F06",
         "sourceRevision": "e45aadf344b9e9a8af6976cb6a827441d9c02ca8",
         "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/45517311759/job/138879970561",
-        "description": "Actual two-origin browser scripted adviser, denial zero traffic, consented requests, 6→2 cost reduction, redundant/forged capability, exact subgroup reversal and actual export; 25 Node groups passed."
+        "description": "Actual two-origin browser scripted adviser, denial zero traffic, consented requests, 6\u21922 cost reduction, redundant/forged capability, exact subgroup reversal and actual export; 25 Node groups passed."
       },
       "scope": "Original requirement and limitations preserved verbatim in CHECKLIST.md and SESSIONS.md; existing evidence applies only at recorded revision.",
       "dependencies": [
@@ -1840,7 +1840,7 @@
         "id": "V2-A05",
         "sourceRevision": "e45aadf344b9e9a8af6976cb6a827441d9c02ca8",
         "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/45517311759/job/138879970561",
-        "description": "Actual two-origin browser scripted adviser, denial zero traffic, consented requests, 6→2 cost reduction, redundant/forged capability, exact subgroup reversal and actual export; 25 Node groups passed."
+        "description": "Actual two-origin browser scripted adviser, denial zero traffic, consented requests, 6\u21922 cost reduction, redundant/forged capability, exact subgroup reversal and actual export; 25 Node groups passed."
       },
       "scope": "Original requirement and limitations preserved verbatim in CHECKLIST.md and SESSIONS.md; existing evidence applies only at recorded revision.",
       "dependencies": [
@@ -1866,7 +1866,7 @@
         "id": "V2-L07",
         "sourceRevision": "e45aadf344b9e9a8af6976cb6a827441d9c02ca8",
         "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/45517311759/job/138879970561",
-        "description": "Actual two-origin browser scripted adviser, denial zero traffic, consented requests, 6→2 cost reduction, redundant/forged capability, exact subgroup reversal and actual export; 25 Node groups passed."
+        "description": "Actual two-origin browser scripted adviser, denial zero traffic, consented requests, 6\u21922 cost reduction, redundant/forged capability, exact subgroup reversal and actual export; 25 Node groups passed."
       },
       "scope": "Original requirement and limitations preserved verbatim in CHECKLIST.md and SESSIONS.md; existing evidence applies only at recorded revision.",
       "dependencies": [
@@ -2060,7 +2060,7 @@
         "id": "V2-F11a",
         "sourceRevision": "cd1e7c176ea9e9b94c75c8550f4e1d9caf1253a1",
         "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/45520409787/job/138890521810",
-        "description": "Go Ed25519 signed actual 3→4→6 event prefixes; 4/4 Go contract groups incl portable external-anchor consumer; ephemeral witness only."
+        "description": "Go Ed25519 signed actual 3\u21924\u21926 event prefixes; 4/4 Go contract groups incl portable external-anchor consumer; ephemeral witness only."
       },
       "scope": "Original requirement and limitations preserved verbatim in CHECKLIST.md and SESSIONS.md; existing evidence applies only at recorded revision.",
       "dependencies": [
@@ -2344,7 +2344,7 @@
     "dependencyCycles": 0,
     "method": "V2-013 exact-source reconciliation: all existing nodes/dependencies retained; scoped evidence appended without completing any gate. Formal boundedness and negative controls checked at a9dd3fc6."
   },
-  "productObjective": "SUTRA is a living computational knowledge system for discovering, challenging, maintaining, revising and acting on important knowledge. Persistent, accountable, model-replaceable investigations—not general chatbot intelligence—are the product.",
+  "productObjective": "SUTRA is a living computational knowledge system for discovering, challenging, maintaining, revising and acting on important knowledge. Persistent, accountable, model-replaceable investigations\u2014not general chatbot intelligence\u2014are the product.",
   "productInvariant": "Conclusions retain dependencies, alternatives, unresolved obligations and historical reproducibility; conditional computation never proves semantic or empirical truth.",
   "productGates": [
     {
@@ -3311,7 +3311,7 @@
         "V2-LK06-SEMANTIC-WORLDS",
         "V2-D24-DISCLOSURE-FRONTIER"
       ],
-      "scope": "Extend source economics and disclosure frontier toward noisy observations, uncertain costs, robust/minimax/regret or justified VOI, shared costs, failed observations and multiple objectives. V2-086 candidate: complete decisive synthetic grid ≤16 cells, bounded six observations, explicit terminal loss and worst cost/exposure, overlapping noisy/failed labels, shared one-time acquisition and abstention. No probabilities or external action. Multi-action oracle, browser and independent replay remain open. V2-138 freezes 30 acquisition development cases before evaluator; explicit expected minimax objective and root; no independent expert annotations or empirical costs. V2-139 candidate executes 30 frozen cases through actual planner and independent matched oracle; exact CI pending; no broad gate credit. V2-140 separate adversarial branching regression checks adaptive versus fixed subsets with identical loss/exposure; not part of frozen 30 cases; CI pending. V2-139 exact acquisition 30/30 matched independent oracle; fixed subset tied exact objective 126; no general superiority. V2-189 planned optional web search/read input adapter under WEB-001–004; no status or broad gate credit change.",
+      "scope": "Extend source economics and disclosure frontier toward noisy observations, uncertain costs, robust/minimax/regret or justified VOI, shared costs, failed observations and multiple objectives. V2-086 candidate: complete decisive synthetic grid \u226416 cells, bounded six observations, explicit terminal loss and worst cost/exposure, overlapping noisy/failed labels, shared one-time acquisition and abstention. No probabilities or external action. Multi-action oracle, browser and independent replay remain open. V2-138 freezes 30 acquisition development cases before evaluator; explicit expected minimax objective and root; no independent expert annotations or empirical costs. V2-139 candidate executes 30 frozen cases through actual planner and independent matched oracle; exact CI pending; no broad gate credit. V2-140 separate adversarial branching regression checks adaptive versus fixed subsets with identical loss/exposure; not part of frozen 30 cases; CI pending. V2-139 exact acquisition 30/30 matched independent oracle; fixed subset tied exact objective 126; no general superiority. V2-189 planned optional web search/read input adapter under WEB-001\u2013004; no status or broad gate credit change.",
       "acceptance": "Information gain distinguished from decision value; report bounds/heuristics, no invented probabilities or global optimality.",
       "evidence": [
         {
@@ -3427,7 +3427,7 @@
         "V2-LK07-AMBIGUITY-REVIEW",
         "V2-LK11-IMPACT-REPORT"
       ],
-      "scope": "Question → evidence → interpretations → review → investigation → conclusion → challenge → revision → export, manual/offline mode, accessible progressive disclosure. V2-057 candidate: manual reviewed workspace now preserves labels, source links, version export, separate pin, caller baseline import and evidence correction impact. Actual browser tests pending; stable candidate IDs, progressive source review, broader canvas, offline independent replay and accessibility acceptance remain open. V2-058 candidate: independent Python bounded living version replay and impact parity against actual browser exports, separately held pins; diagnostic refusal reasons excluded, exact CI pending. V2-108 candidate: exact pinned single-source draft withdrawal with explicit preview/confirmation, complete affected-binding invalidation and unchanged historical versions; no reuse or authority claim; exact CI pending. V2-109 candidate: exact pinned source withdrawal child, stable candidate identifiers, typed unknowns, contextual/target distinction and refused-parent quarantine; full replay, human preview/confirmation, CI pending. V2-110 candidate: independently replayable exact source-withdrawal transformation report, source-ID-bound plan pin, explicit disclosure and stale-export revocation, repinned adversaries; pending CI. V2-113 candidate: actual browser session reuse, independently fresh impact export, private triage boundary and stale-stat invalidation; CI pending. V2-117 candidate: actual atomic source revision browser queue, explicit selection, stale preview/confirmation guard, portable independently replayed report; CI pending. V2-121 candidate: focused probe review cards and bounded review budget integrated with current grid; local stale export guards and actual independent browser artifact replay; CI pending. V2-125: integrated three-operand change mapping, explicit ambiguity and independent browser replay; CI pending. V2-130 verified immediate-only explicit recovery kernel/offline replay; V2-131 browser integration candidate pending. V2-131 exact browser recovery path independently replayed; bounded immediate protocol. V2-135 candidate: reopen exact previously exported transaction with four independent pins and explicit workspace confirmation; CI pending. V2-135 exact nine returned PR workflows green; V2-136 strict saved recovery reopening kernel candidate; browser integration pending. V2-137 candidate: explicit completed recovery reopening and exact comparison baseline in workspace; no recursive recovery, CI pending. V2-141 candidate: named separately retained pin card for local intake, no trust from same sender, no auto-apply; CI pending.",
+      "scope": "Question \u2192 evidence \u2192 interpretations \u2192 review \u2192 investigation \u2192 conclusion \u2192 challenge \u2192 revision \u2192 export, manual/offline mode, accessible progressive disclosure. V2-057 candidate: manual reviewed workspace now preserves labels, source links, version export, separate pin, caller baseline import and evidence correction impact. Actual browser tests pending; stable candidate IDs, progressive source review, broader canvas, offline independent replay and accessibility acceptance remain open. V2-058 candidate: independent Python bounded living version replay and impact parity against actual browser exports, separately held pins; diagnostic refusal reasons excluded, exact CI pending. V2-108 candidate: exact pinned single-source draft withdrawal with explicit preview/confirmation, complete affected-binding invalidation and unchanged historical versions; no reuse or authority claim; exact CI pending. V2-109 candidate: exact pinned source withdrawal child, stable candidate identifiers, typed unknowns, contextual/target distinction and refused-parent quarantine; full replay, human preview/confirmation, CI pending. V2-110 candidate: independently replayable exact source-withdrawal transformation report, source-ID-bound plan pin, explicit disclosure and stale-export revocation, repinned adversaries; pending CI. V2-113 candidate: actual browser session reuse, independently fresh impact export, private triage boundary and stale-stat invalidation; CI pending. V2-117 candidate: actual atomic source revision browser queue, explicit selection, stale preview/confirmation guard, portable independently replayed report; CI pending. V2-121 candidate: focused probe review cards and bounded review budget integrated with current grid; local stale export guards and actual independent browser artifact replay; CI pending. V2-125: integrated three-operand change mapping, explicit ambiguity and independent browser replay; CI pending. V2-130 verified immediate-only explicit recovery kernel/offline replay; V2-131 browser integration candidate pending. V2-131 exact browser recovery path independently replayed; bounded immediate protocol. V2-135 candidate: reopen exact previously exported transaction with four independent pins and explicit workspace confirmation; CI pending. V2-135 exact nine returned PR workflows green; V2-136 strict saved recovery reopening kernel candidate; browser integration pending. V2-137 candidate: explicit completed recovery reopening and exact comparison baseline in workspace; no recursive recovery, CI pending. V2-141 candidate: named separately retained pin card for local intake, no trust from same sender, no auto-apply; CI pending.",
       "acceptance": "Actual browser journey, persistence, cancel/error recovery, keyboard/mobile and no-model pathway.",
       "evidence": [
         {
@@ -5545,7 +5545,7 @@
   },
   "phase2CandidateAcceptance": {
     "pr": 66,
-    "sourceRevision": "b27cd663a1df61b3998f2dcb32677ff0126ad347",
+    "sourceRevision": "6ed9761fa23a709ec54061fbc12b2ac8894070a6",
     "closed": [
       "V2-ORCH-002",
       "V2-ORCH-004",
@@ -5574,10 +5574,11 @@
       "V2-LK10-VERSION-CONTROL",
       "V2-CF-008",
       "V2-VER-006",
-      "V2-ORCH-008"
+      "V2-ORCH-008",
+      "V2-UX-006"
     ],
     "scope": "PR candidate only; release/main unchanged",
     "targetCount": 50,
-    "remainingTargets": 22
+    "remainingTargets": 21
   }
 }

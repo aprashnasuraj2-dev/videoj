@@ -615,7 +615,7 @@
     {
       "id": "V2-CF-003",
       "queueState": "candidate-complete",
-      "acceptance": "Preserve everywhere the distinction between “no witness yet” and “no witness in the fully exhausted declared domain”.",
+      "acceptance": "Preserve everywhere the distinction between \u201cno witness yet\u201d and \u201cno witness in the fully exhausted declared domain\u201d.",
       "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-knowledge/test/semantic-counterfactual.test.mjs",
@@ -912,23 +912,25 @@
     },
     {
       "id": "V2-UX-006",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Integrate #51 provider/operator approval without making model use mandatory.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         ".github/workflows/sutra-v2-operator-browser.yml",
         ".github/workflows/sutra-v2-workspace-browser.yml"
       ],
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514444/job/141082568593",
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514495/job/141082568659"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514495/job/141082568659",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46213756049/job/141193020687"
       ],
-      "missingAcceptance": "Connect operator-approved route choice to exact objective-first workspace investigation with no model mandatory."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Actual objective-first workspace offers the exact sealed question, bindings and contract digest to optional operator approval. The real common consent/vault/budget/council path binds profile, model, disclosure and one-use plan. Revision before or during dispatch revokes the grant and fences output; pinned evidence is unchanged. Scripted adapters remain explicitly synthetic; live provider interoperability is separately gated."
     },
     {
       "id": "V2-UX-007",
       "queueState": "remaining",
-      "acceptance": "Complete one coherent flow: question → evidence → interpretations → review → investigation → conclusion → challenge → revision → impact → export.",
+      "acceptance": "Complete one coherent flow: question \u2192 evidence \u2192 interpretations \u2192 review \u2192 investigation \u2192 conclusion \u2192 challenge \u2192 revision \u2192 impact \u2192 export.",
       "reconciliation": "partial; implementation candidate",
       "implementation": [
         ".github/workflows/sutra-v2-workspace-browser.yml"
@@ -1715,11 +1717,11 @@
     {
       "id": "V2-D24-DISCLOSURE-FRONTIER",
       "queueState": "remaining",
-      "acceptance": "Finish exact browser/independent verification of exposure-constrained acquisition and preserve “budget infeasible” versus “insufficient information”.",
+      "acceptance": "Finish exact browser/independent verification of exposure-constrained acquisition and preserve \u201cbudget infeasible\u201d versus \u201cinsufficient information\u201d.",
       "reconciliation": "uninspected at requirement level",
       "implementation": [],
       "evidence": [],
-      "missingAcceptance": "Finish exact browser/independent verification of exposure-constrained acquisition and preserve “budget infeasible” versus “insufficient information”."
+      "missingAcceptance": "Finish exact browser/independent verification of exposure-constrained acquisition and preserve \u201cbudget infeasible\u201d versus \u201cinsufficient information\u201d."
     },
     {
       "id": "V2-RUNTIME-02",
@@ -1778,38 +1780,38 @@
     {
       "id": "V2-WEB-001",
       "queueState": "remaining",
-      "acceptance": "**P0** — Build isolated disabled-by-default credentialless HTTPS admission and bounded transport: exact disclosure authorization, DNS/IP pinning, per-hop re-admission, robots policy, cancellation, byte/contact/deadline budgets and deterministic refusal/no-contact fixtures.",
+      "acceptance": "**P0** \u2014 Build isolated disabled-by-default credentialless HTTPS admission and bounded transport: exact disclosure authorization, DNS/IP pinning, per-hop re-admission, robots policy, cancellation, byte/contact/deadline budgets and deterministic refusal/no-contact fixtures.",
       "reconciliation": "uninspected at requirement level",
       "implementation": [],
       "evidence": [],
-      "missingAcceptance": "**P0** — Build isolated disabled-by-default credentialless HTTPS admission and bounded transport: exact disclosure authorization, DNS/IP pinning, per-hop re-admission, robots policy, cancellation, byte/contact/deadline budgets and deterministic refusal/no-contact fixtures."
+      "missingAcceptance": "**P0** \u2014 Build isolated disabled-by-default credentialless HTTPS admission and bounded transport: exact disclosure authorization, DNS/IP pinning, per-hop re-admission, robots policy, cancellation, byte/contact/deadline budgets and deterministic refusal/no-contact fixtures."
     },
     {
       "id": "V2-WEB-002",
       "queueState": "remaining",
-      "acceptance": "**P1** — Implement standalone bounded web_search/web_read with configured provider routing, accurate intent/status, deterministic ranking, inert extraction and typed untrusted snapshots with raw/extracted digests.",
+      "acceptance": "**P1** \u2014 Implement standalone bounded web_search/web_read with configured provider routing, accurate intent/status, deterministic ranking, inert extraction and typed untrusted snapshots with raw/extracted digests.",
       "reconciliation": "uninspected at requirement level",
       "implementation": [],
       "evidence": [],
-      "missingAcceptance": "**P1** — Implement standalone bounded web_search/web_read with configured provider routing, accurate intent/status, deterministic ranking, inert extraction and typed untrusted snapshots with raw/extracted digests."
+      "missingAcceptance": "**P1** \u2014 Implement standalone bounded web_search/web_read with configured provider routing, accurate intent/status, deterministic ranking, inert extraction and typed untrusted snapshots with raw/extracted digests."
     },
     {
       "id": "V2-WEB-003",
       "queueState": "remaining",
-      "acceptance": "**P1** — Verify standalone interface and compatibility: explicit construction, disabled/unregistered defaults, no reverse dependencies or changes to core behavior; existing security primitive consumers retain their contracts.",
+      "acceptance": "**P1** \u2014 Verify standalone interface and compatibility: explicit construction, disabled/unregistered defaults, no reverse dependencies or changes to core behavior; existing security primitive consumers retain their contracts.",
       "reconciliation": "uninspected at requirement level",
       "implementation": [],
       "evidence": [],
-      "missingAcceptance": "**P1** — Verify standalone interface and compatibility: explicit construction, disabled/unregistered defaults, no reverse dependencies or changes to core behavior; existing security primitive consumers retain their contracts."
+      "missingAcceptance": "**P1** \u2014 Verify standalone interface and compatibility: explicit construction, disabled/unregistered defaults, no reverse dependencies or changes to core behavior; existing security primitive consumers retain their contracts."
     },
     {
       "id": "V2-WEB-004",
       "queueState": "remaining",
-      "acceptance": "**P1** — Verify isolated security, correctness and regression at exact revision with hostile deterministic fixtures, cancellation, resource/concurrency limits, offline snapshot integrity and foundation non-regression; no live provider claim.",
+      "acceptance": "**P1** \u2014 Verify isolated security, correctness and regression at exact revision with hostile deterministic fixtures, cancellation, resource/concurrency limits, offline snapshot integrity and foundation non-regression; no live provider claim.",
       "reconciliation": "uninspected at requirement level",
       "implementation": [],
       "evidence": [],
-      "missingAcceptance": "**P1** — Verify isolated security, correctness and regression at exact revision with hostile deterministic fixtures, cancellation, resource/concurrency limits, offline snapshot integrity and foundation non-regression; no live provider claim."
+      "missingAcceptance": "**P1** \u2014 Verify isolated security, correctness and regression at exact revision with hostile deterministic fixtures, cancellation, resource/concurrency limits, offline snapshot integrity and foundation non-regression; no live provider claim."
     },
     {
       "id": "V2-EXT-001",
@@ -2332,8 +2334,8 @@
   "targetAudit": {
     "schema": "sutra-phase2-target-audit/v1",
     "baseline": "c5feac5af48b97e420a1cd958ef525c5cabaa3a4",
-    "latestVerifiedSource": "b27cd663a1df61b3998f2dcb32677ff0126ad347",
-    "currentCandidate": "b27cd663a1df61b3998f2dcb32677ff0126ad347",
+    "latestVerifiedSource": "6ed9761fa23a709ec54061fbc12b2ac8894070a6",
+    "currentCandidate": "6ed9761fa23a709ec54061fbc12b2ac8894070a6",
     "targetCount": 50,
     "canonicalClosures": 0,
     "qualification": "Exact candidate acceptances are individually pinned to completed 16/16 workflow source revisions, not inherited by newer heads; canonical main and release acceptance remain unchanged.",
@@ -3278,9 +3280,9 @@
       },
       {
         "id": "V2-UX-006",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Actual operator approval lifecycle is tested in browser; independent local/manual browser flow also executes.",
-        "missingAcceptance": "Connect operator-approved route choice to exact objective-first workspace investigation with no model mandatory.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "Actual objective-first workspace offers the exact sealed question, bindings and contract digest to optional operator approval. The real common consent/vault/budget/council path binds profile, model, disclosure and one-use plan. Revision before or during dispatch revokes the grant and fences output; pinned evidence is unchanged. Scripted adapters remain explicitly synthetic; live provider interoperability is separately gated.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "operator",
@@ -3295,7 +3297,17 @@
             "anchor": "Verify actual offline history capability and recovery boundary"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [
+          "2f420f8593aeee161606265c23ca818b2f4c7624",
+          "6ed9761fa23a709ec54061fbc12b2ac8894070a6"
+        ],
+        "acceptanceEvidence": {
+          "sourceRevision": "6ed9761fa23a709ec54061fbc12b2ac8894070a6",
+          "run": 46213756049,
+          "job": 141193020687,
+          "path": "apps/sutra-v2/test/model-approval-browser.cjs",
+          "scope": "Actual objective-first workspace offers the exact sealed question, bindings and contract digest to optional operator approval. The real common consent/vault/budget/council path binds profile, model, disclosure and one-use plan. Revision before or during dispatch revokes the grant and fences output; pinned evidence is unchanged. Scripted adapters remain explicitly synthetic; live provider interoperability is separately gated."
+        }
       },
       {
         "id": "V2-UX-007",
@@ -3475,7 +3487,7 @@
         "changedInSession": []
       }
     ],
-    "candidateClosures": 28,
+    "candidateClosures": 29,
     "promotions": [
       {
         "id": "V2-ORCH-002",
@@ -3700,6 +3712,14 @@
         "job": 141182316702,
         "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46210312083/job/141182316702",
         "description": "Real objective-first workspace browser begins with publisher capability API refusal (503), no provider POST, then disables all network connectivity, including every remote/local model route. Exact objective stages locally through explicit manual entry; two source records, reviewed bindings, conditional proposals, divergent interpretations, clarification, finite worlds, streaming/probe review, baseline recovery, corrected evidence and revision-impact exports all execute without a single network request after outage. Independent Python replays actual browser exports; no model, semantic truth, human-usability or external availability claim."
+      },
+      {
+        "id": "V2-UX-006",
+        "sourceRevision": "6ed9761fa23a709ec54061fbc12b2ac8894070a6",
+        "run": 46213756049,
+        "job": 141193020687,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46213756049/job/141193020687",
+        "description": "Actual objective-first workspace offers the exact sealed question, bindings and contract digest to optional operator approval. The real common consent/vault/budget/council path binds profile, model, disclosure and one-use plan. Revision before or during dispatch revokes the grant and fences output; pinned evidence is unchanged. Scripted adapters remain explicitly synthetic; live provider interoperability is separately gated."
       }
     ],
     "acceptanceSources": {
@@ -4021,6 +4041,53 @@
           {
             "run": 46210312083,
             "job": 141182316702,
+            "conclusion": "success"
+          }
+        ]
+      },
+      "6ed9761fa23a709ec54061fbc12b2ac8894070a6": {
+        "successfulRuns": [
+          46213755968,
+          46213756034,
+          46213756018,
+          46213756642,
+          46213755869,
+          46213755878,
+          46213755911,
+          46213755876,
+          46213756049,
+          46213755906,
+          46213755954,
+          46213755873,
+          46213755947,
+          46213755881,
+          46213755871,
+          46213755953
+        ],
+        "jobs": [
+          {
+            "run": 46213756049,
+            "job": 141193020687,
+            "conclusion": "success"
+          },
+          {
+            "run": 46213755871,
+            "job": 141193020648,
+            "conclusion": "success"
+          },
+          {
+            "run": 46213755953,
+            "job": 141193020336,
+            "conclusion": "success"
+          },
+          {
+            "run": 46213755953,
+            "job": 141193020626,
+            "conclusion": "success"
+          },
+          {
+            "run": 46213755953,
+            "job": 141193020628,
             "conclusion": "success"
           }
         ]
