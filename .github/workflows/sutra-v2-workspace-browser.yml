@@ -76,6 +76,20 @@ jobs:
         run: node apps/sutra-v2/test/autonomous-workspace.cjs
       - name: Verify browser-owned bounded query and document selection
         run: node apps/sutra-v2/test/browser-research-orchestration.cjs
+      - name: Verify consented signed observations through actual workspace admission
+        run: |
+          node apps/sutra-v2/test/observation-workspace.cjs
+          python3 packages/sutra-knowledge/reference/test_workspace_observation.py apps/sutra-v2/test-output
+      - name: Preserve signed observation and independent replay evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-authenticated-workspace-observation
+          path: |
+            apps/sutra-v2/test-output/authenticated-workspace-path.*
+            apps/sutra-v2/test-output/observation-*.json
+            apps/sutra-v2/test-output/observation-signer.pem
+          if-no-files-found: warn
       - name: Exercise research disagreement through reviewed revision and proof export
         run: |
           node apps/sutra-v2/test/research-revision.cjs
