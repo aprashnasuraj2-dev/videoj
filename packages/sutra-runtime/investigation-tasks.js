@@ -115,6 +115,6 @@ export async function runTaskGraph({tasks,handlers,runId,version,concurrency=2,m
   if(stopReason){for(const task of order)if(['queued','scheduled','executing','validating'].includes(states.get(task.id)))emit(task,'cancelled');}
   // Stale/cancelled runs return metadata only, not previously admitted partial artifacts.
   const status=stopReason??(order.every(t=>states.get(t.id)==='completed')?'completed':order.some(t=>states.get(t.id)==='queued')?'paused':'partial');emitter?.emit('run.close',{status});
-  return bindRecoveryResultPrincipal(Object.freeze({runId,version,status,tasks:Object.freeze(order.map(t=>Object.freeze({id:t.id,agentId:t.agentId,kind:t.kind,status:states.get(t.id)}))),artifacts:Object.freeze(stopReason?[]:order.filter(t=>artifacts.has(t.id)).map(t=>artifacts.get(t.id)))}),recoveryPrincipalPin);
+  return bindRecoveryResultPrincipal(Object.freeze({runId,version,status,tasks:Object.freeze(order.map(t=>Object.freeze({id:t.id,agentId:t.agentId,kind:t.kind,status:states.get(t.id)}))),artifacts:Object.freeze(stopReason?[]:order.filter(t=>artifacts.has(t.id)).map(t=>artifacts.get(t.id)))}),recoveryPrincipalPin,recoveryAuthorityGeneration);
  }finally{clearTimeout(timer);controller.signal.removeEventListener('abort',wake);signal?.removeEventListener('abort',external);}
 }
