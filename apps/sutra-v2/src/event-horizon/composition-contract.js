@@ -210,7 +210,7 @@ export async function compileCompositionHandoff(sealed){
  if(!await verifyCompositionPlan(sealed))fail('COMPOSITION_PLAN_PIN');
  const p=sealed.preview,admitted=admitDesign(p.definition),eligibility=executionEligibility(sealed);
  if(!eligibility.eligible)fail('COMPOSITION_EXECUTION_BOUNDS');
- if(Object.keys(DEFAULT_EXECUTION_LIMITS).some(k=>p.limits[k]!==DEFAULT_EXECUTION_LIMITS[k]))fail('COMPOSITION_RUNTIME_PROFILE');
+ if(Object.keys(DEFAULT_EXECUTION_LIMITS).some(k=>k!=='maxModelCalls'&&p.limits[k]!==DEFAULT_EXECUTION_LIMITS[k])||p.limits.maxModelCalls>DEFAULT_EXECUTION_LIMITS.maxModelCalls)fail('COMPOSITION_RUNTIME_PROFILE');
  const name='composition_'+sealed.planPin.slice(7,19);
  return freeze({
   schema:'sutra-composition-handoff/v1',compositionPlanPin:sealed.planPin,version:p.version,
