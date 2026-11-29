@@ -170,7 +170,9 @@ assert.equal(cfg.vars.SUTRA_ENABLE_INFERENCE,'false');
 assert.ok(!cfg.routes&&!cfg.assets&&!cfg.workers_dev&&!cfg.preview_urls);
 const guideHeaders=(await read(guide,'_headers')).toString();
 assert.match(guideHeaders,/\/agents\/\*\n  Access-Control-Allow-Origin: \*/);
-assert.equal((guideHeaders.match(/Access-Control-Allow-Origin/g)||[]).length,1);
+assert.match(guideHeaders,/\/\.well-known\/sutra-knowledge\.json\n  Access-Control-Allow-Origin: \*/);
+assert.match(guideHeaders,/\/knowledge\/\*\n  Access-Control-Allow-Origin: \*/);
+assert.equal((guideHeaders.match(/Access-Control-Allow-Origin/g)||[]).length,3);
 assert.doesNotMatch(guideHeaders,/Access-Control-Allow-Credentials/);
 for(const name of ['index.html','agents/agent-manifest.json','agents/checklist.network.json','agents/links.json'])assert.ok(peer.includes(name),name);
 for(const files of [dst,peer])for(const f of files){assert.ok(!/(^|\/)(\.env(?:\.|$)|node_modules|\.git|functions|\.wrangler)(\/|$)/.test(f));assert.ok(!/\.(pem|key|p12)$/i.test(f));}
