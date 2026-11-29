@@ -2,10 +2,10 @@ name: Validate SUTRA knowledge kernel
 on:
   push:
     branches: ['main']
-    paths: ['apps/sutra-v2/**', 'packages/sutra-knowledge/**', 'packages/sutra-runtime/**', 'packages/sutra-inference/**', 'services/sutra-api/**', 'packages/sutra-evidence/**', 'packages/sutra-content-profile/**', 'packages/sutra-source-tools/**', 'apps/sutra/public/content/**', 'apps/sutra/public/transcripts/**', 'apps/sutra/public/media/timing-fixture.mp4', 'apps/sutra/src/seek-policy.js', 'apps/sutra/package.json', 'apps/sutra/package-lock.json', 'apps/sutra-peer/package-lock.json', 'packages/sutra-consent/**', 'packages/sutra-consent/strict-json.js', '.github/workflows/sutra-v2-knowledge.yml', 'docs/sutra-v2/**']
+    paths: ['apps/sutra-v2/**', 'packages/sutra-knowledge/**', 'packages/sutra-runtime/**', 'packages/sutra-inference/**', 'services/sutra-api/**', 'packages/sutra-evidence/**', 'packages/sutra-content-profile/**', 'packages/sutra-source-tools/**', 'apps/sutra/public/content/**', 'apps/sutra/public/transcripts/**', 'apps/sutra/public/media/timing-fixture.mp4', 'apps/sutra/src/seek-policy.js', 'apps/sutra/package.json', 'apps/sutra/package-lock.json', 'apps/sutra-peer/package-lock.json', 'packages/sutra-consent/**', 'packages/sutra-consent/strict-json.js', '.github/workflows/sutra-v2-knowledge.yml', 'docs/sutra-v2/**', 'tools/sutra-knowledge-publisher/**']
   pull_request:
     branches: ['main', 'sutra/master-investigation-ui']
-    paths: ['apps/sutra-v2/**', 'packages/sutra-knowledge/**', 'packages/sutra-runtime/**', 'packages/sutra-inference/**', 'services/sutra-api/**', 'packages/sutra-evidence/**', 'packages/sutra-content-profile/**', 'packages/sutra-source-tools/**', 'apps/sutra/public/content/**', 'apps/sutra/public/transcripts/**', 'apps/sutra/public/media/timing-fixture.mp4', 'apps/sutra/src/seek-policy.js', 'apps/sutra/package.json', 'apps/sutra/package-lock.json', 'apps/sutra-peer/package-lock.json', 'packages/sutra-consent/**', 'packages/sutra-consent/strict-json.js', '.github/workflows/sutra-v2-knowledge.yml', 'docs/sutra-v2/**']
+    paths: ['apps/sutra-v2/**', 'packages/sutra-knowledge/**', 'packages/sutra-runtime/**', 'packages/sutra-inference/**', 'services/sutra-api/**', 'packages/sutra-evidence/**', 'packages/sutra-content-profile/**', 'packages/sutra-source-tools/**', 'apps/sutra/public/content/**', 'apps/sutra/public/transcripts/**', 'apps/sutra/public/media/timing-fixture.mp4', 'apps/sutra/src/seek-policy.js', 'apps/sutra/package.json', 'apps/sutra/package-lock.json', 'apps/sutra-peer/package-lock.json', 'packages/sutra-consent/**', 'packages/sutra-consent/strict-json.js', '.github/workflows/sutra-v2-knowledge.yml', 'docs/sutra-v2/**', 'tools/sutra-knowledge-publisher/**'
 permissions:
   contents: read
   actions: read
@@ -54,6 +54,12 @@ jobs:
           node-version: 24
       - name: Acceptance hardening regressions
         run: node --test packages/sutra-knowledge/test/clarification-plan.test.mjs packages/sutra-knowledge/test/specialist-extract-review.test.mjs packages/sutra-knowledge/test/empirical-profile.test.mjs packages/sutra-knowledge/test/release-evidence-promotion.test.mjs packages/sutra-knowledge/test/paired-benchmark.test.mjs packages/sutra-knowledge/test/benchmark-reproducibility.test.mjs packages/sutra-knowledge/test/specialist-nl-pilot.test.mjs packages/sutra-knowledge/test/acceptance-pathways-and-review.test.mjs packages/sutra-knowledge/test/acceptance-corpus-economics-learner.test.mjs tools/sutra-evaluation/reproducible-build.test.mjs packages/sutra-knowledge/test/public-research-journeys.test.mjs packages/sutra-knowledge/test/statistical-power.test.mjs docs/sutra-v2/tools/evidence-delta.test.mjs packages/sutra-knowledge/test/matched-direct-comparison.test.mjs apps/sutra-v2/test/reviewed-operation-state.test.mjs packages/sutra-knowledge/test/integrated-performance-repeat.test.mjs packages/sutra-knowledge/test/npm-lock-metadata.test.mjs packages/sutra-inference/test/budget-ledger.test.mjs packages/sutra-inference/test/shared-resource-authority.test.mjs
+      - name: Verify Corrigible Knowledge publication and publisher checker
+        run: |
+          node --test tools/sutra-knowledge-publisher/check.test.mjs
+          node apps/sutra-v2/build.mjs
+          node tools/sutra-knowledge-publisher/check.mjs apps/sutra-v2/dist > "$RUNNER_TEMP/sutra-knowledge-publication-check.json"
+          cat "$RUNNER_TEMP/sutra-knowledge-publication-check.json"
       - name: Execute matched independent arithmetic baseline
         run: node packages/sutra-knowledge/evaluation/matched-direct-comparison.mjs > "$RUNNER_TEMP/sutra-matched-direct-comparison.json"
       - name: Independently replay complete frozen finance and engineering investigations
