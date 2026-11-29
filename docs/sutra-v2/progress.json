@@ -5,7 +5,7 @@
   "legacyBaseline": "9bd76ef8bfd05f323592f21fe4b0841188861693",
   "session": "SUTRA-ORCH-001-common-consent-integration",
   "next": [
-    "V2-ORCH-003",
+    "V2-SEM-007",
     "V2-HIST-009"
   ],
   "state": "Canonical main reconciled; durable-history browser integration verified on main; ORCH-001 common one-shot disclosure consent verified on PR #64 exact implementation head; ORCH-002 is the single active engineering task.",
@@ -1102,6 +1102,12 @@
       "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
       "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941011/job/141274226252",
       "description": "2026-11-29 source-bound reconciliation of bounded research engineering acceptance; actual successful CI job research at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-ORCH-003",
+      "sourceRevision": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46253334503/job/141316298513",
+      "description": "Exact-source 2026-11-29 candidate acceptance. Shared PostgreSQL dispatch authority enforces global/provider/investigation/per-call claims with conservative cost and unknown-outcome accounting across provider workspace and research model broker; all 16 PR workflows passed at the source revision. Search/document/disclosure budgets remain separate by unit semantics; no live billing or deployment claim."
     }
   ],
   "release": "not_authorized",
@@ -13468,14 +13474,14 @@
     "validationBranch": "sutra/v2-validation/v2-182",
     "validationPr": 61,
     "validationMergeAllowed": false,
-    "activeTask": "V2-ORCH-003",
-    "remainingTasks": 53,
+    "activeTask": "V2-SEM-007",
+    "remainingTasks": 52,
     "activeTasks": 1,
-    "completedSinceReset": 111,
-    "remainingIncludingActive": 54,
+    "completedSinceReset": 112,
+    "remainingIncludingActive": 53,
     "externalBlockers": 10,
     "optionalRemainingTasks": 0,
-    "foundationRemainingIncludingActive": 54,
+    "foundationRemainingIncludingActive": 53,
     "explicitPriorityCounts": {
       "P0": 11,
       "P1": 16,
