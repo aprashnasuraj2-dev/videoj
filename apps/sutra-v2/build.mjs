@@ -11,7 +11,7 @@ const vite=resolve(root,'apps/sutra-v2/node_modules/vite/bin/vite.js');
 const run=(cmd,args)=>{const r=spawnSync(cmd,args,{cwd:root,stdio:'inherit',env:process.env});if(r.error)throw r.error;if(r.status!==0)throw Error('Command failed: '+cmd+' '+args.join(' '));};
 if(!existsSync(vite))throw Error('Missing pinned SUTRA toolchain. Run npm ci --prefix apps/sutra-v2 first.');
 run('sh',['packages/sutra-knowledge/support-lattice/build-wasm.sh']);
-run(node,[vite,'build','apps/sutra-v2']);
+run(node,[vite,'build','apps/sutra-v2','--config','apps/sutra-v2/vite.config.mjs']);
 // OCR assets are copied from exact npm-ci dependencies, not fetched at runtime.
 // Prefix is versioned so the opt-in PWA cannot reuse stale workers/core/models.
 const ocr=resolve(here,'dist/ocr-assets/v1');
@@ -29,5 +29,5 @@ for(const [name,source] of [["LICENSE.txt","LICENSE"],["NOTICE.txt","NOTICE"],["
 run('python3',['packages/sutra-knowledge/reference/build_offline_verifier.py','apps/sutra-v2/dist']);
 const html=await readFile(resolve(here,'dist/index.html'),'utf8');
 if(!html.includes('SUTRA')||!html.includes('Debugger for conclusions')||!html.includes('KNOWLEDGE COMPILER'))throw Error('Built artifact is not the SUTRA v2 product entry.');
-for(const file of ['dist/_headers','dist/support-lattice.wasm','dist/sutra-proof-verifier.pyz','dist/sutra-proof-verifier.pyz.sha256'])if(!existsSync(resolve(here,file)))throw Error('Missing staged V2 artifact: '+file);
+for(const file of ['dist/_headers','dist/runtime.js','dist/support-lattice.wasm','dist/sutra-proof-verifier.pyz','dist/sutra-proof-verifier.pyz.sha256'])if(!existsSync(resolve(here,file)))throw Error('Missing staged V2 artifact: '+file);
 console.log(JSON.stringify({product:'sutra-v2',entry:'apps/sutra-v2/dist/index.html',ocrAssets:'ocr-assets/v1/',ocrLanguage:'eng',deployment:false}));
