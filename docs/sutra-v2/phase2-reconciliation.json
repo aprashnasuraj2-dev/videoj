@@ -652,16 +652,19 @@
     },
     {
       "id": "V2-CF-006",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Measure runtime/memory scaling by evaluated worlds and candidate count.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
-        "packages/sutra-knowledge/test/streaming-counterfactual-search.test.mjs"
+        "packages/sutra-knowledge/test/streaming-counterfactual-search.test.mjs",
+        "packages/sutra-knowledge/evaluation/counterfactual-resource.mjs"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46207758406/job/141174268192"
       ],
-      "missingAcceptance": "Measure wall time and peak memory across worlds/candidate counts, including worst-case graphs."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Eleven fresh bounded Linux Node processes measure wall time, CPU, peak RSS and execution accounting across 2/4/8 candidates, 16/64/256/4096 worlds and 13/61-node graphs. Exact CI confirms coverage and execution assertions. These are fixture observations, not a universal latency bound or full worst-case cross-product guarantee."
     },
     {
       "id": "V2-CF-007",
@@ -2306,8 +2309,8 @@
   "targetAudit": {
     "schema": "sutra-phase2-target-audit/v1",
     "baseline": "c5feac5af48b97e420a1cd958ef525c5cabaa3a4",
-    "latestVerifiedSource": "3c8b82e7e5b3d89545738c9121ad69f7cc4143c9",
-    "currentCandidate": "99e7f695911f64bac9d3cc6e6377903b80724758",
+    "latestVerifiedSource": "99e7f695911f64bac9d3cc6e6377903b80724758",
+    "currentCandidate": "f2ca48661fa2cc0aeb786176f7edd524592a2d71",
     "targetCount": 50,
     "canonicalClosures": 0,
     "qualification": "Exact candidate acceptances are individually pinned to completed 16/16 workflow source revisions, not inherited by newer heads; canonical main and release acceptance remain unchanged.",
@@ -2969,9 +2972,9 @@
       },
       {
         "id": "V2-CF-006",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Streaming fixture bounds evaluated worlds/output, not full domain; counters track fresh and reused computations. Added fresh-process candidate/world/graph scale benchmark with counters and resource measurements; exact-head CI and worst-case coverage not yet reconciled.",
-        "missingAcceptance": "Measure wall time and peak memory across worlds/candidate counts, including worst-case graphs.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "Eleven fresh bounded Linux Node processes measure wall time, CPU, peak RSS and execution accounting across 2/4/8 candidates, 16/64/256/4096 worlds and 13/61-node graphs. Exact CI confirms coverage and execution assertions. These are fixture observations, not a universal latency bound or full worst-case cross-product guarantee.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -3439,7 +3442,7 @@
         "changedInSession": []
       }
     ],
-    "candidateClosures": 21,
+    "candidateClosures": 22,
     "promotions": [
       {
         "id": "V2-ORCH-002",
@@ -3608,6 +3611,14 @@
         "job": 141173827255,
         "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46207619685/job/141173827255",
         "description": "Finite raw, hex, Base64, Base64url and percent-escaped representations plus ordered split string leaves are refused at tested request and result boundaries. Credential removal clears derived forms. Residual non-DLP limits explicitly exclude arbitrary transformations, permutations and covert channels."
+      },
+      {
+        "id": "V2-CF-006",
+        "sourceRevision": "99e7f695911f64bac9d3cc6e6377903b80724758",
+        "run": 46207758406,
+        "job": 141174268192,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46207758406/job/141174268192",
+        "description": "Eleven fresh bounded Linux Node processes measure wall time, CPU, peak RSS and execution accounting across 2/4/8 candidates, 16/64/256/4096 worlds and 13/61-node graphs. Exact CI confirms coverage and execution assertions. These are fixture observations, not a universal latency bound or full worst-case cross-product guarantee."
       }
     ],
     "acceptanceSources": {
@@ -3735,6 +3746,38 @@
           {
             "run": 46207619685,
             "job": 141173827418,
+            "conclusion": "success"
+          }
+        ]
+      },
+      "99e7f695911f64bac9d3cc6e6377903b80724758": {
+        "successfulRuns": [
+          46207758396,
+          46207758552,
+          46207758433,
+          46207758545,
+          46207758483,
+          46207758633,
+          46207758388,
+          46207758490,
+          46207758521,
+          46207758386,
+          46207758391,
+          46207758413,
+          46207758462,
+          46207758487,
+          46207758534,
+          46207758406
+        ],
+        "jobs": [
+          {
+            "run": 46207758406,
+            "job": 141174268192,
+            "conclusion": "success"
+          },
+          {
+            "run": 46207758406,
+            "job": 141174268236,
             "conclusion": "success"
           }
         ]

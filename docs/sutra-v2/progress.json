@@ -704,6 +704,12 @@
       "sourceRevision": "3c8b82e7e5b3d89545738c9121ad69f7cc4143c9",
       "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46207619685/job/141173827255",
       "description": "PR #66 candidate only. Finite raw, hex, Base64, Base64url and percent-escaped representations plus ordered split string leaves are refused at tested request and result boundaries. Credential removal clears derived forms. Residual non-DLP limits explicitly exclude arbitrary transformations, permutations and covert channels."
+    },
+    {
+      "id": "V2-CF-006",
+      "sourceRevision": "99e7f695911f64bac9d3cc6e6377903b80724758",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46207758406/job/141174268192",
+      "description": "PR #66 candidate only. Eleven fresh bounded Linux Node processes measure wall time, CPU, peak RSS and execution accounting across 2/4/8 candidates, 16/64/256/4096 worlds and 13/61-node graphs. Exact CI confirms coverage and execution assertions. These are fixture observations, not a universal latency bound or full worst-case cross-product guarantee."
     }
   ],
   "release": "not_authorized",
@@ -13063,18 +13069,18 @@
     "validationPr": 61,
     "validationMergeAllowed": false,
     "activeTask": "V2-ORCH-003",
-    "remainingTasks": 120,
+    "remainingTasks": 119,
     "activeTasks": 1,
-    "completedSinceReset": 48,
-    "remainingIncludingActive": 121,
+    "completedSinceReset": 49,
+    "remainingIncludingActive": 120,
     "externalBlockers": 6,
     "optionalRemainingTasks": 4,
-    "foundationRemainingIncludingActive": 117,
+    "foundationRemainingIncludingActive": 116,
     "explicitPriorityCounts": {
       "P0": 11,
       "P1": 16,
       "P2": 3,
-      "unclassified": 91
+      "unclassified": 90
     },
     "priorityCountQualification": "Explicit roadmap/checklist priorities only; unclassified checklist tasks use dependency order, no inferred priority labels."
   },
@@ -13639,7 +13645,7 @@
   },
   "phase2CandidateAcceptance": {
     "pr": 66,
-    "sourceRevision": "3c8b82e7e5b3d89545738c9121ad69f7cc4143c9",
+    "sourceRevision": "99e7f695911f64bac9d3cc6e6377903b80724758",
     "closed": [
       "V2-ORCH-002",
       "V2-ORCH-004",
@@ -13661,10 +13667,11 @@
       "V2-CF-003",
       "V2-VER-001",
       "V2-ACQ-009",
-      "V2-SEC-006"
+      "V2-SEC-006",
+      "V2-CF-006"
     ],
     "scope": "PR candidate only; release/main unchanged",
     "targetCount": 50,
-    "remainingTargets": 29
+    "remainingTargets": 28
   }
 }
