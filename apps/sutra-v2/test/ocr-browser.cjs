@@ -38,8 +38,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   assert.match(result,/SUTRA|OCR|123/i,'Actual pinned Tesseract returned text from a real image');
   assert.ok(calls.some(x=>x.includes('/ocr-assets/v1/worker.min.js')),'Worker loads automatically only after image selection');
   assert.ok(calls.some(x=>x.includes('/ocr-assets/v1/lang/eng.traineddata.gz')),'Same-origin language model requested');
-  assert.equal(await page.locator('#orb-autonomous-objective').inputValue(),result,'Question inferred from short OCR automatically');
-  assert.equal(await page.locator('#review-question').inputValue(),result,'Canonical question was populated without another click');
+  const objective=await page.locator('#orb-autonomous-objective').inputValue();
+  assert.match(objective,/Investigate the question and evidence in my uploaded image/);
+  assert.notEqual(objective,result,'Untrusted OCR text must not become a privileged question/instruction');
+  assert.equal(await page.locator('#review-question').inputValue(),objective,'Neutral image objective populated without another click');
   assert.equal(await page.locator('#review-staged').innerText(),'1 staged source(s) · 0 reviewed binding(s)','Source was atomically admitted as unverified text');
   const id=await page.locator('#review-source-pick').inputValue();
   assert.match(id,/^ocr_[a-f0-9]{32}$/);
