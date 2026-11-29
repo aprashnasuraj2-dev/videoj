@@ -1,6 +1,7 @@
 import {setTimeout as delay} from 'node:timers/promises';
 import {admitDocumentURL} from './dynamic-public-route-policy.js';
 import {extractPdfDocument,PDF_INPUT_BYTES,probePdfSandbox} from './pdf-parser.js';
+import {extractPdfIntelligence,probePdfIntelligenceSandbox} from './pdf-intelligence.js';
 import {scanHtml} from './html-parser.js';
 import {parseUniqueJson} from '../sutra-consent/strict-json.js';
 import {pinnedPublicHttp} from './pinned-public-http.js';
@@ -39,12 +40,14 @@ export function extractDocument(body,mediaType,url,{allowCrossOriginLinks=false,
  if(!text.trim())fail('EMPTY');
  return Object.freeze({url,mediaType,rawDigest:digest(body),textDigest:digest(text),text,links:Object.freeze(links),metadata:Object.freeze(metadata),parser:mediaType==='text/html'?'bounded-html/v2':'bounded-text/v1',retrievedAt:new Date().toISOString()});
 }
-export function createDocumentReader({authorization,transport=pinnedPublicHttp,parsePdf,minIntervalMs=750}){
+export function createDocumentReader({authorization,transport=pinnedPublicHttp,parsePdf,pdfIntelligence,minIntervalMs=750}){
  assertResearchAuthorization(authorization);
  if(!Number.isSafeInteger(minIntervalMs)||minIntervalMs<0||minIntervalMs>5000)fail('THROTTLE_CONFIG');
  const scope=authorization.plan.scope,allowQuery=scope.allowPublicQueryParameters===true,allowRedirects=scope.allowRedirects===true,routeOptions={allowQuery};
  const robots=new Map(),lastRequest=new Map(),documentRequests=new Map(),throttleTail=new Map();
- const allowPdf=scope.allowPdf===true;let pdfPreflight=null;
+ const allowPdf=scope.allowPdf===true,allowPdfOcr=scope.allowPdfOcr===true;let pdfPreflight=null;
+ const intelligent=pdfIntelligence??Object.freeze({probe:probePdfIntelligenceSandbox,extract:extractPdfIntelligence});
+ if(allowPdfOcr&&(!intelligent||typeof intelligent.probe!=='function'||typeof intelligent.extract!=='function'))fail('PDF_OCR_CONFIG');
  const activeCheck=signal=>{authorization.assertActive();if(signal?.aborted)fail('CANCELLED');};
  async function throttle(origin,signal){
   const prior=throttleTail.get(origin)??Promise.resolve();
@@ -83,7 +86,7 @@ export function createDocumentReader({authorization,transport=pinnedPublicHttp,p
   // All reader entrypoints, including workers, refuse PDF-enabled acquisition
   // before any robots/document contact if the exact parser cannot be sandboxed.
   // The per-authorization preflight is single-flight and never auto-retried.
-  if(allowPdf){pdfPreflight??=probePdfSandbox({signal:authorization.signal,parse:parsePdf});await pdfPreflight;activeCheck(signal);}
+  if(allowPdf){pdfPreflight??=(allowPdfOcr?intelligent.probe({signal:authorization.signal}):probePdfSandbox({signal:authorization.signal,parse:parsePdf}));await pdfPreflight;activeCheck(signal);}
   const chain=[],seen=new Set(),maxBytes=allowPdf?PDF_INPUT_BYTES:DOCUMENT_BYTES,acceptedTypes=['text/html','text/plain','application/json','text/csv'];
   if(allowPdf)acceptedTypes.push('application/pdf');
   for(let hop=0;hop<=3;hop++){
@@ -100,7 +103,7 @@ export function createDocumentReader({authorization,transport=pinnedPublicHttp,p
     if(hop===3)fail('REDIRECT_LIMIT');const next=redirectTarget(current,r.location);chain.push({from:current,to:next,status:r.status});current=next;continue;
    }
    if(r.status!==200)fail('DOCUMENT_RESPONSE');
-   let d;if(r.mediaType==='application/pdf'){if(!allowPdf)fail('PDF_SCOPE');d=await extractPdfDocument(r.body,current,{signal,parse:parsePdf});}
+   let d;if(r.mediaType==='application/pdf'){if(!allowPdf)fail('PDF_SCOPE');d=allowPdfOcr?await intelligent.extract(r.body,current,{signal}):await extractPdfDocument(r.body,current,{signal,parse:parsePdf});}
    else d=extractDocument(r.body,r.mediaType,current,{allowCrossOriginLinks:scope.allowCrossOriginLinks===true,allowQuery});
    activeCheck(signal);return Object.freeze({...d,url:requested,finalUrl:current,redirectChain:Object.freeze(chain.map(Object.freeze))});
   }
