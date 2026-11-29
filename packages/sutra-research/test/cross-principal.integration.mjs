@@ -98,3 +98,48 @@ test('encrypted scoped recovery storage preserves owner isolation, integrity, si
   });
  }finally{await pool.query("DELETE FROM sutra_research.recovery_artifacts WHERE tenant_id IN ('recovery-tenant','other-recovery-tenant')").catch(()=>{});await pool.end();}
 });
+
+test('recovery key policy fences stale writes; migration is bounded, owner-scoped and preserves one-use identity',async()=>{
+ const pool=new pg.Pool({connectionString:url,max:8}),owner={tenantId:'key-rotation-tenant',ownerId:'alice'},bob={...owner,ownerId:'bob'};
+ const legacy=Buffer.alloc(32,11),keyA=Buffer.alloc(32,12),keyB=Buffer.alloc(32,13),version=pin('c'),recoveryProfile='rotation-fixture/v1';
+ const tasks=[{id:'first',kind:'compute',agentId:'local',dependsOn:[]},{id:'second',kind:'compute',agentId:'local',dependsOn:['first']}];
+ const handlers={compute:{execute:({task})=>({versionDigest:version,kind:task.kind,decisionAuthority:'NONE',value:1}),admit:v=>v}};
+ async function cp(p,id){const events=[],result=await runTaskGraph({tasks,handlers,version,executionOrigin:'deterministic',recoveryProfile,recoveryPrincipalPin:recoveryPrincipalPin(p),sealArtifact:sealRoleArtifact,runId:id,maxNewTasks:1,onExecutionEvent:e=>events.push(e)});return createTaskRecoveryCheckpoint({result,events,recoveryProfile});}
+ async function activate(id){const c=await pool.connect();try{await c.query('BEGIN');await c.query('SELECT tenant_id FROM sutra_research.tenant_limits WHERE tenant_id=$1 FOR UPDATE',[owner.tenantId]);await c.query('INSERT INTO sutra_research.recovery_key_policy(tenant_id,active_key_id) VALUES($1,$2) ON CONFLICT(tenant_id) DO UPDATE SET active_key_id=EXCLUDED.active_key_id',[owner.tenantId,id]);await c.query('COMMIT');}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}}
+ const inspectKey=async(p,checkpoint)=>(await pool.query('SELECT key_id,nonce,ciphertext,expires_at FROM sutra_research.recovery_artifacts WHERE tenant_id=$1 AND owner_id=$2 AND checkpoint_pin=$3',[p.tenantId,p.ownerId,checkpoint.pin])).rows[0];
+ try{
+  await pool.query(await readFile(new URL('../storage/postgres-schema.sql',import.meta.url),'utf8'));
+  await pool.query(await readFile(new URL('../storage/postgres-recovery-schema.sql',import.meta.url),'utf8'));
+  await pool.query('DELETE FROM sutra_research.recovery_artifacts WHERE tenant_id=$1',[owner.tenantId]);
+  await pool.query('DELETE FROM sutra_research.recovery_key_policy WHERE tenant_id=$1',[owner.tenantId]);
+  await pool.query("INSERT INTO sutra_research.tenant_limits VALUES ('key-rotation-tenant',20,100000,100000) ON CONFLICT DO NOTHING");
+  const old=createPostgresRecoveryStore(pool,{encryptionKey:legacy}),a=await cp(owner,'rotation_a'),b=await cp(owner,'rotation_b'),other=await cp(bob,'rotation_bob');
+  await old.save(owner,a);await old.save(owner,b);await old.save(bob,other);
+  const before=await inspectKey(owner,a);
+  await activate('keyA');
+  const first=createPostgresRecoveryStore(pool,{encryptionKey:legacy,keyRing:new Map([['keyA',keyA]]),activeKeyId:'keyA'});
+  const next=await cp(owner,'rotation_next');await assert.rejects(old.save(owner,next),{code:'WRITE_KEY_STALE'});
+  // Database trigger also blocks an old binary/raw legacy write.
+  await assert.rejects(pool.query('UPDATE sutra_research.recovery_artifacts SET ciphertext=ciphertext WHERE tenant_id=$1 AND owner_id=$2 AND checkpoint_pin=$3',[owner.tenantId,owner.ownerId,a.pin]),e=>e.code==='23514');
+  assert.deepEqual(await first.migrate(owner,{limit:1}),{migrated:1,expired:0,remaining:1});
+  assert.deepEqual(await first.migrate(owner,{limit:1}),{migrated:1,expired:0,remaining:0});
+  const after=await inspectKey(owner,a);
+  assert.equal(after.key_id,'keyA');assert.notDeepEqual(after.ciphertext,before.ciphertext);assert.equal(+after.expires_at,+before.expires_at);
+  assert.equal((await inspectKey(bob,other)).key_id,null);
+  await first.save(owner,next);
+  await activate('keyB');
+  const second=createPostgresRecoveryStore(pool,{encryptionKey:legacy,keyRing:new Map([['keyA',keyA],['keyB',keyB]]),activeKeyId:'keyB'});
+  await assert.rejects(first.migrate(owner),{code:'WRITE_KEY_STALE'});
+  assert.deepEqual(await second.migrate(owner),{migrated:3,expired:0,remaining:0});
+  assert.deepEqual(await second.migrate(bob),{migrated:1,expired:0,remaining:0});
+  const final=createPostgresRecoveryStore(pool,{keyRing:new Map([['keyB',keyB]]),activeKeyId:'keyB'});
+  await assert.rejects(first.claim(owner,{pin:a.pin,version,recoveryProfile}),{code:'INTEGRITY'});
+  assert.equal((await final.inspect(owner,a.pin)).state,'available');
+  assert.ok(await final.claim(owner,{pin:a.pin,version,recoveryProfile}));
+  assert.equal(await final.claim(owner,{pin:a.pin,version,recoveryProfile}),null);
+  const terminal=await inspectKey(owner,a);assert.equal(terminal.key_id,null);assert.equal(terminal.ciphertext,null);
+ }finally{
+  await pool.query('DELETE FROM sutra_research.recovery_artifacts WHERE tenant_id=$1',[owner.tenantId]).catch(()=>{});
+  await pool.query('DELETE FROM sutra_research.recovery_key_policy WHERE tenant_id=$1',[owner.tenantId]).catch(()=>{});await pool.end();
+ }
+});
