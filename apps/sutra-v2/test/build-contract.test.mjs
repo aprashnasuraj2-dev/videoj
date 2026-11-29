@@ -48,6 +48,10 @@ test('build publishes two portable knowledge links with exact resource pins',asy
   const base=dirname(linkPath);
   const investigation=await readFile(resolve(base,link.investigation.url.replace(/^\.\//,'')));
   assert.equal('sha256:'+sha(investigation),link.investigation.digest);
+  if(link.revision){
+   const revision=await readFile(resolve(base,link.revision.url.replace(/^\.\//,'')));
+   assert.equal('sha256:'+sha(revision),link.revision.digest);
+  }
   for(const dep of link.dependsOn){
    if(dep.url.startsWith('./'))assert.equal('sha256:'+sha(await readFile(resolve(base,dep.url.slice(2)))),dep.digest);
   }
