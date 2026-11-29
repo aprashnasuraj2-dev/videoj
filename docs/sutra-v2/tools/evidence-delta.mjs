@@ -24,6 +24,7 @@ export function checkExactJob(row,run,job){
  if(!state(run,row.run)||run.head_sha!==row.sourceRevision||run.status!=='completed'||run.conclusion!=='success')errors.push('RUN_NOT_EXACT_SUCCESS');
  if(!state(job,row.job)||job.run_id!==row.run||job.head_sha!==row.sourceRevision||job.status!=='completed'||job.conclusion!=='success')errors.push('JOB_NOT_EXACT_SUCCESS');
  if(Number.isSafeInteger(run?.run_attempt)&&Number.isSafeInteger(job?.run_attempt)&&run.run_attempt!==job.run_attempt)errors.push('ATTEMPT_MISMATCH');
+ if(row.verificationSteps!==undefined){if(!Array.isArray(row.verificationSteps)||!row.verificationSteps.length||row.verificationSteps.length>16||new Set(row.verificationSteps).size!==row.verificationSteps.length||row.verificationSteps.some(name=>typeof name!=='string'||!name.trim()||!job?.steps?.some(s=>s.name===name&&s.conclusion==='success')))errors.push('REQUIRED_VERIFICATION_STEP_MISSING');}
  if(!Array.isArray(job?.steps)||!job.steps.some(s=>s.name==='Assert exact candidate revision'&&s.conclusion==='success')&&!job.steps.some(s=>s.name==='Assert exact semantic candidate revision'&&s.conclusion==='success'))errors.push('EXACT_CHECKOUT_STEP_MISSING');
  return errors;
 }

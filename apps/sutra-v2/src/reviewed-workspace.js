@@ -33,7 +33,7 @@ import {searchSemanticCounterfactualChunk,mergeSemanticCounterfactualChunks} fro
 import {compileReviewedExpression} from '../../../packages/sutra-knowledge/reviewed-expression.js';
 import {restoreReviewedSourceDraft,reviseReviewedSourceDraft,withdrawReviewedSourceDraft} from '../../../packages/sutra-knowledge/source-draft-restore.js';
 import {planInvestigationClarifications} from '../../../packages/sutra-knowledge/clarification-plan.js';
-import {previewClarificationAnswers} from '../../../packages/sutra-knowledge/clarification-preview.js';
+import {previewClarificationAnswers,nextMaterialClarifications} from '../../../packages/sutra-knowledge/clarification-preview.js';
 import {auditRevisionReuse} from '../../../packages/sutra-knowledge/revision-reuse-audit.js';
 import {exportInvestigationRoundtrip} from '../../../packages/sutra-knowledge/controlled-roundtrip.js';
 import {sealReviewedDraft,draftComparisonProposal,selectedSpan} from '../../../packages/sutra-knowledge/reviewed-draft.js';
@@ -1435,10 +1435,10 @@ by('clarification-answer-run').onclick=()=>work(async ticket=>{
  previewCurrent=null;by('clarification-preview').textContent='';
  const answers=c.plan.questions.flatMap(q=>{const v=by('clarification-'+q.facet).value;return v===''?[]:[{facet:q.facet,statement:q.answers[Number(v)].statement}];});
  const responseText=JSON.stringify({version:1,versionDigest:current.digest,planDigest:c.digest,budget:c.plan.budget,answers}),responsePin=await casePin(responseText);
- const preview=await previewClarificationAnswers(current.versionText,current.digest,responseText,responsePin);
+ const preview=await previewClarificationAnswers(current.versionText,current.digest,responseText,responsePin),adaptive=await nextMaterialClarifications(current.versionText,current.digest,responseText,responsePin);
  if(ticket!==epoch||current!==semanticCurrent||c!==clarificationCurrent)return;
  previewCurrent={versionText:current.versionText,versionDigest:current.digest,responseText,responsePin,preview};
- by('clarification-preview').textContent=[preview.status.replaceAll('_',' '),...preview.candidates.map(x=>x.id+' · '+x.compatibility.replaceAll('_',' ')+' · '+x.conditionalState),'Original version unchanged. No decision authority.'].join('\n');
+ by('clarification-preview').textContent=[preview.status.replaceAll('_',' '),...preview.candidates.map(x=>x.id+' · '+x.compatibility.replaceAll('_',' ')+' · '+x.conditionalState),adaptive.nextQuestions.length?'Still consequential: '+adaptive.nextQuestions.map(q=>q.question).join(' '):'No further consequential question demonstrated within this plan.',adaptive.unresolvedCandidateIds.length?'Unresolved declarations or computations: '+adaptive.unresolvedCandidateIds.join(', '):'No remaining unresolved declared candidate in this comparison.','Original version unchanged. No decision authority.'].join('\n');
  status('clarification_preview','Answer compatibility preview ready; all candidates remain in the pinned version.');
 });
 by('clarification-export').onclick=()=>{if(previewCurrent&&!busy)download(JSON.stringify(previewCurrent),'sutra-clarification-preview.json','application/json');};
