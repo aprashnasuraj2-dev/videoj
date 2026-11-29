@@ -1,12 +1,13 @@
 // Typed extension contract for the existing investigation node/edge graph.
 // It is data-only: no inference, execution, evidence truth or permission authority.
 export const KNOWLEDGE_OBJECT_KINDS=Object.freeze([
- 'claim','evidence','assumption','hypothesis','definition','observation',
- 'derived_value','contradiction','question','decision','plan','proof'
+ 'claim','evidence','source','assumption','hypothesis','definition','observation',
+ 'quantity','derived_value','computation','candidate_interpretation','contradiction',
+ 'question','decision','plan','proof','receipt','revision'
 ]);
 export const KNOWLEDGE_RELATIONS=Object.freeze([
  'supports','contradicts','defines','observes','derives_from','assumes',
- 'answers','decides','plans_for','proves','refines','provenance'
+ 'answers','decides','plans_for','proves','computes','interprets','records','revises','refines','provenance'
 ]);
 const kinds=new Set(KNOWLEDGE_OBJECT_KINDS),relations=new Set(KNOWLEDGE_RELATIONS);
 const PIN=/^sha256:[a-f0-9]{64}$/,ID=/^[A-Za-z][A-Za-z0-9_.:-]{0,159}$/;
@@ -15,18 +16,22 @@ const exact=(x,ks)=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&Object.key
 const text=(x,n)=>typeof x==='string'&&x.length>0&&x.length<=n&&!/[\u0000-\u001f\u007f]/.test(x)&&!/[\ud800-\udfff]/u.test(x);
 const freeze=x=>{if(x&&typeof x==='object'&&!Object.isFrozen(x)){Object.values(x).forEach(freeze);Object.freeze(x);}return x;};
 const pairRules=Object.freeze({
- supports:[new Set(['claim','hypothesis','decision','proof']),new Set(['evidence','observation','derived_value','claim','proof'])],
- contradicts:[new Set(['claim','hypothesis','observation','derived_value']),new Set(['claim','hypothesis','observation','derived_value'])],
- defines:[new Set(['claim','hypothesis','question','decision','plan','derived_value']),new Set(['definition'])],
- observes:[new Set(['claim','hypothesis','derived_value']),new Set(['observation'])],
- derives_from:[new Set(['derived_value','claim','proof']),new Set(['evidence','observation','derived_value','assumption','definition'])],
- assumes:[new Set(['claim','hypothesis','decision','plan','proof','derived_value']),new Set(['assumption'])],
- answers:[new Set(['claim','decision']),new Set(['question'])],
- decides:[new Set(['decision']),new Set(['claim','hypothesis','contradiction','question','derived_value'])],
- plans_for:[new Set(['plan']),new Set(['decision','question','claim'])],
- proves:[new Set(['proof']),new Set(['claim','derived_value'])],
+ supports:[new Set(['claim','hypothesis','candidate_interpretation','decision','proof','revision']),new Set(['source','evidence','observation','quantity','derived_value','computation','claim','proof','receipt'])],
+ contradicts:[new Set(['claim','hypothesis','candidate_interpretation','observation','quantity','derived_value']),new Set(['claim','hypothesis','candidate_interpretation','observation','quantity','derived_value'])],
+ defines:[new Set(['claim','hypothesis','question','candidate_interpretation','decision','plan','quantity','derived_value','computation']),new Set(['definition'])],
+ observes:[new Set(['claim','hypothesis','quantity','derived_value','candidate_interpretation']),new Set(['observation'])],
+ derives_from:[new Set(['quantity','derived_value','computation','claim','proof','revision']),new Set(['source','evidence','observation','quantity','derived_value','computation','assumption','definition','claim','proof','receipt'])],
+ assumes:[new Set(['claim','hypothesis','candidate_interpretation','decision','plan','proof','quantity','derived_value','computation','revision']),new Set(['assumption'])],
+ answers:[new Set(['claim','candidate_interpretation','decision']),new Set(['question'])],
+ decides:[new Set(['decision']),new Set(['claim','hypothesis','candidate_interpretation','contradiction','question','quantity','derived_value','computation'])],
+ plans_for:[new Set(['plan']),new Set(['decision','question','claim','hypothesis'])],
+ proves:[new Set(['proof']),new Set(['claim','quantity','derived_value','computation'])],
+ computes:[new Set(['computation','quantity','derived_value']),new Set(['quantity','observation','evidence','assumption','definition','computation'])],
+ interprets:[new Set(['candidate_interpretation']),new Set(['question','source','evidence','observation','definition'])],
+ records:[new Set(['receipt']),new Set(['proof','computation','decision','plan','revision'])],
+ revises:[new Set(['revision']),new Set(['claim','hypothesis','candidate_interpretation','decision','plan','computation','proof','revision'])],
  refines:[new Set(KNOWLEDGE_OBJECT_KINDS),new Set(KNOWLEDGE_OBJECT_KINDS)],
- provenance:[new Set(KNOWLEDGE_OBJECT_KINDS),new Set(['evidence','observation','proof'])]
+ provenance:[new Set(KNOWLEDGE_OBJECT_KINDS),new Set(['source','evidence','observation','proof','receipt','revision'])]
 });
 function validPair(edge,nodeIndex){
  const [dependentKinds,dependencyKinds]=pairRules[edge.relation];
@@ -50,14 +55,14 @@ export function createKnowledgeObjectGraph({versionDigest,objects,edges}={}){
  const seen=new Set(),outEdges=[];
  for(const e of edges){
   if(!exact(e,['dependent','dependency','relation','executable','authority'])||typeof e.dependent!=='string'||typeof e.dependency!=='string'||!nodeIndex.has(e.dependent)||!nodeIndex.has(e.dependency)||e.dependent===e.dependency||!relations.has(e.relation)||typeof e.executable!=='boolean'||!text(e.authority,96)||!validPair(e,nodeIndex))fail('EDGE');
-  // Only derivation/assumption/proof dependencies can execute; informational
-  // support/contradiction/provenance cycles are retained as information.
-  if(e.executable&&!['derives_from','assumes','proves'].includes(e.relation))fail('EXECUTABLE_RELATION');
+  // Only relations with deterministic dependency semantics can execute;
+  // review/support/provenance relationships remain informational only.
+  if(e.executable&&!['derives_from','assumes','proves','computes','revises'].includes(e.relation))fail('EXECUTABLE_RELATION');
   const key=[e.dependent,e.dependency,e.relation,e.executable,e.authority].join('\0');if(seen.has(key))fail('DUPLICATE_EDGE');seen.add(key);outEdges.push(freeze({...e}));
  }
  if(executableCycle(nodeIndex,outEdges))fail('EXECUTABLE_CYCLE');
  return freeze({schema:'sutra-investigation-graph-extension/v1',versionDigest,nodes:outNodes,edges:outEdges,
-  qualification:'Typed provenance graph over caller/admitted records. Informational cycles may represent mutual support or contradiction; executable dependency cycles are refused. Graph structure does not establish truth, independence or permission.'});
+  qualification:'Typed, version-bound provenance graph over caller/admitted records. Source/evidence, interpretation, computation, receipt and revision nodes remain data objects; graph structure does not establish truth, independence or permission. Informational cycles may represent mutual support or contradiction; executable dependency cycles are refused.'});
 }
 function rootSet(graph,changedIds){
  if(graph?.schema!=='sutra-investigation-graph-extension/v1'||!Array.isArray(changedIds)||!changedIds.length||changedIds.some(id=>typeof id!=='string'||!graph.nodes.some(o=>o.id===id)))fail('INVALIDATION_INPUT');
