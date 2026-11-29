@@ -32,7 +32,7 @@ const medical={
 };
 function span(source,token){
  // Match complete number tokens, not prefixes of other decimal values.
- const escaped=token.split('.').join('\\\\.');
+ const escaped=token.split('.').join('\\.');
  const matches=[...source.text.matchAll(new RegExp('(?<![0-9.])'+escaped+'(?![0-9.%])','g'))];
  if(matches.length!==1)throw Error('PUBLIC_JOURNEY_SPAN');
  return {start:matches[0].index,end:matches[0].index+token.length};
