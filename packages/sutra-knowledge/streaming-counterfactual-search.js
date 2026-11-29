@@ -69,12 +69,14 @@ export async function searchSemanticCounterfactualChunk({versionText,versionPin,
 // actual evaluation in this process can enter the fast merge; imported JSON
 // must use replaySemanticCounterfactualChunks against separately retained pins.
 export function mergeSemanticCounterfactualChunks(chunks){
- if(!Array.isArray(chunks)||!chunks.length||chunks.length>100000)fail('CHUNKS');
+ if(!Array.isArray(chunks)||!chunks.length||chunks.length>100000||Object.getPrototypeOf(chunks)!==Array.prototype||Reflect.ownKeys(chunks).length!==chunks.length+1)fail('CHUNKS');
  let cursor=0,base=null,fresh=0,reused=0;
  const witnesses=new Map(),eligible=new Map(),counts=new Map();
- for(const c of chunks){
-  if(!c||c.version!==VERSION||!c.coverage||c.coverage.fromIndex!==cursor||!Number.isSafeInteger(c.coverage.evaluatedAssignments)||c.coverage.evaluatedAssignments<1)fail('CHUNK_ORDER');
-  if(!produced.has(c))fail('CHUNK_REPLAY_REQUIRED');
+ for(let i=0;i<chunks.length;i++){
+  const descriptor=Object.getOwnPropertyDescriptor(chunks,String(i));
+  if(!descriptor?.enumerable||!Object.hasOwn(descriptor,'value')||!produced.has(descriptor.value))fail('CHUNK_REPLAY_REQUIRED');
+  const c=descriptor.value;
+  if(c.version!==VERSION||!c.coverage||c.coverage.fromIndex!==cursor||!Number.isSafeInteger(c.coverage.evaluatedAssignments)||c.coverage.evaluatedAssignments<1)fail('CHUNK_ORDER');
   if(!base)base={versionPin:c.versionPin,domainPin:c.domainPin,total:c.coverage.totalAssignments,axes:canonical(c.axes),pairs:canonical(c.eligiblePairs)};
   if(c.versionPin!==base.versionPin||c.domainPin!==base.domainPin||c.coverage.totalAssignments!==base.total||canonical(c.axes)!==base.axes||canonical(c.eligiblePairs)!==base.pairs)fail('CHUNK_IDENTITY');
   if(c.coverage.nextCursor!==cursor+c.coverage.evaluatedAssignments||c.coverage.nextCursor>base.total||c.coverage.complete!==(c.coverage.nextCursor===base.total))fail('CHUNK_COVERAGE');

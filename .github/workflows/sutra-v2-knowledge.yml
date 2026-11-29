@@ -153,6 +153,10 @@ jobs:
           if-no-files-found: error
       - name: Run full JavaScript knowledge regression before external formal dependency
         run: node --test packages/sutra-knowledge/test/*.test.mjs
+      - name: Measure counterfactual resource scaling on fresh bounded processes
+        run: |
+          node packages/sutra-knowledge/evaluation/counterfactual-resource.mjs > sutra-v2-counterfactual-resource.json
+          cat sutra-v2-counterfactual-resource.json
       - name: Bounded recovery state model and unsafe counterexample
         run: sh packages/sutra-knowledge/action-protocol/formal/check.sh
       - name: Rust bounded support lattice and exhaustive reference controls
@@ -276,6 +280,7 @@ jobs:
             sutra-v2-acquisition-independent.json
             sutra-v2-replay-development.json
             sutra-v2-replay-independent.json
+            sutra-v2-counterfactual-resource.json
             sutra-v2-semantic-development.json
             sutra-v2-semantic-independent.json
             sutra-assumption-development.json

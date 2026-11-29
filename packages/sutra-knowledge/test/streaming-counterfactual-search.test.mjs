@@ -43,3 +43,16 @@ test('partial coverage distinguishes unresolved pairs and honors cancellation an
  await assert.rejects(replaySemanticCounterfactualChunks({...input,chunksText,chunksPin,maxEvaluations:2}),/IMPORT_LIMIT/);
  await assert.rejects(replaySemanticCounterfactualChunks({...input,chunksText,chunksPin:'sha256:'+'0'.repeat(64)}),/IMPORT_PIN/);
 });
+
+test('local merge refuses hostile getters, custom iterators and sparse chunk arrays without inspecting forged properties',async()=>{
+ const v=await fixture(),d=await domain(v,2),chunk=await searchSemanticCounterfactualChunk({versionText:v.versionText,versionPin:v.digest,domainText:d.text,domainPin:d.pin,maxEvaluations:3});
+ let ran=0;const fake={get version(){ran++;return chunk.version;}};
+ assert.throws(()=>mergeSemanticCounterfactualChunks([fake]),/CHUNK_REPLAY_REQUIRED/);
+ const getter=[chunk];Object.defineProperty(getter,'0',{enumerable:true,get(){ran++;return chunk;}});
+ assert.throws(()=>mergeSemanticCounterfactualChunks(getter),/CHUNK_REPLAY_REQUIRED/);
+ const iterable=[chunk];iterable[Symbol.iterator]=function*(){ran++;yield chunk;};
+ assert.throws(()=>mergeSemanticCounterfactualChunks(iterable),/CHUNKS/);
+ assert.throws(()=>mergeSemanticCounterfactualChunks(Array(1)),/CHUNKS/);
+ assert.equal(ran,0);
+ assert.equal(mergeSemanticCounterfactualChunks([chunk]).coverage.evaluatedAssignments,3);
+});

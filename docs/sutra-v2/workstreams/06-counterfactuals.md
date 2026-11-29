@@ -45,3 +45,14 @@ The existing reviewed-investigation surface now offers streaming search over the
 ## Phase 2 — independent streaming coverage oracle
 
 Python reconstructs each mixed-radix assignment, independently compiles admitted candidate graphs and evaluates every candidate with exact arithmetic, including producer baseline-reuse rows. It checks full chunk identity, pair coverage, first witnesses, stop semantics and four independently retained pins, bounded to 4,096 assignments and 64 chunks. Browser CI submits the actual downloaded artifact and eight repinned mutations. Explicit ASCII identifier order replaces locale-dependent ordering for portable replay. Intermediate acquisition run 46183105086 failed the pre-existing wrong-source positive fixture; the corrected fixture remains in history. No independent expert or semantic/empirical acceptance claim. Exact-head CI pending.
+
+## Phase 2 — resource measurement and adversarial merge inputs
+A fresh-process benchmark varies 2/4/8 candidate programs, 16/64/256 evaluated
+worlds and near-ceiling 61-node graphs. A two-candidate control exhausts the
+maximum 4096-world chunk. It records actual executed/reused counts, wall and
+CPU time, peak process RSS and output bytes; all coverage and accounting
+assertions remain mandatory. The maximum combined eight-candidate,
+61-node, 4096-world case is not measured. Measurements are synthetic CI
+observations, not production latency targets. Local fast-merge now checks
+dense own data and process-local brand before reading caller-controlled
+properties; imported chunks still require replay. Exact-head CI pending.
