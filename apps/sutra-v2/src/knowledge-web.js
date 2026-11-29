@@ -40,7 +40,7 @@ function setBusy(value){
   const el=by(id);if(el)el.disabled=value||(actionIds.includes(id)&&!supports(id));
  }
 }
-function state(kind,message){by('knowledge-status').dataset.state=kind;by('knowledge-status').textContent=message;}
+function state(kind,message){by('knowledge-status').dataset.state=kind;by('knowledge-web').dataset.state=kind;by('knowledge-status').textContent=message;}
 function operation(value){by('knowledge-operation-result').textContent=typeof value==='string'?value:JSON.stringify(value,null,2);}
 function card(dep,index){
  const article=document.createElement('article');article.className='knowledge-evidence-card';article.dataset.lineage=dep.lineage;
