@@ -153,7 +153,7 @@ export async function projectInvestigationObjectGraph(versionText,expectedPin){
  if(new Set(derivedValues.map(x=>x.state)).size>1){
   if(derivedValues.length>32)fail('OBJECT_GRAPH_CONTRADICTION_BOUND');
   contradictionId='contradiction:conditional_outcomes';
-  const values=derivedValues.map(x=>({id:x.id,state:x.state,contentDigest:x.contentDigest})).sort((a,b)=>sorts(a.id,b.id));
+  const values=derivedValues.map(x=>({id:x.id,state:x.state,contentDigest:x.contentDigest})).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
   const contradictionDigest=await digest({kind:'conditional_outcome_divergence',values});
   add(contradictionId,'contradiction',contradictionDigest,'SYSTEM_CONDITIONAL_DIVERGENCE','conditional_divergence',values.map(x=>x.id));
   for(const value of values)edge(contradictionId,value.id,'derives_from',true,'SYSTEM_CONDITIONAL_DIVERGENCE');
