@@ -54,7 +54,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   // consent before contact, exact linked-resource pins and mobile containment.
   await page.getByRole('button',{name:'Load cash-flow investigation'}).click();
   await page.waitForFunction(()=>document.querySelector('#knowledge-status').dataset.state==='loaded');
-  assert.match(await page.locator('#knowledge-claim-label').innerText(),/cash-flow proxy/i);
+  assert.match(await page.locator('#knowledge-claim-label').innerText(),/FY2023→FY2024 comparison is conditionally positive/i);
   assert.equal(await page.locator('.knowledge-evidence-card').count(),2);
   await page.getByRole('button',{name:'Verify investigation bytes'}).click();
   await page.waitForFunction(()=>document.querySelector('#knowledge-status').dataset.state==='verified');
@@ -65,7 +65,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   await page.getByRole('button',{name:'Find distinguishing observation'}).click();
   await page.waitForFunction(()=>document.querySelector('#knowledge-status').dataset.state==='challenged');
   assert.match(await page.locator('#knowledge-operation-result').innerText(),/DISTINGUISHING_SCENARIO_FOUND/);
-  assert.match(await page.locator('#knowledge-next').innerText(),/agreement did not establish equivalence/i);
+  assert.match(await page.locator('#knowledge-next').innerText(),/previously agreeing admitted interpretations diverge/i);
   await page.getByRole('button',{name:'Preview revision impact'}).click();
   await page.waitForFunction(()=>document.querySelector('#knowledge-status').dataset.state==='revised');
   assert.match(await page.locator('#knowledge-operation-result').innerText(),/sutra-portable-revision-preview\/v1/);
