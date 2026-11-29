@@ -173,10 +173,11 @@ async function readBoundedJson(response,maxBytes,signal,withDigest=false){
 export async function fetchJsonWithConsent({inspector,contact,url,fetchImpl=fetch,maxBytes=65536,signal,timeoutMs=5000,withDigest=false}={}){
   if(!inspector||typeof inspector.perform!=='function')fail('INSPECTOR','A consent inspector is required.');
   if(typeof withDigest!=='boolean')fail('CONTACT_DIGEST','Digest capture must be explicitly selected.');
-  if(!Number.isInteger(maxBytes)||maxBytes<1||maxBytes>65536)fail('CONTACT_SIZE','Response limit must be within 1–65536 bytes.');
-  if(!Number.isInteger(timeoutMs)||timeoutMs<1||timeoutMs>5000)fail('CONTACT_TIMEOUT','Approved GET timeout must be within 1–5000 ms.');
   check(signal);
   const normalized=normalizeContact(contact);
+  const responseLimit=normalized.kind==='knowledge_link'&&withDigest?262144:65536;
+  if(!Number.isInteger(maxBytes)||maxBytes<1||maxBytes>responseLimit)fail('CONTACT_SIZE','Response limit exceeds the bounded contact profile.');
+  if(!Number.isInteger(timeoutMs)||timeoutMs<1||timeoutMs>5000)fail('CONTACT_TIMEOUT','Approved GET timeout must be within 1–5000 ms.');
   let target;
   if(typeof url!=='string'||url.length>2048||/[\u0000-\u001f\u007f]/.test(url))fail('CONTACT_URL','Approved contact URL must be absolute.');
   try{target=new URL(url);}catch{fail('CONTACT_URL','Approved contact URL must be absolute.');}
