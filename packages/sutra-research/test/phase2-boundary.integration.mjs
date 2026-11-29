@@ -160,7 +160,6 @@ test('combined authenticated witness, durable lifecycle, no-fallback and recover
  researchBroker.close();researchAuth.close();
 
  let mcpContacts=0;
- const mcpClient=createExternalReadMcp({url:'https://example.com/mcp',inspector:allowContact,beforeDispatch:async()=>{},fetchImpl:async()=>{mcpContacts++;throw Error('lost MCP response');}});
  await assert.rejects(boundary.perform({
   investigationId:investigation,operationId:pin(208),adapterId:'external-mcp',dispatchMode:'explicit',intent:contact('real-mcp-adapter'),inspector:allowContact
  },(_intent,_active,markDispatch)=>{
@@ -168,14 +167,14 @@ test('combined authenticated witness, durable lifecycle, no-fallback and recover
   return client.listTools();
  }));
  assert.equal(mcpContacts,1);assert.equal((await operationAuthority.status(pin(208))).state,'unknown');
- void mcpClient;
 
  const timingFixture=JSON.parse(await readFile(new URL('../../../apps/sutra/src/fixtures/timing-source.json',import.meta.url),'utf8')),sourceCatalog=[timingFixture.source];
  let sourceContacts=0;
  await assert.rejects(boundary.perform({
-  investigationId:investigation,operationId:pin(209),adapterId:'source-mcp',dispatchMode:'explicit',intent:contact('real-source-adapter'),inspector:allowContact
+  investigationId:investigation,operationId:pin(209),adapterId:'source-mcp',dispatchMode:'explicit',
+  intent:{origin:'https://example.com',kind:'source_read',purpose:'Bounded source RPC fixture',disclosure:['query'],resource:'https://example.com/api/source-tools',preview:{query:'timing'}},inspector:allowContact
  },(_intent,_active,markDispatch)=>{
-  const client=createSourceMcp({origin:'https://example.com',sources:sourceCatalog,inspector:allowContact,beforeDispatch:markDispatch,fetchImpl:async()=>{sourceContacts++;throw Error('lost source response');}});
+  const client=createSourceMcp({origin:'https://example.com',sources:sourceCatalog,beforeDispatch:markDispatch,fetchImpl:async()=>{sourceContacts++;throw Error('lost source response');}});
   return client.callTool('search_lesson',{query:'timing'});
  }));
  assert.equal(sourceContacts,1);assert.equal((await operationAuthority.status(pin(209))).state,'unknown');
