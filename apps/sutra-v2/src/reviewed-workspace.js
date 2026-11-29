@@ -483,8 +483,9 @@ export async function admitLocalOCRSource(candidate,{questionCandidate='',isCurr
  const existingSource=sources.find(s=>s.id===candidate.id);
  if(existingSource&&existingSource.text===candidate.text&&existingSource.lineage===candidate.lineage)
   return {status:'admitted',alreadyPresent:true,sourceId:candidate.id,question:by('question').value,sourceCount:sources.length,authority:'NONE'};
- if(busy||sources.length>=8||existingSource||
-    researchSourceHandoff.read()||['source-id','lineage','source-text'].some(id=>by(id)?.value.trim()))return {status:'refused',reason:'OCR_WORKSPACE_BUSY'};
+ // Machine OCR is appended directly to canonical source state: it neither
+ // reads nor overwrites any unsubmitted manual/research source form fields.
+ if(busy||sources.length>=8||existingSource)return {status:'refused',reason:'OCR_WORKSPACE_BUSY'};
  busy=true;const ticket=epoch;control();
  try{
   const existing=by('question').value;
