@@ -69,12 +69,13 @@ export function createPostgresRecoveryStore(pool,{encryptionKey,keyRing,activeKe
   },
   async inspect(p,pin){const own=principal(p);if(!isPin(pin))fail('IDENTITY');const row=first(await pool.query('SELECT '+metadata+' FROM sutra_research.recovery_artifacts WHERE '+where,[...own,pin]));return row?Object.freeze(row):null;},
   async claim(p,{pin,version,recoveryProfile,authorityGeneration}={}){
-   const own=principal(p),expectedPrincipalPin=recoveryPrincipalPin(p);identity(pin,version,recoveryProfile);
+    const own=principal(p),expectedPrincipalPin=recoveryPrincipalPin(p);identity(pin,version,recoveryProfile);if(!generation(authorityGeneration))fail('AUTHORITY_GENERATION');
    return tx(async c=>{
     const row=first(await c.query('SELECT '+metadata+',nonce,ciphertext,key_id,expires_at<=clock_timestamp() AS expired FROM sutra_research.recovery_artifacts WHERE '+where+' FOR UPDATE',[...own,pin]));
     if(!row||row.state!=='available')return null;
     if(row.expired){await c.query('UPDATE sutra_research.recovery_artifacts SET '+scrub+' WHERE '+where,[...own,pin,'expired']);return null;}
     if(row.version!==version||row.recoveryProfile!==recoveryProfile)fail('IDENTITY');
+     if((row.authorityGeneration??undefined)!==authorityGeneration)fail('AUTHORITY_GENERATION');
     const text=decrypt(own,pin,version,recoveryProfile,row);
     const capability=await prepareTaskRecovery({text,expectedPin:pin,expectedVersion:version,recoveryProfile,expectedPrincipalPin,...(authorityGeneration===undefined?{}:{expectedAuthorityGeneration:authorityGeneration})});
     // Expiry can occur while validating. No expired claim is published.
