@@ -61,6 +61,8 @@ jobs:
       - run: node --test apps/sutra-v2/test/demo-guide.test.mjs
       - name: Verify actual offline history capability and recovery boundary
         run: node apps/sutra-v2/test/durable-recovery.cjs
+      - name: Verify neutral-origin action bridge discovery and public read
+        run: node apps/sutra-v2/test/action-bridge-browser.cjs
       - name: Execute complete browser journey including draft recovery
         run: node apps/sutra-v2/test/browser.cjs
       - name: Independently replay actual browser downloads in isolated Python
@@ -120,6 +122,7 @@ jobs:
           path: |
             apps/sutra-v2/test-output/poisoned-document-*
             apps/sutra-v2/test-output/cross-peer-isolation.json
+            apps/sutra-v2/test-output/action-bridge-browser.json
           if-no-files-found: warn
       - name: Inspect and independently replay larger bounded portable histories
         run: node apps/sutra-v2/test/portable-history.cjs
