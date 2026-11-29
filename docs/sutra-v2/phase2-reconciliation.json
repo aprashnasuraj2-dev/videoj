@@ -398,16 +398,21 @@
     },
     {
       "id": "V2-ACQ-008",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Integrate actual consent before any external observation/source contact.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
-        "packages/sutra-knowledge/test/authenticated-acquisition.test.mjs"
+        "packages/sutra-knowledge/test/authenticated-acquisition.test.mjs",
+        "packages/sutra-knowledge/observation-workspace-host.mjs",
+        "apps/sutra-v2/src/observation-host.js",
+        "apps/sutra-v2/test/observation-workspace.cjs"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46214033859/job/141193900797"
       ],
-      "missingAcceptance": "Browser-to-host authenticated action bridge and verified remote egress policy are not implemented."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Actual browser previews the exact enrolled observation route, random challenge, action/source IDs and request pin before explicit one-use common consent. Denial, forced unchecked button and revoked preview cause zero contacts; current-version checks, cancellation, no retry after attempted contact and default pinned HTTPS DNS/TLS egress refuse unsafe or stale work. Verified with actual loopback TCP and public private-DNS refusal, not a deployed remote signer."
     },
     {
       "id": "V2-ACQ-009",
@@ -430,16 +435,21 @@
     },
     {
       "id": "V2-ACQ-010",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Integrate acquisition planning and result admission into the unified workspace.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
-        "apps/sutra-v2/test/browser.cjs"
+        "apps/sutra-v2/test/browser.cjs",
+        "packages/sutra-knowledge/observation-workspace-host.mjs",
+        "apps/sutra-v2/src/observation-host.js",
+        "apps/sutra-v2/test/observation-workspace.cjs"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46214033859/job/141193900797"
       ],
-      "missingAcceptance": "Authenticated result admission and source-revision consent need integrated host path."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Unified workspace computes a finite acquisition policy, previews a host-owned signed observation route, independently verifies Ed25519/challenge/source/policy in the browser, and requires explicit source-bound receipt admission before path replay. An actual corrected investigation requires a new plan. Independent Go and Python reconstruct the exported receipt/context linkage and policy; source evidence remains unchanged and calibration, applicability and truth remain unknown."
     },
     {
       "id": "V2-ACQ-011",
@@ -899,16 +909,21 @@
     },
     {
       "id": "V2-UX-005",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Integrate #54 acquisition planning/receipt admission under explicit consent.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
-        "apps/sutra-v2/test/browser.cjs"
+        "apps/sutra-v2/test/browser.cjs",
+        "packages/sutra-knowledge/observation-workspace-host.mjs",
+        "apps/sutra-v2/src/observation-host.js",
+        "apps/sutra-v2/test/observation-workspace.cjs"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46214033859/job/141193900797"
       ],
-      "missingAcceptance": "Authenticated external receipt flow requires explicit user consent and trusted host integration."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Actual mobile-width Chromium workspace integrates acquisition planning, exact contact/disclosure preview, explicit one-use consent, browser-verified signed receipt, explicit path admission and separately pinned export. Cancellation after contact discards late data; hypothetical revision invalidates prior grants and exports. No observation endpoint or key is supplied by the browser and no empirical or external decision authority is granted."
     },
     {
       "id": "V2-UX-006",
@@ -2334,8 +2349,8 @@
   "targetAudit": {
     "schema": "sutra-phase2-target-audit/v1",
     "baseline": "c5feac5af48b97e420a1cd958ef525c5cabaa3a4",
-    "latestVerifiedSource": "6ed9761fa23a709ec54061fbc12b2ac8894070a6",
-    "currentCandidate": "6ed9761fa23a709ec54061fbc12b2ac8894070a6",
+    "latestVerifiedSource": "8e553d6c6c2c846425015644468333562caac2f1",
+    "currentCandidate": "8e553d6c6c2c846425015644468333562caac2f1",
     "targetCount": 50,
     "canonicalClosures": 0,
     "qualification": "Exact candidate acceptances are individually pinned to completed 16/16 workflow source revisions, not inherited by newer heads; canonical main and release acceptance remain unchanged.",
@@ -2646,9 +2661,9 @@
       },
       {
         "id": "V2-ACQ-008",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Base signer client did not use common consent. The new host client requires exact one-shot consent, endpoint/body pins and bounded response.",
-        "missingAcceptance": "Browser-to-host authenticated action bridge and verified remote egress policy are not implemented.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "Actual browser previews the exact enrolled observation route, random challenge, action/source IDs and request pin before explicit one-use common consent. Denial, forced unchecked button and revoked preview cause zero contacts; current-version checks, cancellation, no retry after attempted contact and default pinned HTTPS DNS/TLS egress refuse unsafe or stale work. Verified with actual loopback TCP and public private-DNS refusal, not a deployed remote signer.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -2658,8 +2673,19 @@
           }
         ],
         "changedInSession": [
-          "51b56b1fed058a69b5c0c7329c03923c3d35873b"
-        ]
+          "51b56b1fed058a69b5c0c7329c03923c3d35873b",
+          "8e553d6c6c2c846425015644468333562caac2f1"
+        ],
+        "acceptanceEvidence": {
+          "sourceRevision": "8e553d6c6c2c846425015644468333562caac2f1",
+          "run": 46214033859,
+          "job": 141193900797,
+          "artifactId": 15291445620,
+          "artifactSHA256": "e7f449e86efba5423716b58add00b76fc7ba02b2073c470c50ee8f8bc293312a",
+          "independentlyReplayed": true,
+          "path": "apps/sutra-v2/test/observation-workspace.cjs",
+          "scope": "Actual browser previews the exact enrolled observation route, random challenge, action/source IDs and request pin before explicit one-use common consent. Denial, forced unchecked button and revoked preview cause zero contacts; current-version checks, cancellation, no retry after attempted contact and default pinned HTTPS DNS/TLS egress refuse unsafe or stale work. Verified with actual loopback TCP and public private-DNS refusal, not a deployed remote signer."
+        }
       },
       {
         "id": "V2-ACQ-009",
@@ -2690,9 +2716,9 @@
       },
       {
         "id": "V2-ACQ-010",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Actual browser computes and exports robust policy, with failure scenario and stale export invalidation. Manual receipt admission now implemented.",
-        "missingAcceptance": "Authenticated result admission and source-revision consent need integrated host path.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "Unified workspace computes a finite acquisition policy, previews a host-owned signed observation route, independently verifies Ed25519/challenge/source/policy in the browser, and requires explicit source-bound receipt admission before path replay. An actual corrected investigation requires a new plan. Independent Go and Python reconstruct the exported receipt/context linkage and policy; source evidence remains unchanged and calibration, applicability and truth remain unknown.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "browser",
@@ -2702,8 +2728,19 @@
           }
         ],
         "changedInSession": [
-          "583d2764d84a6d9b2a895951dde625aec4d6f5d5"
-        ]
+          "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+          "8e553d6c6c2c846425015644468333562caac2f1"
+        ],
+        "acceptanceEvidence": {
+          "sourceRevision": "8e553d6c6c2c846425015644468333562caac2f1",
+          "run": 46214033859,
+          "job": 141193900797,
+          "artifactId": 15291445620,
+          "artifactSHA256": "e7f449e86efba5423716b58add00b76fc7ba02b2073c470c50ee8f8bc293312a",
+          "independentlyReplayed": true,
+          "path": "apps/sutra-v2/test/observation-workspace.cjs",
+          "scope": "Unified workspace computes a finite acquisition policy, previews a host-owned signed observation route, independently verifies Ed25519/challenge/source/policy in the browser, and requires explicit source-bound receipt admission before path replay. An actual corrected investigation requires a new plan. Independent Go and Python reconstruct the exported receipt/context linkage and policy; source evidence remains unchanged and calibration, applicability and truth remain unknown."
+        }
       },
       {
         "id": "V2-ACQ-011",
@@ -3263,9 +3300,9 @@
       },
       {
         "id": "V2-UX-005",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Actual browser computes policy and exports independent replay; manual trace receipt UI now integrated.",
-        "missingAcceptance": "Authenticated external receipt flow requires explicit user consent and trusted host integration.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "Actual mobile-width Chromium workspace integrates acquisition planning, exact contact/disclosure preview, explicit one-use consent, browser-verified signed receipt, explicit path admission and separately pinned export. Cancellation after contact discards late data; hypothetical revision invalidates prior grants and exports. No observation endpoint or key is supplied by the browser and no empirical or external decision authority is granted.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "browser",
@@ -3275,8 +3312,19 @@
           }
         ],
         "changedInSession": [
-          "583d2764d84a6d9b2a895951dde625aec4d6f5d5"
-        ]
+          "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+          "8e553d6c6c2c846425015644468333562caac2f1"
+        ],
+        "acceptanceEvidence": {
+          "sourceRevision": "8e553d6c6c2c846425015644468333562caac2f1",
+          "run": 46214033859,
+          "job": 141193900797,
+          "artifactId": 15291445620,
+          "artifactSHA256": "e7f449e86efba5423716b58add00b76fc7ba02b2073c470c50ee8f8bc293312a",
+          "independentlyReplayed": true,
+          "path": "apps/sutra-v2/test/observation-workspace.cjs",
+          "scope": "Actual mobile-width Chromium workspace integrates acquisition planning, exact contact/disclosure preview, explicit one-use consent, browser-verified signed receipt, explicit path admission and separately pinned export. Cancellation after contact discards late data; hypothetical revision invalidates prior grants and exports. No observation endpoint or key is supplied by the browser and no empirical or external decision authority is granted."
+        }
       },
       {
         "id": "V2-UX-006",
@@ -3487,7 +3535,7 @@
         "changedInSession": []
       }
     ],
-    "candidateClosures": 29,
+    "candidateClosures": 32,
     "promotions": [
       {
         "id": "V2-ORCH-002",
@@ -3720,6 +3768,30 @@
         "job": 141193020687,
         "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46213756049/job/141193020687",
         "description": "Actual objective-first workspace offers the exact sealed question, bindings and contract digest to optional operator approval. The real common consent/vault/budget/council path binds profile, model, disclosure and one-use plan. Revision before or during dispatch revokes the grant and fences output; pinned evidence is unchanged. Scripted adapters remain explicitly synthetic; live provider interoperability is separately gated."
+      },
+      {
+        "id": "V2-ACQ-008",
+        "sourceRevision": "8e553d6c6c2c846425015644468333562caac2f1",
+        "run": 46214033859,
+        "job": 141193900797,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46214033859/job/141193900797",
+        "description": "Actual browser previews the exact enrolled observation route, random challenge, action/source IDs and request pin before explicit one-use common consent. Denial, forced unchecked button and revoked preview cause zero contacts; current-version checks, cancellation, no retry after attempted contact and default pinned HTTPS DNS/TLS egress refuse unsafe or stale work. Verified with actual loopback TCP and public private-DNS refusal, not a deployed remote signer."
+      },
+      {
+        "id": "V2-ACQ-010",
+        "sourceRevision": "8e553d6c6c2c846425015644468333562caac2f1",
+        "run": 46214033859,
+        "job": 141193900797,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46214033859/job/141193900797",
+        "description": "Unified workspace computes a finite acquisition policy, previews a host-owned signed observation route, independently verifies Ed25519/challenge/source/policy in the browser, and requires explicit source-bound receipt admission before path replay. An actual corrected investigation requires a new plan. Independent Go and Python reconstruct the exported receipt/context linkage and policy; source evidence remains unchanged and calibration, applicability and truth remain unknown."
+      },
+      {
+        "id": "V2-UX-005",
+        "sourceRevision": "8e553d6c6c2c846425015644468333562caac2f1",
+        "run": 46214033859,
+        "job": 141193900797,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46214033859/job/141193900797",
+        "description": "Actual mobile-width Chromium workspace integrates acquisition planning, exact contact/disclosure preview, explicit one-use consent, browser-verified signed receipt, explicit path admission and separately pinned export. Cancellation after contact discards late data; hypothetical revision invalidates prior grants and exports. No observation endpoint or key is supplied by the browser and no empirical or external decision authority is granted."
       }
     ],
     "acceptanceSources": {
@@ -4088,6 +4160,48 @@
           {
             "run": 46213755953,
             "job": 141193020628,
+            "conclusion": "success"
+          }
+        ]
+      },
+      "8e553d6c6c2c846425015644468333562caac2f1": {
+        "successfulRuns": [
+          46214033689,
+          46214033711,
+          46214033714,
+          46214033864,
+          46214033788,
+          46214033708,
+          46214033840,
+          46214033726,
+          46214033818,
+          46214033848,
+          46214033719,
+          46214033758,
+          46214033710,
+          46214033674,
+          46214033859,
+          46214033678
+        ],
+        "jobs": [
+          {
+            "run": 46214033859,
+            "job": 141193900797,
+            "conclusion": "success"
+          },
+          {
+            "run": 46214033678,
+            "job": 141193900294,
+            "conclusion": "success"
+          },
+          {
+            "run": 46214033678,
+            "job": 141193900398,
+            "conclusion": "success"
+          },
+          {
+            "run": 46214033678,
+            "job": 141193900399,
             "conclusion": "success"
           }
         ]
