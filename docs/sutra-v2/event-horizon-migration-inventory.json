@@ -1,0 +1,139 @@
+{
+  "schema": "sutra-event-horizon-migration-inventory/v1",
+  "sourceRevision": "68182fc3e73711e59c5bb10554ce059158185da1",
+  "evidence": {
+    "workflowRun": 46250864931,
+    "screenshots": [
+      "event-horizon-desktop.png",
+      "event-horizon-mobile.png",
+      "event-horizon-ten-owners.png",
+      "event-horizon-designed-run.png"
+    ],
+    "qualification": "Exact-head CI and retained screenshots at the pre-closure baseline. This inventory does not convert legacy fixtures into default runtime requirements."
+  },
+  "fixedAssumptions": [
+    {
+      "id": "legacy-role-enum",
+      "source": "apps/sutra-v2/src/orbit.js",
+      "assumption": "Legacy Ring map ROLE labels and role-indexed presentation",
+      "consumers": [
+        "legacy Ring map",
+        "legacy rehearsal browser assertions"
+      ],
+      "adapter": "Explicit legacy mode only; default Adaptive universe reads validated execution projections."
+    },
+    {
+      "id": "legacy-stations",
+      "source": "apps/sutra-v2/src/orbit.js",
+      "assumption": "Twelve named station presentation slots",
+      "consumers": [
+        "legacy SVG map",
+        "legacy inspector"
+      ],
+      "adapter": "Keep reachable in Ring map; adaptive projection renders arbitrary typed entities."
+    },
+    {
+      "id": "role-review-fixtures",
+      "source": "packages/sutra-knowledge/investigation-role-review.js",
+      "assumption": "Six-role deterministic/hybrid review fixture names",
+      "consumers": [
+        "recovery fixtures",
+        "role-review regression"
+      ],
+      "adapter": "Treat names as fixture labels; runtime identity comes from manifest run/task/agent IDs."
+    },
+    {
+      "id": "research-role-labels",
+      "source": "apps/sutra-v2/src/research-activity.js",
+      "assumption": "Host research role labels may resemble agents",
+      "consumers": [
+        "research activity panel"
+      ],
+      "adapter": "Project host search/document/model events as operations; never invent agent-to-agent edges."
+    },
+    {
+      "id": "browser-parent-role",
+      "source": "apps/sutra-v2/src/research-activity.js",
+      "assumption": "Browser spans may carry parent labels",
+      "consumers": [
+        "browser activity projection"
+      ],
+      "adapter": "Use exact span IDs and recorded parent IDs; missing parent remains unknown."
+    },
+    {
+      "id": "numeric-selection",
+      "source": "apps/sutra-v2/src/orbit.js",
+      "assumption": "Legacy selected/selectedStation numeric state",
+      "consumers": [
+        "Ring map selection"
+      ],
+      "adapter": "Adaptive universe selection uses run-scoped typed entity keys and resets explicitly if removed."
+    },
+    {
+      "id": "avatar-array",
+      "source": "apps/sutra-v2/src/orbit.js",
+      "assumption": "Fixed avatar presentation array",
+      "consumers": [
+        "legacy participant visuals"
+      ],
+      "adapter": "Adaptive identities derive appearance from stable definition/id data and entity kind."
+    },
+    {
+      "id": "fixed-rehearsal",
+      "source": "apps/sutra-v2/src/orbit.js",
+      "assumption": "Fixed scripted rehearsal steps",
+      "consumers": [
+        "legacy demo/rehearsal"
+      ],
+      "adapter": "Retain as explicit fixture; live/default runtime uses journal events only."
+    },
+    {
+      "id": "master-legacy-controls",
+      "source": "apps/sutra-v2/src/master.js",
+      "assumption": "Existing objective/review/export controls have legacy DOM locations",
+      "consumers": [
+        "master browser journey",
+        "recovery/accessibility tests"
+      ],
+      "adapter": "Reparent existing nodes into Adaptive workspace and restore them in legacy mode; do not duplicate handlers."
+    },
+    {
+      "id": "agent-studio-fixed-entry",
+      "source": "apps/sutra-v2/src/agent-studio.js",
+      "assumption": "Existing studio controls assume bounded published graph entrypoint",
+      "consumers": [
+        "agent studio"
+      ],
+      "adapter": "Keep existing authority; composition drafts hand off only through validated/pinned network definitions."
+    },
+    {
+      "id": "execution-journal-agent",
+      "source": "packages/sutra-runtime/execution-events.js",
+      "assumption": "Task manifests name agentId directly",
+      "consumers": [
+        "execution channel",
+        "adaptive runtime"
+      ],
+      "adapter": "Preserve agentId as definition/assignment label while invocation identity remains separate in browser spans."
+    },
+    {
+      "id": "legacy-frame-loop",
+      "source": "apps/sutra-v2/src/frame-driver.js",
+      "assumption": "Legacy animation frame driver",
+      "consumers": [
+        "Ring map motion"
+      ],
+      "adapter": "Adaptive graph is event-driven/static; no synthetic idle loop or execution implication."
+    }
+  ],
+  "preservedFeatures": [
+    "Objective entry and existing prepare/run controls",
+    "Reviewed evidence and revision workspace",
+    "Proof export and independent replay",
+    "Legacy Ring map and six-role fixtures",
+    "Agent Studio and published network inspection",
+    "Browser research and signed observation paths",
+    "Recovery/history controls",
+    "Keyboard/reflow/reduced-motion accessibility journeys"
+  ]
+}

@@ -9,6 +9,13 @@ const fail=code=>{throw Error(code);};
 const plain=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const keys=(x,allow)=>plain(x)&&Object.keys(x).every(k=>allow.includes(k));
 const approvedModel='consumer-owned-fixture';
+function inertActions(value){
+ if(value===undefined)return null;
+ if(!keys(value,['version','module','bridge','agentTools'])||value.version!==1||typeof value.module!=='string'||typeof value.bridge!=='string'||!Array.isArray(value.agentTools)||value.agentTools.length<1||value.agentTools.length>32||new Set(value.agentTools).size!==value.agentTools.length)return false;
+ const relative=x=>/^\.\/[A-Za-z0-9._/-]{1,240}$/.test(x)&&!x.includes('..')&&!x.includes('//');
+ if(!relative(value.module)||!relative(value.bridge)||value.agentTools.some(x=>!safeName.test(x)))return false;
+ return true;
+}
 let active=false;
 function approval(url,kind){
  return new Promise(resolve=>{
@@ -54,7 +61,7 @@ async function consume(name){
  const base=new URL('/agents/',conf.origin);
  if(base.protocol!=='http:'||base.hostname!=='127.0.0.1'||base.origin===location.origin)fail('LAB_ORIGIN');
  const manifest=await getData(new URL('agent-manifest.json',base),'Manifest',16384);
- if(!plain(manifest)||!Array.isArray(manifest.networks)||manifest.networks.length>32||manifest.coded_tools||manifest.actions)fail('MANIFEST');
+ if(!plain(manifest)||!Array.isArray(manifest.networks)||manifest.networks.length>32||manifest.coded_tools||inertActions(manifest.actions)===false)fail('MANIFEST');
  const entries=manifest.networks.filter(e=>plain(e)&&e.name===name);
  if(entries.length!==1)fail('NETWORK_MATCH');
  const entry=entries[0];if(!safeName.test(entry.front_man??'')||typeof entry.hocon!=='string'||entry.hocon.length>2048)fail('MANIFEST');

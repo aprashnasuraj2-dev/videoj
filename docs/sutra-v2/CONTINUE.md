@@ -30,3 +30,10 @@ Standalone DHAGO, DETOUR and AFTERIMAGE products are retired. Historical impleme
 Never promote one state to another by inference.
 
 Continuation does not authorize paid inference, production/DNS changes, public deployment, outreach, official submission or fabricated external evidence unless explicitly authorized.
+
+
+## PR #66 verified engineering checkpoint — 2026-11-29
+
+Exact implementation source `90081a07c311950f5bbc0432b692db777119f55e` passed all 16 PR workflows. The bounded candidate register is now 41/50, with SEC-003, SEC-008, UX-007 and LK08 promoted only to PR-candidate acceptance. No merge, deployment, canonical-main change, paid provider call or human acceptance is implied.
+
+The active execution cursor remains `V2-ORCH-003`. Highest-leverage open dependencies are shared non-model resource semantics without conflating disclosure units, durable independently retained revocation authority, principal-bound recovery artifacts, combined rollback/revocation/witness safety, and one cross-host recovery-status/no-fallback acceptance. See `phase2-task-ledger-2026-11-29.md` for the substantive implementation ledger.

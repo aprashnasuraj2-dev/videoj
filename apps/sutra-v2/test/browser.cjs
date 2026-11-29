@@ -4,7 +4,7 @@ const path=require('node:path'),fs=require('node:fs'),http=require('node:http'),
 const requireToolchain=createRequire(path.resolve(__dirname,'../package.json'));
 const {chromium}=requireToolchain('playwright');
 const dist=path.resolve(__dirname,'../dist');
-const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.txt':'text/plain','.mp4':'video/mp4','.wasm':'application/wasm','.pyz':'application/zip','.sha256':'text/plain'};
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.txt':'text/plain','.mp4':'video/mp4','.wasm':'application/wasm','.pyz':'application/zip','.sha256':'text/plain','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
 (async()=>{
  const peerRoot=path.resolve(__dirname,'../peer'),peerRequests=[];
  const peer=http.createServer((req,res)=>{
@@ -39,6 +39,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
  let browser;const cleanupDirs=[];
  try{
   browser=await chromium.launch({headless:true});
+  await require('./master.cjs').testMaster(browser,origin,assert);
   const probe=await browser.newPage();
   for(const [suffix,expected] of [['v1',{wasm:false,js:false}],['v2',{wasm:true,js:false}]]){
    await probe.goto(origin+'/__csp_probe_'+suffix);
@@ -806,10 +807,26 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   assert.deepEqual(economicsErrors,[]);assert.deepEqual(economicsExternal,[]);await economicsPage.close();
   const reviewPage=await browser.newPage({viewport:{width:360,height:800},acceptDownloads:true}),reviewErrors=[],reviewExternal=[];
   reviewPage.on('pageerror',e=>reviewErrors.push(e.message));reviewPage.on('request',r=>{if(new URL(r.url()).origin!==origin)reviewExternal.push(r.url());});
-  await reviewPage.goto(origin);await reviewPage.locator('#reviewed-workspace > summary').click();
+  // The entire manual investigation below starts from the actual objective
+  // surface after a failed publisher route and then runs with every network
+  // endpoint unavailable. No hidden model fallback or research contact.
+  const routeRequests=[],offlineRequests=[];
+  await reviewPage.route('**/api/**',r=>{routeRequests.push({url:r.request().url(),method:r.request().method()});return r.fulfill({status:503,contentType:'application/json',body:'{"error":"HOST_UNAVAILABLE"}'});});
+  await reviewPage.goto(origin);
+  await reviewPage.locator('#orb-autonomous-objective').fill('Is site A higher than site B?');
+  await reviewPage.locator('#orb-autonomous-browser-prepare').click();
+  await reviewPage.waitForFunction(()=>document.querySelector('#orb-autonomous-status').dataset.state==='refused'&&!document.querySelector('#orb-autonomous-manual').disabled);
+  assert.match(await reviewPage.locator('#orb-autonomous-status').innerText(),/No provider request made/);
+  assert.ok(routeRequests.every(r=>r.method==='GET'));
+  await reviewPage.unroute('**/api/**');
+  await reviewPage.context().setOffline(true);
+  reviewPage.on('request',r=>offlineRequests.push(r.url()));
+  await reviewPage.locator('#orb-autonomous-manual').click();
+  assert.equal(await reviewPage.locator('#review-question').inputValue(),'Is site A higher than site B?');
+  assert.equal(await reviewPage.locator('#reviewed-workspace').getAttribute('open'),'');
   const reviewFill=(id,value)=>reviewPage.locator('#review-'+id).fill(value);
   const reviewState=s=>reviewPage.waitForFunction(state=>document.querySelector('#review-status').dataset.state===state&&!document.querySelector('#review-reset').disabled,s);
-  await reviewFill('question','Is site A higher than site B?');
+  assert.equal(await reviewPage.locator('#review-status').getAttribute('data-state'),'draft');
   async function stageReviewSource(id,lineage,value){
    await reviewFill('source-id',id);await reviewFill('lineage',lineage);await reviewFill('source-text',value);await reviewPage.locator('#review-source-add').click();await reviewState('draft');
    assert.equal(await reviewPage.locator('#review-source-pick').inputValue(),id);
@@ -894,6 +911,34 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   const gridPin=await reviewPage.locator('#review-world-snapshot-pin').innerText(),planPin=await reviewPage.locator('#review-world-plan-pin').innerText();
   fs.writeFileSync(path.join(output,'living-world-grid.sha256'),gridPin+'\n');fs.writeFileSync(path.join(output,'living-world-plan.sha256'),planPin+'\n');
   assert.equal(gridPin,'sha256:'+require('node:crypto').createHash('sha256').update(gridBytes).digest('hex'));
+  await reviewPage.locator('#review-stream-panel > summary').click();
+  await reviewPage.locator('#review-stream-chunk-size').selectOption('1');
+  await reviewPage.locator('#review-stream-run').click();await reviewState('stream_ready');
+  assert.match(await reviewPage.locator('#review-stream-result').innerText(),/1 \/ 4 assignments evaluated · incomplete search/);
+  const streamVersion=await reviewPage.locator('#review-semantic-pin').innerText();
+  await reviewPage.locator('#review-stream-chunk-size').selectOption('4');
+  await reviewPage.locator('#review-stream-run').click();await reviewState('stream_ready');
+  assert.match(await reviewPage.locator('#review-stream-result').innerText(),/4 \/ 4 assignments evaluated · domain exhausted/);
+  assert.equal(await reviewPage.locator('#review-stream-run').isDisabled(),true);
+  const streamDownload=reviewPage.waitForEvent('download');await reviewPage.locator('#review-stream-export').click();
+  const streamBytes=fs.readFileSync(await (await streamDownload).path()),stream=JSON.parse(streamBytes);
+  assert.equal(stream.versionPin,streamVersion);assert.equal(JSON.parse(stream.chunksText).length,2);
+  assert.equal(stream.chunksPin,'sha256:'+require('node:crypto').createHash('sha256').update(stream.chunksText).digest('hex'));
+  fs.writeFileSync(path.join(output,'living-streaming-counterfactual.json'),streamBytes);
+  const streamPinDownload=reviewPage.waitForEvent('download');await reviewPage.locator('#review-stream-export-pin').click();
+  fs.copyFileSync(await (await streamPinDownload).path(),path.join(output,'living-streaming-counterfactual.sha256'));
+  await reviewPage.locator('#review-stream-panel details > summary').click();
+  for(const id of ['domain','chunks'])fs.writeFileSync(path.join(output,'living-streaming-'+id+'.sha256'),(await reviewPage.locator('#review-stream-'+id+'-pin').textContent())+'\n');
+  fs.writeFileSync(path.join(output,'living-streaming-version.sha256'),streamVersion+'\n');
+  await reviewPage.locator('#review-stream-review-run').click();await reviewState('stream_review_ready');
+  assert.match(await reviewPage.locator('#review-stream-review-result').innerText(),/witnessed pairs linked to declared distinctions/);
+  const reviewEvidence=reviewPage.waitForEvent('download');await reviewPage.locator('#review-stream-review-export').click();
+  const reviewEvidenceBytes=fs.readFileSync(await (await reviewEvidence).path()),reviewEvidenceRecord=JSON.parse(reviewEvidenceBytes);
+  assert.equal(reviewEvidenceRecord.result.decisionAuthority,'NONE');assert.equal(reviewEvidenceRecord.result.humanElapsedReviewTime,'NOT_MEASURED');assert.equal(reviewEvidenceRecord.versionPin,streamVersion);
+  fs.writeFileSync(path.join(output,'living-stream-review-evidence.json'),reviewEvidenceBytes);
+  const reviewEvidencePin=reviewPage.waitForEvent('download');await reviewPage.locator('#review-stream-review-export-pin').click();
+  fs.copyFileSync(await (await reviewEvidencePin).path(),path.join(output,'living-stream-review-evidence.sha256'));
+  assert.equal(await reviewPage.locator('#review-semantic-pin').innerText(),streamVersion);
   await reviewPage.locator('#review-probe-panel > summary').click();
   await reviewPage.locator('#review-probe-budget').selectOption('1');await reviewPage.locator('#review-probe-run').click();await reviewState('probe_ready');
   assert.match(await reviewPage.locator('#review-probe-summary').innerText(),/1 \/ 1 discovered structural differences covered by 1 review assignment/);
@@ -907,7 +952,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   fs.writeFileSync(path.join(output,'living-probe-suite.json'),probeBytes);fs.writeFileSync(path.join(output,'living-probe-suite.sha256'),probePin+'\n');fs.writeFileSync(path.join(output,'living-probe-plan.sha256'),probePlan+'\n');
   await reviewPage.locator('#review-probe-budget').selectOption('2');assert.equal(await reviewPage.locator('#review-probe-export').isDisabled(),true);
   await reviewPage.locator('#review-probe-run').click();await reviewState('probe_ready');
-  await reviewFill('world-values-2','41/4, 25/2, 0');assert.equal(await reviewPage.locator('#review-world-export').isDisabled(),true);assert.equal(await reviewPage.locator('#review-probe-export').isDisabled(),true);
+  await reviewFill('world-values-2','41/4, 25/2, 0');assert.equal(await reviewPage.locator('#review-stream-review-export').isDisabled(),true);assert.equal(await reviewPage.locator('#review-stream-export').isDisabled(),true);assert.equal(await reviewPage.locator('#review-world-export').isDisabled(),true);assert.equal(await reviewPage.locator('#review-probe-export').isDisabled(),true);
   }
   const livingPin=await reviewPage.locator('#review-semantic-pin').innerText();assert.match(livingPin,/^sha256:[a-f0-9]{64}$/);
   const livingDownload=reviewPage.waitForEvent('download');await reviewPage.locator('#review-semantic-export').click();
@@ -972,7 +1017,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   assert.match(qualifiers,/time: Review measurement period · SOURCE_LINKED_DECLARATION/);
   assert.match(qualifiers,/negation: Not lower · UNSUPPORTED_DECLARATION/);
   assert.match(qualifiers,/entailment and method UNVERIFIED/);await saveRoundtrip('after');
-  const livingLayout=await reviewPage.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.right>innerWidth+1;}).slice(0,20).map(e=>({tag:e.tagName,id:e.id,className:typeof e.className==='string'?e.className:'',right:e.getBoundingClientRect().right,width:e.getBoundingClientRect().width}))}));assert.ok(livingLayout.scrollWidth<=livingLayout.width,JSON.stringify(livingLayout));assert.deepEqual(reviewErrors,[]);assert.deepEqual(reviewExternal,[]);await reviewPage.close();
+  const livingLayout=await reviewPage.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.right>innerWidth+1;}).slice(0,20).map(e=>({tag:e.tagName,id:e.id,className:typeof e.className==='string'?e.className:'',right:e.getBoundingClientRect().right,width:e.getBoundingClientRect().width}))}));assert.ok(livingLayout.scrollWidth<=livingLayout.width,JSON.stringify(livingLayout));assert.deepEqual(reviewErrors,[]);assert.deepEqual(reviewExternal,[]);assert.deepEqual(offlineRequests,[]);console.log('PASS: objective-first manual evidence, interpretation, challenge, revision and export under complete network outage; zero network requests after offline transition.');await reviewPage.close();
   // Exact model suggestion review from a clean page: no external requests.
   {
    const sp=await browser.newPage({viewport:{width:360,height:800},acceptDownloads:true}),errs=[],requests=[];
@@ -1032,12 +1077,17 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
    const durableDir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'sutra-browser-durable-'));cleanupDirs.push(durableDir);
    const {openDurableInvestigationHistory}=await import('../../../packages/sutra-knowledge/durable-investigation-history.mjs'),durableHistory=await openDurableInvestigationHistory(durableDir);
    const samplePage=await browser.newPage({viewport:{width:360,height:800},acceptDownloads:true}),errors=[],external=[];
+   let initializationWrites=0,appendWrites=0,historyReads=0;
    await samplePage.exposeFunction('__sutraHistoryHostCall',async ({operation,payload})=>{
     try{
      let snapshot;
-     if(operation==='initialize_snapshot')snapshot=await durableHistory.initializeSnapshot(payload);
-     else if(operation==='append_snapshot')snapshot=await durableHistory.appendSnapshot(payload);
-     else if(operation==='read_snapshot')snapshot=await durableHistory.read(payload.expectedHistoryPin);
+     if(operation==='initialize_snapshot'){
+      initializationWrites++;snapshot=await durableHistory.initializeSnapshot(payload);
+      // The actual filesystem commit succeeded, but its acknowledgement was lost.
+      if(initializationWrites===1)return null;
+     }
+     else if(operation==='append_snapshot'){appendWrites++;snapshot=await durableHistory.appendSnapshot(payload);}
+     else if(operation==='read_snapshot'){historyReads++;snapshot=await durableHistory.read(payload.expectedHistoryPin);}
      else throw Error('HISTORY_HOST_OPERATION');
      return {ok:true,snapshot};
     }catch(e){return {ok:false,error:String(e?.message??'HISTORY_HOST_FAILURE')};}
@@ -1067,7 +1117,23 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
      assert.match(await samplePage.locator('#review-acquisition-result').innerText(),/Without observation: 6/);assert.match(await samplePage.locator('#review-acquisition-result').innerText(),/With best declared policy: 2/);
      const dl=samplePage.waitForEvent('download');await samplePage.locator('#review-acquisition-export').click();const bytes=fs.readFileSync(await (await dl).path());fs.writeFileSync(path.join(output,'living-acquisition.json'),bytes);assert.equal(JSON.parse(bytes).result.decisionAuthority,'NONE');
      for(const [id,file] of [['snapshot','living-acquisition.sha256'],['version','living-acquisition-version.sha256'],['grid','living-acquisition-grid.sha256'],['policy','living-acquisition-policy.sha256']])fs.writeFileSync(path.join(output,file),(await samplePage.locator('#review-acquisition-'+id+'-pin').textContent())+'\n');
-     await samplePage.locator('#review-acquisition-failure').check();assert.equal(await samplePage.locator('#review-acquisition-export').isDisabled(),true);await samplePage.locator('#review-acquisition-run').click();await sampleState('acquisition_ready');assert.match(await samplePage.locator('#review-acquisition-result').innerText(),/With best declared policy: 6/);
+     await samplePage.locator('#review-acq-trace-panel > summary').click();
+     await samplePage.locator('#review-acq-trace-label').selectOption('value_2');
+     await samplePage.locator('#review-acq-trace-source').fill('測定: value_2');
+     await samplePage.locator('#review-acq-trace-source').evaluate(el=>el.setSelectionRange(4,11));
+     await samplePage.locator('#review-acq-trace-add').click();await sampleState('acquisition_trace_ready');
+     assert.match(await samplePage.locator('#review-acq-trace-result').innerText(),/DECLARED TERMINAL/);
+     assert.match(await samplePage.locator('#review-acq-trace-result').innerText(),/Accumulated upper cost: 2; exposure: 1/);
+     const pathDownload=samplePage.waitForEvent('download');await samplePage.locator('#review-acq-trace-export').click();
+     const pathBytes=fs.readFileSync(await (await pathDownload).path()),pathRecord=JSON.parse(pathBytes);
+     assert.equal(pathRecord.result.observationAuthentication,'NOT_ESTABLISHED');assert.equal(pathRecord.result.decisionAuthority,'NONE');
+     assert.equal(pathRecord.result.evidence[0].span.quote,'value_2');
+     fs.writeFileSync(path.join(output,'living-acquisition-path.json'),pathBytes);
+     const pathPinDownload=samplePage.waitForEvent('download');await samplePage.locator('#review-acq-trace-pin-export').click();
+     fs.copyFileSync(await (await pathPinDownload).path(),path.join(output,'living-acquisition-path.sha256'));
+     await samplePage.locator('#review-acq-trace-panel details > summary').click();
+     for(const [id,name] of [['path','trace'],['receipts','receipts']])fs.writeFileSync(path.join(output,'living-acquisition-'+name+'.sha256'),(await samplePage.locator('#review-acq-trace-'+id+'-pin').textContent())+'\n');
+     await samplePage.locator('#review-acquisition-failure').check();assert.equal(await samplePage.locator('#review-acq-trace-export').isDisabled(),true);assert.equal(await samplePage.locator('#review-acquisition-export').isDisabled(),true);await samplePage.locator('#review-acquisition-run').click();await sampleState('acquisition_ready');assert.match(await samplePage.locator('#review-acquisition-result').innerText(),/With best declared policy: 6/);
      await samplePage.locator('#review-world-values-1').fill('50,100,200');assert.equal(await samplePage.locator('#review-acquisition-export').isDisabled(),true);
     }
     if(domain==='finance'){
@@ -1075,8 +1141,19 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
      assert.match(await samplePage.locator('#review-history-result').innerText(),/1 exact version.*1 branch/);
      rootHistoryPin=await samplePage.locator('#review-history-digest').innerText();
      await samplePage.locator('#review-history-durable-panel > summary').click();
-     await samplePage.locator('#review-history-durable-initialize').click();await samplePage.waitForFunction(()=>document.querySelector('#review-history-durable-status').dataset.state==='ready');
-     assert.equal(await samplePage.locator('#review-history-durable-pin').inputValue(),rootHistoryPin);assert.match(await samplePage.locator('#review-history-durable-status').innerText(),/initialized/);
+     await samplePage.locator('#review-history-durable-initialize').click();await sampleState('refused');
+     const durableStatus=samplePage.locator('#review-history-durable-status'),durablePin=samplePage.locator('#review-history-durable-pin');
+     assert.equal(await durableStatus.getAttribute('data-state'),'unknown');assert.match(await durableStatus.innerText(),/Save outcome unknown/);
+     assert.equal(await durablePin.inputValue(),rootHistoryPin);assert.equal((await durableHistory.read(rootHistoryPin)).digest,rootHistoryPin);
+     assert.equal(await samplePage.locator('#review-history-digest').innerText(),rootHistoryPin);
+     assert.equal(initializationWrites,1);assert.equal(appendWrites,0);
+     await durablePin.fill('');assert.equal(await samplePage.locator('#review-history-durable-initialize').isDisabled(),true);
+     await durablePin.fill('sha256:'+'0'.repeat(64));assert.equal(await samplePage.locator('#review-history-durable-append').isDisabled(),true);
+     await samplePage.locator('#review-history-durable-read').click();await sampleState('refused');assert.equal(await durableStatus.getAttribute('data-state'),'unknown');
+     assert.equal(await samplePage.locator('#review-history-durable-append').isDisabled(),true);
+     await durablePin.fill(rootHistoryPin);await samplePage.locator('#review-history-durable-read').click();await sampleState('history_durable_ready');
+     assert.equal(await durableStatus.getAttribute('data-state'),'ready');assert.match(await durableStatus.innerText(),/In-memory history matches it/);
+     assert.equal(historyReads,2);assert.equal(initializationWrites,1);assert.equal(appendWrites,0);
     }
     await samplePage.locator('#review-semantic-retain').click();await samplePage.locator('#review-sample-'+domain+'-corrected').click();await sampleState('sample_ready');
     assert.equal(await samplePage.locator('#review-semantic-run').isDisabled(),true);
@@ -1110,12 +1187,110 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
      const archive=samplePage.waitForEvent('download');await samplePage.locator('#review-history-export').click();const historyBytes=fs.readFileSync(await (await archive).path());
      fs.writeFileSync(path.join(output,'living-history.json'),historyBytes);fs.writeFileSync(path.join(output,'living-history.sha256'),historyPin+'\n');
      const savedHistory=JSON.parse(historyBytes);assert.equal(savedHistory.versions.length,3);assert.equal(savedHistory.branches.length,2);
-     await durableHistory.appendSnapshot({expectedHistoryPin:rootHistoryPin,historyText:historyBytes.toString('utf8'),historyPin});
+     await samplePage.locator('#review-history-compare').locator('xpath=ancestor::details[1]/summary').click();
+     await samplePage.locator('#review-history-version').selectOption(savedHistory.versions[1].digest);
+     await samplePage.locator('#review-history-compare-right').selectOption(savedHistory.versions[2].digest);
+     await samplePage.locator('#review-history-compare').click();await sampleState('history_compare_ready');
+     assert.match(await samplePage.locator('#review-history-compare-result').innerText(),/DIVERGED/);
+     assert.equal(await samplePage.locator('#review-history-digest').innerText(),historyPin);
+     const comparisonDownload=samplePage.waitForEvent('download');await samplePage.locator('#review-history-compare-export').click();
+     const comparisonBytes=fs.readFileSync(await (await comparisonDownload).path());fs.writeFileSync(path.join(output,'living-history-comparison.json'),comparisonBytes);
+     const comparison=JSON.parse(comparisonBytes);assert.equal(comparison.historyDigest,historyPin);assert.equal(comparison.baseDigest,savedHistory.versions[0].digest);assert.equal(comparison.decisionAuthority,'NONE');
+     await samplePage.locator('#review-history-compare-right').selectOption(savedHistory.versions[0].digest);assert.equal(await samplePage.locator('#review-history-compare-export').isDisabled(),true);
+     // Create the actual portable reviewed merge in a separate model-free
+     // browser context, retaining and explicitly reviewing both parent branches.
+     const mergeContext=await browser.newContext({viewport:{width:360,height:800}});
+     try{
+      const mp=await mergeContext.newPage(),state=async name=>mp.waitForFunction(n=>document.querySelector('#review-status').dataset.state===n&&!document.querySelector('#review-reset').disabled,name);
+      mp.on('pageerror',e=>errors.push(e.message));mp.on('request',r=>{if(new URL(r.url()).origin!==origin)external.push(r.url());});
+      await mp.goto(origin);await mp.locator('#review-open').click();
+      await mp.locator('#review-history-panel > summary').click();
+      await mp.locator('#review-history-file').setInputFiles({name:'history.json',mimeType:'application/json',buffer:historyBytes});
+      await mp.locator('#review-history-pin').fill(historyPin);await mp.locator('#review-history-import').click();await state('history_ready');
+      await mp.locator('#review-history-version').selectOption(savedHistory.versions[1].digest);await mp.locator('#review-history-restore').click();await state('baseline_ready');
+      await mp.locator('#review-sample-panel > summary').click();await mp.locator('#review-sample-finance-corrected').click();await state('sample_ready');
+      await mp.locator('#review-meaning-operating_cash').fill('Primary branch explicit alternative declaration');
+      await mp.locator('#review-correspondence').check();await mp.locator('#review-semantic-run').click();await state('semantic_ready');
+      await mp.locator('#review-history-branch').selectOption('main');await mp.locator('#review-history-append').click();await state('history_ready');
+      const primaryPin=await mp.locator('#review-history-digest').innerText(),currentPin=await mp.locator('#review-semantic-pin').innerText();
+      await mp.locator('#review-merge-panel > summary').click();
+      await mp.locator('#review-merge-target').selectOption('main');await mp.locator('#review-merge-source').selectOption('alternative');
+      await mp.locator('#review-merge-prepare').click();await state('merge_preview_ready');
+      assert.match(await mp.locator('#review-merge-preview').innerText(),/CONFLICTING_CHANGES/);
+      assert.equal(await mp.locator('#review-merge-apply').isDisabled(),true);
+      const selections=mp.locator('#review-merge-choices select'),n=await selections.count();assert.ok(n>0);
+      for(let i=0;i<n;i++){await selections.nth(i).selectOption({index:1});await mp.locator('#review-merge-reason-'+i).fill('Explicitly retain the reviewed child identity for this test.');}
+      await mp.locator('#review-merge-apply').click();await state('merge_ready');
+      assert.equal(await mp.locator('#review-history-digest').innerText(),primaryPin);assert.equal(await mp.locator('#review-semantic-pin').innerText(),currentPin);
+      assert.match(await mp.locator('#review-merge-result').innerText(),/1 reviewed merge/);
+      const dl=mp.waitForEvent('download');await mp.locator('#review-merge-export').click();const bytes=fs.readFileSync(await (await dl).path());
+      const pd=mp.waitForEvent('download');await mp.locator('#review-merge-export-pin').click();const pin=fs.readFileSync(await (await pd).path(),'utf8').trim();
+      assert.equal(pin,'sha256:'+require('node:crypto').createHash('sha256').update(bytes).digest('hex'));
+      const record=JSON.parse(bytes),primary=JSON.parse(record.historyText);assert.equal(record.merges.length,1);assert.equal(primary.versions.length,5);
+      assert.equal(record.merges[0].leftDigest,currentPin);assert.equal(record.merges[0].rightDigest,savedHistory.versions[2].digest);
+      fs.writeFileSync(path.join(output,'living-reviewed-merge.json'),bytes);fs.writeFileSync(path.join(output,'living-reviewed-merge.sha256'),pin+'\n');
+      await mp.locator('#review-merge-clear').click();await state('merge_cleared');
+      await mp.locator('#review-merge-file').setInputFiles({name:'merged.json',mimeType:'application/json',buffer:bytes});
+      await mp.locator('#review-merge-pin').fill('sha256:'+'0'.repeat(64));await mp.locator('#review-merge-import').click();await state('refused');assert.equal(await mp.locator('#review-merge-export').isDisabled(),true);
+      await mp.locator('#review-merge-pin').fill(pin);await mp.locator('#review-merge-import').click();await state('merge_ready');
+      assert.match(await mp.locator('#review-merge-result').innerText(),new RegExp(pin));assert.equal(await mp.locator('#review-history-digest').innerText(),primaryPin);
+     }finally{await mergeContext.close();}
+     // A second, independent browser context and filesystem host publish the
+     // exact same proposed history from the retained root. Its append ack is lost.
+     const secondContext=await browser.newContext({viewport:{width:360,height:800}});
+     try{
+      const secondPage=await secondContext.newPage(),secondHost=await openDurableInvestigationHistory(durableDir);
+      let secondWrites=0,secondReads=0;
+      secondPage.on('pageerror',e=>errors.push(e.message));secondPage.on('request',r=>{if(new URL(r.url()).origin!==origin)external.push(r.url());});
+      await secondPage.exposeFunction('__sutraHistoryHostCall',async ({operation,payload})=>{
+       try{
+        if(operation==='read_snapshot'){secondReads++;return {ok:true,snapshot:await secondHost.read(payload.expectedHistoryPin)};}
+        if(operation==='append_snapshot'){secondWrites++;await secondHost.appendSnapshot(payload);return null;}
+        throw Error('UNEXPECTED_SECOND_SESSION_OPERATION');
+       }catch(e){return {ok:false,error:String(e?.message??'HISTORY_HOST_FAILURE')};}
+      });
+      await secondPage.addInitScript(()=>{Object.defineProperty(globalThis,'sutraHistoryHost',{value:Object.freeze({version:1,call:(operation,payload)=>globalThis.__sutraHistoryHostCall({operation,payload})}),configurable:false,writable:false});});
+      await secondPage.goto(origin);await secondPage.locator('#review-open').click();
+      await secondPage.locator('#review-history-panel > summary').click();
+      await secondPage.locator('#review-history-file').setInputFiles({name:'history.json',mimeType:'application/json',buffer:historyBytes});
+      await secondPage.locator('#review-history-pin').fill(historyPin);await secondPage.locator('#review-history-import').click();
+      await secondPage.waitForFunction(()=>document.querySelector('#review-status').dataset.state==='history_ready'&&!document.querySelector('#review-reset').disabled);
+      await secondPage.locator('#review-history-durable-panel > summary').click();
+      await secondPage.locator('#review-history-durable-pin').fill(rootHistoryPin);await secondPage.locator('#review-history-durable-read').click();
+      await secondPage.waitForFunction(()=>document.querySelector('#review-history-durable-status').dataset.state==='ready'&&!document.querySelector('#review-reset').disabled);
+      assert.match(await secondPage.locator('#review-history-durable-status').innerText(),/is different and was not replaced/);
+      assert.equal(await secondPage.locator('#review-history-digest').innerText(),historyPin);
+      await secondPage.locator('#review-history-durable-append').click();
+      await secondPage.waitForFunction(()=>document.querySelector('#review-history-durable-status').dataset.state==='unknown'&&!document.querySelector('#review-reset').disabled);
+      assert.equal(await secondPage.locator('#review-history-durable-pin').inputValue(),historyPin);
+      assert.equal(await secondPage.locator('#review-history-durable-append').isDisabled(),true);
+      await secondPage.locator('#review-history-durable-read').click();
+      await secondPage.waitForFunction(()=>document.querySelector('#review-history-durable-status').dataset.state==='ready'&&!document.querySelector('#review-reset').disabled);
+      assert.match(await secondPage.locator('#review-history-durable-status').innerText(),/In-memory history matches it/);
+      assert.equal(secondWrites,1);assert.equal(secondReads,2);
+     }finally{await secondContext.close();}
      const localBeforeStale=await samplePage.locator('#review-history-digest').innerText();assert.equal(localBeforeStale,historyPin);
      await samplePage.locator('#review-history-durable-append').click();await samplePage.waitForFunction(()=>document.querySelector('#review-history-durable-status').dataset.state==='stale');
      assert.equal(await samplePage.locator('#review-history-digest').innerText(),localBeforeStale);assert.equal(await samplePage.locator('#review-history-durable-pin').inputValue(),rootHistoryPin);assert.match(await samplePage.locator('#review-history-durable-status').innerText(),/No retry/);
      await samplePage.locator('#review-history-durable-pin').fill(historyPin);await samplePage.locator('#review-history-durable-read').click();await samplePage.waitForFunction(()=>document.querySelector('#review-history-durable-status').dataset.state==='ready');
-     assert.equal(await samplePage.locator('#review-history-digest').innerText(),historyPin);assert.match(await samplePage.locator('#review-history-durable-status').innerText(),/In-memory history matches it/);
+     assert.equal(await samplePage.locator('#review-history-digest').innerText(),historyPin);assert.match(await samplePage.locator('#review-history-durable-status').innerText(),/In-memory history matches it/);assert.equal(initializationWrites,1);assert.equal(appendWrites,1);assert.equal(historyReads,3);
+     // Explicit adoption and undo use real replayed bytes from the same disk store;
+     // neither may change the editable draft or publish anything to the host.
+     const draftQuestion=await samplePage.locator('#review-question').inputValue();
+     await samplePage.locator('#review-history-fork-name').fill('local_unsaved');
+     await samplePage.locator('#review-history-fork').click();await sampleState('history_ready');
+     const divergentPin=await samplePage.locator('#review-history-digest').innerText();assert.notEqual(divergentPin,historyPin);
+     await samplePage.locator('#review-history-durable-read').click();await sampleState('history_durable_ready');
+     assert.match(await samplePage.locator('#review-history-durable-detail').innerText(),/local_unsaved/);
+     assert.equal(await samplePage.locator('#review-history-digest').innerText(),divergentPin);
+     await samplePage.locator('#review-history-durable-reload').click();
+     assert.equal(await samplePage.locator('#review-history-digest').innerText(),historyPin);
+     assert.equal(await samplePage.locator('#review-question').inputValue(),draftQuestion);
+     await samplePage.locator('#review-history-durable-undo').focus();await samplePage.keyboard.press('Enter');
+     assert.equal(await samplePage.locator('#review-history-digest').innerText(),divergentPin);
+     assert.equal(await samplePage.locator('#review-question').inputValue(),draftQuestion);
+     assert.equal((await durableHistory.read(historyPin)).digest,historyPin);
+     assert.equal(appendWrites,1);assert.equal(historyReads,4);
      await samplePage.locator('#review-history-clear').click();await sampleState('history_cleared');
      await samplePage.locator('#review-history-file').setInputFiles({name:'history.json',mimeType:'application/json',buffer:historyBytes});
      await samplePage.locator('#review-history-pin').fill('sha256:'+'0'.repeat(64));await samplePage.locator('#review-history-import').click();await sampleState('refused');assert.match(await samplePage.locator('#review-history-digest').innerText(),/No history/);
@@ -1217,6 +1392,18 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
    assert.match(await tablePage.locator('#review-result').innerText(),/CONDITIONALLY REFUTED/);
    const mappedQuestion='Is current revenue not less than prior revenue?';
    await fill('question',mappedQuestion);await click('seal');await state('sealed');
+   await tablePage.locator('#review-hybrid-panel > summary').click();
+   await tablePage.locator('#review-hybrid-sources').selectOption('ledger');await click('hybrid-prepare');
+   await tablePage.waitForFunction(()=>document.querySelector('#review-hybrid-pin').textContent.startsWith('sha256:'));
+   const hp=JSON.parse(await tablePage.locator('#review-hybrid-packet').inputValue()),hpin=await tablePage.locator('#review-hybrid-pin').innerText();
+   assert.equal(hp.question,mappedQuestion);assert.equal(hp.sources.length,1);assert.equal(hp.sources[0].id,'ledger');
+   const hresponse={version:1,packetDigest:hpin,disposition:'ALTERNATIVES',alternatives:[{id:'comparison',meaning:'Current revenue at least prior revenue',questionSpans:[{start:0,end:mappedQuestion.length,quote:mappedQuestion}],evidenceSpans:[{sourceId:'ledger',start:0,end:hp.sources[0].text.length,quote:hp.sources[0].text}],facets:[{family:'negation_scope',interpretation:'not less than means greater than or equal to'}],operation:{mode:'DIRECT_COMPARISON',operator:'>=',roles:{left:'new_rev',right:'old_rev'}},missingContext:[]}],clarifications:[]};
+   await fill('hybrid-response',JSON.stringify(hresponse));assert.ok(await tablePage.locator('#review-hybrid-evaluate').isDisabled());await tablePage.locator('#review-hybrid-approve').check();await click('hybrid-evaluate');
+   await tablePage.waitForFunction(()=>document.querySelector('#review-hybrid-result').textContent.includes('CONDITIONALLY_SATISFIED'));
+   const hr=JSON.parse(await tablePage.locator('#review-hybrid-result').textContent());assert.equal(hr.alternatives[0].decisionAuthority,'NONE');assert.equal(hr.alternatives[0].computation.status,'CONDITIONALLY_SATISFIED');
+   const forged=JSON.parse(JSON.stringify(hresponse));forged.alternatives[0].evidenceSpans[0].quote='invented';await fill('hybrid-response',JSON.stringify(forged));await click('hybrid-evaluate');
+   await tablePage.waitForFunction(()=>document.querySelector('#review-hybrid-status').textContent.startsWith('Response refused'));assert.ok(await tablePage.locator('#review-hybrid-export').isDisabled());
+   await tablePage.locator('#review-hybrid-sources').selectOption([]);assert.equal(await tablePage.locator('#review-hybrid-packet').inputValue(),'');assert.ok(await tablePage.locator('#review-hybrid-evaluate').isDisabled());await tablePage.locator('#review-hybrid-panel > summary').click();
    await tablePage.locator('#review-question-path-panel > summary').click();
    async function capture(side,name){await tablePage.locator('#review-question-path-text').evaluate((el,name)=>{el.focus();const i=el.value.indexOf(name);el.setSelectionRange(i,i+name.length);},name);await click('question-path-'+side);}
    await capture('left','current revenue');await capture('right','prior revenue');
@@ -1405,6 +1592,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
    await click('transaction-preview');await state('transaction_preview');
    assert.match(await loc('transaction-result').innerText(),/operating_cash · TARGET_INPUT_RESELECTED.*CONDITIONALLY_REFUTED/);
    assert.match(await loc('transaction-result').innerText(),/after_capital · TARGET_INPUT_MISSING.*BLOCKED_MISSING_INPUT/);
+   assert.match(await loc('transaction-result').innerText(),/Independent full child replay agrees/);assert.match(await loc('transaction-result').innerText(),/\d+ arithmetic operations executed · \d+ outcomes reused/);
    assert.equal(await loc('semantic-pin').innerText(),parentPin);assert.equal(await loc('transaction-export').isDisabled(),true);
    await loc('transaction-source').selectOption('cash_report');assert.equal(await loc('transaction-apply').isDisabled(),true);
    await click('transaction-preview');await state('transaction_preview');const planPin=await loc('transaction-plan-pin').innerText();
@@ -1517,7 +1705,16 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   // Full first-minute tour from fresh browser state; no simulated verdicts.
   const guidePage=await browser.newPage({viewport:{width:360,height:800},acceptDownloads:true}),guideErrors=[],guideExternal=[];
   guidePage.on('pageerror',e=>guideErrors.push(e.message));guidePage.on('request',r=>{if(new URL(r.url()).origin!==origin)guideExternal.push(r.url());});
-  const guideStarted=Date.now();await guidePage.goto(origin);
+  // Serve only immutable built assets; no API, inference, search, or host bridge can respond.
+  // The actual Chromium journey must not even attempt a non-static request.
+  const guideBlocked=[];
+  await guidePage.route('**/*',route=>{
+   const request=route.request(),url=new URL(request.url());
+   const file=url.pathname==='/'?path.join(dist,'index.html'):path.resolve(dist,'.'+url.pathname);
+   if(request.method()==='GET'&&url.origin===origin&&file.startsWith(dist+path.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile())return route.continue();
+   guideBlocked.push({method:request.method(),origin:url.origin,pathname:url.pathname});return route.abort();
+  });
+  const guideStarted=Date.now();await guidePage.goto(origin+'/?surface=debugger');
   const primary=guidePage.locator('#debug-guide-next');
   const checkFirstScreen=async name=>{
    await guidePage.evaluate(()=>scrollTo(0,0));
@@ -1574,7 +1771,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   await guideStep('withdraw','plan-observe','UNDERDETERMINED');
   await guideStep('plan-observe','capsule-export','REFUTED');
   assert.equal(await guidePage.locator('#debug-guide-proof').getAttribute('hidden'),'');
-  assert.deepEqual(guideErrors,[]);assert.deepEqual(guideExternal,[]);await guidePage.close();
+  assert.deepEqual(guideErrors,[]);assert.deepEqual(guideExternal,[]);assert.deepEqual(guideBlocked,[],'no model, search or host request attempted');await guidePage.close();
+  console.log('PASS: complete deterministic worked example with static-only transport, zero attempted dynamic or third-party requests.');
   const worldPage=await browser.newPage({viewport:{width:360,height:800},acceptDownloads:true}),worldErrors=[],worldExternal=[];
   worldPage.on('pageerror',e=>worldErrors.push(e.message));worldPage.on('request',r=>{if(new URL(r.url()).origin!==origin)worldExternal.push(r.url());});
   await worldPage.goto(origin);await worldPage.locator('#debug-manual > summary').click();
@@ -1645,7 +1843,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   console.log('PASS: actual static offline verifier and digest downloads match the built source artifacts; no external request.');
   console.log('PASS: five exact target thresholds; original evidence, result and separate control remain unchanged; conflicting evidence survives rule change; four real sensitivity exports.');
   console.log('PASS: all eight world rows, exact blocker values, copy invariance, withdrawal deltas, fresh guide ceremony and five real world trace exports.');
-  const desktopGuide=await browser.newPage({viewport:{width:1440,height:900}});await desktopGuide.goto(origin);await desktopGuide.locator('#debug-guide-next').click();
+  const desktopGuide=await browser.newPage({viewport:{width:1440,height:900}});await desktopGuide.goto(origin+'/?surface=debugger');await desktopGuide.locator('#debug-guide-next').click();
   await desktopGuide.waitForFunction(()=>document.querySelector('#debug-guide-next').dataset.action==='withdraw'&&!document.querySelector('#debug-guide-next').disabled);
   const desktopRect=await desktopGuide.locator('#debug-guide-next').boundingBox();assert.ok(desktopRect&&desktopRect.y+desktopRect.height<=900);
   await desktopGuide.screenshot({path:path.join(output,'guide-desktop-supported.png'),fullPage:false});await desktopGuide.close();

@@ -1,16 +1,16 @@
 import test from 'node:test';
-import {assertV2StaticHeaders,guideCandidateHeaders,rootStaticPolicy,V2_STATIC_CSP,GUIDE_ORIGIN} from '../static-headers.mjs';
+import {assertV2StaticHeaders,guideCandidateHeaders,rootStaticPolicy,V2_STATIC_CSP,V2_BRIDGE_CSP,GUIDE_ORIGIN} from '../static-headers.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
-import {readFile,access} from 'node:fs/promises';
+import {readFile,access,readdir} from 'node:fs/promises';
 import {dirname,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const here=dirname(fileURLToPath(import.meta.url)),app=resolve(here,'..');
 const sha=b=>createHash('sha256').update(b).digest('hex');
 test('canonical built entry is SUTRA v2',async()=>{const html=await readFile(resolve(app,'dist/index.html'),'utf8');assert.match(html,/SUTRA/);assert.match(html,/Debugger for conclusions/);assert.match(html,/KNOWLEDGE COMPILER/);});
 test('V2 does not publish retired lesson or media fixtures',async()=>{for(const rel of ['content/content-profile.json','content/source-catalog.json','transcripts/synthetic-timing.txt','media/timing-fixture.mp4'])await assert.rejects(access(resolve(app,'dist',rel)),{code:'ENOENT'});});
-test('support wasm matches generated pin and default CSP stays self-only',async()=>{const pin=(await readFile(resolve(app,'src/generated-support-pin.js'),'utf8')).match(/[a-f0-9]{64}/)?.[0];assert.ok(pin);assert.equal(sha(await readFile(resolve(app,'dist/support-lattice.wasm'))),pin);const headers=await readFile(resolve(app,'dist/_headers'),'utf8');assert.equal(rootStaticPolicy(assertV2StaticHeaders(headers)),V2_STATIC_CSP);assert.match(headers,/connect-src 'self';/);assert.doesNotMatch(headers,/sutra-guide\.aafnaipatro\.com/);});
+test('support wasm matches generated pin and browser egress is explicit HTTPS or loopback only',async()=>{const pin=(await readFile(resolve(app,'src/generated-support-pin.js'),'utf8')).match(/[a-f0-9]{64}/)?.[0];assert.ok(pin);assert.equal(sha(await readFile(resolve(app,'dist/support-lattice.wasm'))),pin);const headers=await readFile(resolve(app,'dist/_headers'),'utf8');assert.equal(rootStaticPolicy(assertV2StaticHeaders(headers)),V2_STATIC_CSP);assert.match(headers,/connect-src 'self' https: http:\/\/localhost:\* http:\/\/127\.0\.0\.1:\*;/);assert.doesNotMatch(headers,/Access-Control-Allow-Credentials/);});
 
 test('V2 requires scoped WASM permission; packaged drift fails closed',async()=>{
  const [built,source]=await Promise.all([readFile(resolve(app,'dist/_headers'),'utf8'),readFile(resolve(app,'_headers'),'utf8')]);
@@ -18,13 +18,12 @@ test('V2 requires scoped WASM permission; packaged drift fails closed',async()=>
  assert.equal(built,source);
  assert.equal(built,withoutWasm.replace("script-src 'self';","script-src 'self' 'wasm-unsafe-eval';"));
  assert.doesNotMatch(withoutWasm,/wasm-unsafe-eval/);
- for(const mutant of [withoutWasm,built.replace("'wasm-unsafe-eval'","'unsafe-eval'"),built.replace("connect-src 'self';","connect-src *;"),built.replace("frame-ancestors 'none'","frame-ancestors *"),built.replace("object-src 'none'","object-src *")]){
+ for(const mutant of [withoutWasm,built.replace("'wasm-unsafe-eval'","'unsafe-eval'"),built.replace("connect-src 'self' https: http://localhost:* http://127.0.0.1:*;","connect-src *;"),built.replace("frame-ancestors 'none'","frame-ancestors *"),built.replace("object-src 'none'","object-src *")]){
   assert.throws(()=>assertV2StaticHeaders(mutant));assert.throws(()=>guideCandidateHeaders(mutant));
  }
  const candidate=guideCandidateHeaders(built);
- assert.equal(candidate,built.replace("connect-src 'self';","connect-src 'self' "+GUIDE_ORIGIN+";"));
- assert.equal(rootStaticPolicy(candidate),V2_STATIC_CSP.replace("connect-src 'self';","connect-src 'self' "+GUIDE_ORIGIN+";"));
- assert.throws(()=>guideCandidateHeaders(candidate));
+ assert.equal(candidate,built);
+ assert.equal(rootStaticPolicy(candidate),V2_STATIC_CSP);
 });
 
 test('standalone Python verifier is byte-reproducible, inspectable and bound to exact source',async()=>{
@@ -33,4 +32,50 @@ test('standalone Python verifier is byte-reproducible, inspectable and bound to 
  const html=await readFile(resolve(app,'dist/index.html'),'utf8');assert.match(html,/href="\.\/sutra-proof-verifier\.pyz" download/);assert.match(html,/href="\.\/sutra-proof-verifier\.pyz\.sha256" download/);
  const checked=spawnSync('python3',[resolve(app,'../../packages/sutra-knowledge/reference/test_offline_verifier.py'),'--build-only',archive,pin],{encoding:'utf8'});
  assert.equal(checked.status,0,checked.stderr||String(checked.error));assert.match(checked.stdout,/exact source manifest and deterministic rebuild verified/);
+});
+
+test('canonical V2 build publishes a portable six-role graph, action contract and stable runtime entry',async()=>{const {compileNetwork,resolveSymbolicPeerLinks}=await import('../../../packages/sutra-runtime/index.js');const manifest=JSON.parse(await readFile(resolve(app,'dist/agents/agent-manifest.json'),'utf8'));assert.equal(manifest.networks.length,4);const entry=manifest.networks[0];assert.equal(entry.name,'sutra');assert.equal(entry.front_man,'planner');assert.equal(manifest.deployment.direct_byok,true);assert.equal(manifest.actions.bridge,'./bridge/action-bridge.html');const definition=JSON.parse(await readFile(resolve(app,'dist/agents',entry.hocon),'utf8')),links=JSON.parse(await readFile(resolve(app,'dist/agents/links.json'),'utf8'));assert.deepEqual(definition.tools.map(x=>x.name),['planner','researcher','coder','analyst','critic','coordinator']);assert.ok(definition.tools.every(a=>a.tools.every(x=>typeof x==='string')),'Published graph must not depend on SUTRA-local coded tool objects');const resolved=resolveSymbolicPeerLinks(definition,links,'sutra');assert.equal(compileNetwork(resolved,{name:'sutra',frontMan:'planner',allowPeers:true}).frontMan,'planner');for(const rel of ['agent-mcp.json','.well-known/nsdeploy-agent.json','.well-known/nsdeploy.json','site-actions.js','bridge/action-bridge.html','bridge/agent-manifest.json','bridge/bridge-actions.js','bridge/action-bridge.js'])await access(resolve(app,'dist/agents',rel));const runtime=await readFile(resolve(app,'dist/runtime.js'),'utf8');assert.ok(runtime.length>40);assert.match(runtime,/\.\/assets\//);});
+
+test('CORS is limited to public agent artifacts and reusable runtime modules, never private API',async()=>{const headers=await readFile(resolve(app,'dist/_headers'),'utf8');assertV2StaticHeaders(headers);const blocks=new Map(headers.trim().split(/\r?\n\r?\n/).map(block=>{const [path,...lines]=block.split(/\r?\n/);return [path,lines];}));for(const path of ['/agents/agent-manifest.json','/agents/sutra.network.json','/agents/investigation.network.json','/agents/agent-mcp.json','/agents/.well-known/nsdeploy-agent.json','/agents/.well-known/nsdeploy.json','/runtime.js','/assets/*'])assert.ok(blocks.get(path)?.includes('  Access-Control-Allow-Origin: *'),path);for(const changed of [headers.replace('/agents/agent-manifest.json\n  Access-Control-Allow-Origin: *','/api/*\n  Access-Control-Allow-Origin: *'),headers.replace('/agents/investigation.network.json\n  Access-Control-Allow-Origin: *','/agents/*\n  Access-Control-Allow-Origin: *'),headers.replace('Access-Control-Allow-Origin: *','Access-Control-Allow-Credentials: true'),headers.replace('  Access-Control-Allow-Origin: *\n','')])assert.throws(()=>assertV2StaticHeaders(changed));});
+
+test('reviewed graph needs explicit owning-workspace capability',async()=>{const {compileNetwork}=await import('../../../packages/sutra-runtime/index.js');const graph=JSON.parse(await readFile(resolve(app,'dist/agents/reviewed-investigation.network.json'),'utf8'));assert.throws(()=>compileNetwork(graph,{name:'reviewed_investigation',frontMan:'planner'}),/bounded local tool list/);assert.equal(compileNetwork(graph,{name:'reviewed_investigation',frontMan:'planner',allowWorkspaceEvidence:true}).frontMan,'planner');});
+
+test('peer graph uses exactly the published guide binding',async()=>{const {compileNetwork,resolveSymbolicPeerLinks}=await import('../../../packages/sutra-runtime/index.js');const g=JSON.parse(await readFile(resolve(app,'dist/agents/peer-investigation.network.json'),'utf8')),l=JSON.parse(await readFile(resolve(app,'dist/agents/links.json'),'utf8'));const resolved=resolveSymbolicPeerLinks(g,l,'peer_investigation');assert.deepEqual(resolved.tools[0].tools,[GUIDE_ORIGIN+'/agents/checklist']);assert.throws(()=>compileNetwork(resolved,{name:'peer_investigation',frontMan:'planner'}));assert.equal(compileNetwork(resolved,{name:'peer_investigation',frontMan:'planner',allowPeers:true}).frontMan,'planner');});
+
+test('canonical artifact cannot include historical product entrypoints, source maps or old media assets',async()=>{
+ const root=resolve(app,'dist');
+ async function walk(dir){const out=[];for(const e of await readdir(dir,{withFileTypes:true})){const p=resolve(dir,e.name);if(e.isSymbolicLink())throw Error('Unexpected artifact symlink: '+p);if(e.isDirectory())out.push(...await walk(p));else out.push(p.slice(root.length+1));}return out;}
+ const paths=await walk(root);assert.ok(paths.includes('index.html'));assert.ok(paths.includes('agents/agent-manifest.json'));
+ for(const p of paths){assert.doesNotMatch(p,/(?:^|[/_.-])(?:dhago|detour|afterimage)(?:[/_.-]|$)/i);assert.doesNotMatch(p,/\.map$|^media\/|^transcripts\//i);}
+ const html=await readFile(resolve(root,'index.html'),'utf8');assert.doesNotMatch(html,/https?:\/\/(?:dhago|detour|afterimage)\./i);
+});
+
+
+test('static distribution carries exact root and bundled-runtime license notices',async()=>{
+ for(const [name,source] of [["LICENSE.txt","LICENSE"],["NOTICE.txt","NOTICE"],["nsdeploy-LICENSE.txt","packages/sutra-runtime/vendor/nsdeploy/LICENSE.txt"],["nsdeploy-NOTICE.txt","packages/sutra-runtime/vendor/nsdeploy/NOTICE.md"]])assert.deepEqual(await readFile(resolve(app,'dist',name)),await readFile(resolve(app,'../..',source)),name);
+});
+
+test('lazy local OCR assets are pinned to installed npm packages with self-only egress',async()=>{
+ const assets=resolve(app,'dist/ocr-assets/v1'),installed=resolve(app,'node_modules');
+ const files=[['worker.min.js','tesseract.js/dist/worker.min.js'],
+  ...['tesseract-core-lstm.wasm','tesseract-core-lstm.wasm.js','tesseract-core-simd-lstm.wasm','tesseract-core-simd-lstm.wasm.js'].map(name=>['core/'+name,'tesseract.js-core/'+name]),
+  ['lang/eng.traineddata.gz','@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz']];
+ for(const [relative,npmRelative] of files)assert.equal(sha(await readFile(resolve(assets,relative))),sha(await readFile(resolve(installed,npmRelative))),relative);
+ const headers=await readFile(resolve(app,'dist/_headers'),'utf8');
+ assert.match(headers,/\/ocr-assets\/v1\/\*/);assert.equal(rootStaticPolicy(headers),V2_STATIC_CSP);
+ const sw=await readFile(resolve(app,'dist/orbit-sw.js'),'utf8');
+ assert.match(sw,/ocr-assets/);assert.match(sw,/eng\\.traineddata/);
+ assert.doesNotMatch(sw,/cache\.put\(.*(?:image|ocrText|investigation|api)/i);
+});
+
+test('action bridge is the only intentionally framable SUTRA surface',async()=>{
+ const headers=await readFile(resolve(app,'dist/_headers'),'utf8');assertV2StaticHeaders(headers);
+ const block=headers.trim().split(/\r?\n\r?\n/).find(x=>x.startsWith('/agents/bridge/*\n'));assert.ok(block);
+ assert.match(block,/! Content-Security-Policy/);assert.match(block,/! X-Frame-Options/);assert.ok(block.includes('Content-Security-Policy: '+V2_BRIDGE_CSP));
+ const bridge=await readFile(resolve(app,'dist/agents/bridge/action-bridge.js'),'utf8');assert.match(bridge,/nsdeploy-actions-v1/);assert.doesNotMatch(bridge,/propose_question_revision|review_living_version|read_workspace/);
+});
+
+test('reference-compatible question action is proposal-only and never calls the page mutator directly',async()=>{
+ const source=await readFile(resolve(app,'dist/agents/site-actions.js'),'utf8');
+ assert.match(source,/proposeQuestion/);assert.doesNotMatch(source,/hook\(\)\.applyQuestion/);
 });

@@ -193,3 +193,38 @@ test('empty chunks cannot bypass response budget; finite empties and timer cance
  const timer=setTimeout(()=>controller.abort(),0);
  try{await assert.rejects(readBoundedResponse({url,maxBytes:65536,inspect:()=>true,signal:controller.signal,fetchImpl:()=>busy}),e=>e.code==='ABORTED');assert.ok(count<=1025);assert.equal(busy.body.locked,false);}finally{clearTimeout(timer);}
 });
+
+// The same client must not turn a lost response into a new contact.
+test('unknown external MCP discovery outcome blocks a subsequent approval from retrying the recipient',async()=>{
+ let calls=0,decisions=0;const client=createExternalReadMcp({url:externalUrl,inspector:createConsentInspector({decide:()=>{decisions++;return 'allow';}}),fetchImpl:async()=>{calls++;throw Error('lost response');}});
+ await assert.rejects(client.listTools());assert.equal(client.outcome().outcomeState,'outcome_unknown');
+ await assert.rejects(client.listTools());assert.equal(calls,1);assert.equal(decisions,1);assert.equal(client.outcome().blocked,true);
+});
+test('source MCP unknown tool outcome blocks later calls without disclosing new query',async()=>{
+ let calls=0;const client=createSourceMcp({origin,sources:catalog(),fetchImpl:async(_url,opts)=>{
+  calls++;const rpc=JSON.parse(opts.body);
+  if(rpc.method==='initialize')return Response.json({jsonrpc:'2.0',id:rpc.id,result:{protocolVersion:'2025-06-18'}});
+  if(rpc.method==='notifications/initialized')return new Response(null,{status:202});
+  throw Error('lost response');
+ }});
+ await assert.rejects(client.callTool('read_cue',{sourceId:'lesson',cueId:'cue'}));assert.equal(client.outcome().outcomeState,'outcome_unknown');
+ await assert.rejects(client.listTools(),e=>e.code==='SOURCE_OUTCOME_UNKNOWN');assert.equal(calls,3);
+});
+test('known capacity refusal does not become an unknown transport outcome',async()=>{
+ const client=createSourceMcp({origin,sources:catalog(),fetchImpl:async()=>new Response('capacity',{status:429})});
+ await assert.rejects(client.listTools(),e=>e.code==='SOURCE_QUOTA');assert.equal(client.outcome().blocked,false);
+ assert.equal(client.outcome().outcomeState,'failed');
+});
+test('bounded transport rejects malformed or mismatched identity content length',async()=>{
+ for(const length of ['2','4','1e1','-1','2, 3']){
+  await assert.rejects(readBoundedResponse({url,maxBytes:32,inspect:()=>true,fetchImpl:async()=>new Response('abc',{headers:{...headers,'content-length':length}})}),e=>e.code==='RESPONSE');
+ }
+ const data=await readBoundedResponse({url,maxBytes:32,inspect:()=>true,fetchImpl:async()=>new Response('abc',{headers:{...headers,'content-length':'3'}})});
+ assert.equal(data.bytes.length,3);
+});
+test('JSON-RPC envelope refuses unexpected top-level fields even with valid result and ID',async()=>{
+ const client=createExternalReadMcp({url:externalUrl,inspector:createConsentInspector({decide:()=> 'allow'}),fetchImpl:async(_url,opts)=>{
+  const rpc=JSON.parse(opts.body);return Response.json({jsonrpc:'2.0',id:rpc.id,result:{protocolVersion:'2025-06-18',capabilities:{tools:{}}},unexpected:true});
+ }});
+ await assert.rejects(client.listTools());assert.equal(client.outcome().blocked,false);
+});

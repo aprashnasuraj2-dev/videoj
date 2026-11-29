@@ -10,9 +10,14 @@
   },
   "devDependencies": {
     "playwright": "1.62.1",
-    "vite": "8.3.4"
+    "vite": "8.3.8"
   },
   "engines": {
     "node": ">=22.12"
+  },
+  "dependencies": {
+    "@tesseract.js-data/eng": "1.0.0",
+    "idb": "8.0.3",
+    "tesseract.js": "5.1.1"
   }
 }

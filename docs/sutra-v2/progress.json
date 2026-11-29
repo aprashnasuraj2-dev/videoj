@@ -5,8 +5,7 @@
   "legacyBaseline": "9bd76ef8bfd05f323592f21fe4b0841188861693",
   "session": "SUTRA-ORCH-001-common-consent-integration",
   "next": [
-    "V2-ORCH-002",
-    "V2-ORCH-003",
+    "V2-SEM-007",
     "V2-HIST-009"
   ],
   "state": "Canonical main reconciled; durable-history browser integration verified on main; ORCH-001 common one-shot disclosure consent verified on PR #64 exact implementation head; ORCH-002 is the single active engineering task.",
@@ -579,6 +578,536 @@
       "sourceRevision": "bef87881387adb9a02a225a49b993a9b4389ec64",
       "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/45927484259/job/140272135117",
       "description": "Common one-shot disclosure consent bound to exact destination, disclosed fields and plan pin; forced DOM Run-button bypass denied before model dispatch; approval consumption, route invalidation, credential-set fence and event-value redaction verified. Full knowledge/browser run 45927484224 and all 11 triggered workflows passed."
+    },
+    {
+      "id": "V2-ORCH-002",
+      "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007",
+      "description": "PR #66 candidate only. Generic host-declared capability negotiation for OpenAI-compatible, local Ollama/BYOM and future adapters, verified with no discovery contact; live provider interoperability remains ORCH-007."
+    },
+    {
+      "id": "V2-ORCH-004",
+      "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007",
+      "description": "PR #66 candidate only. Bounded cancellation before reservation and during uncooperative transport, refusal of late publication, conservative unknown charge and separate known precontact release; upstream billing is not asserted."
+    },
+    {
+      "id": "V2-ORCH-005",
+      "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007",
+      "description": "PR #66 candidate only. Route substitution retains pinned contract and compiled proposal identity, stale route and generation reject dispatch, revoked one-shot approval cannot authorize replacement. No claim about live provider artifacts."
+    },
+    {
+      "id": "V2-ACQ-002",
+      "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007",
+      "description": "PR #66 candidate only. Receipt model separately exposes signer authentication, expected-challenge verification, measurement calibration, applicability, independence and truth; unknown fields are not silently certified."
+    },
+    {
+      "id": "V2-ACQ-005",
+      "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912",
+      "description": "PR #66 candidate only. Shared-source acquisition charged once plus marginal reads across candidate worlds; independent browser economics replay and bounded multi-action regression. Costs are declared, not market measurements."
+    },
+    {
+      "id": "V2-ACQ-011",
+      "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007",
+      "description": "PR #66 candidate only. Independent set-recursion oracle and frozen robust acquisition cases plus independent Python replay of browser policy cover noisy multi-action and shared-cost cases. Joint correlation and regret/VOI remain separate."
+    },
+    {
+      "id": "V2-VER-002",
+      "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912",
+      "description": "PR #66 candidate only. Independent exact binomial and hypergeometric/Fisher conditional profile arithmetic verified on actual browser exports. This certifies supported arithmetic only."
+    },
+    {
+      "id": "V2-VER-003",
+      "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912",
+      "description": "PR #66 candidate only. Independent Python reconstruction of actual semantic records, question mapping and controlled reconstruction checks source pins, structure and unresolved obligations, not human meaning."
+    },
+    {
+      "id": "V2-CF-001",
+      "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912",
+      "description": "PR #66 candidate only. Counterfactual streaming challenge is connected to the reviewed workspace, with actual browser chunked search and independently replayed export on the exact source revision."
+    },
+    {
+      "id": "V2-CF-002",
+      "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912",
+      "description": "PR #66 candidate only. Browser renders witnesses and assignments, pair-level coverage, decisive and unresolved counts, and distinguishes prefix from exhaustion; actual browser tests verified. Human usability remains separate."
+    },
+    {
+      "id": "V2-CF-005",
+      "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098856007",
+      "description": "PR #66 candidate only. Bounded multi-axis world and streaming search, explicit chunk and domain limits, prefix truncation and independent small-case/grid reconstruction; no implicit exhaustiveness."
+    },
+    {
+      "id": "V2-UX-004",
+      "sourceRevision": "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46183731093/job/141098855912",
+      "description": "PR #66 candidate only. Reviewed investigation browser integrates counterfactual challenge and coverage state, including stale export invalidation and independent streaming replay; broader coherent journey is UX-007."
+    },
+    {
+      "id": "V2-ACQ-003",
+      "sourceRevision": "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761316",
+      "description": "PR #66 candidate only. Bounded joint observation scenarios retain declared cells and marginal labels; correlated parity witness and independent Python oracle verify without inferred independence or probability."
+    },
+    {
+      "id": "V2-ACQ-004",
+      "sourceRevision": "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761316",
+      "description": "PR #66 candidate only. Failure-aware replan preserves all possible worlds after an unknown response, commits declared cost/exposure, and executes distinct retries only with fresh approval and consent. Independent replan oracle and actual loopback signed host tests passed."
+    },
+    {
+      "id": "V2-ACQ-006",
+      "sourceRevision": "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761316",
+      "description": "PR #66 candidate only. Explicit lower and upper source/read cost intervals, shared source accounting and hard worst-branch disclosure/exposure caps. Calibration of real-world costs is not asserted."
+    },
+    {
+      "id": "V2-ACQ-007",
+      "sourceRevision": "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761316",
+      "description": "PR #66 candidate only. Matched bounded minimax, minimax regret against clairvoyant terminal actions and expected information value using explicit caller-declared weights; independent set-recursion oracle and correlated-noise counterexample. No unbounded optimality claim."
+    },
+    {
+      "id": "V2-VER-005",
+      "sourceRevision": "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761586",
+      "description": "PR #66 candidate only. Standard-library isolated Python archive builds and independently replays actual browser streaming and acquisition exports with retained pins; joint CLI tested from a clean working directory. Operator build and replay instructions documented."
+    },
+    {
+      "id": "V2-CF-003",
+      "sourceRevision": "32dc2ca16a7f7f0124ea77f0b5879c7816ec8f3d",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46189798408/job/141117761586",
+      "description": "PR #66 candidate only. Streaming search and reviewed workspace distinguish partial, exhausted-with-unresolved and decisive exhaustion. Actual browser chunks and mutation controls independently replay in Python; a prefix without a witness never establishes equivalence."
+    },
+    {
+      "id": "V2-VER-001",
+      "sourceRevision": "98eec0a9e9cd0f48bdf16da0725c5f272bd068ce",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46190117633/job/141118761238",
+      "description": "PR #66 candidate only. Independent Python interval replay covers all twenty admitted arithmetic/comparator combinations over three distinct ranges, sixty candidate results and four repinned unsupported-operation mutations. Supported interval semantics and unsupported operations are explicitly documented; affine/statistical uncertainty is not claimed."
+    },
+    {
+      "id": "V2-ACQ-009",
+      "sourceRevision": "3c8b82e7e5b3d89545738c9121ad69f7cc4143c9",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46207619685/job/141173827255",
+      "description": "PR #66 candidate only. Verified signed observations carry process-local admission identity; distinct signer aliases resolve to one key, duplicated source bytes and repeated origins are grouped, and unknown distinct origins remain unknown. Copied, fabricated and sparse records refuse; reverified imports cannot inherit endpoint claims. No proof of real-world independence."
+    },
+    {
+      "id": "V2-SEC-006",
+      "sourceRevision": "3c8b82e7e5b3d89545738c9121ad69f7cc4143c9",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46207619685/job/141173827255",
+      "description": "PR #66 candidate only. Finite raw, hex, Base64, Base64url and percent-escaped representations plus ordered split string leaves are refused at tested request and result boundaries. Credential removal clears derived forms. Residual non-DLP limits explicitly exclude arbitrary transformations, permutations and covert channels."
+    },
+    {
+      "id": "V2-CF-006",
+      "sourceRevision": "99e7f695911f64bac9d3cc6e6377903b80724758",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46207758406/job/141174268192",
+      "description": "PR #66 candidate only. Eleven fresh bounded Linux Node processes measure wall time, CPU, peak RSS and execution accounting across 2/4/8 candidates, 16/64/256/4096 worlds and 13/61-node graphs. Exact CI confirms coverage and execution assertions. These are fixture observations, not a universal latency bound or full worst-case cross-product guarantee."
+    },
+    {
+      "id": "V2-VER-007",
+      "sourceRevision": "3b812d26039ce561b059154e4ae4af0d875f7dcf",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46208629264/job/141177029421",
+      "description": "PR #66 candidate only. All 21 supported standalone verifier CLI profiles have successful fixture resource measurements (23 observations), exact byte ceilings, 21 repinned maximum-size unsupported envelopes and 21 oversize refusals. Independent Linux child processes are bounded by 512 MiB address space, 20 s CPU and 30 s wall time; observed accepted maxima were 0.184 s wall and 22.2 MiB RSS. Not a worst-case valid-input latency guarantee."
+    },
+    {
+      "id": "V2-CF-004",
+      "sourceRevision": "c2a4397656c4df833ceeccc7a032030477e85162",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46208865867/job/141177788969",
+      "description": "PR #66 candidate only. Seven frozen material counterfactual facets (year, sign, denominator, population, aggregation, units and causal assumptions) produce independently specified witness states, including unresolved zero denominator and blocked mismatched units. Exact Python replay accepts seven records and refuses seven repinned witness mutants. No inferred physical feasibility, unit conversion, causal identification or semantic correctness."
+    },
+    {
+      "id": "V2-LK10-VERSION-CONTROL",
+      "sourceRevision": "64b1886ee0b26d20731a282716f4911d07012d92",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46209015811/job/141178262945",
+      "description": "PR #66 candidate only. Exact two-parent reviewed merge DAG preserves conflicting source and candidate claims, supports branch/diff/restore, and retains both parent revisions. Actual workspace browser produces a portable merge after explicit per-object review; independent Python verifies its five-version history and refuses mutated parents and review identity. Durable merge-store process-kill and contention evidence remains separate; the browser overlay is portable, not an implicit durable checkpoint replacement."
+    },
+    {
+      "id": "V2-CF-008",
+      "sourceRevision": "853ab13f8e685a1b013adf5685dddda57ada1897",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46209364500/job/141179343596",
+      "description": "PR #66 candidate only. Version-, domain-, chunk- and stream-pinned review evidence links decisive counterfactual witnesses to explicitly declared ambiguity distinctions without adopting either interpretation. Seven material-facet benchmark fixtures and independent Python replay check the relationship; actual browser export is independently reconstructed and repinned authority, human-time and count mutations are refused. Structural review-item counts only; human time and error remain unmeasured under CF-007."
+    },
+    {
+      "id": "V2-VER-006",
+      "sourceRevision": "e437d2f5eb9e3a70044074e02ca670531e9b3482",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46209822622/job/141180791802",
+      "description": "PR #66 candidate only. Combined independent adversarial corpus on actual exported artifacts: 21 standalone positive controls plus two browser overlay positive controls, 153 refused attacks across stale outer and nested pins, forged nested receipts, cyclic merge edges, duplicate identities and wire keys, semantic authority mutations, invalid UTF-8, and unsupported or substituted profiles. Repinned mutants exercise structural and semantic boundaries, not digest mismatch alone. Finite corpus, not exhaustive security proof."
+    },
+    {
+      "id": "V2-ORCH-008",
+      "sourceRevision": "b27cd663a1df61b3998f2dcb32677ff0126ad347",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46210312083/job/141182316702",
+      "description": "PR #66 candidate only. Real objective-first workspace browser begins with publisher capability API refusal (503), no provider POST, then disables all network connectivity, including every remote/local model route. Exact objective stages locally through explicit manual entry; two source records, reviewed bindings, conditional proposals, divergent interpretations, clarification, finite worlds, streaming/probe review, baseline recovery, corrected evidence and revision-impact exports all execute without a single network request after outage. Independent Python replays actual browser exports; no model, semantic truth, human-usability or external availability claim."
+    },
+    {
+      "id": "V2-UX-006",
+      "sourceRevision": "6ed9761fa23a709ec54061fbc12b2ac8894070a6",
+      "run": 46213756049,
+      "job": 141193020687,
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46213756049/job/141193020687",
+      "description": "Actual objective-first workspace offers the exact sealed question, bindings and contract digest to optional operator approval. The real common consent/vault/budget/council path binds profile, model, disclosure and one-use plan. Revision before or during dispatch revokes the grant and fences output; pinned evidence is unchanged. Scripted adapters remain explicitly synthetic; live provider interoperability is separately gated."
+    },
+    {
+      "id": "V2-ACQ-008",
+      "sourceRevision": "8e553d6c6c2c846425015644468333562caac2f1",
+      "run": 46214033859,
+      "job": 141193900797,
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46214033859/job/141193900797",
+      "description": "Actual browser previews the exact enrolled observation route, random challenge, action/source IDs and request pin before explicit one-use common consent. Denial, forced unchecked button and revoked preview cause zero contacts; current-version checks, cancellation, no retry after attempted contact and default pinned HTTPS DNS/TLS egress refuse unsafe or stale work. Verified with actual loopback TCP and public private-DNS refusal, not a deployed remote signer."
+    },
+    {
+      "id": "V2-ACQ-010",
+      "sourceRevision": "8e553d6c6c2c846425015644468333562caac2f1",
+      "run": 46214033859,
+      "job": 141193900797,
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46214033859/job/141193900797",
+      "description": "Unified workspace computes a finite acquisition policy, previews a host-owned signed observation route, independently verifies Ed25519/challenge/source/policy in the browser, and requires explicit source-bound receipt admission before path replay. An actual corrected investigation requires a new plan. Independent Go and Python reconstruct the exported receipt/context linkage and policy; source evidence remains unchanged and calibration, applicability and truth remain unknown."
+    },
+    {
+      "id": "V2-UX-005",
+      "sourceRevision": "8e553d6c6c2c846425015644468333562caac2f1",
+      "run": 46214033859,
+      "job": 141193900797,
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46214033859/job/141193900797",
+      "description": "Actual mobile-width Chromium workspace integrates acquisition planning, exact contact/disclosure preview, explicit one-use consent, browser-verified signed receipt, explicit path admission and separately pinned export. Cancellation after contact discards late data; hypothetical revision invalidates prior grants and exports. No observation endpoint or key is supplied by the browser and no empirical or external decision authority is granted."
+    },
+    {
+      "id": "V2-ORCH-006",
+      "sourceRevision": "da117d1d48924a220cc190abc40040ec813695db",
+      "run": 46214699013,
+      "job": 141196008270,
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46214699013/job/141196008270",
+      "description": "Explicit optional protocol-result retention seals exact request/response bytes, decoded proposals, route/model/profile and investigation/invocation identity into an immutable linked history. Actual TCP OpenAI-compatible to Ollama replacement preserves old source evidence and receipt prefixes; stale plans cannot contact a replacement. Independent Python reconstructs wire digests/usage and refuses six repinned or fully rehashed history changes against a retained prior pin. Concurrency/capacity and secret-metadata controls pass; host identity is not authenticated and replay grants no authority."
+    },
+    {
+      "id": "V2-SEC-004",
+      "sourceRevision": "985a98af5317b14a9c6a5a849d08f2a9784ec829",
+      "run": 46215584684,
+      "job": 141198816226,
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46215584684/job/141198816226",
+      "description": "Actual workspace browser loads the exact runtime source and two actual CORS peer origins. A private grant reaches only its exact peer URL/network; another origin with the same network name needs separate consent and receives no private values. Credentialless discovery omits an installed cookie, authorization and referrer. Private echoes, unregistered writes and nested peer activation refuse without forwarding authority or contacting the nested origin. Scripted models and local origins only; deployed HTTPS remains separate."
+    },
+    {
+      "id": "V2-SEC-007",
+      "sourceRevision": "985a98af5317b14a9c6a5a849d08f2a9784ec829",
+      "run": 46215584684,
+      "job": 141198816226,
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46215584684/job/141198816226",
+      "description": "Actual UTF-8 document upload carries prompt overrides, executable markup, forged router/tool/authority records, confusable references and bidi/invisible text through the real workspace. Rendering stays inert, no bindings are auto-admitted, five hostile proposals refuse, approved model scope excludes source instructions and credentials, and zero external requests or POSTs occur. Exported conditional arithmetic independently replays in Python; source truth and live-model resistance are not certified."
+    },
+    {
+      "id": "V2-LK09-REVISION",
+      "sourceRevision": "985a98af5317b14a9c6a5a849d08f2a9784ec829",
+      "run": 46215584697,
+      "job": 141198816639,
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46215584697/job/141198816639",
+      "description": "One integrated Linux/EXT lifecycle combines shared source descendants, simultaneous exact correction and withdrawal, provenance-bound cached/full replay parity, real separate-process SIGKILL at three publication boundaries, retained-head recovery and a two-process writer race. An unrelated follow-up executes zero arithmetic operations and reuses six outcomes with fresh/durable parity; the all-affected correction reexecutes six, giving no universal speedup. Independent isolated Python verifies both revision exports per crash point and refuses re-pinned invalidation mutations. Physical power loss and independent freshness remain separate."
+    },
+    {
+      "id": "V2-UX-009",
+      "sourceRevision": "ed14032f528905d884ff48b7d905408408cb9c57",
+      "run": 46216224276,
+      "job": 141200840684,
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46216224276/job/141200840684",
+      "description": "Actual mobile-width workspace imports, replays, inspects and exactly exports a 32-version / 370,534-byte read-only portable history, exceeding inherited 12-version / 256-KiB history limits. Separate bounded records retain existing per-version and durable-store limits; total archive ceiling is 2 MiB. Wrong pins, malformed topology/count/reachability, over-limit files, stale previews and cancellation refuse without changing the private editable draft. Independent Python reconstructs every version and topology. This expands read-only portability, not durable storage or a single editable version limit."
+    },
+    {
+      "id": "V2-SEC-003",
+      "sourceRevision": "90081a07c311950f5bbc0432b692db777119f55e",
+      "run": 46227207947,
+      "job": 141234852826,
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46227207947/job/141234852826",
+      "description": "Integrated hostile transport-role regression covers provider, peer, evidence/MCP and witness-shaped material in both directions: provider credentials cannot become peer/tool authority, peer/evidence/witness objects cannot become provider handles or dispatch capabilities, and post-plan route mutation cannot swap the captured provider capability. Tests are local/injected boundaries; deployed identity or general DLP is not inferred."
+    },
+    {
+      "id": "V2-SEC-008",
+      "sourceRevision": "90081a07c311950f5bbc0432b692db777119f55e",
+      "run": 46227207947,
+      "job": 141234852826,
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46227207947/job/141234852826",
+      "description": "Cumulative disclosure accounting now covers provider/model values, peer private-field publication and authenticated acquisition/observation ingress. Reservations precede disclosure, exact one-use consent remains path-specific, uncertain provider outcomes retain disclosure reservation, and exported ledger state is metadata-only. Monetary/resource accounting remains a separate authority."
+    },
+    {
+      "id": "V2-UX-007",
+      "sourceRevision": "90081a07c311950f5bbc0432b692db777119f55e",
+      "run": 46227207906,
+      "job": 141234852636,
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46227207906/job/141234852636",
+      "description": "Actual workspace-browser acceptance executes one objective-first investigation through question, evidence intake, reviewed bindings, competing interpretations, clarification, conditional computation/review, conclusion, challenge/counterfactual, evidence correction, impact reversal and exact export/replay. The trace uses implementation surfaces and forced offline operation; it is engineering acceptance, not human usability or source-truth validation."
+    },
+    {
+      "id": "V2-LK08-KNOWLEDGE-GRAPH",
+      "sourceRevision": "90081a07c311950f5bbc0432b692db777119f55e",
+      "run": 46227207947,
+      "job": 141234852826,
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46227207947/job/141234852826",
+      "description": "Exact version replay materializes the full admitted typed investigation vocabulary, including source/evidence/observation/quantity/derived value/definition/claim/assumption/hypothesis/candidate interpretation/conditional contradiction/question/decision/plan/computation/proof/receipt/revision. Executable dependencies are cycle-safe, invalidation is independently reconstructed in Python, and Event Horizon consumes the replayed graph without granting truth, consent, permission or execution authority."
+    },
+    {
+      "id": "V2-SEM-001",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-SEM-002",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-SEM-003",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-SEM-005",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-SEM-006",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-SEM-008",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-SEM-009",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-SEC-002",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941011/job/141274226228",
+      "description": "2026-11-29 source-bound reconciliation of bounded postgres engineering acceptance; actual successful CI job postgres at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-SEC-010",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941011/job/141274226228",
+      "description": "2026-11-29 source-bound reconciliation of bounded postgres engineering acceptance; actual successful CI job postgres at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-SEC-011",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941011/job/141274226252",
+      "description": "2026-11-29 source-bound reconciliation of bounded research engineering acceptance; actual successful CI job research at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-BENCH-003",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-BENCH-004",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-BENCH-005",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-BENCH-006",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-BENCH-007",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-BENCH-008",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-LK02-INTENT-IR",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-LK04-ROUNDTRIP",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-LK05-SEMANTIC-COUNTERFACTUAL",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-LK06-SEMANTIC-WORLDS",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-LK12-ACQUISITION",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-LK13-STRUCTURAL-WEAKNESS",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-LK19-TRUST-BOUNDARY",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239940858/job/141274225659",
+      "description": "2026-11-29 source-bound reconciliation of bounded browser engineering acceptance; actual successful CI job workspace-browser at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-P01-THREAT",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-P02-RUNTIME",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-P03-TAINT",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-P04-CONSENT",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-P05-RECOVERY",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941011/job/141274226228",
+      "description": "2026-11-29 source-bound reconciliation of bounded postgres engineering acceptance; actual successful CI job postgres at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-P05-ROLLBACK",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-P06-REFINE",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-P09-IR",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-P11-UNCERTAINTY",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-P14-BUDGET",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239940855/job/141274225383",
+      "description": "2026-11-29 source-bound reconciliation of bounded cloudflare engineering acceptance; actual successful CI job ingress at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-P17-OBSERVE",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239940858/job/141274225659",
+      "description": "2026-11-29 source-bound reconciliation of bounded browser engineering acceptance; actual successful CI job workspace-browser at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-P19-PERF",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-D24-DISCLOSURE-FRONTIER",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "2026-11-29 source-bound reconciliation of bounded knowledge engineering acceptance; actual successful CI job knowledge at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-RUNTIME-02",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239940855/job/141274225383",
+      "description": "2026-11-29 source-bound reconciliation of bounded cloudflare engineering acceptance; actual successful CI job ingress at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-RUNTIME-03",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941011/job/141274226252",
+      "description": "2026-11-29 source-bound reconciliation of bounded research engineering acceptance; actual successful CI job research at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-WEB-001",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941011/job/141274226252",
+      "description": "2026-11-29 source-bound reconciliation of bounded research engineering acceptance; actual successful CI job research at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-WEB-002",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941011/job/141274226252",
+      "description": "2026-11-29 source-bound reconciliation of bounded research engineering acceptance; actual successful CI job research at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-WEB-003",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941011/job/141274226252",
+      "description": "2026-11-29 source-bound reconciliation of bounded research engineering acceptance; actual successful CI job research at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-WEB-004",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941011/job/141274226252",
+      "description": "2026-11-29 source-bound reconciliation of bounded research engineering acceptance; actual successful CI job research at exact source head. This does not establish physical, human, deployed-public or professional applicability."
+    },
+    {
+      "id": "V2-ORCH-003",
+      "sourceRevision": "71ab53b634ced6ac09398fd0c0f96b3dc642108f",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46253334503/job/141316298513",
+      "description": "Exact-source 2026-11-29 candidate acceptance. Shared PostgreSQL dispatch authority enforces global/provider/investigation/per-call claims with conservative cost and unknown-outcome accounting across provider workspace and research model broker; all 16 PR workflows passed at the source revision. Search/document/disclosure budgets remain separate by unit semantics; no live billing or deployment claim."
     }
   ],
   "release": "not_authorized",
@@ -1070,6 +1599,14 @@
       "job": 139824758991,
       "failure": "Browser journey ReferenceError: rootHistoryPin scoped to first finance block; later durable stale-CAS block could not reference it.",
       "correction": "Hoist test-only retained root pin across the guided-domain loop. No assertion removed; durable host contract unchanged."
+    },
+    {
+      "sourceRevision": "2f420f8593aeee161606265c23ca818b2f4c7624",
+      "run": 46212842110,
+      "job": 141190176342,
+      "conclusion": "cancelled",
+      "qualification": "No pass claimed. New fixture had invalid numeric-token boundary and reused an unknown-charge session; locally corrected without relaxing either control. Corrected source passed all 16 workflows.",
+      "correctionRevision": "6ed9761fa23a709ec54061fbc12b2ac8894070a6"
     }
   ],
   "reconciledDurableCandidate": {
@@ -12937,19 +13474,19 @@
     "validationBranch": "sutra/v2-validation/v2-182",
     "validationPr": 61,
     "validationMergeAllowed": false,
-    "activeTask": "V2-ORCH-002",
-    "remainingTasks": 141,
+    "activeTask": "V2-SEM-007",
+    "remainingTasks": 52,
     "activeTasks": 1,
-    "completedSinceReset": 27,
-    "remainingIncludingActive": 142,
-    "externalBlockers": 6,
-    "optionalRemainingTasks": 4,
-    "foundationRemainingIncludingActive": 138,
+    "completedSinceReset": 112,
+    "remainingIncludingActive": 53,
+    "externalBlockers": 10,
+    "optionalRemainingTasks": 0,
+    "foundationRemainingIncludingActive": 53,
     "explicitPriorityCounts": {
       "P0": 11,
       "P1": 16,
       "P2": 3,
-      "unclassified": 112
+      "unclassified": 67
     },
     "priorityCountQualification": "Explicit roadmap/checklist priorities only; unclassified checklist tasks use dependency order, no inferred priority labels."
   },
@@ -13496,5 +14033,89 @@
     "contract": "One-shot model disclosure consent is separate from DOM enablement and binds exact destination, disclosure labels and plan pin. Denial/cancellation happens before dispatch; approval is consumed on attempted use; route/profile revalidation occurs immediately inside the approved effect; consent event history excludes reviewed values.",
     "verification": "exact implementation head bef87881387adb9a02a225a49b993a9b4389ec64: all 11 triggered PR workflows passed; operator 45927484259, knowledge/browser 45927484224, workspace 45927484296",
     "limitations": "Synthetic injected transports only. No real provider credentials, billing semantics, provider-authenticated capability discovery or external deployment."
+  },
+  "releaseIntegrationCheckpoint": {
+    "branch": "sutra/master-investigation-ui",
+    "pr": 66,
+    "canonicalMain": "b3d4ac7aa7fafbbeb200a5d73c7e549ba5f47be7",
+    "implementationHead": "0c7c76be6ad5eb1e3d559fb7a3f144d81afdad93",
+    "evidenceRegister": "docs/sutra-v2/release-integration-inventory.json",
+    "evidenceRevision": "23637c2dcb5c9851d7cac7e0b18e507fd0ab8619",
+    "conformanceMapping": "docs/sutra-v2/DEVPOST-PRE-RELEASE.md",
+    "conformanceRevision": "0efb8bcd8f64d749ca0486f41380719635baf769",
+    "scope": "candidate and scoped verified evidence only; no canonical task promotion",
+    "release": "NO-GO",
+    "uncheckedPreRelease": 103,
+    "closed": [],
+    "blocker": "Formal TLC dependency pin mismatch; exact final integration CI and public release proof not established."
+  },
+  "phase2CandidateAcceptance": {
+    "pr": 66,
+    "sourceRevision": "ed14032f528905d884ff48b7d905408408cb9c57",
+    "closed": [
+      "V2-ORCH-002",
+      "V2-ORCH-004",
+      "V2-ORCH-005",
+      "V2-ACQ-002",
+      "V2-ACQ-005",
+      "V2-ACQ-011",
+      "V2-VER-002",
+      "V2-VER-003",
+      "V2-CF-001",
+      "V2-CF-002",
+      "V2-CF-005",
+      "V2-UX-004",
+      "V2-ACQ-003",
+      "V2-ACQ-004",
+      "V2-ACQ-006",
+      "V2-ACQ-007",
+      "V2-VER-005",
+      "V2-CF-003",
+      "V2-VER-001",
+      "V2-ACQ-009",
+      "V2-SEC-006",
+      "V2-CF-006",
+      "V2-VER-007",
+      "V2-CF-004",
+      "V2-LK10-VERSION-CONTROL",
+      "V2-CF-008",
+      "V2-VER-006",
+      "V2-ORCH-008",
+      "V2-UX-006",
+      "V2-ACQ-008",
+      "V2-ACQ-010",
+      "V2-UX-005",
+      "V2-ORCH-006",
+      "V2-SEC-004",
+      "V2-SEC-007",
+      "V2-LK09-REVISION",
+      "V2-UX-009"
+    ],
+    "scope": "PR candidate only; release/main unchanged",
+    "targetCount": 50,
+    "remainingTargets": 13,
+    "humanDependentTargets": [
+      "V2-VER-004",
+      "V2-CF-007",
+      "V2-UX-010",
+      "V2-LK11-IMPACT-REPORT"
+    ],
+    "engineeringRemainingTargets": [
+      "V2-ORCH-003",
+      "V2-SEC-001",
+      "V2-SEC-003",
+      "V2-SEC-005",
+      "V2-SEC-008",
+      "V2-SEC-009",
+      "V2-UX-007",
+      "V2-UX-008",
+      "V2-LK08-KNOWLEDGE-GRAPH"
+    ],
+    "latestStrictCI": {
+      "sourceRevision": "ed14032f528905d884ff48b7d905408408cb9c57",
+      "workflows": 16,
+      "jobs": 25,
+      "failures": 0
+    }
   }
 }

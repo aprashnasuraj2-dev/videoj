@@ -12,8 +12,8 @@ const header=await readFile(resolve(src,'_headers'),'utf8');
 const candidateHeaders=guideCandidateHeaders(header);
 await rm(out,{recursive:true,force:true});await mkdir(out,{recursive:true});
 await cp(src,out,{recursive:true});
-// Only the explicitly selected two-account candidate may contact the guide.
-// The original Vite build retains its default self-only CSP.
+// The canonical browser artifact permits visitor-selected HTTPS model endpoints and loopback development endpoints.
+// Runtime policy still owns exact peer consent and BYOK configuration; this does not create a generic server relay.
 await writeFile(resolve(out,'_headers'),candidateHeaders);
 await writeFile(resolve(out,'_routes.json'),JSON.stringify({version:1,include:['/api/*'],exclude:[]},null,2)+'\n');
 console.log('Prepared disabled-inference Pages candidate; exact guide origin, API-only Functions routing. No deployment.');

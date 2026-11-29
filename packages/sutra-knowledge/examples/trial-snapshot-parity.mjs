@@ -41,3 +41,6 @@ try{
  }
 }finally{rmSync(dir,{recursive:true,force:true});}
 console.log('TRIAL PARITY:',cases.length,'controls;',cases.filter(x=>!x.reason).length,'accepted,',cases.filter(x=>x.reason).length,'refused.');
+
+// The source fixture is reconstructed independently of the downloaded envelope.
+writeFileSync(join(folder,'trial-resource-source.sha256'),f.pin+'\n');

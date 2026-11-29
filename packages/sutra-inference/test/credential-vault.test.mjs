@@ -137,3 +137,28 @@ test('catalog arrays are dense own data and accessor model IDs never run',()=>{
  assert.throws(()=>createEphemeralCredentialVault({catalog:[{id:'provider-a',label:'Provider A',models}],randomBytes}),e=>e.code==='CATALOG');
  assert.equal(ran,0);
 });
+
+test('finite alternate canary representations are refused and removal clears the derived forms',()=>{
+ const v=vault(),a=v.addProfile({providerId:'provider-a',label:'Primary',credential:canaryA});
+ const bytes=Buffer.from(canaryA),forms=[bytes.toString('hex'),bytes.toString('hex').toUpperCase(),bytes.toString('base64'),bytes.toString('base64url'),Array.from(bytes,b=>'%'+b.toString(16).padStart(2,'0')).join(''),canaryA.replaceAll('_','%5f')];
+ for(const form of forms){
+  assert.equal(v.containsSecret('prefix %zz '+form+' suffix'),true);
+  if(form.length<=64)assert.throws(()=>v.addProfile({providerId:'provider-b',label:form,credential:canaryB}),e=>e.code==='SECRET_LABEL');
+ }
+ assert.equal(v.containsSecret('unrelated text'),false);
+ v.remove(a.handle);
+ for(const form of forms)assert.equal(v.containsSecret(form),false);
+});
+
+test('reentrant entropy callback cannot exceed vault capacity or clear live profiles during admission',()=>{
+ let v,seed=0,armed=false;
+ const input=i=>({providerId:'provider-a',label:'Profile '+i,credential:'credential-safe-'+String(i).padStart(8,'0')});
+ v=createEphemeralCredentialVault({catalog,randomBytes:n=>{
+  const b=new Uint8Array(n).fill(++seed);
+  if(armed){armed=false;assert.throws(()=>v.addProfile(input(99)),e=>e.code==='REENTRANT');assert.throws(()=>v.clear(),e=>e.code==='REENTRANT');}
+  return b;
+ }});
+ for(let i=0;i<7;i++)v.addProfile(input(i));
+ armed=true;v.addProfile(input(7));assert.equal(v.list().length,8);
+ assert.throws(()=>v.addProfile(input(8)),e=>e.code==='PROFILE_LIMIT');
+});

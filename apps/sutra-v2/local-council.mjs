@@ -85,7 +85,8 @@ async function main(){
     }catch{receiptStatus='RECEIPT_REFUSED';}
    }
    if(cancelled()){receipt=null;investigation=null;receiptStatus='CANCELLED';investigationStatus='CANCELLED';process.exitCode=130;}
-   const output={version:VERSION,mode:'EXPLICIT_LOCAL_LOOPBACK_HTTP',planPin,status:cancelled()?'INCOMPLETE_CANCELLED':result.state,result,receipt,receiptStatus,investigation,investigationStatus,budget:workspace.budgetSnapshot().global,qualification:'Only admitted local loopback requests were attempted. The process may not be the claimed model. No empirical, semantic or decision authority. Resource ceilings are not billed currency. Retain receipt, contract and version pins separately.'};
+   const snapshot=workspace.budgetSnapshot();
+   const output={version:VERSION,mode:'EXPLICIT_LOCAL_LOOPBACK_HTTP',planPin,status:cancelled()?'INCOMPLETE_CANCELLED':result.state,result,receipt,receiptStatus,investigation,investigationStatus,budget:{...snapshot.global,outcomes:snapshot.outcomes},qualification:'Only admitted local loopback requests were attempted. The process may not be the claimed model. No empirical, semantic or decision authority. Resource ceilings are not billed currency. Retain receipt, contract and version pins separately.'};
    guardExport(output);
    // Scan decoded portable receipt and version metadata as well as the raw
    // serialized artifact strings. The decoded source contract was checked above.

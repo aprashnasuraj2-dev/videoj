@@ -70,3 +70,45 @@ Do **not** close HIST-008 from the prior denylist: accepting unknown Linux files
 Exact V2-202 `d87414e463e396be3672e63f774de77b2ab6136d` [run 45794383708](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/45794383708) passed knowledge, full browser journey and accessibility. Close SEM-004 and UX-003: real mapping-review API is exposed in the browser, alternatives default unresolved, explicit judgments produce a pinned replay snapshot, changes invalidate it, and semantic interpretation remains UNVERIFIED with no decision authority.
 
 HIST-010 is active. Extend the real durable adapter with exact portable snapshot initialize/append operations. The standalone browser still has **no filesystem authority**: a host must explicitly inject a versioned capability. Browser-side `history-host.js` independently replays input and returned snapshots; writes use a separately retained expected head; there is no write timeout/retry that could duplicate an ambiguous commit; a successful read never replaces browser history. Exact Chromium test injects a local host backed by the real Linux CAS store, initializes the root, advances the host out-of-band, proves the stale browser CAS fails without retry or local mutation, then verifies the independently retained current head. No network request is used for the host bridge. HIST-010 and UX-002 remain open until exact new CI. Physical power-loss HIST-009 remains unavailable and unclaimed.
+
+## Phase 2 — arbitrary retained-version lineage comparison
+
+Parent `cc75a42bfac54f6b5448e78e21f49bcb885f8128`. Direct sibling comparison remains unchanged in format. The
+history instance now resolves the exact lowest common ancestor of any two retained
+versions, replays each forward edge using the existing impact engine, and reuses
+the admitted object comparison to expose net endpoint differences. Intermediate
+reversals and withdrawals remain visible even when net differences vanish. Exact
+history CAS fences comparison publication. A durable read adapter and the existing
+reviewed workspace expose this read-only operation; neither restores permissions,
+changes a draft, merges branches, nor publishes a host write.
+The portable report requires the separately retained exact history pin. Independent
+Python reconstruction checks ancestry, edge reports, endpoint changes, hashes and
+conditional outcomes; browser export and seven mutated report controls are in the
+existing history verification workflow. Bounded to existing 12 versions/8 branches.
+No claim of physical durability, empirical truth, or generalized semantic correctness.
+Exact-head Node/browser/Python evidence pending.
+
+## Phase 2 — exact retained-session incremental history
+
+Parent `6922028363ab5fa696408c5a1980bcfccb65897a`. Existing private replay sessions are forked from the actual admitted parent, never a sibling or imported report. The local history transaction reuses exact privately retained version bytes/reports/sessions; a branch-only update executes no version replay. A new version is admitted once, with provenance-bound arithmetic reuse. Independent full replay remains available and unchanged in portable view. Cold opening re-admits every version from bytes; no exported or durable cache is trusted. Diagnostics describe only the last local admission, not a benchmark or SLA. Finance and engineering regressions cover correction, irrelevant changes, withdrawals, sibling isolation, failed admission rollback, cold reopen and full-report equality. No change to durable-host CAS or filesystem profile. Exact-head CI pending.
+
+## Phase 2 — explicit reviewed two-parent history overlay
+
+A separate portable history profile retains all exact primary version bytes and original branch heads, and adds reviewed secondary parent edges. Every conflicting object and every authored departure from an otherwise nonconflicting three-way change must have an exact identity-bound explicit review choice; omitted, duplicate, forged or unexplained choices refuse atomically. Both original conflicting objects remain addressable through retained parent versions. A DAG ancestry calculation detects criss-cross multiple nearest common ancestors and refuses an implicit merge base. Extension replay rejects retroactive or removed merge records even when a stripped primary history independently replays. Node CAS and independent Python replay cover finance/engineering, competing writes, parent tampering and criss-cross history. The existing primary portable and durable history profiles are unchanged; the new overlay is not yet integrated into durable host/browser storage and no empirical conflict resolution or authority is claimed. Exact CI pending.
+
+### Durable two-parent merge transactions
+
+The existing tested Linux content-addressed CAS/fsync/flock storage primitive now has an explicit separate reviewed-merge profile, with fresh-directory marker and fixed verifier dispatch; primary and merge profiles cannot silently substitute. The Node durable adapter commits exact merged snapshots only after full replay and append-only secondary-edge verification under the writer lock. Tests exercise reopen, stale CAS, stripping merge metadata, cross-profile refusal, competing separate OS processes, and real SIGKILL at immutable-link/before-HEAD/after-HEAD boundaries. Original retained version bytes and conflict review remain reachable. No physical power-loss, remote filesystem or external freshness assertion; browser integration remains separate. Exact CI pending.
+
+### Phase 2 integrated durable revision lifecycle — 2026-11-29
+
+Candidate test combines the previously separate obligations in one real Linux/EXT lifecycle. Two interpretations share a primary source; an exact correction and withdrawal are applied atomically. A separately spawned writer independently checks cached/full replay equality before attempting actual durable publication, and is killed with SIGKILL before immutable link, before HEAD rename, and immediately after HEAD rename. Reopening exposes exactly the old or new retained state; kernel flock releases without stealing a lock, stale heads refuse, and explicit recovery retains the old root. The same lifecycle then corrects unrelated context: zero arithmetic operations execute and six outcomes are reused, matching fresh recomputation and durable reopen. The simultaneous all-affected correction is the counterexample: six operations execute and zero outcomes are reused; no universal speedup is claimed.
+
+Two independent OS writers race one retained head; exactly one can publish and the loser cannot overwrite it. Independent isolated Python verifies both actual revision exports at every crash point and refuses re-pinned invalidation mutations. Four focused local tests pass. Local whole inference and durable regression also passed 169 tests after placing temporary directories on private ext4 scratch; default /tmp is tmpfs and was correctly refused. Physical power loss, filesystem/controller durability and independently witnessed freshness remain separate requirements. LK09 requires fresh exact-head CI before promotion.
+
+
+### Full replayed typed object graph candidate — 2026-11-29
+
+At exact source `90081a07c311950f5bbc0432b692db777119f55e`, all 16 PR workflows passed. Canonical investigation replay now projects typed source, evidence, observation, quantity, derived value, definition, claim, assumption, hypothesis, candidate interpretation, question, plan, computation, receipt, proof, decision, revision and bounded conditional-contradiction objects. Executable dependency edges are cycle-checked and bounded; source/question changes traverse through affected conditional calculations, while unrelated conditional results remain reusable. A contradiction object is emitted only when decisive replayed conditional outcomes actually diverge; the non-divergent control emits none.
+
+The separate Python verifier independently checks node/edge shape, kind-pair rules, executable acyclicity and invalidation closure. Event Horizon asynchronously replays the exact retained version, rejects stale publication by epoch/version, and exposes provenance authority/digests without promoting labels to truth. This closes the bounded LK08 checklist acceptance only. It does not establish source authenticity, empirical entailment, source independence, human semantic correctness, consent or execution authority.

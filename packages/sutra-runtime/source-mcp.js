@@ -1,3 +1,4 @@
+import {createRemoteOutcomeFence} from './remote-outcome-fence.js';
 import {createSourceTools} from '../sutra-source-tools/index.js';
 import {validateReceipt,snapshotDataRecord} from '../sutra-evidence/index.js';
 import {validateData} from './vendor/nsdeploy/actions.js';
@@ -16,36 +17,36 @@ export function admitSourceConfig(input){
 export function createSourceMcp(input={}){
  const {origin,sources,fetchImpl,signal,onReceipt,maxReceipts}=admitSourceConfig(input);
  const local=createSourceTools(sources),definitions=local.list(),seenReceiptKeys=new Set();let sequence=0,initialized=false,initialization=null,calls=0;
+ const fence=createRemoteOutcomeFence({maxAttempts:12});
  const checkCancelled=()=>{if(signal?.aborted)bad('SOURCE_CANCELLED');};
+ const checkOutcome=()=>{try{fence.check();}catch{bad('SOURCE_OUTCOME_UNKNOWN');}};
  async function rpc(method,params,notification=false){
-  checkCancelled();if(++calls>12)bad();
+  checkCancelled();checkOutcome();if(++calls>12)bad();
   const controller=new AbortController(),cancel=()=>controller.abort();
   signal?.addEventListener('abort',cancel,{once:true});if(signal?.aborted)cancel();
-  const timer=setTimeout(cancel,5000),id=++sequence;
+  const timer=setTimeout(cancel,5000),id=++sequence,attempt=fence.begin();let status='failed';
   try{
-   const {bytes}=await readBoundedResponse({url:`${origin}/api/source-tools`,fetchImpl,signal:controller.signal,maxBytes:notification?0:32768,init:{
+   const {bytes}=await readBoundedResponse({url:`${origin}/api/source-tools`,fetchImpl:(...args)=>{attempt.dispatch();return fetchImpl(...args);},signal:controller.signal,maxBytes:notification?0:32768,init:{
     method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json, text/event-stream','MCP-Protocol-Version':'2025-06-18'},
     body:JSON.stringify({jsonrpc:'2.0',...(notification?{}:{id}),method,params})
    },inspect:response=>{
     if(response.headers.has('mcp-session-id'))bad('SOURCE_RESPONSE');
     const protocol=response.headers.get('mcp-protocol-version');if(protocol&&protocol!=='2025-06-18')bad('SOURCE_RESPONSE');
     if(notification){if(response.status!==202||response.headers.has('content-range')||response.headers.has('content-length')&&response.headers.get('content-length')!=='0')bad('SOURCE_RESPONSE');return response.body!==null;}
-    if(response.status===429)bad('SOURCE_QUOTA');
-    if(response.status===409)bad('SOURCE_VERSION');
-    if(response.status===503)bad('SOURCE_UNAVAILABLE');
+    if([429,409,503].includes(response.status)){attempt.observed();bad(({429:'SOURCE_QUOTA',409:'SOURCE_VERSION',503:'SOURCE_UNAVAILABLE'})[response.status]);}
     if(!isFullJson(response))bad('SOURCE_RESPONSE');return true;
    }});
-   if(controller.signal.aborted)bad('SOURCE_CANCELLED');
-   if(notification){if(bytes?.byteLength)bad('SOURCE_RESPONSE');return;}
-   return parseJsonRpcResult(bytes,id,()=>bad());
+   attempt.observed();if(controller.signal.aborted)bad('SOURCE_CANCELLED');
+   if(notification){if(bytes?.byteLength)bad('SOURCE_RESPONSE');status='completed';return;}
+   const result=parseJsonRpcResult(bytes,id,()=>bad());status='completed';return result;
   }catch(error){
-   if(controller.signal.aborted)bad('SOURCE_CANCELLED');
+   if(controller.signal.aborted){status='cancelled';bad('SOURCE_CANCELLED');}
    if(error instanceof BoundedResponseError)bad(error.code==='REDIRECT'?'SOURCE_RESPONSE':'SOURCE_CAPABILITY');
    throw error;
-  }finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel);controller.abort();}
+  }finally{attempt.finish(status);clearTimeout(timer);signal?.removeEventListener('abort',cancel);controller.abort();}
  }
  async function ready(){
-  checkCancelled();if(initialized)return;
+  checkCancelled();checkOutcome();if(initialized)return;
   if(!initialization)initialization=(async()=>{
    const result=await rpc('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'sutra-bounded-host',version:'0.1.0'}});
    // An explicitly declared tool catalog must be static. Older narrow
@@ -58,6 +59,7 @@ export function createSourceMcp(input={}){
   const pending=initialization;try{await pending;checkCancelled();}finally{if(initialization===pending)initialization=null;}
  }
  return {
+  outcome:fence.snapshot,
   async listTools(){await ready();const result=await rpc('tools/list',{});checkCancelled();if(Object.hasOwn(result,'nextCursor')||!Array.isArray(result.tools)||result.tools.length!==definitions.length||result.tools.some(t=>!t||typeof t!=='object'||Array.isArray(t)))bad();for(const d of definitions){const matches=result.tools.filter(t=>t.name===d.name);if(matches.length!==1||JSON.stringify(matches[0].inputSchema)!==JSON.stringify(d.inputSchema))bad();}return structuredClone(definitions);},
   async callTool(name,args){checkCancelled();const d=definitions.find(t=>t.name===name);if(!d)bad();try{args=Object.freeze(snapshotDataRecord(args,8));validateData(d.inputSchema,args);}catch{bad('SOURCE_ARGUMENTS');}const expected=local.call(name,args);if(name==='search_lesson'&&expected.truncated)bad('SOURCE_QUERY_TOO_BROAD');await ready();const result=await rpc('tools/call',{name,arguments:args});checkCancelled();const output=result.structuredContent;
    const allowed=name==='search_lesson'?['version','receipts','limit','truthStatus','filters','returnedCount','matchCount','truncated']:['version','receipts','limit','truthStatus'];

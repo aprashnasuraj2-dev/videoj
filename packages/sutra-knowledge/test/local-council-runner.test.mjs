@@ -39,7 +39,7 @@ test('local runner plans without reading credential or contacting endpoint; expl
  const plan=JSON.parse(planned.stdout);assert.equal(plan.planPin,await casePin(JSON.stringify(config)));assert.equal(plan.disclosedBindings.length,4);assert.ok(plan.disclosedBindings.every(b=>!Object.hasOwn(b,'valueLexeme')));
  const out=await run(config,[...await approved(config),'--export-version'],{SUTRA_LOCAL_RUNNER_TEST:token});
  assert.equal(out.code,0,out.stderr);const result=JSON.parse(out.stdout);
- assert.equal(result.mode,'EXPLICIT_LOCAL_LOOPBACK_HTTP');assert.equal(result.result.state,'DIVERGENT_CONDITIONAL_OUTCOMES');assert.equal(result.budget.used.calls,4);assert.equal(result.budget.used.actualOutputTokens,10);
+ assert.equal(result.mode,'EXPLICIT_LOCAL_LOOPBACK_HTTP');assert.equal(result.result.state,'DIVERGENT_CONDITIONAL_OUTCOMES');assert.equal(result.budget.used.calls,4);assert.equal(result.budget.used.actualOutputTokens,10);assert.equal(result.budget.outcomes.settled,4);assert.equal(result.budget.outcomes['unknown-expired'],0);
  assert.equal(result.receipt.receiptPin.startsWith('sha256:'),true);assert.equal(requests.length,4);
  assert.equal(result.receiptStatus,'CREATED');assert.equal(result.investigationStatus,'CREATED');assert.equal(result.planPin,plan.planPin);
  assert.equal((await verifyExpressionReviewReceipt({contractText:config.contractText,contractPin:config.contractPin,...result.receipt})).state,'DIVERGENT_CONDITIONAL_OUTCOMES');

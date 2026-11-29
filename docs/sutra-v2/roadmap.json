@@ -3077,11 +3077,11 @@
     {
       "id": "V2-LK08-KNOWLEDGE-GRAPH",
       "track": "B",
-      "status": "Implementation in progress",
+      "status": "Candidate acceptance verified; canonical release not closed",
       "dependencies": [
         "V2-LK02-INTENT-IR"
       ],
-      "scope": "Version claims, evidence, assumptions, hypotheses, definitions, observations, derived values, contradictions, questions, decisions, plans and proof artifacts; typed edge provenance. V2-055 narrow candidate: exact versioned source/binding/candidate graph and two-domain full-replay impact; remaining broader node types, incremental equivalence, concurrency, persistence, UX and independent replay are open. Scoped unit/CI evidence registered; broader acceptance remains open.",
+      "scope": "Exact version replay now materializes the admitted source/evidence/observation/quantity/derived-value/definition/claim/assumption/hypothesis/candidate-interpretation/conditional-contradiction/question/decision/plan/computation/proof/receipt/revision vocabulary with typed provenance and cycle-safe executable dependencies. Event Horizon consumes the exact replayed graph; independent Python reconstructs structure and invalidation. Conditional contradiction records only divergence among replayed conditional results. Empirical truth, source independence, consent, execution authority, human usability and release acceptance remain separate.",
       "acceptance": "Immutable identity and edge authority; distinguish human/model/formal relations; reject cycles in executable DAG.",
       "evidence": [
         {
@@ -3089,6 +3089,12 @@
           "sourceRevision": "32348421e11bd8882117f5a4b653cf432e456846",
           "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/45604019865/job/139170041893",
           "description": "All nine workflows passed at V2-055; scoped version graph, two-domain correction and withdrawal, irrelevant change, stale pin, wrong parent and declared lineage tests passed. Broader graph/transaction and incremental gates open."
+        },
+        {
+          "id": "V2-LK08-KNOWLEDGE-GRAPH",
+          "sourceRevision": "90081a07c311950f5bbc0432b692db777119f55e",
+          "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46227207947/job/141234852826",
+          "description": "Exact-head 16/16 PR CI. JavaScript projection and Event Horizon tests materialize the complete bounded typed vocabulary; revised engineering fixture produces one dependency-bound conditional contradiction while the non-divergent finance fixture produces none. Independent Python verifies the same graph schema, edge-kind constraints, executable acyclicity and invalidation closure."
         }
       ]
     },
@@ -5530,5 +5536,86 @@
     "verification": "11/11 triggered PR workflows passed at exact implementation head; operator-browser 45927484259 and knowledge/browser 45927484224",
     "next": "V2-ORCH-002 capability negotiation",
     "qualification": "Synthetic/provider-neutral injected transports only; no live-provider interoperability or billing claim."
+  },
+  "releaseIntegrationCheckpoint": {
+    "branch": "sutra/master-investigation-ui",
+    "pr": 66,
+    "progressRegisterRevision": "c3705970233be2581321db74ec3023407ee55a11",
+    "evidenceRegister": "docs/sutra-v2/release-integration-inventory.json",
+    "evidenceRevision": "23637c2dcb5c9851d7cac7e0b18e507fd0ab8619",
+    "activeReleaseChecklist": "docs/sutra-v2/DEVPOST-PRE-RELEASE.md",
+    "scope": "candidate only; existing canonical phase statuses unchanged",
+    "release": "NO-GO",
+    "closed": [],
+    "nextDependencyReady": "Restore independently trusted pinned TLC artifact or approved reproducible equivalent without weakening formal checks; verify exact final integration CI."
+  },
+  "phase2CandidateAcceptance": {
+    "pr": 66,
+    "sourceRevision": "ed14032f528905d884ff48b7d905408408cb9c57",
+    "closed": [
+      "V2-ORCH-002",
+      "V2-ORCH-004",
+      "V2-ORCH-005",
+      "V2-ACQ-002",
+      "V2-ACQ-005",
+      "V2-ACQ-011",
+      "V2-VER-002",
+      "V2-VER-003",
+      "V2-CF-001",
+      "V2-CF-002",
+      "V2-CF-005",
+      "V2-UX-004",
+      "V2-ACQ-003",
+      "V2-ACQ-004",
+      "V2-ACQ-006",
+      "V2-ACQ-007",
+      "V2-VER-005",
+      "V2-CF-003",
+      "V2-VER-001",
+      "V2-ACQ-009",
+      "V2-SEC-006",
+      "V2-CF-006",
+      "V2-VER-007",
+      "V2-CF-004",
+      "V2-LK10-VERSION-CONTROL",
+      "V2-CF-008",
+      "V2-VER-006",
+      "V2-ORCH-008",
+      "V2-UX-006",
+      "V2-ACQ-008",
+      "V2-ACQ-010",
+      "V2-UX-005",
+      "V2-ORCH-006",
+      "V2-SEC-004",
+      "V2-SEC-007",
+      "V2-LK09-REVISION",
+      "V2-UX-009"
+    ],
+    "scope": "PR candidate only; release/main unchanged",
+    "targetCount": 50,
+    "remainingTargets": 13,
+    "humanDependentTargets": [
+      "V2-VER-004",
+      "V2-CF-007",
+      "V2-UX-010",
+      "V2-LK11-IMPACT-REPORT"
+    ],
+    "engineeringRemainingTargets": [
+      "V2-ORCH-003",
+      "V2-SEC-001",
+      "V2-SEC-003",
+      "V2-SEC-005",
+      "V2-SEC-008",
+      "V2-SEC-009",
+      "V2-UX-007",
+      "V2-UX-008",
+      "V2-LK08-KNOWLEDGE-GRAPH"
+    ],
+    "latestStrictCI": {
+      "sourceRevision": "ed14032f528905d884ff48b7d905408408cb9c57",
+      "workflows": 16,
+      "jobs": 25,
+      "failures": 0
+    }
   }
 }

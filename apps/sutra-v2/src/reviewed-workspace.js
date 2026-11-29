@@ -1,9 +1,15 @@
+import {installPortableHistoryPanel} from './portable-history-panel.js';
+import {installObservationPanel} from './observation-panel.js';
+import {installHybridSemanticPanel} from './hybrid-semantic-panel.js';
+import {updateMaster} from './master.js';
 import {openWorkspaceCheckpoint,exportWorkspaceCheckpoint} from '../../../packages/sutra-knowledge/workspace-checkpoint.js';
 import {createHistoryHostClient} from './history-host.js';
+import {installReviewedMergePanel} from './reviewed-merge-panel.js';
+import {exportStreamingReviewEvidence} from '../../../packages/sutra-knowledge/streaming-review-evidence.js';
 import {openDraftCheckpoint,exportDraftCheckpoint} from '../../../packages/sutra-knowledge/draft-checkpoint.js';
 import {admitLocalBindingConfig,recoverLocalBindingPlan,verifyLocalBindingTransfer,LOCAL_BINDING_VERSION} from '../../../packages/sutra-knowledge/local-binding-config.js';
 import {previewBindingSuggestions,applyReviewedBindingSuggestions} from '../../../packages/sutra-knowledge/binding-suggestions.js';
-import {reviewedContractHandoff,investigationHandoff} from './workspace-handoff.js';
+import {operatorContractHandoff,reviewedContractHandoff,investigationHandoff,researchSourceHandoff} from './workspace-handoff.js';
 import {exportSemanticProbeSuite} from '../../../packages/sutra-knowledge/semantic-probe-suite.js';
 import {makeEvidencePinCard,readEvidencePinCard} from '../../../packages/sutra-knowledge/evidence-checkpoint-pins.js';
 import {exportEvidenceRecovery,openEvidenceRecovery} from '../../../packages/sutra-knowledge/evidence-recovery.js';
@@ -16,12 +22,14 @@ import {evaluateReviewedFisher,FISHER_DESIGN} from '../../../packages/sutra-know
 import {evaluateReviewedBinomial,DESIGN_OBLIGATIONS} from '../../../packages/sutra-knowledge/reviewed-binomial.js';
 import {evaluateReviewedIntervals} from '../../../packages/sutra-knowledge/reviewed-interval.js';
 import {planRobustAcquisition} from '../../../packages/sutra-knowledge/robust-acquisition.js';
+import {replaySourceBoundAcquisitionPath} from '../../../packages/sutra-knowledge/acquisition-path.js';
 import {createInvestigationHistory,openInvestigationHistory} from '../../../packages/sutra-knowledge/investigation-history.js';
 import {inspectReviewedTable,addReviewedTable} from '../../../packages/sutra-knowledge/reviewed-table.js';
 import {compareSiblingInvestigations} from '../../../packages/sutra-knowledge/sibling-branch-contrast.js';
 import {guidedLivingCase} from '../../../packages/sutra-knowledge/examples/guided-living-case.js';
 import {exportStructuralExposure} from '../../../packages/sutra-knowledge/structural-exposure.js';
 import {evaluateSemanticWorldGrid} from '../../../packages/sutra-knowledge/semantic-world-grid.js';
+import {searchSemanticCounterfactualChunk,mergeSemanticCounterfactualChunks} from '../../../packages/sutra-knowledge/streaming-counterfactual-search.js';
 import {compileReviewedExpression} from '../../../packages/sutra-knowledge/reviewed-expression.js';
 import {restoreReviewedSourceDraft,reviseReviewedSourceDraft,withdrawReviewedSourceDraft} from '../../../packages/sutra-knowledge/source-draft-restore.js';
 import {planInvestigationClarifications} from '../../../packages/sutra-knowledge/clarification-plan.js';
@@ -38,6 +46,7 @@ import {createInvestigationReplaySession,compareInvestigationVersions} from '../
 const by=id=>document.getElementById('review-'+id);
 let handoffPreview=null,bindingSuggestions=null,localBindingPlan=null,draftSaved=null,draftPreview=null,sessionSaved=null,sessionPreview=null;
 let sources=[],bindings=[],sealed=null,current=null,busy=false,epoch=0,stagedProposals=[],batchCurrent=null;
+let hybridControl=()=>{};
 let roundtripCurrent=null,textFilePreview=null,withdrawalPreview=null,withdrawalExport=null;
 let baselineReplay=null,currentReplay=null;
 let recoveryContext=null,recoveryQueue=[],recoverySelections=[],recoveryPreview=null,recoveryExport=null,recoveryImport=null;
@@ -49,19 +58,33 @@ const questionMode=()=>by('question-path-mode').value==='change';
 const activeQuestionSides=()=>questionMode()?questionSides:questionSides.slice(0,2);
 let tablePreview=null,tableSelections=[],history=null,acquisitionCurrent=null,intervalCurrent=null,binomialCurrent=null,fisherCurrent=null;
 const historyHost=createHistoryHostClient();
+let historyComparison=null,mergeControl=()=>{};
+let streamingCurrent=null,streamingController=null,streamReviewCurrent=null;
+const streamReviewSection=document.createElement('div'),streamReviewText=document.createElement('pre');streamReviewText.id='review-stream-review-result';streamReviewText.setAttribute('role','status');
+for(const [id,label] of [['run','Link witnesses to declared ambiguity review'],['export','Export witness review evidence'],['export-pin','Export separate review digest']]){const button=document.createElement('button');button.type='button';button.id='review-stream-review-'+id;button.textContent=label;button.disabled=true;streamReviewSection.append(button);}
+streamReviewSection.append(streamReviewText);by('stream-result').after(streamReviewSection);
+let acquisitionTrace=null,observationPanel=null;
+const STREAM_LIMIT=4096,STREAM_CHUNKS=64;
+let historySaveUncertain=false,inspectedDurableHistory=null,previousLocalHistory=null,historyAdoptionPending=false,adoptedHistoryPin=null,historySaveController=null;
+// Use the existing canonical history object; recovery never alters evidence draft or baseline.
+function markHistorySaveUnknown(attempted){
+ historySaveUncertain=true;inspectedDurableHistory=null;
+ by('history-durable-pin').value=attempted;
+ durableHistoryStatus('unknown','Save outcome unknown: the host may have published the attempted digest. Verify this digest or a separately retained current digest using Read before another write. Local history was not replaced.');
+}
 const tableFields=['table-text','table-source','table-lineage','table-inspect','table-row','table-column','table-id','table-kind','table-unit','table-scope','table-dim-l','table-dim-m','table-dim-t','table-add','table-stage','table-clear'];
 const controls=['question','source-id','lineage','source-text','source-add','source-pick','select-text','binding-id','kind','unit','scope','dim-l','dim-m','dim-t','binding-add','seal','left','right','op','generate','proposal','run','export','export-pin','reset','batch-add','batch-run','batch-export','batch-clear','candidate-id','source-revise-pick','source-revise-text','source-revise','expression','expression-generate','sample-finance','sample-finance-corrected','sample-engineering','sample-engineering-corrected','sample-statistics','sample-statistics-corrected','sample-two-groups','sample-two-groups-corrected'];
 function status(state,message){by('status').dataset.state=state;by('status').textContent=message;}
 function control(){
  draftCheckpointControl();sessionCheckpointControl();
- by('offer-contract').disabled=busy||!sealed||!bindings.length;handoffControl();bindingSuggestionControl();
+ by('offer-contract').disabled=busy||!sealed||!bindings.length;by('offer-operator').disabled=busy||!sealed||!bindings.length;handoffControl();bindingSuggestionControl();
  for(const id of controls)by(id).disabled=busy;
  if(!busy){by('binding-add').disabled=!sources.length;for(const id of ['left','right','op','generate'])by(id).disabled=!sealed||bindings.length<2;by('proposal').disabled=!sealed;by('run').disabled=!sealed||!by('proposal').value;by('export').disabled=!current;by('export-pin').disabled=!current;by('batch-add').disabled=!sealed||!by('proposal').value||stagedProposals.length>=8;by('batch-run').disabled=!sealed||stagedProposals.length<2;by('batch-clear').disabled=!stagedProposals.length;by('batch-export').disabled=!batchCurrent;by('candidate-id').disabled=!sealed;by('expression').disabled=!sealed;by('expression-generate').disabled=!sealed||!by('expression').value.trim();by('source-revise').disabled=!sources.length;by('source-revise-pick').disabled=!sources.length;by('source-revise-text').disabled=!sources.length;}
- semanticControl();tableControl();questionControl();textFileControl();
  by('source-withdraw-preview').disabled=busy||!sources.length;by('source-withdraw-apply').disabled=busy||!withdrawalPreview||!!withdrawalPreview.revision;
  by('source-withdraw-version-preview').disabled=busy||!sources.length||!baseline;by('source-withdraw-version-apply').disabled=busy||!withdrawalPreview?.revision||withdrawalPreview.parent!==baseline;
+ semanticControl();tableControl();questionControl();textFileControl();hybridControl();
 }
-function invalidate(message){epoch++;clearDraftCheckpoint();clearSessionCheckpoint();clearHandoffPreview();clearBindingSuggestions();clearLocalBindingPlan();clearWithdrawalPreview();clearTextFilePreview({clearFile:true});clearTablePreview();sealed=null;current=null;clearBatch();by('pin').textContent='No current contract.';by('contract').textContent='';by('expression').value='';by('proposal').value='';by('result').textContent='';by('snapshot-pin').textContent='';status('draft',message);control();}
+function invalidate(message){operatorContractHandoff.clear(operatorContractHandoff.read());epoch++;clearDraftCheckpoint();clearSessionCheckpoint();clearHandoffPreview();clearBindingSuggestions();clearLocalBindingPlan();clearWithdrawalPreview();clearTextFilePreview({clearFile:true});clearTablePreview();sealed=null;current=null;clearBatch();by('pin').textContent='No current contract.';by('contract').textContent='';by('expression').value='';by('proposal').value='';by('result').textContent='';by('snapshot-pin').textContent='';status('draft',message);control();}
 function draft(s=sources,b=bindings){return JSON.stringify({version:1,question:by('question').value,sources:s,bindings:b});}
 function clearDraftPreview(){draftPreview=null;by('draft-preview').textContent='';by('draft-confirm').checked=false;}
 function clearDraftCheckpoint(){draftSaved=null;by('draft-saved-pin').textContent='';clearDraftPreview();}
@@ -445,8 +468,63 @@ function refresh(){
 }
 async function work(fn){
  if(busy)return;busy=true;const ticket=epoch;control();
- try{await fn(ticket);}catch(e){if(ticket===epoch)status('refused','REFUSED: '+(typeof e?.message==='string'&&/^(DRAFT|COMPILER|SEMANTIC|REVISION|CASE|RESTORE|CLARIFICATION|EXPRESSION|WORLD_GRID|COUNTERFACTUAL|BRANCH|TABLE|HISTORY|ACQUISITION|INTERVAL|BINOMIAL|FISHER|QUESTION|TEXT_FILE|PROBE_SUITE|EVIDENCE_RECOVERY|BINDING_SUGGESTION|MAPPING_REVIEW)_[A-Z0-9_]{1,64}$/.test(e.message)?e.message:'invalid input or resource limit')+'.');}
+ try{await fn(ticket);}catch(e){if(ticket===epoch)status('refused','REFUSED: '+(typeof e?.message==='string'&&/^(DRAFT|COMPILER|SEMANTIC|REVISION|CASE|RESTORE|CLARIFICATION|EXPRESSION|WORLD_GRID|COUNTERFACTUAL|BRANCH|TABLE|HISTORY|ACQUISITION|INTERVAL|BINOMIAL|FISHER|QUESTION|TEXT_FILE|PROBE_SUITE|EVIDENCE_RECOVERY|PROVENANCE|BINDING_SUGGESTION|MAPPING_REVIEW|MERGE_HISTORY)_[A-Z0-9_]{1,64}$/.test(e.message)?e.message:'invalid input or resource limit')+'.');}
  finally{busy=false;control();}
+}
+// Autonomous browser OCR admission is a local user-supplied source import, not
+// an approval to believe its contents or contact a model. Preserve the existing
+// reviewed-workspace revision/invalidation and source capacity rules.
+
+// Read-only bridge for the canonical browser agent network. Exact version bytes
+// stay inside this trusted same-tab module; callers must decide separately what
+// bounded metadata is disclosed to a model.
+export function readBrowserAgentWorkspace(){
+ const current=semanticCurrent,investigation=current?.report?.investigation;
+ return Object.freeze({
+  question:String(by('question')?.value??'').slice(0,2000),
+  sourceCount:sources.length,
+  bindingCount:bindings.length,
+  proposalCount:stagedProposals.length,
+  visibleStatus:String(by('status')?.textContent??'').slice(0,2000),
+  current:current?Object.freeze({
+   versionText:current.versionText,
+   versionPin:current.digest,
+   triage:String(investigation?.triage?.state??'UNKNOWN').slice(0,100),
+   candidateCount:Array.isArray(investigation?.candidates)?investigation.candidates.length:0
+  }):null
+ });
+}
+
+export async function admitLocalOCRSource(candidate,{questionCandidate='',isCurrent=()=>true}={}){
+ if(!candidate||Object.keys(candidate).sort().join(',')!=='id,lineage,text'||candidate.lineage!=='unverified_local_ocr'||
+    typeof candidate.id!=='string'||!/^ocr_[a-f0-9]{32}$/.test(candidate.id)||
+    typeof candidate.text!=='string'||!candidate.text.trim()||candidate.text.length>16384||
+    /[\r\u0000\ud800-\udfff]/u.test(candidate.text)||
+    typeof questionCandidate!=='string'||questionCandidate.length>1000||typeof isCurrent!=='function'||!isCurrent())return {status:'refused',reason:'OCR_CONTRACT'};
+ const existingSource=sources.find(s=>s.id===candidate.id);
+ if(existingSource&&existingSource.text===candidate.text&&existingSource.lineage===candidate.lineage)
+  return {status:'admitted',alreadyPresent:true,sourceId:candidate.id,question:by('question').value,sourceCount:sources.length,authority:'NONE'};
+ // Machine OCR is appended directly to canonical source state: it neither
+ // reads nor overwrites any unsubmitted manual/research source form fields.
+ if(busy||sources.length>=8||existingSource)return {status:'refused',reason:'OCR_WORKSPACE_BUSY'};
+ busy=true;const ticket=epoch;control();
+ try{
+  const existing=by('question').value;
+  const question=existing||questionCandidate.trim()||'Investigate the user-supplied image as unverified source text.';
+  const proposedSources=[...sources,{id:candidate.id,lineage:candidate.lineage,text:candidate.text}];
+  await sealReviewedDraft(JSON.stringify({version:1,question,sources:proposedSources,bindings}));
+  if(ticket!==epoch||busy!==true||!isCurrent())return {status:'refused',reason:'OCR_STALE'};
+  sources=proposedSources;
+  if(!existing)by('question').value=question;
+  invalidate('Local image OCR automatically added as unverified source text. No source truth, semantic interpretation or numeric binding assumed.');
+  refresh();
+  by('source-pick').value=candidate.id;
+  by('select-text').value=candidate.text;
+  renderStudio();
+  return {status:'admitted',sourceId:candidate.id,question:by('question').value,sourceCount:sources.length,authority:'NONE'};
+ }catch(error){
+  return {status:'refused',reason:typeof error?.message==='string'&&/^DRAFT_[A-Z_]+$/.test(error.message)?error.message:'OCR_ADMISSION'};
+ }finally{busy=false;control();renderStudio();}
 }
 async function loadGuidedCase(domain,corrected,ticket){
  const c=await guidedLivingCase(domain,corrected);if(ticket!==epoch)return;
@@ -461,11 +539,16 @@ async function loadGuidedCase(domain,corrected,ticket){
 for(const domain of ['finance','engineering','statistics','two-groups'])for(const corrected of [false,true])by('sample-'+domain+(corrected?'-corrected':'')).onclick=()=>work(ticket=>loadGuidedCase(domain,corrected,ticket));
 by('question').addEventListener('input',()=>invalidate('Question changed. Re-seal before evaluating a proposal.'));
 by('source-add').onclick=()=>work(async ticket=>{
- const next=[...sources,{id:by('source-id').value,lineage:by('lineage').value,text:by('source-text').value}];
- await sealReviewedDraft(draft(next));if(ticket!==epoch)return;sources=next;
- invalidate('Source staged with exact textarea text; no source truth established.');refresh();by('source-pick').value=next.at(-1).id;by('select-text').value=next.at(-1).text;
+ const offer=researchSourceHandoff.read(),row={id:by('source-id').value,lineage:by('lineage').value,text:by('source-text').value};
+ if(offer&&(offer.id!==row.id||offer.text!==row.text))throw Error('PROVENANCE_STALE');
+ if(offer?.provenance)row.provenance=offer.provenance;
+ const next=[...sources,row];
+ await sealReviewedDraft(draft(next));if(ticket!==epoch)return;sources=next;researchSourceHandoff.clear();
+ invalidate(row.provenance?'Exact research provenance retained in the source contract; no source truth established.':'Source staged with exact textarea text; no source truth established.');refresh();by('source-pick').value=next.at(-1).id;by('select-text').value=next.at(-1).text;
+ if(offer?.selection){const {start,end,quote}=offer.selection,field=by('select-text');if(field.value.slice(start,end)===quote){field.setSelectionRange(start,end);field.focus();status('draft','Exact candidate citation selected. Review meaning and units before adding a binding. No claim adopted.');}}
  for(const id of ['source-id','lineage','source-text'])by(id).value='';
 });
+for(const id of ['source-id','source-text'])by(id).addEventListener('input',()=>{if(researchSourceHandoff.read()){researchSourceHandoff.clear();status('draft','Edited research offer: acquisition provenance is not carried to manual text. Re-stage the original to retain it.');}});
 by('source-revise-pick').onchange=()=>{clearWithdrawalPreview();by('source-revise-text').value=sources.find(s=>s.id===by('source-revise-pick').value)?.text??'';control();};
 by('source-withdraw-preview').onclick=()=>work(async ticket=>{
  clearWithdrawalPreview();
@@ -608,17 +691,29 @@ by('transaction-preview').onclick=()=>work(async ticket=>{
  const sealedDraft=await sealReviewedDraft(wire);if(sealedDraft.pin!==JSON.parse(parent.versionText).contractPin)throw Error('REVISION_TRANSACTION_BASELINE');
  const planText=JSON.stringify({version:1,parentDigest:parent.digest,operations:transactionQueue}),planPin=await casePin(planText);
  const exported=await exportEvidenceRevision(parent.versionText,parent.digest,planText,planPin),r=exported.revision;
+ // The portable transaction above independently computes the entire child.
+ // Fork the exact retained arithmetic state, replay the same child and
+ // require matching fresh report before offering adoption or reuse counts.
+ const anchor=baselineReplay?.head()===parent.digest?baselineReplay:createInvestigationReplaySession();
+ const warmup=anchor.head()===parent.digest?null:(await anchor.replay(parent.versionText,parent.digest)).stats;
+ const session=anchor.fork(),cached=await session.replay(r.child.versionText,r.child.digest);
+ if(JSON.stringify(cached.report)!==JSON.stringify(r.child.report))throw Error('REVISION_TRANSACTION_REPLAY_MISMATCH');
+ const stats=cached.stats;
  const restored=await restoreReviewedSourceDraft(r.child.versionText,r.child.digest);
  if(!restored.exactContractBytes)throw Error('REVISION_TRANSACTION_EDITABLE_CONTRACT');
  if(ticket!==epoch||parent!==baseline||wire!==draft()||planText!==JSON.stringify({version:1,parentDigest:parent.digest,operations:transactionQueue}))return;
- transactionPreview={parent,wire,planText,planPin,exported,draft:restored.draft};
+ transactionPreview={parent,wire,planText,planPin,exported,draft:restored.draft,anchor,session,stats,warmup};
  by('transaction-plan-pin').textContent=planPin;
  by('transaction-result').textContent=[
   'Proposed atomic child — '+r.sourceChanges.length+' source revision(s)',
   'Explicitly reselected: '+(r.reselectedBindingIds.join(', ')||'none'),
   'Missing after revision: '+(r.missingBindingIds.join(', ')||'none'),
   ...r.changes.map(c=>c.id+' · '+c.classification+' · '+c.before+' → '+c.after+' · removed links: '+c.removedReferences.length+' · removed quotations: '+c.removedClaims.length),
-  'No change applied. Confirmation replaces staged proposals; retained baseline remains intact.'
+  'Independent full child replay agrees with retained arithmetic replay.',
+  stats.totals.executed+' arithmetic operations executed · '+stats.totals.reusedOutcomes+' outcomes reused in cached replay.',
+  ...(warmup?['Historical anchor warm-up: '+warmup.totals.executed+' operations executed separately.']:[]),
+  ...stats.candidates.map(c=>c.id+': '+c.executed.length+' executed, '+c.reusedOutcomes.length+' reused'),
+  'Both paths executed for validation; counts are not wall-clock savings. No change applied. Confirmation replaces staged proposals; retained baseline remains intact.'
  ].join('\n');
  status('transaction_preview','Review all source and candidate changes before confirming.');
 });
@@ -628,6 +723,8 @@ by('transaction-apply').onclick=()=>work(async ticket=>{
  const r=p.exported.revision,e=p.exported;
  if(ticket!==epoch)return;
  adoptReviewedChild(r.child,p.draft,r.impact,'Atomic source revision confirmed; exact child evaluated.');
+ baselineReplay=p.anchor;currentReplay=p.session;
+ by('session-reuse-result').textContent='Verified cached child versus independent full replay. '+p.stats.totals.executed+' arithmetic operations executed · '+p.stats.totals.reusedOutcomes+' outcomes reused. '+(p.warmup?'Historical warm-up '+p.warmup.totals.executed+' operations. ':'')+'Both replay paths ran; no wall-clock savings claimed.';
  by('transaction-result').textContent='Confirmed '+r.sourceChanges.length+' source revision(s). Retained baseline unchanged. Review new conditional states and removed semantic links.';
  by('transaction-disclosure').textContent=e.byteLength+' report bytes; includes original and corrected source text, including withdrawals: '+r.sourceChanges.map(x=>x.sourceId+' ('+x.kind+')').join(', ')+'. '+(e.portable?'Local download only; review before sharing.':'Exceeds 256 KiB portable limit; no report download.');
  if(e.portable){transactionExport={bundleText:e.bundleText,snapshotPin:e.snapshotPin,planPin:p.planPin,card:makeEvidencePinCard('revision',[e.snapshotPin,r.parentDigest,p.planPin,r.child.digest])};by('transaction-snapshot-pin').textContent=e.snapshotPin;by('transaction-plan-pin').textContent=p.planPin;}
@@ -842,7 +939,7 @@ by('run').onclick=()=>work(async ticket=>{
 function download(data,name,type){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 by('export').onclick=()=>{if(current&&!busy)download(current.bytes,'sutra-reviewed-workspace.json','application/json');};
 by('export-pin').onclick=()=>{if(current&&!busy)download(current.pin+'\n','sutra-reviewed-workspace.sha256','text/plain');};
-by('reset').onclick=()=>{if(busy)return;sources=[];bindings=[];for(const id of ['question','source-id','lineage','source-text','binding-id','kind','unit','scope'])by(id).value='';for(const id of ['dim-l','dim-m','dim-t'])by(id).value='0';invalidate('Draft cleared from this workspace. Previously downloaded files are unaffected.');refresh();};
+by('reset').onclick=()=>{if(busy)return;researchSourceHandoff.clear();sources=[];bindings=[];for(const id of ['question','source-id','lineage','source-text','binding-id','kind','unit','scope'])by(id).value='';for(const id of ['dim-l','dim-m','dim-t'])by(id).value='0';invalidate('Draft cleared from this workspace. Previously downloaded files are unaffected.');refresh();};
 function nextCandidateId(){let i=1;while(stagedProposals.some(p=>p.id==='proposal_'+i))i++;return 'proposal_'+i;}
 function renderBatch(){
  by('candidate-id').value=nextCandidateId();by('correspondence').checked=false;
@@ -873,9 +970,11 @@ by('batch-run').onclick=()=>work(async ticket=>{
  batchCurrent=bytes;status('batch_ready','Conditional order relations computed. Unaligned expressions remain unclassified; semantic relevance and source truth are not established.');
 });
 by('batch-export').onclick=()=>{if(batchCurrent&&!busy)download(batchCurrent,'sutra-reviewed-order-contrast.json','application/json');};
-function clearAcquisition(){acquisitionCurrent=null;by('acquisition-result').textContent='';for(const id of ['acquisition-snapshot-pin','acquisition-version-pin','acquisition-grid-pin','acquisition-policy-pin'])by(id).textContent='';}
+function clearAcquisition(){observationPanel?.invalidate();acquisitionCurrent=null;acquisitionTrace=null;renderAcquisitionTrace();by('acquisition-result').textContent='';for(const id of ['acquisition-snapshot-pin','acquisition-version-pin','acquisition-grid-pin','acquisition-policy-pin'])by(id).textContent='';}
 function clearProbe(){probeCurrent=null;by('probe-summary').textContent='';by('probe-cards').replaceChildren();by('probe-result').textContent='';by('probe-disclosure').textContent='No probe report available.';by('probe-snapshot-pin').textContent='';by('probe-plan-pin').textContent='';}
-function clearGrid(){clearProbe();clearAcquisition();gridCurrent=null;by('world-result').textContent='';by('world-plan-pin').textContent='';by('world-snapshot-pin').textContent='';}
+function clearStreamReview(){streamReviewCurrent=null;streamReviewText.textContent='';}
+function clearStreaming(){streamingController?.abort();streamingCurrent=null;clearStreamReview();by('stream-result').textContent='';by('stream-domain-pin').textContent='';by('stream-chunks-pin').textContent='';}
+function clearGrid(){clearStreaming();clearProbe();clearAcquisition();gridCurrent=null;by('world-result').textContent='';by('world-plan-pin').textContent='';by('world-snapshot-pin').textContent='';}
 function clearBranch(){branchCurrent=null;by('branch-result').textContent='';}
 function invalidateSemantic(){
  clearTransaction();clearWithdrawalPreview();clearWithdrawalExport();clearBranch();clearIntervals();clearBinomial();clearFisher();
@@ -904,8 +1003,15 @@ function semanticControl(){
  by('probe-budget').disabled=busy||!gridCurrent;by('probe-run').disabled=busy||!gridCurrent;for(const id of ['probe-export','probe-export-pin','probe-plan-pin-export'])by(id).disabled=busy||!probeCurrent;
  by('world-run').disabled=busy||!semanticCurrent;by('world-export').disabled=busy||!gridCurrent;by('world-export-pin').disabled=busy||!gridCurrent;
  for(const e of by('world-fields').querySelectorAll('input,select'))e.disabled=busy||!semanticCurrent;
+ const canResume=!!streamingCurrent&&!streamingCurrent.result.coverage.complete&&streamingCurrent.result.coverage.evaluatedAssignments<STREAM_LIMIT&&streamingCurrent.chunks.length<STREAM_CHUNKS;
+ by('stream-run').disabled=busy||!semanticCurrent||!!streamingCurrent&&!canResume;
+ by('stream-chunk-size').disabled=busy||!semanticCurrent;by('stream-reset').disabled=busy||!streamingCurrent;
+ by('stream-cancel').disabled=!streamingController||streamingController.signal.aborted;
+ by('stream-export').disabled=busy||!streamingCurrent;by('stream-export-pin').disabled=busy||!streamingCurrent;
+ by('stream-review-run').disabled=busy||!streamingCurrent;for(const id of ['stream-review-export','stream-review-export-pin'])by(id).disabled=busy||!streamReviewCurrent;
  for(const id of ['acquisition-mistake','acquisition-abstain','acquisition-source-cost','acquisition-read-cost','acquisition-exposure','acquisition-budget','acquisition-failure','acquisition-run'])by(id).disabled=busy||!gridCurrent;
  by('acquisition-export').disabled=busy||!acquisitionCurrent;by('acquisition-export-pin').disabled=busy||!acquisitionCurrent;
+ acquisitionTraceControl();
  by('branch-file').disabled=busy;by('branch-pin').disabled=busy;by('branch-run').disabled=busy||!baseline||!semanticCurrent||!impactCurrent||!by('branch-file').files?.length||!by('branch-pin').value.trim();by('branch-export').disabled=busy||!branchCurrent;
  by('reuse-run').disabled=busy||!impactCurrent;by('reuse-export').disabled=busy||!reuseCurrent;
  by('clarification-answer-run').disabled=busy||!clarificationCurrent||!clarificationCurrent.plan.questions.length;
@@ -953,6 +1059,15 @@ function renderStudio(){
  else if(baseline&&!by('correspondence').checked){target='correspondence';label='Review correspondence';help='Confirm candidate identifiers correspond across versions before computing revision impact.';}
  else{target='semantic-run';label='Inspect evaluation controls';help='Evaluate all staged meanings under the sealed contract.';}
  const next=by('studio-next');next.dataset.target=target;next.textContent=label;next.disabled=busy;by('studio-help').textContent=help;
+ updateMaster({question:by('question').value,sources,bindings,proposalCount:stagedProposals.length,current:semanticCurrent,baseline,history:history?.snapshot(),busy,status:by('status').textContent,next:target,singleResult:by('result').textContent,withdrawal:withdrawalPreview?{sourceId:withdrawalPreview.sourceId,versioned:!!withdrawalPreview.revision}:null,counterfactual:orbitalCounterfactual()});
+}
+function orbitalCounterfactual(){
+ const view=v=>({digest:v.digest,graph:v.report.graph,versionText:v.versionText});
+ const withdrawal=withdrawalPreview?.revision,transaction=transactionPreview?.exported?.revision;
+ if(withdrawal&&withdrawalPreview.parent===baseline)return {kind:'withdrawal-preview',before:view(baseline),after:view(withdrawal.child),impact:withdrawal.impact};
+ if(transaction&&transactionPreview.parent===baseline)return {kind:'transaction-preview',before:view(baseline),after:view(transaction.child),impact:transaction.impact};
+ if(impactCurrent&&baseline&&semanticCurrent&&impactCurrent.beforeDigest===baseline.digest&&impactCurrent.afterDigest===semanticCurrent.digest)return {kind:'applied-revision',before:view(baseline),after:view(semanticCurrent),impact:impactCurrent};
+ return null;
 }
 function renderSemanticRows(){
  const list=by('semantic-list');list.replaceChildren();
@@ -1084,7 +1199,7 @@ function renderWorldAxes(){
   select.id='review-world-axis-'+i;label.htmlFor=select.id;label.textContent='Axis '+i+' binding (optional)';
   const empty=document.createElement('option');empty.value='';empty.textContent='Not used';select.append(empty);
   for(const b of bindings){const s=sources.find(s=>s.id===b.sourceId),o=document.createElement('option');o.value=b.id;o.textContent=b.id+' · '+s.text.slice(b.start,b.end);select.append(o);}
-  input.id='review-world-values-'+i;input.maxLength=400;input.placeholder='e.g. 2/1, 4/1';input.autocomplete='off';valueLabel.htmlFor=input.id;valueLabel.textContent='Two to four exact rational values, comma-separated';
+  input.id='review-world-values-'+i;input.maxLength=3200;input.placeholder='e.g. 2/1, 4/1';input.autocomplete='off';valueLabel.htmlFor=input.id;valueLabel.textContent='Exact rational values, comma-separated (2–4 for grid; 2–32 for streaming)';
   const change=()=>{clearGrid();semanticControl();};select.onchange=change;input.oninput=change;row.append(label,select,valueLabel,input);panel.append(row);
  }
 }
@@ -1160,8 +1275,7 @@ by('interval-run').onclick=()=>work(async ticket=>{
 });
 by('interval-export').onclick=()=>{if(intervalCurrent&&!busy)download(intervalCurrent.text,'sutra-reviewed-interval.json','application/json');};
 by('interval-export-pin').onclick=()=>{if(intervalCurrent&&!busy)download(intervalCurrent.snapshot+'\n','sutra-reviewed-interval.sha256','text/plain');};
-by('world-run').onclick=()=>work(async ticket=>{
- const c=semanticCurrent;if(!c)return;clearGrid();semanticControl();
+function selectedWorldAxes(){
  const axes=[];
  for(let i=1;i<=4;i++){
   const bindingId=by('world-axis-'+i).value,raw=by('world-values-'+i).value.trim();
@@ -1169,6 +1283,58 @@ by('world-run').onclick=()=>work(async ticket=>{
   const values=raw.split(',').map(s=>s.trim()).map(s=>/^-?(?:0|[1-9][0-9]{0,47})$/.test(s)?s+'/1':s);
   axes.push({bindingId,values});
  }
+ return axes;
+}
+by('stream-reset').onclick=()=>{if(!busy){clearStreaming();semanticControl();}};
+by('stream-cancel').onclick=()=>{streamingController?.abort();status('stream_cancelled','Chunk cancelled; prior completed coverage retained.');semanticControl();};
+by('stream-run').onclick=()=>work(async ticket=>{
+ const c=semanticCurrent;if(!c)return;
+ const domainText=JSON.stringify({version:1,versionDigest:c.digest,axes:selectedWorldAxes()}),domainPin=await casePin(domainText);
+ const previous=streamingCurrent;
+ if(previous&&(previous.domainPin!==domainPin||previous.versionPin!==c.digest))throw Error('COUNTERFACTUAL_SEARCH_DOMAIN_CHANGED');
+ const cursor=previous?.result.coverage.evaluatedAssignments??0,remaining=STREAM_LIMIT-cursor;
+ if(remaining<1||previous?.result.coverage.complete||previous?.chunks.length>=STREAM_CHUNKS)return;
+ const size=Number(by('stream-chunk-size').value);if(![1,4,16,64,128].includes(size))throw Error('COUNTERFACTUAL_SEARCH_REQUEST');
+ const controller=new AbortController();streamingController=controller;semanticControl();
+ status('stream_running','Evaluating one bounded local counterfactual chunk.');
+ try{
+  const chunk=await searchSemanticCounterfactualChunk({versionText:c.versionText,versionPin:c.digest,domainText,domainPin,cursor,maxEvaluations:Math.min(size,remaining),signal:controller.signal});
+  if(controller.signal.aborted||ticket!==epoch||c!==semanticCurrent||streamingCurrent!==previous)return;
+  const chunks=[...(previous?.chunks??[]),chunk],result=mergeSemanticCounterfactualChunks(chunks),chunksText=JSON.stringify(chunks),chunksPin=await casePin(chunksText);
+  if(new TextEncoder().encode(chunksText).length>262144)throw Error('COUNTERFACTUAL_SEARCH_IMPORT_LIMIT');
+  if(controller.signal.aborted||ticket!==epoch||c!==semanticCurrent||streamingCurrent!==previous)return;
+  const text=JSON.stringify({schema:'sutra-streaming-review/v1',versionText:c.versionText,versionPin:c.digest,domainText,domainPin,chunksText,chunksPin});
+  const pin=await casePin(text);
+  if(controller.signal.aborted||ticket!==epoch||c!==semanticCurrent||streamingCurrent!==previous)return;
+  clearStreamReview();streamingCurrent={versionPin:c.digest,domainPin,chunks,result,text,pin};
+  by('stream-domain-pin').textContent=domainPin;by('stream-chunks-pin').textContent=chunksPin;
+  by('stream-result').textContent=[result.coverage.evaluatedAssignments+' / '+result.coverage.totalAssignments+' assignments evaluated'+(result.coverage.complete?' · domain exhausted':' · incomplete search'),
+   ...result.pairCoverage.map(p=>p.left+' / '+p.right+' · '+p.status.replaceAll('_',' ')+' · '+p.decisive+' decisive, '+p.unresolved+' unresolved'),
+   ...result.witnesses.map(w=>'Witness at assignment '+w.index+' · '+w.left+' / '+w.right+' · '+w.assignment.map(a=>a.bindingId+'='+a.value).join(', ')+' · '+w.leftState+' / '+w.rightState),
+   'Fresh computations: '+result.executions.fresh+'; baseline reuses: '+result.executions.baselineReused,
+   result.qualification,(!result.coverage.complete&&(chunks.length>=STREAM_CHUNKS||result.coverage.evaluatedAssignments>=STREAM_LIMIT))?'Session evaluation limit reached; coverage remains incomplete.':'', 'Export digest: '+pin].filter(Boolean).join('\n');
+  status('stream_ready',result.coverage.complete?'Declared domain exhausted; inspect pair coverage and unresolved evaluations.':'Chunk complete. Resume to extend coverage; no witness does not establish equivalence.');
+ }catch(e){if(controller.signal.aborted){if(ticket===epoch)status('stream_cancelled','Chunk cancelled; prior completed coverage retained.');return;}throw e;}
+ finally{if(streamingController===controller)streamingController=null;}
+});
+by('stream-export').onclick=()=>{if(streamingCurrent&&!busy)download(streamingCurrent.text,'sutra-streaming-review.json','application/json');};
+by('stream-export-pin').onclick=()=>{if(streamingCurrent&&!busy)download(streamingCurrent.pin+'\n','sutra-streaming-review.sha256','text/plain');};
+by('stream-review-run').onclick=()=>work(async ticket=>{
+ const s=streamingCurrent;if(!s)return;clearStreamReview();const wire=JSON.parse(s.text);
+ const e=await exportStreamingReviewEvidence({streamText:s.text,streamPin:s.pin,versionPin:s.versionPin,domainPin:s.domainPin,chunksPin:wire.chunksPin});
+ if(ticket!==epoch||s!==streamingCurrent)return;
+ streamReviewCurrent=e;const r=e.result;
+ streamReviewText.textContent=[r.counts.linkedWitnessPairs+' / '+r.counts.witnessedPairs+' witnessed pairs linked to declared distinctions',
+ ...r.pairs.map(p=>p.left+' / '+p.right+' · '+p.reviewStatus.replaceAll('_',' ')),
+ ...r.pairs.flatMap(p=>p.distinctions.map(d=>d.facet+': '+d.leftStatement+' / '+d.rightStatement)),
+ r.counts.declaredDistinctionItems+' structural review items; human time and error not measured.',r.qualification].join('\n');
+ status('stream_review_ready','Witnesses linked to existing declared distinctions; no candidate or source changed.');
+});
+by('stream-review-export').onclick=()=>{if(streamReviewCurrent&&!busy)download(streamReviewCurrent.bundleText,'sutra-stream-review-evidence.json','application/json');};
+by('stream-review-export-pin').onclick=()=>{if(streamReviewCurrent&&!busy)download(streamReviewCurrent.bundlePin+'\n','sutra-stream-review-evidence.sha256','text/plain');};
+by('world-run').onclick=()=>work(async ticket=>{
+ const c=semanticCurrent;if(!c)return;clearGrid();semanticControl();
+ const axes=selectedWorldAxes();
  const planText=JSON.stringify({version:1,versionDigest:c.digest,axes,maxAssignments:16}),planDigest=await casePin(planText);
  const result=await evaluateSemanticWorldGrid(c.versionText,c.digest,planText,planDigest);
  const text=JSON.stringify({versionText:c.versionText,versionDigest:c.digest,planText,planDigest,result}),snapshot=await casePin(text);
@@ -1216,6 +1382,44 @@ by('probe-run').onclick=()=>work(async ticket=>{
 by('probe-export').onclick=()=>{if(!busy&&probeCurrent)download(probeCurrent.text,'sutra-semantic-probe-suite.json','application/json');};
 by('probe-export-pin').onclick=()=>{if(!busy&&probeCurrent)download(probeCurrent.snapshot+'\n','sutra-semantic-probe-suite.sha256','text/plain');};
 by('probe-plan-pin-export').onclick=()=>{if(!busy&&probeCurrent)download(probeCurrent.planPin+'\n','sutra-semantic-probe-plan.sha256','text/plain');};
+function acquisitionTraceControl(){
+ const open=!!acquisitionTrace&&acquisitionTrace.node.kind==='observe';
+ for(const id of ['acq-trace-label','acq-trace-source','acq-trace-add'])by(id).disabled=busy||!open;
+ by('acq-trace-reset').disabled=busy||!acquisitionTrace||!acquisitionTrace.events.length;
+ by('acq-trace-export').disabled=busy||!acquisitionTrace?.export;by('acq-trace-pin-export').disabled=busy||!acquisitionTrace?.export;
+}
+function renderAcquisitionTrace(){
+ const t=acquisitionTrace,node=t?.node,select=by('acq-trace-label');select.replaceChildren();by('acq-trace-source').value='';
+ by('acq-trace-next').textContent=!node?'Compute a finite policy first.':node.kind==='observe'?'Next declared action: '+node.actionId+' · source: '+node.sourceId:'Declared stop: '+node.decision+' (not a recommendation).';
+ if(node?.kind==='observe')for(const b of node.branches){const o=document.createElement('option');o.value=b.outcome;o.textContent=b.outcome;select.append(o);}
+ by('acq-trace-result').textContent=t?.export?[t.export.result.path.status.replaceAll('_',' '),'Remaining candidate-world cells: '+t.export.result.path.survivingCells.join(', '),'Accumulated upper cost: '+t.export.result.path.costUpper+'; exposure: '+t.export.result.path.exposure,
+ ...t.export.result.path.steps.map(e=>e.actionId+' · '+e.outcome+' · '+e.beforeCells.length+' → '+e.afterCells.length+' cells'),
+ t.export.result.qualification,'Export digest: '+t.export.pin].join('\n'):'No observation admitted.';
+ by('acq-trace-pin').textContent=t?.export?.pin??'';by('acq-trace-path-pin').textContent=t?.export?.tracePin??'';by('acq-trace-receipts-pin').textContent=t?.export?.receiptsPin??'';
+ acquisitionTraceControl();
+}
+by('acq-trace-reset').onclick=()=>{observationPanel?.invalidate();if(busy||!acquisitionCurrent)return;const result=JSON.parse(acquisitionCurrent.text).result;if(!result.plan)return;acquisitionTrace={node:result.plan,events:[],receipts:[],export:null};renderAcquisitionTrace();};
+by('acq-trace-add').onclick=()=>work(async ticket=>{
+ const c=semanticCurrent,a=acquisitionCurrent,t=acquisitionTrace;if(!c||!a||!t||t.node.kind!=='observe')return;
+ const outcome=by('acq-trace-label').value,source=by('acq-trace-source'),sourceText=source.value,start=source.selectionStart,end=source.selectionEnd,node=t.node,branch=node.branches.find(b=>b.outcome===outcome);
+ if(!branch||typeof start!=='number'||typeof end!=='number'||sourceText.slice(start,end)!==outcome)throw Error('ACQUISITION_RECEIPT_SELECTION');
+ // Verify selection boundaries before hashing the caller-declared source.
+ selectedSpan(node.sourceId,sourceText,start,end);
+ const receipt={actionId:node.actionId,outcome,sourceId:node.sourceId,sourceText,sourcePin:await casePin(sourceText),start,end};
+ const events=[...t.events,{actionId:node.actionId,outcome}],receipts=[...t.receipts,receipt],data=JSON.parse(a.text);
+ const traceText=JSON.stringify({version:1,policyPin:data.policyDigest,events}),tracePin=await casePin(traceText);
+ const receiptsText=JSON.stringify({version:1,tracePin,receipts}),receiptsPin=await casePin(receiptsText);
+ const input={versionText:c.versionText,versionPin:c.digest,gridText:data.gridText,gridPin:data.gridDigest,policyText:data.policyText,policyPin:data.policyDigest,traceText,tracePin,receiptsText,receiptsPin};
+ const result=await replaySourceBoundAcquisitionPath(input);
+ if(result.path.nextAction!==(branch.next.kind==='observe'?branch.next.actionId:null))throw Error('ACQUISITION_PATH_DIVERGENCE');
+ const text=JSON.stringify({schema:'sutra-manual-acquisition-path/v1',...input,result}),pin=await casePin(text);
+ if(ticket!==epoch||c!==semanticCurrent||a!==acquisitionCurrent||t!==acquisitionTrace||sourceText!==source.value||outcome!==by('acq-trace-label').value)return;
+ acquisitionTrace={node:branch.next,events,receipts,export:{text,pin,tracePin,receiptsPin,result}};renderAcquisitionTrace();
+ await observationPanel?.admitted({text,pin,input});
+ status('acquisition_trace_ready','Exact receipt path replayed; signer status is shown separately. No evidence revision or external action.');
+});
+by('acq-trace-export').onclick=()=>{if(!busy&&acquisitionTrace?.export)download(acquisitionTrace.export.text,'sutra-manual-acquisition-path.json','application/json');};
+by('acq-trace-pin-export').onclick=()=>{if(!busy&&acquisitionTrace?.export)download(acquisitionTrace.export.pin+'\n','sutra-manual-acquisition-path.sha256','text/plain');};
 const acquisitionInputs=['acquisition-mistake','acquisition-abstain','acquisition-source-cost','acquisition-read-cost','acquisition-exposure','acquisition-budget','acquisition-failure'];
 for(const id of acquisitionInputs)by(id).oninput=()=>{clearAcquisition();semanticControl();};
 by('acquisition-run').onclick=()=>work(async ticket=>{
@@ -1236,7 +1440,9 @@ by('acquisition-run').onclick=()=>work(async ticket=>{
  const result=await planRobustAcquisition(c.versionText,c.digest,data.planText,data.planDigest,policyText,policyDigest);
  const text=JSON.stringify({versionText:c.versionText,versionDigest:c.digest,gridText:data.planText,gridDigest:data.planDigest,policyText,policyDigest,result});
  const snapshot=await casePin(text);if(ticket!==epoch||g!==gridCurrent||c!==semanticCurrent)return;
- acquisitionCurrent={text,snapshot};by('acquisition-snapshot-pin').textContent=snapshot;by('acquisition-version-pin').textContent=c.digest;by('acquisition-grid-pin').textContent=data.planDigest;by('acquisition-policy-pin').textContent=policyDigest;
+ acquisitionCurrent={text,snapshot};
+ if(result.plan)acquisitionTrace={node:result.plan,events:[],receipts:[],export:null};renderAcquisitionTrace();
+ by('acquisition-snapshot-pin').textContent=snapshot;by('acquisition-version-pin').textContent=c.digest;by('acquisition-grid-pin').textContent=data.planDigest;by('acquisition-policy-pin').textContent=policyDigest;
  const render=(p,depth=0)=>{const prefix='  '.repeat(depth);return p.kind==='stop'?[prefix+'Stop: '+p.decision+' · worst loss '+p.worstObjective]:[prefix+'Observe '+p.actionId+' from '+p.sourceId+' · worst objective '+p.worstObjective,...p.branches.flatMap(b=>[prefix+'  '+b.outcome+':',...render(b.next,depth+2)])];};
  by('acquisition-result').textContent=[result.status.replaceAll('_',' '),...(result.plan?['Without observation: '+result.noObservation.worstObjective,'With best declared policy: '+result.plan.worstObjective,'Worst-case improvement: '+result.worstCaseImprovement,'Perfect-information lower bound: '+result.perfectInformationLowerBound,...render(result.plan)]:[]),result.qualification,'Snapshot digest: '+snapshot].join('\n');
  status('acquisition_ready','Hypothetical finite acquisition policy computed; no observation, payment, disclosure or action performed.');
@@ -1346,12 +1552,28 @@ by('branch-run').onclick=()=>work(async ticket=>{
 });
 by('branch-export').onclick=()=>{if(branchCurrent&&!busy)download(JSON.stringify(branchCurrent),'sutra-sibling-contrast.json','application/json');};
 function durableHistoryStatus(state,message){by('history-durable-status').dataset.state=state;by('history-durable-status').textContent=message;}
+// These controls are added only to the existing durable-history panel.
+const durableRecoveryRow=document.createElement('div');durableRecoveryRow.className='controls';
+const durableRecoveryDetail=document.createElement('p');durableRecoveryDetail.id='review-history-durable-detail';durableRecoveryDetail.setAttribute('role','status');durableRecoveryDetail.className='mono';
+for(const [id,label] of [['cancel','Stop waiting for save'],['reload','Use inspected history; keep draft'],['undo','Restore previous local history'],['keep','Keep current history']]){
+ const button=document.createElement('button');button.type='button';button.id='review-history-durable-'+id;button.textContent=label;button.className='secondary';button.disabled=true;durableRecoveryRow.append(button);
+}
+by('history-durable-status').after(durableRecoveryDetail,durableRecoveryRow);
 function durableHistoryControl(){
  const s=history?.snapshot(),retained=by('history-durable-pin').value.trim(),available=!!historyHost;
  by('history-durable-pin').disabled=busy||!available;
- by('history-durable-initialize').disabled=busy||!available||!s||!!retained;
- by('history-durable-append').disabled=busy||!available||!s||!retained||retained===s.digest;
+ by('history-durable-initialize').disabled=busy||!available||!s||!!retained||historySaveUncertain;
+ by('history-durable-append').disabled=busy||!available||!s||!retained||retained===s.digest||historySaveUncertain;
  by('history-durable-read').disabled=busy||!available||!retained;
+ by('history-durable-cancel').disabled=!historySaveController;
+ const inspected=inspectedDurableHistory?.snapshot();
+ by('history-durable-reload').disabled=busy||historyAdoptionPending||historySaveUncertain||!inspected||inspected.digest!==retained||inspected.digest===s?.digest;
+ by('history-durable-undo').disabled=busy||!historyAdoptionPending||s?.digest!==adoptedHistoryPin;
+ by('history-durable-keep').disabled=busy||!historyAdoptionPending;
+ const describe=x=>x.view.versions.length+' version(s) · '+x.view.branches.map(b=>b.name+' '+b.head.slice(7,19)).join(', ');
+ const localSet=new Set(s?.view.versions.map(v=>v.digest)),savedSet=new Set(inspected?.view.versions.map(v=>v.digest));
+ const delta=s&&inspected?localSet.size-[...localSet].filter(v=>savedSet.has(v)).length+' local-only / '+(savedSet.size-[...savedSet].filter(v=>localSet.has(v)).length)+' saved-only versions':'';
+ durableRecoveryDetail.textContent=[s?'Local: '+describe(s):'No local history',inspected?'Inspected: '+describe(inspected):'',delta].filter(Boolean).join(' · ');
  if(!available)durableHistoryStatus('unavailable','No durable host capability is present. Portable in-memory history remains available; no contact attempted.');
 }
 function historyControl(){
@@ -1361,52 +1583,106 @@ function historyControl(){
  for(const id of ['history-branch','history-version','history-fork-name','history-fork','history-restore','history-export','history-export-pin','history-clear'])by(id).disabled=busy||!history;
  for(const id of ['history-file','history-pin','history-import'])by(id).disabled=busy||!!history;
  if(!busy&&!history)by('history-import').disabled=!by('history-file').files?.length||!by('history-pin').value.trim();
- durableHistoryControl();
+ const right=by('history-compare-right').value,left=by('history-version').value;
+ by('history-compare-right').disabled=busy||!history;
+ by('history-compare').disabled=busy||!s||!left||!right||left===right;
+ const fresh=historyComparison?.historyDigest===s?.digest&&historyComparison?.leftDigest===left&&historyComparison?.rightDigest===right;
+ by('history-compare-export').disabled=busy||!historyComparison||!fresh;
+ durableHistoryControl();mergeControl();
+}
+function clearHistoryComparison(){
+ historyComparison=null;
+ by('history-compare-result').textContent='No lineage comparison prepared.';
+ historyControl();
 }
 function renderHistory(){
- const branch=by('history-branch'),version=by('history-version'),oldBranch=branch.value,oldVersion=version.value;
- branch.replaceChildren();version.replaceChildren();
+ const branch=by('history-branch'),version=by('history-version'),right=by('history-compare-right'),oldBranch=branch.value,oldVersion=version.value,oldRight=right.value;
+ historyComparison=null;by('history-compare-result').textContent='No lineage comparison prepared.';
+ branch.replaceChildren();version.replaceChildren();right.replaceChildren();
  const s=history?.snapshot();
  by('history-digest').textContent=s?.digest??'No history retained.';
  if(!s){by('history-result').textContent='';historyControl();return;}
  for(const b of s.view.branches){const o=document.createElement('option');o.value=b.name;o.textContent=b.name+' · '+b.head.slice(7,19);branch.append(o);}
- for(const v of s.view.versions){const o=document.createElement('option');o.value=v.digest;o.textContent=v.digest.slice(7,19)+' · '+v.triage.replaceAll('_',' ');version.append(o);}
+ for(const v of s.view.versions){const o=document.createElement('option');o.value=v.digest;o.textContent=v.digest.slice(7,19)+' · '+v.triage.replaceAll('_',' ');version.append(o);right.append(o.cloneNode(true));}
  if(s.view.branches.some(b=>b.name===oldBranch))branch.value=oldBranch;
  else if(s.view.branches.some(b=>b.name==='main'))branch.value='main';
  if(s.view.versions.some(v=>v.digest===oldVersion))version.value=oldVersion;
- by('history-result').textContent=[s.view.versions.length+' exact version(s) · '+s.view.branches.length+' branch(es)',...s.view.branches.map(b=>b.name+' → '+b.head),
+ if(s.view.versions.some(v=>v.digest===oldRight))right.value=oldRight;else right.value=s.view.versions.at(-1).digest;
+ const replay=history.diagnostics();
+ by('history-result').textContent=[s.view.versions.length+' exact version(s) · '+s.view.branches.length+' branch(es)',
+ 'Last local admission: '+replay.retainedVersions+' retained version(s), '+replay.newVersions+' newly admitted · '+replay.arithmeticExecuted+' arithmetic nodes executed, '+replay.arithmeticReused+' reused.',...s.view.branches.map(b=>b.name+' → '+b.head),
  ...s.view.versions.map(v=>v.digest.slice(7,19)+' · parent '+(v.parent?.slice(7,19)??'root')+' · '+v.triage.replaceAll('_',' ')),s.view.qualification].join('\n');
  historyControl();
 }
 by('history-branch').onchange=historyControl;
+by('history-version').addEventListener('change',clearHistoryComparison);
+by('history-compare-right').addEventListener('change',clearHistoryComparison);
+by('history-compare').onclick=()=>work(async ticket=>{
+ const h=history,s=h?.snapshot(),left=by('history-version').value,right=by('history-compare-right').value;
+ if(!s||left===right)return;
+ const result=await h.compareVersions({expectedHistoryPin:s.digest,leftVersionPin:left,rightVersionPin:right});
+ if(ticket!==epoch||h!==history||h.snapshot().digest!==s.digest||by('history-version').value!==left||by('history-compare-right').value!==right)return;
+ historyComparison=result;
+ by('history-compare-result').textContent=[result.relation.replaceAll('_',' '),'Common ancestor: '+result.baseDigest,
+  result.steps.left.length+' left revision(s) · '+result.steps.right.length+' right revision(s)',result.conflicts.length+' conflicting endpoint object change(s)',
+  ...result.outcomes.map(x=>x.id+': '+x.base+' → left '+x.left+' / right '+x.right),
+  ...['left','right'].flatMap(side=>result.steps[side].map((step,i)=>side+' revision '+(i+1)+': '+step.candidates.map(c=>c.id+' '+c.outcome.replaceAll('_',' ')).join('; '))),result.qualification].join('\n');
+ status('history_compare_ready','Exact retained lineage replayed; no history, draft or permission changed.');historyControl();
+});
+by('history-compare-export').onclick=()=>{if(historyComparison&&!by('history-compare-export').disabled)download(JSON.stringify(historyComparison),'sutra-history-lineage-comparison.json','application/json');};
 for(const id of ['history-file','history-pin'])by(id).addEventListener('input',historyControl);
 by('history-file').addEventListener('change',historyControl);
-by('history-durable-pin').addEventListener('input',()=>{durableHistoryStatus('idle','Retained durable digest edited. Host not contacted.');historyControl();});
+by('history-durable-pin').addEventListener('input',()=>{inspectedDurableHistory=null;durableHistoryStatus(historySaveUncertain?'unknown':'idle',historySaveUncertain?'Save outcome remains unknown. Read the retained digest to verify it before another write.':'Retained durable digest edited. Host not contacted.');historyControl();});
 by('history-durable-initialize').onclick=()=>work(async ticket=>{
- const h=history,s=h?.snapshot();if(!historyHost||!h||!s)return;
- const committed=await historyHost.initialize(s);
+ const h=history,s=h?.snapshot();if(!historyHost||!h||!s||historySaveUncertain)return;
+ inspectedDurableHistory=null;historySaveController=new AbortController();durableHistoryControl();
+ let committed;try{committed=await historyHost.initialize(s,historySaveController.signal);}catch(e){if(e?.message==='HISTORY_HOST_OUTCOME_UNKNOWN')markHistorySaveUnknown(s.digest);throw e;}finally{historySaveController=null;durableHistoryControl();}
  if(ticket!==epoch||h!==history||history.snapshot().digest!==s.digest)return;
  by('history-durable-pin').value=committed.digest;durableHistoryStatus('ready','Durable host initialized at the exact replayed history digest. Retain this digest separately.');status('history_durable_ready','Durable host initialized explicitly; browser history unchanged.');historyControl();
 });
 by('history-durable-append').onclick=()=>work(async ticket=>{
- const h=history,s=h?.snapshot(),expected=by('history-durable-pin').value.trim();if(!historyHost||!h||!s||!expected)return;
+ const h=history,s=h?.snapshot(),expected=by('history-durable-pin').value.trim();if(!historyHost||!h||!s||!expected||historySaveUncertain)return;
+ inspectedDurableHistory=null;historySaveController=new AbortController();durableHistoryControl();
  try{
-  const committed=await historyHost.append(expected,s);
+  const committed=await historyHost.append(expected,s,historySaveController.signal);
   if(ticket!==epoch||h!==history||history.snapshot().digest!==s.digest||by('history-durable-pin').value.trim()!==expected)return;
   by('history-durable-pin').value=committed.digest;durableHistoryStatus('ready','Durable host advanced to the exact current history digest. Retain this new digest separately.');status('history_durable_ready','Durable history advanced with exact retained-head CAS.');historyControl();
  }catch(e){
+  if(e?.message==='HISTORY_HOST_OUTCOME_UNKNOWN'){markHistorySaveUnknown(s.digest);throw e;}
   if(ticket===epoch&&h===history&&by('history-durable-pin').value.trim()===expected)durableHistoryStatus(/STALE_OR_ROLLED_BACK_HEAD/.test(e?.message??'')?'stale':'refused',/STALE_OR_ROLLED_BACK_HEAD/.test(e?.message??'')?'Durable head differs from the retained digest. No retry or local history change occurred. Verify a separately retained current digest before proceeding.':'Durable host refused the write. No automatic retry or local history change occurred.');
   throw e;
- }
+ }finally{historySaveController=null;durableHistoryControl();}
 });
+by('history-durable-cancel').onclick=()=>historySaveController?.abort();
 by('history-durable-read').onclick=()=>work(async ticket=>{
  const h=history,expected=by('history-durable-pin').value.trim();if(!historyHost||!expected)return;
- const checked=await historyHost.read(expected);
+ inspectedDurableHistory=null;
+ let checked,opened;
+ try{checked=await historyHost.read(expected);opened=await openInvestigationHistory(checked.historyText,checked.digest);}
+ catch(e){if(ticket===epoch&&h===history){const state=historySaveUncertain?'unknown':/STALE_OR_ROLLED_BACK_HEAD/.test(e?.message??'')?'stale':'refused';durableHistoryStatus(state,'Saved digest not confirmed. Local history and draft unchanged; no retry.');}throw e;}
  if(ticket!==epoch||h!==history||by('history-durable-pin').value.trim()!==expected)return;
+ inspectedDurableHistory=opened;historySaveUncertain=false;
  const local=history?.snapshot().digest??null,same=local===checked.digest;
  durableHistoryStatus('ready','Durable host exactly matches the retained digest. In-memory history '+(same?'matches it.':'is different and was not replaced.')+' No state was adopted automatically.');
  status('history_durable_ready','Retained durable head verified without changing browser history.');historyControl();
 });
+by('history-durable-reload').onclick=()=>{
+ if(busy||historyAdoptionPending||historySaveUncertain||!inspectedDurableHistory||inspectedDurableHistory.snapshot().digest!==by('history-durable-pin').value.trim()||inspectedDurableHistory.snapshot().digest===history?.snapshot().digest)return;
+ previousLocalHistory=history;historyAdoptionPending=true;history=inspectedDurableHistory;adoptedHistoryPin=history.snapshot().digest;inspectedDurableHistory=null;renderHistory();
+ durableHistoryStatus('recovered','Inspected history loaded explicitly. Editable draft and comparison baseline unchanged; prior local history can be restored.');
+ status('history_ready','Saved history loaded without changing evidence draft or baseline.');
+};
+by('history-durable-undo').onclick=()=>{
+ if(busy||!historyAdoptionPending||history?.snapshot().digest!==adoptedHistoryPin)return;
+ history=previousLocalHistory;previousLocalHistory=null;historyAdoptionPending=false;adoptedHistoryPin=null;inspectedDurableHistory=null;renderHistory();
+ durableHistoryStatus('local','Previous local history restored. Durable store and editable draft unchanged.');
+ status('history_ready','Previous local history restored; no host write.');
+};
+by('history-durable-keep').onclick=()=>{
+ if(busy||!historyAdoptionPending)return;
+ previousLocalHistory=null;historyAdoptionPending=false;adoptedHistoryPin=null;historyControl();
+ durableHistoryStatus(historySaveUncertain?'unknown':'local','Current local history kept explicitly. No host write; saved digest still requires verification if uncertain.');
+};
 by('history-create').onclick=()=>work(async ticket=>{
  const v=semanticCurrent;if(history||!v)return;
  const h=await createInvestigationHistory(v.versionText,v.digest);
@@ -1449,6 +1725,7 @@ by('impact-export').onclick=()=>work(async ticket=>{
  if(projection(impact)!==projection(shown))throw Error('REVISION_SESSION_IMPACT_DIVERGENCE');
  download(JSON.stringify({beforeVersion:base.versionText,beforeDigest:base.digest,afterVersion:version.versionText,afterDigest:version.digest,impact}),'sutra-investigation-impact.json','application/json');
 });
+mergeControl=installReviewedMergePanel({parent:by('history-panel'),getState:()=>({history,current:semanticCurrent,busy,epoch}),work,status,download});
 renderBatch();refresh();baselineState();control();
 
 // Same-tab offers are not auto-applied, even if they came from the Studio.
@@ -1488,3 +1765,31 @@ by('handoff-confirm').onclick=()=>work(async ticket=>{
  by('semantic-pin').textContent=child.digest;by('semantic-result').textContent=semanticText(child);by('impact-result').textContent='';baselineState();
  investigationHandoff.clear(p.offer);status('semantic_ready','Exact offered root retained. Revise or withdraw evidence against this baseline; no semantic adoption or model call.');
 });
+
+hybridControl=installHybridSemanticPanel({anchor:by('question-path-panel'),getSealed:()=>sealed,isBusy:()=>busy,download});
+
+by('offer-operator').onclick=()=>{
+ if(busy||!sealed||!bindings.length)return;
+ operatorContractHandoff.offer(sealed.contractText,sealed.pin);
+ const panel=document.getElementById('operator-model-console');
+ for(let parent=panel.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
+ panel.scrollIntoView({block:'center'});document.getElementById('operator-preview').focus({preventScroll:true});
+ status('sealed','Exact sealed investigation offered for optional operator approval. No model request or disclosure approval.');
+};
+
+async function observationContext(){
+ const c=semanticCurrent,a=acquisitionCurrent,t=acquisitionTrace;
+ if(!c||!a||!t||t.node.kind!=='observe')throw Error('OBSERVATION_NO_CURRENT_ACTION');
+ const d=JSON.parse(a.text),traceText=JSON.stringify({version:1,policyPin:d.policyDigest,events:t.events}),tracePin=await casePin(traceText),receiptsText=JSON.stringify({version:1,tracePin,receipts:t.receipts}),receiptsPin=await casePin(receiptsText);
+ if(c!==semanticCurrent||a!==acquisitionCurrent||t!==acquisitionTrace)throw Error('OBSERVATION_STALE_CONTEXT');
+ return {versionText:c.versionText,versionPin:c.digest,gridText:d.gridText,gridPin:d.gridDigest,policyText:d.policyText,policyPin:d.policyDigest,traceText,tracePin,receiptsText,receiptsPin};
+}
+observationPanel=installObservationPanel({parent:by('acq-trace-panel'),readContext:observationContext,
+ isCurrent:async context=>{try{return JSON.stringify(await observationContext())===JSON.stringify(context);}catch{return false;}},
+ stageReceipt:r=>{
+  const t=acquisitionTrace,b=r.body;if(!t||t.node.kind!=='observe'||t.node.actionId!==b.actionId||t.node.sourceId!==b.sourceId||!t.node.branches.some(x=>x.outcome===b.outcome))throw Error('OBSERVATION_PATH');
+  by('acq-trace-label').value=b.outcome;by('acq-trace-source').value=b.sourceText;by('acq-trace-source').setSelectionRange(b.start,b.end);
+ }
+});
+
+installPortableHistoryPanel({parent:by('history-panel'),getHistory:()=>history?.snapshot()??null});

@@ -90,3 +90,38 @@ test('independent Fraction replay spans interval boundary, dependency, sign and 
  assert.equal(p.status,0,p.stderr||p.stdout||String(p.error));
  const rows=JSON.parse(p.stdout);assert.equal(rows.length,18);assert.equal(rows.filter(x=>x.actual==='VERIFIED').length,8);assert.equal(rows.filter(x=>x.actual==='REFUSED').length,10);
 });
+
+test('all admitted binary arithmetic and comparison operators match independent exact replay and sampled containment',async()=>{
+ const operators=[['+','add'],['-','sub'],['*','mul'],['/','div']],relations=[['>','gt'],['>=','ge'],['<','lt'],['<=','le'],['==','eq']];
+ const ranges=[
+  {ranges:[['x','-4/1','4/1'],['y','1/1','3/1']],xs:[-4,-2,0,2,4],ys:[1,2,3]},
+  {ranges:[['x','4/1','4/1'],['y','2/1','2/1']],xs:[4],ys:[2]},
+  {ranges:[['x','3/1','5/1'],['y','-1/1','3/1']],xs:[3,4,5],ys:[-1,0,1,2,3]}
+ ];
+ const cases=[],seen=new Set();
+ const point=(x,y,op)=>op==='add'?x+y:op==='sub'?x-y:op==='mul'?x*y:x/y;
+ const compare=(x,op)=>op==='gt'?x>3:op==='ge'?x>=3:op==='lt'?x<3:op==='le'?x<=3:x===3;
+ const number=r=>{const [n,d]=r.split('/').map(Number);return n/d;};
+ for(const [symbol,op] of operators){
+  const v=await fixture(relations.map(([s])=>'([x]'+symbol+'[y])'+s+'[limit]'));
+  for(const [i,profile] of ranges.entries()){
+   const planText=JSON.stringify(spec(v,profile.ranges)),planDigest=await casePin(planText),result=await evaluateReviewedIntervals(v.versionText,v.digest,planText,planDigest);
+   const values=profile.xs.flatMap(x=>profile.ys.filter(y=>op!=='div'||y!==0).map(y=>point(x,y,op)));
+   for(const [j,c] of result.candidates.entries()){
+    const relation=relations[j][1],node=c.nodes.find(n=>n.operator===op);seen.add(op+'/'+relation);
+    if(op==='div'&&profile.ys.includes(0)){assert.equal(c.status,'UNRESOLVED_INTERVAL');assert.equal(node.reason,'INTERVAL_ZERO_POSSIBLE');continue;}
+    assert.ok(node?.bounds);
+    for(const x of values){assert.ok(number(node.bounds.lower)<=x&&x<=number(node.bounds.upper));if(c.status==='HOLDS_FOR_ALL_DECLARED_VALUES')assert.ok(compare(x,relation));if(c.status==='REFUTED_FOR_ALL_DECLARED_VALUES')assert.equal(compare(x,relation),false);}
+   }
+   const bundle={versionText:v.versionText,versionDigest:v.digest,planText,planDigest,result},text=JSON.stringify(bundle);
+   cases.push({id:op+'-'+i,text,pin:await casePin(text),versionPin:v.digest,planPin:planDigest,expected:'VERIFIED'});
+  }
+ }
+ assert.equal(seen.size,20);assert.equal(cases.length,12);
+ for(const original of cases.filter(c=>c.id.endsWith('-0'))){
+  const mutant=JSON.parse(original.text),node=mutant.result.candidates[0].nodes.find(n=>n.kind==='derive');
+  node.operator='pow';const text=JSON.stringify(mutant);cases.push({...original,id:original.id+'-unsupported-op',text,pin:await casePin(text),expected:'REFUSED'});
+ }
+ const script='import json,sys\nfrom verify_reviewed_interval import verify\nrows=json.load(sys.stdin)\nactual=[verify(x["text"].encode(),x["pin"],x["versionPin"],x["planPin"])["status"] for x in rows]\nprint(json.dumps(actual))\nsys.exit(0 if actual==[x["expected"] for x in rows] else 1)';
+ const p=spawnSync('python3',['-c',script],{cwd:fileURLToPath(new URL('../reference/',import.meta.url)),input:JSON.stringify(cases),encoding:'utf8',timeout:30000,maxBuffer:1048576});assert.equal(p.status,0,p.stderr||p.stdout||String(p.error));
+});

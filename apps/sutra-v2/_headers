@@ -1,5 +1,5 @@
 /*
-  Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; worker-src 'self' blob:; connect-src 'self'; frame-src 'none'; manifest-src 'self'
+  Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; worker-src 'self' blob:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src 'none'; manifest-src 'self'
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
@@ -8,9 +8,44 @@
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+  Access-Control-Allow-Origin: *
+
+/ocr-assets/v1/*
+  Cache-Control: public, max-age=31536000, immutable
 
 /agents/*
   Cache-Control: public, max-age=0, must-revalidate
+
+/agents/agent-manifest.json
+  Access-Control-Allow-Origin: *
+
+/agents/sutra.network.json
+  Access-Control-Allow-Origin: *
+
+/agents/investigation.network.json
+  Access-Control-Allow-Origin: *
+
+/agents/reviewed-investigation.network.json
+  Access-Control-Allow-Origin: *
+
+/agents/peer-investigation.network.json
+  Access-Control-Allow-Origin: *
+
+/agents/links.json
+  Access-Control-Allow-Origin: *
+
+/agents/agent-mcp.json
+  Access-Control-Allow-Origin: *
+
+/agents/.well-known/nsdeploy-agent.json
+  Access-Control-Allow-Origin: *
+
+/agents/.well-known/nsdeploy.json
+  Access-Control-Allow-Origin: *
+
+/runtime.js
+  Cache-Control: public, max-age=0, must-revalidate
+  Access-Control-Allow-Origin: *
 
 /agents/v/*
   Cache-Control: public, max-age=31536000, immutable
@@ -30,3 +65,10 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Cache-Control: public, max-age=31536000, immutable
+
+/agents/bridge/*
+  ! Content-Security-Policy
+  ! X-Frame-Options
+  Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors https: http://localhost:* http://127.0.0.1:*; form-action 'none'; script-src 'self'; style-src 'none'; img-src 'none'; media-src 'none'; font-src 'none'; connect-src 'self'
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store

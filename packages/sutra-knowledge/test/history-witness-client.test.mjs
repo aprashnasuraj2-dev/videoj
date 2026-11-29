@@ -1,4 +1,6 @@
 import test from 'node:test';
+import {authorityGenerationPin,openWitnessedAuthority,bindWitnessedConsent,witnessedIntentPin} from '../witnessed-authority.js';
+import {createConsentInspector} from '../../sutra-consent/index.js';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync,createHash,createPrivateKey,createPublicKey,sign,verify} from 'node:crypto';
 import {spawn} from 'node:child_process';
@@ -69,4 +71,87 @@ test('client refuses insecure remote HTTP and mismatched authority private key b
  const a=generateKeyPairSync('ed25519'),other=generateKeyPairSync('ed25519'),w=generateKeyPairSync('ed25519'),z='sha256:'+'1'.repeat(64);
  assert.throws(()=>createHistoryWitnessClient({origin:'http://example.com',contextPin:z,genesisPin:z,authorityPublicKey:pem(a.publicKey),authorityPrivateKey:pem(a.privateKey),witnessPublicKey:pem(w.publicKey)}),e=>e.code==='ORIGIN');
  assert.throws(()=>createHistoryWitnessClient({origin:'https://example.com',contextPin:z,genesisPin:z,authorityPublicKey:pem(a.publicKey),authorityPrivateKey:pem(other.privateKey),witnessPublicKey:pem(w.publicKey)}),e=>e.code==='KEY');
+});
+
+test('witness rejects repeated nonce before transport, even when first response failed',async()=>{
+ const a=generateKeyPairSync('ed25519'),w=generateKeyPairSync('ed25519'),z='sha256:'+'1'.repeat(64);let contacts=0;
+ const client=createHistoryWitnessClient({origin:'https://example.com',contextPin:z,genesisPin:z,authorityPublicKey:pem(a.publicKey),authorityPrivateKey:pem(a.privateKey),witnessPublicKey:pem(w.publicKey),randomBytes:n=>Buffer.alloc(n,7),fetchImpl:async()=>{contacts++;throw Error('fixture');}});
+ await assert.rejects(client.attest(),e=>e.code==='TRANSPORT');await assert.rejects(client.attest(),e=>e.code==='RANDOM');assert.equal(contacts,1);
+});
+test('witness rejects hostile retained view before executing getter or coercion',async t=>{
+ const f=await fixture(t),trusted=await f.client.attest();let reads=0;
+ assert.throws(()=>f.client.verifyTrusted({...trusted,get sequence(){reads++;return 0;}}),e=>e.code==='TRUSTED_VIEW');
+ assert.throws(()=>f.client.verifyTrusted({...trusted,headPin:{toString(){reads++;return trusted.headPin;}}}),e=>e.code==='TRUSTED_VIEW');assert.equal(reads,0);
+ assert.throws(()=>f.client.verifyTrusted({...trusted,viewBytes:'a'.repeat(200000)}),e=>e.code==='VIEW');
+});
+test('witness transport refuses redirects, oversized streams and mismatched lengths without buffering',async()=>{
+ const a=generateKeyPairSync('ed25519'),w=generateKeyPairSync('ed25519'),z='sha256:'+'1'.repeat(64);
+ const make=fetchImpl=>createHistoryWitnessClient({origin:'https://example.com',contextPin:z,genesisPin:z,authorityPublicKey:pem(a.publicKey),authorityPrivateKey:pem(a.privateKey),witnessPublicKey:pem(w.publicKey),fetchImpl});
+ let cancelled=0;
+ const badStream=new ReadableStream({start(c){c.enqueue(new Uint8Array(229));},cancel(){cancelled++;}});
+ await assert.rejects(make(async(_u,opts)=>{assert.equal(opts.credentials,'omit');return new Response(badStream,{headers:{'content-type':'application/octet-stream'}});}).attest(),e=>e.code==='TRANSPORT');assert.equal(cancelled,1);
+ await assert.rejects(make(async()=>new Response(new Uint8Array(228),{headers:{'content-type':'application/octet-stream','content-length':'999999999'}})).attest(),e=>e.code==='TRANSPORT');
+ await assert.rejects(make(async()=>({status:200,redirected:true,url:'https://other.example/witness/view',headers:new Headers({'content-type':'application/octet-stream'})})).attest(),e=>e.code==='TRANSPORT');
+});
+test('ambiguous advance recovery rejects a mismatched witness genesis',async()=>{
+ const before='sha256:'+'1'.repeat(64),after='sha256:'+'2'.repeat(64),known={sequence:0,headPin:before,genesisPin:before,viewPin:before,viewBytes:'fixture'};
+ const wrapped=openExternallyWitnessedHistoryStore({store:{read:async()=>({digest:after}),append:async()=>{}},witness:{verifyTrusted:()=>known,attest:async()=>known,advance:async()=>({...known,sequence:1,headPin:after,genesisPin:after})}});
+ await assert.rejects(wrapped.recoverAfterAmbiguousAdvance({beforePin:before,expectedHead:after,trustedView:known}),e=>e.code==='ADVANCE_VIEW');
+});
+
+async function authorityFixture(t){
+ const principalPin='sha256:'+'a'.repeat(64),genesisPin=authorityGenerationPin(principalPin,1),authority=generateKeyPairSync('ed25519'),witness=generateKeyPairSync('ed25519'),context=createHash('sha256').update('authority-fixture').digest();
+ const server=await witnessProcess(t,{context,genesis:Buffer.from(genesisPin.slice(7),'hex'),authority,witness});
+ let n=1;const client=createHistoryWitnessClient({origin:server.origin,contextPin:'sha256:'+context.toString('hex'),genesisPin,authorityPublicKey:pem(authority.publicKey),authorityPrivateKey:pem(authority.privateKey),witnessPublicKey:pem(witness.publicKey),randomBytes:size=>{const b=Buffer.alloc(size);b.writeUInt32BE(n++);return b;}});
+ const trustedView=await client.attest(),args={principalPin,witness:client,trustedView,now:()=>100};
+ return {args,client,principalPin,genesisPin,request:{purpose:'external_contact',binding:'sha256:'+'b'.repeat(64),expiresAt:200}};
+}
+test('witnessed generation is principal-domain bound and cold restart rejects rolled back anchor',async t=>{
+ const f=await authorityFixture(t),a=await openWitnessedAuthority(f.args),cap=await a.issue(f.request);
+ assert.notEqual(authorityGenerationPin(f.principalPin,1),authorityGenerationPin('sha256:'+'c'.repeat(64),1));
+ await assert.rejects(openWitnessedAuthority({...f.args,principalPin:'sha256:'+'c'.repeat(64)}),e=>e.code==='WITNESS_IDENTITY');
+ const next=await a.rotate();assert.equal(next.generation,2);assert.equal(cap.signal.aborted,true);
+ await assert.rejects(openWitnessedAuthority(f.args),e=>e.code==='STALE_ANCHOR');
+ const restarted=await openWitnessedAuthority({...f.args,trustedView:next.trustedView});
+ await assert.rejects(restarted.assertCurrent(cap),e=>e.code==='CAPABILITY');
+ assert.equal((await restarted.issue(f.request)).generation,2);
+});
+test('independently advanced generation blocks stale host and late publication',async t=>{
+ const f=await authorityFixture(t),a=await openWitnessedAuthority(f.args),b=await openWitnessedAuthority(f.args),cap=await a.issue(f.request);
+ let entered,release;const started=new Promise(r=>entered=r),work=new Promise(r=>release=r);
+ const run=a.perform(cap,async()=>{entered();return work;});const denied=assert.rejects(run,e=>e.code==='STALE_ANCHOR');
+ await started;await b.rotate();release('private late result');await denied;
+ assert.equal(a.snapshot().mode,'blocked');assert.equal(cap.signal.aborted,true);
+ await assert.rejects(a.issue(f.request),e=>e.code==='AUTHORITY_BLOCKED');
+});
+test('ambiguous witness advance revokes local grants and reconciles only observed next generation',async t=>{
+ const f=await authorityFixture(t);const proxy={...f.client,advance:async(...args)=>{await f.client.advance(...args);throw Error('lost acknowledgement');}};
+ const a=await openWitnessedAuthority({...f.args,witness:proxy}),cap=await a.issue(f.request);
+ await assert.rejects(a.rotate(),e=>e.code==='ADVANCE_AMBIGUOUS');assert.equal(cap.signal.aborted,true);await assert.rejects(a.issue(f.request),e=>e.code==='AUTHORITY_BLOCKED');
+ const next=await a.reconcile();assert.equal(next.generation,2);assert.equal((await a.issue(f.request)).generation,2);
+});
+test('unobserved witness transition is not retried and old grants remain blocked',async t=>{
+ const f=await authorityFixture(t);let attempts=0;
+ const a=await openWitnessedAuthority({...f.args,witness:{...f.client,advance:async()=>{attempts++;throw Error('lost request');}}}),cap=await a.issue(f.request);
+ await assert.rejects(a.rotate(),e=>e.code==='ADVANCE_AMBIGUOUS');await assert.rejects(a.reconcile(),e=>e.code==='ADVANCE_UNRESOLVED');assert.equal(attempts,1);assert.equal(cap.signal.aborted,true);
+});
+test('witness-bound consent rechecks after human approval and blocks stale dispatch',async t=>{
+ const f=await authorityFixture(t),a=await openWitnessedAuthority(f.args),b=await openWitnessedAuthority(f.args);
+ const contact={origin:'https://example.com',kind:'peer_manifest',purpose:'Read fixture',disclosure:['network name']},binding=witnessedIntentPin(contact),cap=await a.issue({...f.request,binding});
+ let contacts=0;const inspector=createConsentInspector({decide:async()=>{await b.rotate();return {decision:'allow',scope:'once'};}});
+ const guarded=bindWitnessedConsent({authority:a,capability:cap,inspector,purpose:f.request.purpose,binding});
+ await assert.rejects(guarded.perform(contact,()=>{contacts++;}),e=>['CONTACT_FAILED','CANCELLED','STALE_ANCHOR'].includes(e.code));
+ assert.equal(contacts,0);assert.equal(a.snapshot().mode,'blocked');
+});
+
+test('witness consent capability pins the exact recipient and preview before prompting or effect',async t=>{
+ const f=await authorityFixture(t),a=await openWitnessedAuthority(f.args);
+ const contact={origin:'https://example.com',kind:'mcp_call',purpose:'Read fixture',disclosure:['query text'],preview:{'query text':'public alpha'},resource:'https://example.com/mcp'},binding=witnessedIntentPin(contact);
+ const cap=await a.issue({...f.request,binding});let decisions=0,contacts=0;
+ const guard=bindWitnessedConsent({authority:a,capability:cap,inspector:createConsentInspector({decide:()=>{decisions++;return 'allow';}}),purpose:f.request.purpose,binding});
+ for(const modified of [{...contact,preview:{'query text':'public beta'}},{...contact,origin:'https://other.example',resource:'https://other.example/mcp'}]){
+  assert.throws(()=>guard.perform(modified,()=>{contacts++;}),e=>e.code==='INTENT_BINDING');
+ }
+ assert.equal(decisions,0);assert.equal(contacts,0);
+ await guard.perform(contact,()=>{contacts++;return 'ok';});assert.equal(decisions,1);assert.equal(contacts,1);
 });

@@ -33,3 +33,29 @@ Run 45757607945 failed because the regression incorrectly required a distinguish
 
 ### V2-183 root-cause correction
 Corrected run 45758730031 revealed a substantive implementation defect rather than a test issue: the streaming profile read dependency bindings from `compiled.target.bindings`, a field that does not exist. JavaScript `new Set(undefined)` silently produced an empty set, so all candidates were classified static and no counterfactual graph was recomputed. Bindings now come from the compiler target row in `compiled.nodes`; regression explicitly requires fresh counterfactual executions. Both prior failed revisions remain evidence. Corrected CI pending.
+
+## Phase 2 — replay-bound streaming coverage
+
+The original merge accepted mutable, caller-constructed chunk counters, pair sets and witnesses; arbitrary counters could falsely claim domain exhaustion. Local chunks are now deeply frozen, and only actual same-process evaluations enter the fast merge. Imported chunks require a separately retained digest, exact bounded fresh replay, and equality across all fields. Each pair now counts decisive and unresolved evaluations separately; complete enumeration with unresolved arithmetic cannot claim proof of absence. Added cancellation and replay work limits; no claim of independent verification or semantic equivalence. Exact-head CI pending.
+
+## Phase 2 — integrated resumable challenge review
+
+The existing reviewed-investigation surface now offers streaming search over the same explicitly selected quantities, local chunk cancellation and resumption, separate pair-level decisive/unresolved coverage, actual witness assignments and exact export digests. A bounded session refuses more than 4,096 assignments/64 chunks and 256 KiB chunk data. Changing the version or axes invalidates coverage/export; no hypothetical value is adopted. Browser regression checks prefix versus exhausted domain, retained version, actual export and invalidation. Imported records require fresh replay through the existing kernel API; no new independent streaming oracle or human usability claim. Exact-head CI pending.
+
+## Phase 2 — independent streaming coverage oracle
+
+Python reconstructs each mixed-radix assignment, independently compiles admitted candidate graphs and evaluates every candidate with exact arithmetic, including producer baseline-reuse rows. It checks full chunk identity, pair coverage, first witnesses, stop semantics and four independently retained pins, bounded to 4,096 assignments and 64 chunks. Browser CI submits the actual downloaded artifact and eight repinned mutations. Explicit ASCII identifier order replaces locale-dependent ordering for portable replay. Intermediate acquisition run 46183105086 failed the pre-existing wrong-source positive fixture; the corrected fixture remains in history. No independent expert or semantic/empirical acceptance claim. Exact-head CI pending.
+
+## Phase 2 — resource measurement and adversarial merge inputs
+A fresh-process benchmark varies 2/4/8 candidate programs, 16/64/256 evaluated
+worlds and near-ceiling 61-node graphs. A two-candidate control exhausts the
+maximum 4096-world chunk. It records actual executed/reused counts, wall and
+CPU time, peak process RSS and output bytes; all coverage and accounting
+assertions remain mandatory. The maximum combined eight-candidate,
+61-node, 4096-world case is not measured. Measurements are synthetic CI
+observations, not production latency targets. Local fast-merge now checks
+dense own data and process-local brand before reading caller-controlled
+properties; imported chunks still require replay. Exact-head CI pending.
+
+## Phase 2 — material perturbation regression matrix
+Seven frozen synthetic contrast cases explicitly exercise year, sign, denominator (including division by zero), population, aggregation, units and causal assumptions. Each case declares expected distinguishing assignment and states before execution, preserves the exact reviewed source version, and independently replays both the actual chunks and a repinned witness mutation in Python. Unit mismatches are not implicitly converted; the alternate normalized quantity is a caller-declared binding. The causal case is conditional arithmetic over competing assumptions, not causal identification. No automatic semantic adoption or human correctness claim. Exact candidate CI required.

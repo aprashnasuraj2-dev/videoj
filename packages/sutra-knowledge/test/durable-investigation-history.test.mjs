@@ -47,6 +47,8 @@ test('durable store reopens exact full typed investigation graph across revision
  const contrast=await durable.compareSiblings({expectedHistoryPin:s3.snapshot.digest,baseVersionPin:root.digest,leftVersionPin:revised.digest,rightVersionPin:withdrawn.digest});
  assert.equal(contrast.status,'EXPLICIT_CONFLICTS_REQUIRE_REVIEW');
  assert.equal(contrast.decisionAuthority,'NONE');
+ const lineage=await durable.compareVersions({expectedHistoryPin:s3.snapshot.digest,leftVersionPin:revised.digest,rightVersionPin:withdrawn.digest});
+ assert.equal(lineage.baseDigest,root.digest);assert.equal(lineage.relation,'DIVERGED');assert.deepEqual(lineage.conflicts,contrast.conflicts);assert.equal(lineage.decisionAuthority,'NONE');
 });
 test('two durable typed adapters cannot both advance one retained head and failed stale write preserves winner',async t=>{
  const dir=await setup(t),root=await livingFixture('finance');

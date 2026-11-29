@@ -11,7 +11,13 @@ test('duplicate exact match rejected',async()=>{const f=fixture({manifest:{netwo
 test('HTML fallback is not accepted as public JSON',async()=>{const f=fixture({contentType:'text/html'});await assert.rejects(loadLocalNetwork({...base,fetchImpl:f.fetchImpl}),e=>e.code==='ARTIFACT_RESPONSE');});
 test('oversized manifest stopped',async()=>{const f=fixture({manifest:{...manifest,padding:'x'.repeat(17000)}});await assert.rejects(loadLocalNetwork({...base,fetchImpl:f.fetchImpl}),e=>e.code==='ARTIFACT_SIZE');});
 test('bad JSON and failed HTTP are visible errors',async()=>{await assert.rejects(loadLocalNetwork({...base,fetchImpl:async()=>new Response('{',{headers:{'Content-Type':'application/json'}})}),e=>e.code==='ARTIFACT_JSON');await assert.rejects(loadLocalNetwork({...base,fetchImpl:async()=>new Response('',{status:404})}),e=>e.code==='ARTIFACT_RESPONSE');});
-test('publisher executable metadata rejected without loading code',async()=>{const f=fixture({manifest:{...manifest,actions:{module:'./unsafe.js'}}});await assert.rejects(loadLocalNetwork({...base,fetchImpl:f.fetchImpl}),e=>e.code==='UNSUPPORTED_CAPABILITY');assert.equal(f.calls.length,1);});
+test('malformed action publication metadata is rejected before graph contact',async()=>{const f=fixture({manifest:{...manifest,actions:{module:'./unsafe.js'}}});await assert.rejects(loadLocalNetwork({...base,fetchImpl:f.fetchImpl}),e=>e.code==='MANIFEST_ACTIONS');assert.equal(f.calls.length,1);});
+test('valid action publication metadata is admitted as inert data without loading code',async()=>{
+ const actions={version:1,module:'./site-actions.js',bridge:'./bridge/action-bridge.html',agentTools:['read_workspace']};
+ const f=fixture({manifest:{...manifest,actions}});
+ const r=await loadLocalNetwork({...base,fetchImpl:f.fetchImpl});
+ assert.deepEqual(r.publishedActions,actions);assert.equal(f.calls.length,2);assert.ok(f.calls.every(c=>!String(c.url).includes('site-actions.js')&&!String(c.url).includes('action-bridge.html')));
+});
 test('noncooperating fetch has an elapsed timeout',async()=>assert.rejects(loadLocalNetwork({...base,timeoutMs:20,fetchImpl:()=>new Promise(()=>{})}),e=>e.code==='ARTIFACT_TIMEOUT'));
 test('pre-cancelled artifact loading makes no request',async()=>{const controller=new AbortController();controller.abort();let calls=0;await assert.rejects(loadLocalNetwork({...base,signal:controller.signal,fetchImpl:()=>{calls++;}}),e=>e.code==='CANCELLED');assert.equal(calls,0);});
 test('artifact cancellation interrupts a stalled fetch',async()=>{const controller=new AbortController();const job=loadLocalNetwork({...base,signal:controller.signal,fetchImpl:()=>new Promise(()=>{})});setTimeout(()=>controller.abort(),10);await assert.rejects(job,e=>e.code==='CANCELLED');});

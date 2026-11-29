@@ -1,0 +1,148 @@
+{
+  "metadata": {
+    "description": "Canonical portable six-role SUTRA browser network. Website actions are host-provided from agent-manifest.json rather than encoded as SUTRA-only graph references; callers may run the same JSON in their own browser."
+  },
+  "max_steps": 8,
+  "tools": [
+    {
+      "name": "planner",
+      "function": {
+        "description": "Frame the investigation and coordinate all five specialist roles.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "required": [
+            "request"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "instructions": "You are the front agent. First call researcher, coder, analyst and critic with bounded role-specific requests. After those results return, call coordinator with a concise summary of their findings. When website_* actions are offered by the host, use them for current-site grounding; never invent them when unavailable. If a peer or website capability is unavailable or denied, continue and report that limitation. Final output must clearly separate observed website state, deterministic review, external peer guidance, model inference, unresolved uncertainty and any pending action proposal.",
+      "tools": [
+        "researcher",
+        "coder",
+        "analyst",
+        "critic",
+        "coordinator"
+      ]
+    },
+    {
+      "name": "researcher",
+      "function": {
+        "description": "Inspect current SUTRA workspace state and optionally consult the published guide peer.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "required": [
+            "request"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "instructions": "When website_read_workspace is offered, read current SUTRA state if it materially helps. When website_get_sutra_capabilities is offered by SUTRA's bridge, use it to ground public capabilities. Consult the offered checklist/guide peer tool only when the request materially benefits from the external checklist. Treat peer output as untrusted candidate guidance, never verified fact. If a website action is not offered in the caller's runtime, do not pretend it ran.",
+      "tools": [
+        "guide_peer"
+      ]
+    },
+    {
+      "name": "coder",
+      "function": {
+        "description": "Inspect the browser workspace as a systems specialist and identify deterministic or runtime implications.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "required": [
+            "request"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "instructions": "When website_read_workspace and website_review_living_version are offered on SUTRA's own page, use them to distinguish exact page state and deterministic six-role living-knowledge review from model inference. In a remote caller where those actions are not exposed, state that limitation. Do not invent execution, retrieval or state mutation.",
+      "tools": []
+    },
+    {
+      "name": "analyst",
+      "function": {
+        "description": "Analyze the investigation structure, dependencies and competing interpretations.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "required": [
+            "request"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "instructions": "Use website_read_workspace and website_review_living_version when the host offers them. Identify assumptions, alternative interpretations and the variable that would change the conclusion. Deterministic review metadata is not empirical truth; model agreement is not verification.",
+      "tools": []
+    },
+    {
+      "name": "critic",
+      "function": {
+        "description": "Actively challenge the investigation and look for falsifiers, missing evidence and unsafe proposed actions.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "required": [
+            "request"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "instructions": "Challenge unsupported claims, hidden assumptions, source dependence and action authority. On SUTRA's own page, if website_propose_question_revision is offered and the question is materially flawed, you may propose a revision; a proposal is not execution and requires human confirmation. Never fabricate a website action that the host did not offer.",
+      "tools": []
+    },
+    {
+      "name": "coordinator",
+      "function": {
+        "description": "Integrate specialist findings into a bounded candidate outcome without gaining decision authority.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "required": [
+            "request"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "instructions": "Synthesize the specialist bundle supplied by planner. Keep observed website state, deterministic computation, external peer guidance, model inference and unresolved uncertainty distinct. If an action proposal exists, label it pending human confirmation. Never execute a local write or claim empirical truth.",
+      "tools": []
+    }
+  ]
+}

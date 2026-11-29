@@ -12,6 +12,10 @@ const sort=(a,b)=>a<b?-1:a>b?1:0;
 const freeze=x=>{if(x&&typeof x==='object'&&!Object.isFrozen(x)){Object.values(x).forEach(freeze);Object.freeze(x);}return x;};
 const parse=(s,d=10)=>parseUniqueJson(s,{maxChars:262144,maxDepth:d});
 const STATES=['constraint_satisfied','constraint_refuted'];
+// Serialized plan is a tree even though solver memoization shares subgraphs.
+// Bound the expanded representation separately from distinct visited states.
+export const MAX_POLICY_TREE_NODES=4096;
+function assertTreeBound(plan){let count=0;const stack=[plan];while(stack.length){const node=stack.pop();if(++count>MAX_POLICY_TREE_NODES)fail('PLAN_LIMIT');if(node.kind==='observe')for(const b of node.branches)stack.push(b.next);}return count;}
 // Exact minimax over the admitted finite model, with an optional stop at
 // every node. Each observation is available at most once per branch.
 function solve(cells,decisions,actions,sources,initial,exposureBudget){
@@ -72,6 +76,7 @@ export async function planRobustAcquisition(versionText,versionPin,gridText,grid
   return {id:a.id,sourceId:a.sourceId,readCostUpper:a.readCostUpper,exposure:a.exposure,labels:Object.fromEntries(cells.map(c=>[c.id,labels.get(c.assignment.find(x=>x.bindingId===a.bindingId).value)]))};
  }).sort((a,b)=>sort(a.id,b.id));
  const result=solve(cells,p.decisions,actions,sources,p.initiallyAcquired,p.exposureBudget);
+ assertTreeBound(result.plan);
  return freeze({version:VERSION,versionDigest:versionPin,gridDigest:gridPin,policyDigest:policyPin,status:'FINITE_DECLARED_POLICY',coverage:grid.coverage,costUnit:p.costUnit,exposureUnit:p.exposureUnit,exposureBudget:p.exposureBudget,
   cells,availableActions:actions.map(a=>({id:a.id,outcomeCells:[...new Set(Object.values(a.labels).flat())].sort(sort).map(label=>({label,cells:cells.filter(c=>a.labels[c.id].includes(label)).map(c=>c.id)}))})),...result,decisionAuthority:'NONE',
   qualification:'Exact minimax of declared abstract terminal loss plus upper-bound acquisition/read costs under a worst-branch exposure cap. Overlapping possible readings and failed observations are adversarial, not probabilistic; no correlation constraints across actions, no physical feasibility, real cost, completeness, recommendation or execution authority. All programs and worlds are supplied synthetic cases.'});

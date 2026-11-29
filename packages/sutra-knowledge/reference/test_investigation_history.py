@@ -4,7 +4,7 @@ from copy import deepcopy
 from pathlib import Path
 from hashlib import sha256
 from verify_conflict import require
-from verify_investigation_history import verify
+from verify_investigation_history import verify,verify_comparison
 def main():
     require(len(sys.argv)==3)
     root=Path(sys.argv[1]);archive=Path(sys.argv[2]).resolve()
@@ -29,5 +29,20 @@ def main():
         else:m['versions'][1]['digest']='sha256:'+'0'*64
         raw=json.dumps(m,ensure_ascii=False,separators=(',',':')).encode('utf-8')
         require(verify(raw,'sha256:'+sha256(raw).hexdigest())['status']=='REFUSED');mutants.append(change)
-    print('ACCEPTED actual browser 3-version, 2-branch history via independent Python archive; rejected',len(mutants),'structural mutations plus pin controls.')
+    comparison=(root/'living-history-comparison.json').read_bytes()
+    checked=verify_comparison(data,pin,comparison);require(checked['status']=='VERIFIED')
+    require(checked['result']['relation']=='DIVERGED' and checked['result']['baseDigest']==v['root'])
+    original=json.loads(comparison)
+    for mutation in ('base','path','step','status','authority','object','endpoint'):
+        m=deepcopy(original)
+        if mutation=='base':m['baseDigest']=m['leftDigest']
+        elif mutation=='path':m['paths']['left'].reverse()
+        elif mutation=='step':m['steps']['left'][0]['candidates'][0]['outcome']='FORGED'
+        elif mutation=='status':m['status']='MERGED'
+        elif mutation=='authority':m['decisionAuthority']='APPROVED'
+        elif mutation=='object':m['changes'].clear()
+        else:m['rightDigest']=m['leftDigest']
+        raw=json.dumps(m,separators=(',',':')).encode('utf-8')
+        require(verify_comparison(data,pin,raw)['status']=='REFUSED')
+    print('ACCEPTED actual browser 3-version, 2-branch history via independent Python archive; rejected',len(mutants),'structural mutations plus pin controls. Replayed lineage comparison and rejected seven report mutations.')
 if __name__=='__main__':main()

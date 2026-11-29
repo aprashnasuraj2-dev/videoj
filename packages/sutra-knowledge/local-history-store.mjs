@@ -8,9 +8,10 @@ import {join,resolve} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {replayInvestigationHistory} from './investigation-history.js';
 import {verifyHistoryExtension} from './history-extension.js';
+import {replayReviewedMergeHistory,verifyReviewedMergeHistoryExtension} from './reviewed-merge-history.js';
 export const MAX_HISTORY_BYTES=262144;
 const MAX=MAX_HISTORY_BYTES,PIN=/^sha256:[a-f0-9]{64}$/;
-const FLOCK_MARKER='sutra-history-kernel-flock/v1\n',FLOCK='/usr/bin/flock';
+const FLOCK_MARKER='sutra-history-kernel-flock/v1\n',FLOCK='/usr/bin/flock',MERGE_MARKER='sutra-reviewed-merge-history/v1\n';
 const fail=c=>{throw TypeError('HISTORY_STORE_'+c);};
 const SUPPORTED_FILESYSTEMS=new Map([[0xef53n,'EXT2_3_4']]);
 const REMOTE_FILESYSTEMS=new Map([
@@ -54,13 +55,18 @@ async function durableNew(path,text){
  const f=await open(path,constants.O_WRONLY|constants.O_CREAT|constants.O_EXCL|constants.O_NOFOLLOW,0o600);
  try{await f.writeFile(text,'utf8');await f.sync();}finally{await f.close();}
 }
-export async function openLocalHistoryStore(directory,{lockMode='exclusive-create'}={}){
+async function openStore(directory,{lockMode='exclusive-create',profile='primary'}={}){
  if(!['exclusive-create','kernel-flock'].includes(lockMode))fail('LOCK_MODE');
  if(!historyStorePlatformSupported(process.platform)||typeof directory!=='string'||!directory)fail('PLATFORM_OR_PATH');
  const dir=resolve(directory),s=await lstat(dir);
  if(!s.isDirectory()||s.isSymbolicLink()||(s.mode&0o077)!==0)fail('PRIVATE_DIRECTORY');
  await inspectHistoryFilesystem(dir);
  const headPath=join(dir,'HEAD'),lockPath=join(dir,'WRITE.lock');
+ let marker=null;
+ try{marker=await boundedRead(join(dir,'STORE.profile'),128);}catch(e){if(!absent(e))throw e;}
+ if(profile==='reviewed-merge'?marker!==MERGE_MARKER:marker!==null)fail('PROFILE');
+ const replay=profile==='reviewed-merge'?replayReviewedMergeHistory:replayInvestigationHistory;
+ const extensionCheck=profile==='reviewed-merge'?verifyReviewedMergeHistoryExtension:verifyHistoryExtension;
  if(lockMode==='kernel-flock'){
   try{if(await boundedRead(lockPath,128)!==FLOCK_MARKER)fail('FLOCK_MARKER');}
   catch(e){if(absent(e))fail('FLOCK_MARKER');throw e;}
@@ -73,7 +79,7 @@ export async function openLocalHistoryStore(directory,{lockMode='exclusive-creat
  }
  async function load(pin){
   const historyText=await boundedRead(snapshotPath(pin),MAX);
-  const view=await replayInvestigationHistory(historyText,pin);
+  const view=await replay(historyText,pin);
   return Object.freeze({historyText,digest:pin,view});
  }
  async function publish(pin,text){
@@ -118,12 +124,12 @@ export async function openLocalHistoryStore(directory,{lockMode='exclusive-creat
   async read(expectedPin){checked(expectedPin);const actual=await readHead();if(actual!==expectedPin)fail('STALE_OR_ROLLED_BACK_HEAD');return load(actual);},
   async initialize(historyText,historyPin){checked(historyPin);return locked(async()=>{
    if(await readHead()!==null)fail('ALREADY_INITIALIZED');
-   await replayInvestigationHistory(historyText,historyPin);await publish(historyPin,historyText);return load(historyPin);
+   await replay(historyText,historyPin);await publish(historyPin,historyText);return load(historyPin);
   });},
   async append({expectedHead,nextText,nextPin}={}){checked(expectedHead);checked(nextPin);return locked(async()=>{
    if(await readHead()!==expectedHead)fail('STALE_OR_ROLLED_BACK_HEAD');
    const before=await load(expectedHead);
-   const extension=await verifyHistoryExtension({previousText:before.historyText,previousPin:expectedHead,nextText,nextPin});
+   const extension=await extensionCheck({previousText:before.historyText,previousPin:expectedHead,nextText,nextPin});
    if(extension.status==='UNCHANGED')return before;
    await publish(nextPin,nextText);return load(nextPin);
   });}
@@ -134,13 +140,18 @@ export async function openLocalHistoryStore(directory,{lockMode='exclusive-creat
 // store or silently interpret its empty O_EXCL lock as a kernel lock marker.
 // A failed creation may leave an incomplete private directory for operator
 // inspection; no recursive deletion or automatic fallback.
-export async function createFlockedHistoryStore(directory){
+async function createFlockedStore(directory,profile){
  if(!historyStorePlatformSupported(process.platform)||typeof directory!=='string'||!directory)fail('PLATFORM_OR_PATH');
  const dir=resolve(directory);await mkdir(dir,{mode:0o700});
  await inspectHistoryFilesystem(dir);
+ if(profile==='reviewed-merge')await durableNew(join(dir,'STORE.profile'),MERGE_MARKER);
  await durableNew(join(dir,'WRITE.lock'),FLOCK_MARKER);
  const f=await open(dir,constants.O_RDONLY|constants.O_DIRECTORY|constants.O_NOFOLLOW);try{await f.sync();}finally{await f.close();}
  // Parent-directory durability matters for newly created store directory.
  const parent=await open(resolve(dir,'..'),constants.O_RDONLY|constants.O_DIRECTORY|constants.O_NOFOLLOW);try{await parent.sync();}finally{await parent.close();}
- return openLocalHistoryStore(dir,{lockMode:'kernel-flock'});
+ return openStore(dir,{lockMode:'kernel-flock',profile});
 }
+export async function openLocalHistoryStore(directory,{lockMode='exclusive-create'}={}){return openStore(directory,{lockMode,profile:'primary'});}
+export async function createFlockedHistoryStore(directory){return createFlockedStore(directory,'primary');}
+export async function openLocalReviewedMergeStore(directory){return openStore(directory,{lockMode:'kernel-flock',profile:'reviewed-merge'});}
+export async function createFlockedReviewedMergeStore(directory){return createFlockedStore(directory,'reviewed-merge');}

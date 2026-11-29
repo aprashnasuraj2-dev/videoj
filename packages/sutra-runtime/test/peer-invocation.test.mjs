@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import {runNetwork,loadPeerNetwork} from '../index.js';
 import {createScriptedModel} from '../testing.js';
-import {createConsentInspector} from '../../sutra-consent/index.js';
+import {createConsentInspector,createDisclosureBudget} from '../../sutra-consent/index.js';
 
 const sourceGraph=JSON.parse(fs.readFileSync(new URL('../examples/learner.network.json',import.meta.url)));
 const peerUrl='https://peer.example/agents/transit';
@@ -30,6 +31,7 @@ test('peer graph runs in the caller runtime under the caller model and one share
  assert.equal(result.mode,'scripted-test');
  assert.equal(result.agentCalls,3);
  assert.equal(result.modelCalls,5);
+ const sha=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');assert.deepEqual(result.peerArtifacts[0].digests,{manifest:sha(manifest()),definition:sha(sourceGraph)});assert.equal(result.peerArtifacts[0].artifacts.definition,calls[1]);
  assert.match(result.text,/Scripted orchestration test complete/);
  assert.deepEqual(intents,['peer_manifest','peer_graph']);
  assert.deepEqual(calls,['https://peer.example/agents/agent-manifest.json','https://peer.example/agents/transit.network.json']);
@@ -119,4 +121,21 @@ test('peer child step exhaustion cannot be synthesized into a completed caller r
  const base=createScriptedModel();let calls=0,contacts=0;
  await assert.rejects(drive({model:{mode:'scripted-test',chat(args){calls++;return base.chat(args);}},peerRuntime:{inspector:approved(),fetchImpl:async url=>{contacts++;return Response.json(url.endsWith('agent-manifest.json')?manifest():peer);}}}),e=>e.code==='INCOMPLETE'&&e.diagnostics.modelCalls===3);
  assert.equal(contacts,2);assert.equal(calls,3);
+});
+
+test('peer publisher metadata disclosure is cumulatively charged after consent and before network contact',async()=>{
+ const bytes=new TextEncoder().encode('transit').length;
+ const budget=createDisclosureBudget({maxBytes:bytes*2,maxFields:2,perRecipientBytes:bytes*2,perRecipientFields:2,maxClassBytes:{metadata:bytes*2,source_text:bytes*2,raw_binding:bytes*2,derived_result:bytes*2,private_field:bytes*2}});
+ let contacts=0;
+ const fetchImpl=async url=>{contacts++;return Response.json(url.endsWith('agent-manifest.json')?manifest():sourceGraph);};
+ const peerRuntime={inspector:approved(),fetchImpl,disclosureBudget:budget};
+ const first=await drive({peerRuntime});assert.match(first.text,/Scripted orchestration test complete/);assert.equal(contacts,2);
+ assert.deepEqual(budget.snapshot().used,{bytes:bytes*2,fields:2});
+ await assert.rejects(drive({peerRuntime:{inspector:approved(),fetchImpl,disclosureBudget:budget}}),e=>e.code==='PEER_MANIFEST_UNAVAILABLE');
+ assert.equal(contacts,2,'exhausted cumulative metadata budget must stop before a third peer contact');
+});
+test('denied peer consent does not charge disclosure budget',async()=>{
+ const bytes=new TextEncoder().encode('transit').length,budget=createDisclosureBudget({maxBytes:bytes,maxFields:1,perRecipientBytes:bytes,perRecipientFields:1,maxClassBytes:{metadata:bytes,source_text:bytes,raw_binding:bytes,derived_result:bytes,private_field:bytes}});
+ let contacts=0;await assert.rejects(drive({peerRuntime:{inspector:approved(async()=>({decision:'deny',scope:'once'})),fetchImpl:async()=>{contacts++;return Response.json(manifest());},disclosureBudget:budget}}),e=>e.code==='PEER_CONSENT_DENIED');
+ assert.equal(contacts,0);assert.deepEqual(budget.snapshot().used,{bytes:0,fields:0});
 });

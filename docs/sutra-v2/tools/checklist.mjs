@@ -67,3 +67,44 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   const report=auditChecklist(read('docs/sutra-v2/CHECKLIST.md'),JSON.parse(read('docs/sutra-v2/progress.json')),JSON.parse(read('docs/sutra-v2/roadmap.json')),JSON.parse(read('docs/sutra/progress.json')));
   console.log(JSON.stringify(report,null,2));process.exitCode=report.errors.length?1:0;
 }
+
+/** Candidate evidence reconciliation, not gate closure or a remote CI attestation. */
+export function auditPhase2TargetAudit(register,checklist,readSource,progress){
+  const errors=[],a=register?.targetAudit;
+  if(!a||a.schema!=='sutra-phase2-target-audit/v1'||a.targetCount!==50||a.canonicalClosures!==0||!Array.isArray(a.rows)||a.rows.length!==50||!Array.isArray(register.items))return ['Invalid target audit envelope'];
+  const sha=x=>typeof x==='string'&&/^[a-f0-9]{40}$/.test(x),id=x=>typeof x==='string'&&/^V2-[A-Z0-9-]+$/.test(x);
+  if(!sha(a.baseline)||!sha(a.latestVerifiedSource)||!sha(a.currentCandidate)||typeof a.qualification!=='string'||!a.qualification.includes('not inherited'))errors.push('Invalid target revision boundary');
+  const active=new Map(checklist.split(/\r?\n/).map(l=>l.match(/^- \[([ ~x!])\] `(V2-[A-Z0-9-]+[a-z]?)` /)).filter(Boolean).map(m=>[m[2],m[1]]));
+  const sources=a.acceptanceSources;
+  const positive=x=>Number.isSafeInteger(x)&&x>0;
+  if(!sources||typeof sources!=='object'||Array.isArray(sources)||!Object.hasOwn(sources,a.latestVerifiedSource))errors.push('Missing exact acceptance sources');
+  else for(const [revision,entry] of Object.entries(sources)){
+    if(!sha(revision)||!Array.isArray(entry?.successfulRuns)||entry.successfulRuns.length!==16||new Set(entry.successfulRuns).size!==16||entry.successfulRuns.some(x=>!positive(x))||!Array.isArray(entry.jobs)||!entry.jobs.length||new Set(entry.jobs.map(j=>j?.job)).size!==entry.jobs.length||entry.jobs.some(j=>!positive(j?.job)||!entry.successfulRuns.includes(j?.run)||j.conclusion!=='success'))errors.push('Invalid exact acceptance source: '+revision);
+  }
+  const promotions=new Map();
+  if(!Array.isArray(a.promotions)||!Number.isInteger(a.candidateClosures)||a.candidateClosures!==a.promotions.length||a.candidateClosures<0||a.candidateClosures>50)errors.push('Invalid candidate promotion count');
+  else for(const p of a.promotions){
+    if(!id(p?.id)||promotions.has(p.id)||!sha(p.sourceRevision)||!sources?.[p.sourceRevision]?.jobs?.some(j=>j.run===p.run&&j.job===p.job&&j.conclusion==='success')||!Number.isSafeInteger(p.run)||p.run<1||!Number.isSafeInteger(p.job)||p.job<1||p.artifact!==`https://github.com/aprashnasuraj2-dev/videoj/actions/runs/${p.run}/job/${p.job}`||typeof p.description!=='string'||p.description.length<40||!a.rows.some(r=>r.id===p.id)||!progress?.verified?.some(e=>e.id===p.id&&e.sourceRevision===p.sourceRevision&&e.artifact===p.artifact))errors.push('Invalid source-bound candidate promotion: '+p?.id);
+    else promotions.set(p.id,p);
+  }
+  const humanDependentIds=new Set(['V2-VER-004','V2-CF-007','V2-UX-010','V2-LK11-IMPACT-REPORT']);
+  const seen=new Set(),groups={ORCH:0,ACQ:0,VER:0,CF:0,SEC:0,UX:0,LK:0};
+  for(const row of a.rows){
+    const group=typeof row?.id==='string'?row.id.split('-')[1].replace(/^LK\d+$/,'LK'):'';
+    const hasBlocker=Object.hasOwn(row??{},'blocker'),b=row?.blocker;
+    const humanBlocked=hasBlocker&&!promotions.has(row.id)&&humanDependentIds.has(row.id)&&b?.kind==='HUMAN_ACCEPTANCE'&&['ownerRole','reason','requiredEvidence'].every(k=>typeof b[k]==='string'&&b[k].length>=40);
+    if(hasBlocker&&!humanBlocked)errors.push('Invalid human acceptance blocker: '+row?.id);
+    if(!id(row?.id)||seen.has(row.id)||!(promotions.has(row.id)?active.get(row.id)==='x':humanBlocked?active.get(row.id)==='!':[' ','~'].includes(active.get(row.id)))||!Object.hasOwn(groups,group)||!register.items.some(x=>x.id===row.id))errors.push('Invalid/duplicate/open target: '+row?.id);
+    else{seen.add(row.id);groups[group]++;}
+    if(row?.reviewState!==(promotions.has(row.id)?'CANDIDATE_ACCEPTANCE_VERIFIED':humanBlocked?'HUMAN_ACCEPTANCE_BLOCKED':'SCOPED_EVIDENCE_RECONCILED')||typeof row.observation!=='string'||row.observation.length<40||typeof row.missingAcceptance!=='string'||row.missingAcceptance.length<20||!Array.isArray(row.changedInSession)||row.changedInSession.some(x=>!sha(x)))errors.push('Invalid target scope: '+row?.id);
+    if(!Array.isArray(row?.evidence)||!row.evidence.length){errors.push('Missing evidence: '+row?.id);continue;}
+    for(const e of row.evidence){
+      const j=a.jobs?.[e.job];
+      if(!j||j.sourceRevision!==a.baseline||j.conclusion!=='success'||!Number.isSafeInteger(j.run)||j.run<1||!Number.isSafeInteger(j.job)||j.job<1)errors.push('Unbound job: '+row.id);
+      if(typeof e.step!=='string'||!e.step.length||typeof e.path!=='string'||!(/^(packages\/|apps\/|\.github\/workflows\/)/.test(e.path))||e.path.includes('..')||typeof e.anchor!=='string'||e.anchor.length<10){errors.push('Invalid source reference: '+row.id);continue;}
+      if(typeof readSource==='function')try{if(!readSource(e.path).includes(e.anchor))errors.push('Source anchor missing: '+row.id+' '+e.path);}catch{errors.push('Source unreadable: '+row.id+' '+e.path);}
+    }
+  }
+  if(JSON.stringify(groups)!==JSON.stringify({ORCH:6,ACQ:10,VER:7,CF:8,SEC:8,UX:7,LK:4}))errors.push('Target workstream counts drifted');
+  return errors;
+}
