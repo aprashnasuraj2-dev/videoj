@@ -1,7 +1,7 @@
 // Metadata-only execution evidence. A receipt is not a signed attestation,
 // provider billing receipt or proof of source truth.
 const knownAgents=new Set(['planner','researcher','coder','analyst','critic','coordinator','checklist','source_select']);
-const knownTools=new Set(['researcher','coder','analyst','critic','coordinator','mcp_inspect_evidence','mcp_website_read_workspace','mcp_website_propose_question_revision','checklist','source_select']);
+const knownTools=new Set(['researcher','coder','analyst','critic','coordinator','mcp_inspect_evidence','mcp_website_read_workspace','mcp_website_review_living_version','mcp_website_propose_question_revision','mcp_website_get_sutra_capabilities','checklist','source_select']);
 const knownNetworks=new Set(['sutra','investigation','reviewed_investigation','peer_investigation','checklist']);
 const allowed=(set,v)=>set.has(v);
 export function createBrowserRunReceipt({preview,result,consentEvents=[]}){
