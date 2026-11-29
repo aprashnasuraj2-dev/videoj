@@ -1,7 +1,7 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {spawnSync} from 'node:child_process';
+import test from 'node:test';import assert from 'node:assert/strict';import {spawnSync} from 'node:child_process';import {fileURLToPath} from 'node:url';
 import {createKnowledgeObjectGraph,incrementalKnowledgeInvalidation} from '../knowledge-object-graph.js';
 const pin=c=>'sha256:'+c.repeat(64),obj=(id,kind,c)=>({id,kind,contentDigest:pin(c),provenance:{authority:'fixture',sourceIds:['source','evidence'].includes(kind)?[]:['ev']},state:'reviewed'});
-const verifier=new URL('../reference/verify_knowledge_object_graph.py',import.meta.url);
+const verifier=fileURLToPath(new URL('../reference/verify_knowledge_object_graph.py',import.meta.url));
 function run(graph,changedIds=['obs']){return spawnSync('python3',[verifier],{input:JSON.stringify({graph,changedIds}),encoding:'utf8'});}
 function fixture(){
  const objects=[obj('ev','evidence','1'),obj('obs','observation','2'),obj('qty','quantity','3'),obj('calc','computation','4'),obj('claim','claim','5'),obj('proof','proof','6'),obj('rev','revision','7')];
