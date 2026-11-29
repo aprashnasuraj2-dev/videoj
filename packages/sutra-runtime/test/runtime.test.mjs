@@ -20,7 +20,7 @@ test('circular JS data rejected',()=>{const g=copy();g.metadata.self=g;assert.th
 test('peer pin admission accepts raw or portable sha256-prefixed digests but normalizes internally',async()=>{
  const hex='a'.repeat(64);
  for(const manifestPin of [hex,'sha256:'+hex])await assert.rejects(
-  runNetwork({definition:base(),request:'x',model:null,peerRuntime:{peerPins:[{peerUrl:'https://peer.example/agents/peer.network.json',manifest:manifestPin,definition:hex}]}}),
+  runNetwork({definition:copy(),request:'x',model:null,peerRuntime:{inspector:{perform(){throw Error('unexpected contact');}},peerPins:[{peerUrl:'https://peer.example/agents/peer.network.json',manifest:manifestPin,definition:hex}]}}),
   e=>e.code==='MODEL_UNAVAILABLE'
  );
 });
@@ -150,7 +150,7 @@ test('adapter cannot weaken canonical tool argument schema by mutating the offer
   try{tools[0].function.parameters.properties.request.type='integer';}catch{mutationRejected=true;}
   return {content:'',toolCalls:[{id:'forged',type:'function',function:{name:offeredName,arguments:'{"request":12}'}}]};
  }}}),e=>e.code==='ARGUMENTS'&&e.diagnostics.completedModelCalls===0);
- assert.equal(calls,1);assert.equal(mutationRejected,true,'offered schema copy must be immutable to the adapter');
+ assert.equal(calls,1);assert.equal(mutationRejected,false,'adapter may mutate only its detached schema copy');
 });
 test('adapter-local history and tool transformations cannot pollute subsequent canonical dispatch',async()=>{
  const base=createScriptedModel();let calls=0;
