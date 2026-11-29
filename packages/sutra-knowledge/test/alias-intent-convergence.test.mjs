@@ -12,7 +12,7 @@ async function fixture(question,mapping=null){
 }
 const roleMap=roles=>Object.fromEntries(Object.entries(roles).sort(([a],[b])=>a.localeCompare(b)));
 test('alias proposal, canonical intent IR and canonical compilation converge on exact executable candidates',async()=>{
- const input=await fixture('Is now greater than prior?'),proposal=await induceReviewedQuestion(input),ir=await buildSemanticIntentIR({contractText:input.contractText,contractPin:input.contractPin});
+ const input=await fixture('Is now greater than prior?'),proposal=await induceReviewedQuestion(input),ir=await buildSemanticIntentIR(input);
  assert.equal(proposal.state,'UNREVIEWED_PLAN');assert.equal(proposal.candidateCount,ir.candidates.length);assert.equal(ir.reviewState,'REQUIRED');assert.equal(ir.decisionAuthority,'NONE');
  const result=await computeInducedQuestion(input,proposal.planPin);assert.equal(result.semanticPreviewPin,ir.semanticPreviewDigest);
  assert.deepEqual(result.results.map(x=>x.candidate.id),ir.candidates.map(x=>x.id));
@@ -21,7 +21,7 @@ test('alias proposal, canonical intent IR and canonical compilation converge on 
 });
 test('ambiguous alias catalog cannot collapse the canonical candidate set or become decision authority',async()=>{
  const input=await fixture('Is the change from prior to now greater than limit?',[{alias:'prior',bindingIds:['prior','alternative']},{alias:'now',bindingIds:['now']},{alias:'limit',bindingIds:['limit']}]);
- const proposal=await induceReviewedQuestion(input),ir=await buildSemanticIntentIR({contractText:input.contractText,contractPin:input.contractPin}),result=await computeInducedQuestion(input,proposal.planPin);
+ const proposal=await induceReviewedQuestion(input),ir=await buildSemanticIntentIR(input),result=await computeInducedQuestion(input,proposal.planPin);
  assert.equal(proposal.candidateCount,4);assert.equal(ir.candidates.length,4);assert.equal(result.results.length,4);assert.equal(result.decisionAuthority,'NONE');assert.equal(ir.decisionAuthority,'NONE');
  assert.deepEqual(result.results.map(x=>x.candidate.id),ir.candidates.map(x=>x.id));
  assert.ok(ir.candidates.every(x=>x.obligations.empiricalValidity.state==='UNVERIFIED'&&x.obligations.applicability.state==='UNVERIFIED'));
