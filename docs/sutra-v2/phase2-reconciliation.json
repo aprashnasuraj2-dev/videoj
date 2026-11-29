@@ -151,18 +151,21 @@
     },
     {
       "id": "V2-ORCH-008",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Demonstrate deterministic/manual/offline investigation remains useful when all model routes are unavailable.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         ".github/workflows/sutra-v2-workspace-browser.yml",
-        "packages/sutra-knowledge/test/role-recovery.test.mjs"
+        "packages/sutra-knowledge/test/role-recovery.test.mjs",
+        "apps/sutra-v2/test/browser.cjs"
       ],
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514495/job/141082568659",
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46210312083/job/141182316702"
       ],
-      "missingAcceptance": "Integrated outage fixture across every configured model route while preserving full manual journey."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Real objective-first workspace browser begins with publisher capability API refusal (503), no provider POST, then disables all network connectivity, including every remote/local model route. Exact objective stages locally through explicit manual entry; two source records, reviewed bindings, conditional proposals, divergent interpretations, clarification, finite worlds, streaming/probe review, baseline recovery, corrected evidence and revision-impact exports all execute without a single network request after outage. Independent Python replays actual browser exports; no model, semantic truth, human-usability or external availability claim."
     },
     {
       "id": "V2-HIST-009",
@@ -2329,8 +2332,8 @@
   "targetAudit": {
     "schema": "sutra-phase2-target-audit/v1",
     "baseline": "c5feac5af48b97e420a1cd958ef525c5cabaa3a4",
-    "latestVerifiedSource": "e437d2f5eb9e3a70044074e02ca670531e9b3482",
-    "currentCandidate": "b883fa6412b8f2de500f9eb346e2fe168eeb3832",
+    "latestVerifiedSource": "b27cd663a1df61b3998f2dcb32677ff0126ad347",
+    "currentCandidate": "b27cd663a1df61b3998f2dcb32677ff0126ad347",
     "targetCount": 50,
     "canonicalClosures": 0,
     "qualification": "Exact candidate acceptances are individually pinned to completed 16/16 workflow source revisions, not inherited by newer heads; canonical main and release acceptance remain unchanged.",
@@ -2483,9 +2486,9 @@
       },
       {
         "id": "V2-ORCH-008",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Offline browser history/recovery and deterministic reviewed investigation are executed without model contact.",
-        "missingAcceptance": "Integrated outage fixture across every configured model route while preserving full manual journey.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "Real objective-first workspace browser begins with publisher capability API refusal (503), no provider POST, then disables all network connectivity, including every remote/local model route. Exact objective stages locally through explicit manual entry; two source records, reviewed bindings, conditional proposals, divergent interpretations, clarification, finite worlds, streaming/probe review, baseline recovery, corrected evidence and revision-impact exports all execute without a single network request after outage. Independent Python replays actual browser exports; no model, semantic truth, human-usability or external availability claim.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "workspace",
@@ -2500,7 +2503,11 @@
             "anchor": "pause at admitted boundary, resume only remaining deterministic tasks"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [
+          "cdc9f19a84e65f664bf2193ea11fbd4a143e576b",
+          "b883fa6412b8f2de500f9eb346e2fe168eeb3832",
+          "b27cd663a1df61b3998f2dcb32677ff0126ad347"
+        ]
       },
       {
         "id": "V2-ACQ-002",
@@ -3468,7 +3475,7 @@
         "changedInSession": []
       }
     ],
-    "candidateClosures": 27,
+    "candidateClosures": 28,
     "promotions": [
       {
         "id": "V2-ORCH-002",
@@ -3685,6 +3692,14 @@
         "job": 141180791802,
         "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46209822622/job/141180791802",
         "description": "Combined independent adversarial corpus on actual exported artifacts: 21 standalone positive controls plus two browser overlay positive controls, 153 refused attacks across stale outer and nested pins, forged nested receipts, cyclic merge edges, duplicate identities and wire keys, semantic authority mutations, invalid UTF-8, and unsupported or substituted profiles. Repinned mutants exercise structural and semantic boundaries, not digest mismatch alone. Finite corpus, not exhaustive security proof."
+      },
+      {
+        "id": "V2-ORCH-008",
+        "sourceRevision": "b27cd663a1df61b3998f2dcb32677ff0126ad347",
+        "run": 46210312083,
+        "job": 141182316702,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46210312083/job/141182316702",
+        "description": "Real objective-first workspace browser begins with publisher capability API refusal (503), no provider POST, then disables all network connectivity, including every remote/local model route. Exact objective stages locally through explicit manual entry; two source records, reviewed bindings, conditional proposals, divergent interpretations, clarification, finite worlds, streaming/probe review, baseline recovery, corrected evidence and revision-impact exports all execute without a single network request after outage. Independent Python replays actual browser exports; no model, semantic truth, human-usability or external availability claim."
       }
     ],
     "acceptanceSources": {
@@ -3979,6 +3994,33 @@
           {
             "run": 46209822622,
             "job": 141180791802,
+            "conclusion": "success"
+          }
+        ]
+      },
+      "b27cd663a1df61b3998f2dcb32677ff0126ad347": {
+        "successfulRuns": [
+          46210312258,
+          46210312166,
+          46210312289,
+          46210312222,
+          46210312225,
+          46210312345,
+          46210312134,
+          46210312211,
+          46210312223,
+          46210312113,
+          46210312135,
+          46210312238,
+          46210312072,
+          46210312069,
+          46210312075,
+          46210312083
+        ],
+        "jobs": [
+          {
+            "run": 46210312083,
+            "job": 141182316702,
             "conclusion": "success"
           }
         ]

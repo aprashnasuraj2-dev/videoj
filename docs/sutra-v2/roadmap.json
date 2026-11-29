@@ -5545,7 +5545,7 @@
   },
   "phase2CandidateAcceptance": {
     "pr": 66,
-    "sourceRevision": "e437d2f5eb9e3a70044074e02ca670531e9b3482",
+    "sourceRevision": "b27cd663a1df61b3998f2dcb32677ff0126ad347",
     "closed": [
       "V2-ORCH-002",
       "V2-ORCH-004",
@@ -5573,10 +5573,11 @@
       "V2-CF-004",
       "V2-LK10-VERSION-CONTROL",
       "V2-CF-008",
-      "V2-VER-006"
+      "V2-VER-006",
+      "V2-ORCH-008"
     ],
     "scope": "PR candidate only; release/main unchanged",
     "targetCount": 50,
-    "remainingTargets": 23
+    "remainingTargets": 22
   }
 }

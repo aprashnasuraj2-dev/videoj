@@ -740,6 +740,12 @@
       "sourceRevision": "e437d2f5eb9e3a70044074e02ca670531e9b3482",
       "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46209822622/job/141180791802",
       "description": "PR #66 candidate only. Combined independent adversarial corpus on actual exported artifacts: 21 standalone positive controls plus two browser overlay positive controls, 153 refused attacks across stale outer and nested pins, forged nested receipts, cyclic merge edges, duplicate identities and wire keys, semantic authority mutations, invalid UTF-8, and unsupported or substituted profiles. Repinned mutants exercise structural and semantic boundaries, not digest mismatch alone. Finite corpus, not exhaustive security proof."
+    },
+    {
+      "id": "V2-ORCH-008",
+      "sourceRevision": "b27cd663a1df61b3998f2dcb32677ff0126ad347",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46210312083/job/141182316702",
+      "description": "PR #66 candidate only. Real objective-first workspace browser begins with publisher capability API refusal (503), no provider POST, then disables all network connectivity, including every remote/local model route. Exact objective stages locally through explicit manual entry; two source records, reviewed bindings, conditional proposals, divergent interpretations, clarification, finite worlds, streaming/probe review, baseline recovery, corrected evidence and revision-impact exports all execute without a single network request after outage. Independent Python replays actual browser exports; no model, semantic truth, human-usability or external availability claim."
     }
   ],
   "release": "not_authorized",
@@ -13099,18 +13105,18 @@
     "validationPr": 61,
     "validationMergeAllowed": false,
     "activeTask": "V2-ORCH-003",
-    "remainingTasks": 114,
+    "remainingTasks": 113,
     "activeTasks": 1,
-    "completedSinceReset": 54,
-    "remainingIncludingActive": 115,
+    "completedSinceReset": 55,
+    "remainingIncludingActive": 114,
     "externalBlockers": 6,
     "optionalRemainingTasks": 4,
-    "foundationRemainingIncludingActive": 111,
+    "foundationRemainingIncludingActive": 110,
     "explicitPriorityCounts": {
       "P0": 11,
       "P1": 16,
       "P2": 3,
-      "unclassified": 85
+      "unclassified": 84
     },
     "priorityCountQualification": "Explicit roadmap/checklist priorities only; unclassified checklist tasks use dependency order, no inferred priority labels."
   },
@@ -13675,7 +13681,7 @@
   },
   "phase2CandidateAcceptance": {
     "pr": 66,
-    "sourceRevision": "e437d2f5eb9e3a70044074e02ca670531e9b3482",
+    "sourceRevision": "b27cd663a1df61b3998f2dcb32677ff0126ad347",
     "closed": [
       "V2-ORCH-002",
       "V2-ORCH-004",
@@ -13703,10 +13709,11 @@
       "V2-CF-004",
       "V2-LK10-VERSION-CONTROL",
       "V2-CF-008",
-      "V2-VER-006"
+      "V2-VER-006",
+      "V2-ORCH-008"
     ],
     "scope": "PR candidate only; release/main unchanged",
     "targetCount": 50,
-    "remainingTargets": 23
+    "remainingTargets": 22
   }
 }
