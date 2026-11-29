@@ -54,7 +54,7 @@
 #eh-workspace .eh-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--eh-line);padding:10px 0;margin:0 0 12px}
 #eh-workspace .eh-tabs button{flex:1 1 92px}
 #eh-workspace .eh-tabs button[aria-pressed=true]{background:var(--eh-selected);color:var(--eh-accent)}
-#eh-workspace .eh-objective-slot{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end;border:1px solid var(--eh-line);background:var(--eh-inset);border-radius:8px;padding:10px;margin:12px 0 0}
+#eh-workspace .eh-objective-slot{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:8px;align-items:end;border:1px solid var(--eh-line);background:var(--eh-inset);border-radius:8px;padding:10px;margin:12px 0 0}
 #eh-workspace .eh-objective-slot .orb-field{color:var(--eh-muted);margin:0}
 #eh-workspace .eh-objective-slot textarea{width:100%;max-width:100%;min-height:68px;resize:vertical;background:var(--eh-panel);color:var(--eh-ink);border:1px solid var(--eh-line);border-radius:5px;font:inherit;padding:8px}
 #eh-workspace .eh-objective-slot button.orb-primary{background:#21634c;border-color:#548770;color:#f0f9f3}
