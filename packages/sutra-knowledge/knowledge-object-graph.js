@@ -30,7 +30,7 @@ const pairRules=Object.freeze({
 });
 function validPair(edge,nodes){
  const [dependentKinds,dependencyKinds]=pairRules[edge.relation];
- return dependentKinds.has(nodes.get(edge.dependent).kind)&&dependencyKinds.has(nodes.get(edge.dependency).kind);
+ return dependentKinds.has(nodeIndex.get(edge.dependent).kind)&&dependencyKinds.has(nodeIndex.get(edge.dependency).kind);
 }
 function executableCycle(nodes,edges){
  const degree=new Map([...nodes].map(([id])=>[id,0])),children=new Map([...nodes].map(([id])=>[id,[]]));
@@ -41,26 +41,26 @@ function executableCycle(nodes,edges){
 }
 export function createKnowledgeObjectGraph({versionDigest,objects,edges}={}){
  if(!PIN.test(versionDigest)||!Array.isArray(objects)||objects.length>4096||!Array.isArray(edges)||edges.length>16384)fail('SHAPE');
- const nodes=new Map(),outObjects=[];
+ const nodeIndex=new Map(),outNodes=[];
  for(const o of objects){
-  if(!exact(o,['id','kind','contentDigest','provenance','state'])||typeof o.id!=='string'||!ID.test(o.id)||nodes.has(o.id)||!kinds.has(o.kind)||!PIN.test(o.contentDigest)||!text(o.state,64))fail('OBJECT');
+  if(!exact(o,['id','kind','contentDigest','provenance','state'])||typeof o.id!=='string'||!ID.test(o.id)||nodeIndex.has(o.id)||!kinds.has(o.kind)||!PIN.test(o.contentDigest)||!text(o.state,64))fail('OBJECT');
   if(!exact(o.provenance,['authority','sourceIds'])||!text(o.provenance.authority,96)||!Array.isArray(o.provenance.sourceIds)||o.provenance.sourceIds.length>32||!o.provenance.sourceIds.every(x=>typeof x==='string'&&ID.test(x))||new Set(o.provenance.sourceIds).size!==o.provenance.sourceIds.length)fail('PROVENANCE');
-  const n=freeze({...o,versionDigest});nodes.set(n.id,n);outObjects.push(n);
+  const n=freeze({...o,versionDigest});nodeIndex.set(n.id,n);outNodes.push(n);
  }
  const seen=new Set(),outEdges=[];
  for(const e of edges){
-  if(!exact(e,['dependent','dependency','relation','executable','authority'])||typeof e.dependent!=='string'||typeof e.dependency!=='string'||!nodes.has(e.dependent)||!nodes.has(e.dependency)||e.dependent===e.dependency||!relations.has(e.relation)||typeof e.executable!=='boolean'||!text(e.authority,96)||!validPair(e,nodes))fail('EDGE');
+  if(!exact(e,['dependent','dependency','relation','executable','authority'])||typeof e.dependent!=='string'||typeof e.dependency!=='string'||!nodeIndex.has(e.dependent)||!nodeIndex.has(e.dependency)||e.dependent===e.dependency||!relations.has(e.relation)||typeof e.executable!=='boolean'||!text(e.authority,96)||!validPair(e,nodeIndex))fail('EDGE');
   // Only derivation/assumption/proof dependencies can execute; informational
   // support/contradiction/provenance cycles are retained as information.
   if(e.executable&&!['derives_from','assumes','proves'].includes(e.relation))fail('EXECUTABLE_RELATION');
   const key=[e.dependent,e.dependency,e.relation,e.executable,e.authority].join('\0');if(seen.has(key))fail('DUPLICATE_EDGE');seen.add(key);outEdges.push(freeze({...e}));
  }
- if(executableCycle(nodes,outEdges))fail('EXECUTABLE_CYCLE');
- return freeze({schema:'sutra-knowledge-object-graph/v1',versionDigest,objects:outObjects,edges:outEdges,
+ if(executableCycle(nodeIndex,outEdges))fail('EXECUTABLE_CYCLE');
+ return freeze({schema:'sutra-investigation-graph-extension/v1',versionDigest,nodes:outNodes,edges:outEdges,
   qualification:'Typed provenance graph over caller/admitted records. Informational cycles may represent mutual support or contradiction; executable dependency cycles are refused. Graph structure does not establish truth, independence or permission.'});
 }
 function rootSet(graph,changedIds){
- if(graph?.schema!=='sutra-knowledge-object-graph/v1'||!Array.isArray(changedIds)||!changedIds.length||changedIds.some(id=>typeof id!=='string'||!graph.objects.some(o=>o.id===id)))fail('INVALIDATION_INPUT');
+ if(graph?.schema!=='sutra-investigation-graph-extension/v1'||!Array.isArray(changedIds)||!changedIds.length||changedIds.some(id=>typeof id!=='string'||!graph.nodes.some(o=>o.id===id)))fail('INVALIDATION_INPUT');
  return new Set(changedIds);
 }
 export function incrementalKnowledgeInvalidation(graph,changedIds){

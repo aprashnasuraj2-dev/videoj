@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {KNOWLEDGE_OBJECT_KINDS,createKnowledgeObjectGraph,incrementalKnowledgeInvalidation,fullKnowledgeInvalidation} from '../knowledge-object-graph.js';
+import {traceDependencies} from '../../../apps/sutra-v2/src/investigation-graph.js';
 const pin=c=>'sha256:'+c.repeat(64),obj=(id,kind,n)=>({id,kind,contentDigest:pin(n),provenance:{authority:'REVIEWED_TEST_FIXTURE',sourceIds:kind==='evidence'?[]:['ev']},state:'reviewed'});
 test('all required living-knowledge object kinds share one typed immutable graph contract',()=>{
  const objects=[obj('ev','evidence','1'),...KNOWLEDGE_OBJECT_KINDS.filter(k=>k!=='evidence').map((k,i)=>obj(k,k,(i+2).toString(16).slice(-1)))];
@@ -14,8 +15,9 @@ test('all required living-knowledge object kinds share one typed immutable graph
   {dependent:'contradiction',dependency:'ev',relation:'refines',executable:false,authority:'reviewed'}
  ];
  const g=createKnowledgeObjectGraph({versionDigest:pin('f'),objects,edges});
- assert.equal(g.objects.length,12);assert.equal(Object.isFrozen(g),true);assert.equal(Object.isFrozen(g.objects[0].provenance),true);
- assert.deepEqual(new Set(g.objects.map(x=>x.kind)),new Set(KNOWLEDGE_OBJECT_KINDS));
+ assert.equal(g.nodes.length,12);assert.equal(Object.isFrozen(g),true);assert.equal(Object.isFrozen(g.nodes[0].provenance),true);
+ assert.deepEqual(new Set(g.nodes.map(x=>x.kind)),new Set(KNOWLEDGE_OBJECT_KINDS));
+ assert.deepEqual(traceDependencies(g,'proof'),new Set(['claim','derived_value','observation']));
 });
 test('informational contradiction/support cycles survive but executable dependency cycles fail closed',()=>{
  const base=[obj('ev','evidence','1'),obj('a','claim','2'),obj('b','claim','3'),obj('v','derived_value','4')];
