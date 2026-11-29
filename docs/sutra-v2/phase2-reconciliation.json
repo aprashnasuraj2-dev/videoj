@@ -688,17 +688,23 @@
     },
     {
       "id": "V2-CF-008",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Connect counterfactual evidence to ambiguity review and benchmark artifacts without automatic semantic adoption.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-knowledge/test/semantic-probe-suite.test.mjs",
-        "packages/sutra-knowledge/test/investigation-challenge-review.test.mjs"
+        "packages/sutra-knowledge/test/investigation-challenge-review.test.mjs",
+        "apps/sutra-v2/src/reviewed-workspace.js",
+        "packages/sutra-knowledge/streaming-review-evidence.js",
+        "packages/sutra-knowledge/reference/verify_streaming_review_evidence.py",
+        "packages/sutra-knowledge/test/material-counterfactuals.test.mjs"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46209364500/job/141179343596"
       ],
-      "missingAcceptance": "New streaming review export requires independent replay and explicit cross-link to benchmark/review outcome measures."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Version-, domain-, chunk- and stream-pinned review evidence links decisive counterfactual witnesses to explicitly declared ambiguity distinctions without adopting either interpretation. Seven material-facet benchmark fixtures and independent Python replay check the relationship; actual browser export is independently reconstructed and repinned authority, human-time and count mutations are refused. Structural review-item counts only; human time and error remain unmeasured under CF-007."
     },
     {
       "id": "V2-SEC-001",
@@ -1329,7 +1335,7 @@
         "packages/sutra-knowledge/reviewed-merge-history.js",
         "packages/sutra-knowledge/durable-reviewed-merge-history.mjs",
         "packages/sutra-knowledge/reference/verify_reviewed_merge_history.py",
-        "packages/sutra-knowledge/reference/verify_reviewed_merge.py"
+        "packages/sutra-knowledge/reference/verify_reviewed_merge_history.py"
       ],
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
@@ -2318,8 +2324,8 @@
   "targetAudit": {
     "schema": "sutra-phase2-target-audit/v1",
     "baseline": "c5feac5af48b97e420a1cd958ef525c5cabaa3a4",
-    "latestVerifiedSource": "64b1886ee0b26d20731a282716f4911d07012d92",
-    "currentCandidate": "d51591fa454e02589e8eeb8b254184e306fd3457",
+    "latestVerifiedSource": "853ab13f8e685a1b013adf5685dddda57ada1897",
+    "currentCandidate": "e437d2f5eb9e3a70044074e02ca670531e9b3482",
     "targetCount": 50,
     "canonicalClosures": 0,
     "qualification": "Exact candidate acceptances are individually pinned to completed 16/16 workflow source revisions, not inherited by newer heads; canonical main and release acceptance remain unchanged.",
@@ -3023,9 +3029,9 @@
       },
       {
         "id": "V2-CF-008",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Focused probe suite is separately pinned and links to supplied candidate programs; no automatic adoption.",
-        "missingAcceptance": "New streaming review export requires independent replay and explicit cross-link to benchmark/review outcome measures.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "Version-, domain-, chunk- and stream-pinned review evidence links decisive counterfactual witnesses to explicitly declared ambiguity distinctions without adopting either interpretation. Seven material-facet benchmark fixtures and independent Python replay check the relationship; actual browser export is independently reconstructed and repinned authority, human-time and count mutations are refused. Structural review-item counts only; human time and error remain unmeasured under CF-007.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -3042,7 +3048,8 @@
         ],
         "changedInSession": [
           "d8b501b85e68eabafe5cef6cbd928ef8dcdb1d10",
-          "1894760af43fe178eef19d863e261e0beb2b8466"
+          "1894760af43fe178eef19d863e261e0beb2b8466",
+          "853ab13f8e685a1b013adf5685dddda57ada1897"
         ]
       },
       {
@@ -3455,7 +3462,7 @@
         "changedInSession": []
       }
     ],
-    "candidateClosures": 25,
+    "candidateClosures": 26,
     "promotions": [
       {
         "id": "V2-ORCH-002",
@@ -3656,6 +3663,14 @@
         "job": 141178262945,
         "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46209015811/job/141178262945",
         "description": "Exact two-parent reviewed merge DAG preserves conflicting source and candidate claims, supports branch/diff/restore, and retains both parent revisions. Actual workspace browser produces a portable merge after explicit per-object review; independent Python verifies its five-version history and refuses mutated parents and review identity. Durable merge-store process-kill and contention evidence remains separate; the browser overlay is portable, not an implicit durable checkpoint replacement."
+      },
+      {
+        "id": "V2-CF-008",
+        "sourceRevision": "853ab13f8e685a1b013adf5685dddda57ada1897",
+        "run": 46209364500,
+        "job": 141179343596,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46209364500/job/141179343596",
+        "description": "Version-, domain-, chunk- and stream-pinned review evidence links decisive counterfactual witnesses to explicitly declared ambiguity distinctions without adopting either interpretation. Seven material-facet benchmark fixtures and independent Python replay check the relationship; actual browser export is independently reconstructed and repinned authority, human-time and count mutations are refused. Structural review-item counts only; human time and error remain unmeasured under CF-007."
       }
     ],
     "acceptanceSources": {
@@ -3896,6 +3911,33 @@
           {
             "run": 46209015811,
             "job": 141178262945,
+            "conclusion": "success"
+          }
+        ]
+      },
+      "853ab13f8e685a1b013adf5685dddda57ada1897": {
+        "successfulRuns": [
+          46209364602,
+          46209364496,
+          46209364511,
+          46209364486,
+          46209364527,
+          46209364484,
+          46209364615,
+          46209364491,
+          46209364628,
+          46209364644,
+          46209364641,
+          46209364564,
+          46209364622,
+          46209364625,
+          46209364593,
+          46209364500
+        ],
+        "jobs": [
+          {
+            "run": 46209364500,
+            "job": 141179343596,
             "conclusion": "success"
           }
         ]
