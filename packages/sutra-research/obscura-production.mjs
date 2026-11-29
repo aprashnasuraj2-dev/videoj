@@ -33,8 +33,8 @@ function parseTime(text){
  if(![userSeconds,systemSeconds,maxRssKiB,exitCode].every(Number.isFinite)||userSeconds<0||systemSeconds<0||maxRssKiB<0||!Number.isInteger(exitCode))fail('RESOURCE_METRICS');
  return Object.freeze({userSeconds,systemSeconds,maxRssKiB,exitCode});
 }
-export function createLinuxNamespaceObscuraRunner({maxAddressSpaceBytes=1073741824,maxCpuSeconds=15,maxTransferredBytes=32*1024*1024}={}){
- if(!Number.isSafeInteger(maxAddressSpaceBytes)||maxAddressSpaceBytes<268435456||maxAddressSpaceBytes>8589934592||!Number.isSafeInteger(maxCpuSeconds)||maxCpuSeconds<2||maxCpuSeconds>60||!Number.isSafeInteger(maxTransferredBytes)||maxTransferredBytes<65536||maxTransferredBytes>268435456)fail('SANDBOX_CONFIG');
+export function createLinuxNamespaceObscuraRunner({maxAddressSpaceBytes=1073741824,maxCpuSeconds=15,maxTransferredBytes=32*1024*1024,caBundlePath}={}){
+ if(!Number.isSafeInteger(maxAddressSpaceBytes)||maxAddressSpaceBytes<268435456||maxAddressSpaceBytes>8589934592||!Number.isSafeInteger(maxCpuSeconds)||maxCpuSeconds<2||maxCpuSeconds>60||!Number.isSafeInteger(maxTransferredBytes)||maxTransferredBytes<65536||maxTransferredBytes>268435456||caBundlePath!==undefined&&!path(caBundlePath))fail('SANDBOX_CONFIG');
  return async function run({binaryPath,args,allowedHosts,timeoutMs,signal}={}){
   if(!path(binaryPath)||!Array.isArray(args)||!Array.isArray(allowedHosts)||!Number.isSafeInteger(timeoutMs)||timeoutMs<1000||timeoutMs>20000)fail('SANDBOX_REQUEST');
   if(signal?.aborted)fail('CANCELLED');
@@ -62,8 +62,10 @@ export function createLinuxNamespaceObscuraRunner({maxAddressSpaceBytes=10737418
     '--ro-bind','/usr','/usr','--ro-bind-try','/lib','/lib','--ro-bind-try','/lib64','/lib64','--ro-bind-try','/etc/ssl','/etc/ssl',
     '--proc','/proc','--dev','/dev','--tmpfs','/tmp','--dir','/home','--chdir','/tmp',
     '--ro-bind',binaryPath,'/opt/sutra/obscura',
+    ...(caBundlePath?['--ro-bind',caBundlePath,'/etc/sutra-ca.pem']:[]),
     '--setenv','HOME','/home','--setenv','PATH','/usr/bin:/bin','--setenv','LANG','C.UTF-8',
     '--setenv','OBSCURA_ALLOW_PRIVATE_NETWORK','0','--setenv','OBSCURA_SCRIPT_DEADLINE_MS','4000',
+    ...(caBundlePath?['--setenv','SSL_CERT_FILE','/etc/sutra-ca.pem']:[]),
     '/usr/bin/prlimit','--as='+maxAddressSpaceBytes,'--cpu='+maxCpuSeconds,'--nofile=128','--nproc=32','--',
     '/opt/sutra/obscura',...args,'--proxy','http://'+hostIp+':'+proxyPort
    ];
