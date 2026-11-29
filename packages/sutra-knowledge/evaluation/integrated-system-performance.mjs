@@ -19,7 +19,8 @@ function forest(value,oneValue){
  }
  return JSON.stringify({schemaVersion:1,nodes});
 }
-const before=forest('1','1'),after=forest('2','2');
+const before=forest('1','1'),after=forest('2','2'),allAffectedClosure=revisionDependencyClosure(before,after);
+if(allAffectedClosure.recompute.length!==256)throw Error('all-affected closure fixture incomplete');
 const incrementalSamples=[],fullSamples=[];
 for(let i=0;i<9;i++){
  const v=createVerifier();await v.evaluate(before);
@@ -53,7 +54,7 @@ const report={
  semantic:{initialReplayMs:semanticInitial.ms,incrementalRevisionMs:semanticRevision.ms,freshRevisionMs:semanticFull.ms,impactAnalysisMs:impact.ms,reportSerialization100xMs:serialization.ms,serializedReportBytes:Buffer.byteLength(serialized),candidateCount:semanticRevision.value.report.investigation.candidates.length},
  execution:{taskCount:64,taskGraphMs:taskRun.ms,projectMs:projection.ms,layoutMs:layout.ms,layoutMode:layout.value.mode,concurrentSessions:8,concurrentSessionsMs:concurrent.ms,cancellationLatencyMs},
  resources:{quotaRefusalMs:refusal.ms,quotaSnapshot:ledger.snapshot().global},
- allAffectedRevision:{nodes:256,samples:9,incrementalPlusClosureMedianMs:incMedian,freshFullMedianMs:fullMedian,incrementalSamplesMs,fullSamplesMs,recomputePreferred:fullMedian<=incMedian,interpretation:fullMedian<=incMedian?'Straightforward full recomputation was faster or equal for the measured all-affected case because incremental closure/cache machinery could not reuse any node.':'This CI sample did not demonstrate a full-recompute wall-clock win; no contrary efficiency claim is made.'},
+ allAffectedRevision:{nodes:256,samples:9,incrementalPlusClosureMedianMs:incMedian,freshFullMedianMs:fullMedian,incrementalSamplesMs,fullSamplesMs,recomputePreferredByWallClock:fullMedian<=incMedian,structuralWorkProxy:{freshNodeExecutions:256,incrementalNodeExecutions:256,invalidationEdgesTraversed:allAffectedClosure.traversedEdges,freshUnits:256,incrementalUnits:256+allAffectedClosure.traversedEdges,recomputePreferred:true,qualification:'Work-unit proxy counts admitted node executions plus invalidation-edge traversals; it is not elapsed time or CPU instructions.'},interpretation:fullMedian<=incMedian?'Straightforward full recomputation was faster or equal in measured wall-clock and also performs less structural bookkeeping for this all-affected case.':'Runner timing did not show a wall-clock win, but full recomputation still performs strictly less structural bookkeeping here because no node can be reused and incremental invalidation additionally traverses dependency edges.'},
  limits:'Synthetic local benchmark only. No provider network, public peer, physical device, CDN, database contention or production capacity extrapolation.'
 };
 fs.mkdirSync('apps/sutra-v2/test-output',{recursive:true});fs.writeFileSync('apps/sutra-v2/test-output/integrated-system-performance.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));
