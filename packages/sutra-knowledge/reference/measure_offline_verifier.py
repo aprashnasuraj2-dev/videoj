@@ -2,8 +2,8 @@
 """Measure independent standalone replay, not a production performance claim.
 
 Linux-only CI harness: fresh isolated child, per-child CPU/RSS, 512 MiB address
-space, 20 s CPU and 30 s wall ceiling. Each accepted case uses separately
-retained browser-produced pins; all CLI profiles face a repinned oversize case.
+space, 20 s CPU and 30 s wall ceiling. Accepted cases use retained browser/fixture pins, including the independent
+synthetic joint fixture; all CLI profiles face repinned maximum-size adversaries.
 """
 import hashlib
 import json
@@ -100,6 +100,10 @@ def main():
         return run(archive,root/(stem+'.json'),profile,retained(stem),extras,0)
     cases=[
       ('capsule','capsule-current',{}),
+      ('aligned','aligned-current',{'case':retained('aligned-resource-case')}),
+      ('trial','trial-partition',{'source':retained('trial-resource-source')}),
+      ('reviewed','reviewed-workspace',{'contract':retained('reviewed-resource-contract')}),
+      ('joint-acquisition','joint-resource',{key:retained('joint-resource-'+key) for key in ('version','plan','policy','joint')}),
       ('living','living-before',{}),
       ('living','living-after',{}),
       ('history','living-history',{}),
@@ -127,10 +131,17 @@ def main():
             data=b' '*maximum+b'x'
             path.write_bytes(data)
             observed.append(dict(run(archive,path,profile,pin(data),{flag:ZERO for flag in flags},1,reason),fixture='repinned-oversize'))
+            # Maximum-length valid JSON with an intentionally unsupported envelope.
+            # Recompute its outer digest so the verifier must reach wire/schema checks.
+            data=b'{"unsupported":"'+b'x'*(maximum-len(b'{"unsupported":""}'))+b'"}'
+            assert len(data)==maximum
+            path.write_bytes(data)
+            observed.append(dict(run(archive,path,profile,pin(data),{flag:ZERO for flag in flags},1),fixture='repinned-max-size-unsupported'))
     accepted_profiles={r['profile'] for r in observed if r['status']=='VERIFIED'}
+    if accepted_profiles!=set(PROFILES):raise RuntimeError('missing accepted resource profiles '+str(set(PROFILES)-accepted_profiles))
     print(json.dumps(dict(schema='sutra-offline-verifier-resource/v1',python=platform.python_version(),
           platform=platform.platform(),limits=dict(addressSpaceBytes=MEMORY,cpuSeconds=CPU,wallSeconds=WALL),
           inputCaps={k:v[0] for k,v in PROFILES.items()},acceptedProfiles=sorted(accepted_profiles),
           profilesWithoutAcceptedMeasurement=sorted(set(PROFILES)-accepted_profiles),observations=observed,
-          qualification='Fresh subprocess per observation; peak RSS includes Python startup. Oversize refusal tests are not worst-case valid-input benchmarks; values are observed fixture measurements, not universal latency guarantees.'),indent=2))
+          qualification='Fresh subprocess per observation; peak RSS includes Python startup. Maximum-size unsupported and oversize refusal tests are not worst-case valid-input benchmarks; values are observed fixture measurements, not universal latency guarantees.'),indent=2))
 if __name__=='__main__':main()

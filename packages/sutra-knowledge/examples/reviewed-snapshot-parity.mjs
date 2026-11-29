@@ -43,3 +43,7 @@ try{
  const mixed=spawnSync('python3',['-I','-S',archive,file,'--reviewed','--trial','--pin',aPin,'--contract-pin',ap],{cwd:dir,encoding:'utf8',timeout:20000});assert.equal(mixed.status,2);
 }finally{rmSync(dir,{recursive:true,force:true});}
 console.log('REVIEWED PARITY:',cases.length,'controls;',cases.filter(x=>!x.reason).length,'accepted,',cases.filter(x=>x.reason).length,'refused.');
+
+// This synthetic caller-reviewed contract pin is the same one checked above.
+// It is reconstructed from the reviewed fixture, not an external trust assertion.
+writeFileSync(join(folder,'reviewed-resource-contract.sha256'),ap+'\n');

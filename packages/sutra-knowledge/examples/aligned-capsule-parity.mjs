@@ -5,7 +5,7 @@ import {readFileSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
-import {join,resolve} from 'node:path';
+import {join,resolve,dirname} from 'node:path';
 import {createAlignedCapsule,verifyAlignedCapsule,MAX_ALIGNED_CAPSULE_BYTES} from '../aligned-capsule.js';
 import {createProofCapsule,verifyProofCapsule} from '../proof-capsule.js';
 import {capacityExample,pinnedInvestigationExport,casePin} from '../pinned-investigation.js';
@@ -77,3 +77,6 @@ try{
  }
 }finally{rmSync(dir,{recursive:true,force:true});}
 console.log('ALIGNED PARITY:',cases.length,'explicit controls;',cases.filter(x=>!x.reason).length,'accepted,',cases.filter(x=>x.reason).length,'refused.');
+
+// Retain the separately reconstructed fixture case pin for the resource harness.
+writeFileSync(join(dirname(currentPath),'aligned-resource-case.sha256'),cp+'\n');
