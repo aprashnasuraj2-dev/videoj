@@ -97,7 +97,7 @@ export async function prepareBrowserInvestigation({origin,objective,selection,ge
    }
    if(canonical){
     for(const role of canonicalRoles)if(!result.events.some(e=>e.kind==='agent'&&e.phase==='end'&&e.agent===role&&e.status==='ok'))fail('BROWSER_ROLE_COVERAGE');
-    const grounded=result.events.some(e=>e.kind==='tool'&&e.phase==='end'&&['mcp_website_read_workspace','mcp_website_review_living_version','mcp_website_get_sutra_capabilities'].includes(e.tool)&&e.status==='ok');
+    const grounded=result.events.some(e=>e.kind==='tool'&&e.phase==='end'&&['mcp_website_read_workspace','mcp_website_review_living_version','mcp_website_get_sutra_capabilities','mcp_website_list_knowledge_links','mcp_website_inspect_knowledge_link'].includes(e.tool)&&e.status==='ok');
     if(!grounded)fail('BROWSER_SITE_GROUNDING_MISSING');
     const coordinatorStart=result.events.findIndex(e=>e.kind==='agent'&&e.phase==='start'&&e.agent==='coordinator');
     const specialistEnds=canonicalRoles.slice(1,5).map(role=>result.events.findIndex(e=>e.kind==='agent'&&e.phase==='end'&&e.agent===role&&e.status==='ok'));
