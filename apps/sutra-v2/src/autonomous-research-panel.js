@@ -12,7 +12,7 @@ const button=(id,text)=>{const e=E('button',text,'orb-button');e.id=id;e.type='b
 const field=(name,input)=>{const e=E('label',undefined,'orb-field');e.append(E('span',name),input);return e;};
 const safeSourceLink=raw=>{try{const u=new URL(raw);if(u.protocol!=='https:'||u.username||u.password||u.port||u.href!==raw)return E('span',String(raw));const a=E('a',raw);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';return a;}catch{return E('span',String(raw));}};
 const reason=e=>typeof e?.message==='string'&&/^[A-Z_]{1,60}$/.test(e.message)?e.message:'HOST_UNAVAILABLE';
-export function createAutonomousResearchPanel(root,{getModels,openConnections,onEvent=()=>{},onState=()=>{},canStart=()=>true,saveFile,stageSource,getEvidenceSelection,stageManualObjective}){
+export function createAutonomousResearchPanel(root,{getModels,openConnections,onEvent=()=>{},onState=()=>{},canStart=()=>true,saveFile,stageSource,getEvidenceSelection,stageManualObjective,ingestLocalOCR}){
  let scheduledSequence=0;let token=null,plan=null,session=null,cursor=0,epoch=0,timer=null,busy=false,running=false,report=null,browserReceipt=null,mode=null,reconnects=0,browserController=null,cancelRequested=false;
  const objective=E('textarea');objective.id='orb-autonomous-objective';objective.maxLength=1000;objective.rows=3;objective.placeholder='Ask a question, investigate a claim, or explore an idea…';
  const autoResearch=button('orb-autonomous-auto','Investigate autonomously — no model required'),prepare=button('orb-autonomous-prepare','Prepare local web research'),browserPrepare=button('orb-autonomous-browser-prepare','Prepare browser investigation'),evidencePrepare=button('orb-autonomous-evidence-prepare','Prepare selected evidence review'),peerPrepare=button('orb-autonomous-peer-prepare','Prepare guide peer consultation'),connect=button('orb-autonomous-connections','Model connections'),start=button('orb-autonomous-start','Launch investigation'),cancel=button('orb-autonomous-cancel','Cancel'),download=button('orb-autonomous-export','Export report'),receiptDownload=button('orb-autonomous-receipt','Export browser run receipt');
@@ -32,7 +32,7 @@ export function createAutonomousResearchPanel(root,{getModels,openConnections,on
  const persistence=E('p','Session only: browser runs and local research reports are not durably hosted. Refresh does not restore a run; export reviewed results before leaving. A local host may still finish an interrupted request. No automatic resume or replay.','orb-muted');persistence.id='orb-autonomous-persistence';
  const objectiveField=E('div',undefined,'orb-field');
  const objectiveLabel=E('label','What would you like to investigate?');objectiveLabel.htmlFor=objective.id;
- const ocr=mountObjectiveOCR({objective,stageSource});
+ const ocr=mountObjectiveOCR({objective,ingestSource:ingestLocalOCR});
  objectiveField.append(objectiveLabel,objective,ocr.element);
  root.append(E('p','OBJECTIVE-FIRST WORKSPACE','orb-kicker'),E('h2','Explore with SUTRA'),persistence,objectiveField,controls,linkSettings,field('Include optional model review (not independent verification)',reviewToggle),preview,approvalLabel,peerConsent,status,result);
  function state(text,name){status.textContent=text;status.dataset.state=name;}
