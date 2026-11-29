@@ -4,7 +4,7 @@ import {casePin} from './pinned-investigation.js';
 import {verifySemanticIntentIR} from './semantic-intent-ir.js';
 
 export const VERSION='sutra-controlled-intent/v1';
-export const DRIFT_CLASSES=Object.freeze(['SCOPE_DRIFT','DEFINITION_DRIFT','NEGATION_DRIFT','DENOMINATOR_DRIFT','INVENTED_RELATION_DRIFT','UNIT_DRIFT','QUESTION_DRIFT','BASELINE_DRIFT','DIMENSION_DRIFT','MEANING_DRIFT','STATUS_DRIFT','OBLIGATION_DRIFT','TYPE_RECORD_DRIFT']);
+export const DRIFT_CLASSES=Object.freeze(['SCOPE_DRIFT','DEFINITION_DRIFT','NEGATION_DRIFT','DENOMINATOR_DRIFT','INVENTED_RELATION_DRIFT','UNIT_DRIFT','QUESTION_DRIFT','BASELINE_DRIFT','DIMENSION_DRIFT','MEANING_DRIFT','STATUS_DRIFT','OBLIGATION_DRIFT','TYPE_RECORD_DRIFT','TEMPORAL_CONTEXT_DRIFT','METHODOLOGY_DRIFT','EMPIRICAL_UNKNOWN_DRIFT','APPLICABILITY_DRIFT','COMPUTATION_REQUIREMENT_DRIFT']);
 const fail=x=>{throw TypeError('CONTROLLED_INTENT_'+x);};
 const freeze=x=>{if(x&&typeof x==='object'&&!Object.isFrozen(x)){Object.values(x).forEach(freeze);Object.freeze(x);}return x;};
 const canonical=x=>x===null||typeof x!=='object'?JSON.stringify(x):Array.isArray(x)?'['+x.map(canonical).join(',')+']':'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+canonical(x[k])).join(',')+'}';
@@ -12,6 +12,7 @@ const line=(tag,value)=>tag+'\t'+JSON.stringify(value);
 const exact=(x,keys)=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 export async function renderControlledIntent(intentText,intentPin){
  const x=await verifySemanticIntentIR(intentText,intentPin),rows=['SUTRA_CONTROLLED_INTENT_V1',line('QUESTION',x.originalQuestion)];
+ if(Object.hasOwn(x,'declaredContext'))rows.push(line('INTENT_CONTEXT',{declaredContext:x.declaredContext,temporalContext:x.temporalContext,methodologicalAssumptions:x.methodologicalAssumptions,computationalRequirements:x.computationalRequirements,empiricalUnknowns:x.empiricalUnknowns,applicabilityLimitations:x.applicabilityLimitations}));
  for(const c of x.candidates.slice().sort((a,b)=>a.id.localeCompare(b.id))){
   rows.push(line('CANDIDATE',{id:c.id,mode:c.mode,status:c.status,meaning:c.meaning}));
   rows.push(line('RELATION',{id:c.id,...c.relationship}));
@@ -25,10 +26,11 @@ export async function renderControlledIntent(intentText,intentPin){
 export async function parseControlledIntent(controlledText,controlledPin){
  if(typeof controlledText!=='string'||controlledText.length>524288||typeof controlledPin!=='string'||await casePin(controlledText)!==controlledPin)fail('PIN');
  const rows=controlledText.split('\n');if(rows.pop()!==''||rows.shift()!=='SUTRA_CONTROLLED_INTENT_V1')fail('HEADER');
- let question=null,current=null;const candidates=[],seen=new Set();
+ let question=null,context=null,current=null;const candidates=[],seen=new Set();
  for(const row of rows){
   const tab=row.indexOf('\t');if(tab<1)fail('LINE');const tag=row.slice(0,tab),raw=row.slice(tab+1);
   if(tag==='QUESTION'){if(question||current||candidates.length)fail('QUESTION_ORDER');question=parseUniqueJson(raw,{maxChars:8192,maxDepth:4});if(!exact(question,['text','digest'])||typeof question.text!=='string'||typeof question.digest!=='string')fail('QUESTION');continue;}
+  if(tag==='INTENT_CONTEXT'){if(!question||context||current||candidates.length)fail('CONTEXT_ORDER');context=parseUniqueJson(raw,{maxChars:131072,maxDepth:12});if(!exact(context,['declaredContext','temporalContext','methodologicalAssumptions','computationalRequirements','empiricalUnknowns','applicabilityLimitations']))fail('CONTEXT');continue;}
   if(!question)fail('QUESTION_ORDER');
   if(tag==='CANDIDATE'){if(current)fail('NESTING');const value=parseUniqueJson(raw,{maxChars:8192,maxDepth:5});if(!exact(value,['id','mode','status','meaning'])||Object.values(value).some(v=>typeof v!=='string'||!v)||seen.has(value.id))fail('CANDIDATE');seen.add(value.id);current={...value,relationship:null,obligations:null};continue;}
   if(tag==='RELATION'){if(!current||current.relationship)fail('RELATION');const value=parseUniqueJson(raw,{maxChars:32768,maxDepth:8});if(!exact(value,['id','mode','operator','negated','denominatorBinding','baselineBinding','roles','declaredTypes'])||value.id!==current.id)fail('RELATION_ID');delete value.id;current.relationship=value;continue;}
@@ -37,12 +39,24 @@ export async function parseControlledIntent(controlledText,controlledPin){
   fail('TAG');
  }
  if(current||!question)fail('INCOMPLETE');
- return freeze({version:VERSION,question,candidates});
+ return freeze({version:VERSION,question,context,candidates});
 }
 function push(drifts,candidateId,kind,before,after){drifts.push({candidateId,kind,before,after});}
 export async function detectControlledIntentDrift(intentText,intentPin,controlledText,controlledPin){
  const baseline=await verifySemanticIntentIR(intentText,intentPin),round=await parseControlledIntent(controlledText,controlledPin),drifts=[];
  if(canonical(round.question)!==canonical(baseline.originalQuestion))push(drifts,null,'QUESTION_DRIFT',baseline.originalQuestion,round.question);
+ if(Object.hasOwn(baseline,'declaredContext')){
+  const expected={declaredContext:baseline.declaredContext,temporalContext:baseline.temporalContext,methodologicalAssumptions:baseline.methodologicalAssumptions,computationalRequirements:baseline.computationalRequirements,empiricalUnknowns:baseline.empiricalUnknowns,applicabilityLimitations:baseline.applicabilityLimitations};
+  if(!round.context){push(drifts,null,'TEMPORAL_CONTEXT_DRIFT',expected,null);}
+  else{
+   if(canonical(round.context.declaredContext)!==canonical(expected.declaredContext))push(drifts,null,'SCOPE_DRIFT',expected.declaredContext,round.context.declaredContext);
+   if(canonical(round.context.temporalContext)!==canonical(expected.temporalContext))push(drifts,null,'TEMPORAL_CONTEXT_DRIFT',expected.temporalContext,round.context.temporalContext);
+   if(canonical(round.context.methodologicalAssumptions)!==canonical(expected.methodologicalAssumptions))push(drifts,null,'METHODOLOGY_DRIFT',expected.methodologicalAssumptions,round.context.methodologicalAssumptions);
+   if(canonical(round.context.computationalRequirements)!==canonical(expected.computationalRequirements))push(drifts,null,'COMPUTATION_REQUIREMENT_DRIFT',expected.computationalRequirements,round.context.computationalRequirements);
+   if(canonical(round.context.empiricalUnknowns)!==canonical(expected.empiricalUnknowns))push(drifts,null,'EMPIRICAL_UNKNOWN_DRIFT',expected.empiricalUnknowns,round.context.empiricalUnknowns);
+   if(canonical(round.context.applicabilityLimitations)!==canonical(expected.applicabilityLimitations))push(drifts,null,'APPLICABILITY_DRIFT',expected.applicabilityLimitations,round.context.applicabilityLimitations);
+  }
+ }else if(round.context)push(drifts,null,'INVENTED_RELATION_DRIFT',null,round.context);
  const byId=new Map(round.candidates.map(c=>[c.id,c]));
  for(const b of baseline.candidates){
   const a=byId.get(b.id);if(!a){push(drifts,b.id,'INVENTED_RELATION_DRIFT',b.id,null);continue;}

@@ -22,3 +22,16 @@ test('re-pinning controlled text cannot hide baseline, type dimension, meaning, 
  const rows=r.controlledText.trimEnd().split('\n'),duplicate=rows.concat(rows.slice(2)).join('\n')+'\n';
  await assert.rejects(detectControlledIntentDrift(a.intentText,a.intentPin,duplicate,await casePin(duplicate)),/CONTROLLED_INTENT_CANDIDATE/);
 });
+
+test('v2 top-level semantic context cannot drift under re-pinning',async()=>{
+ const a=await artifact(),r=await renderControlledIntent(a.intentText,a.intentPin);
+ const mutateContext=fn=>r.controlledText.split('\n').map(row=>{if(!row.startsWith('INTENT_CONTEXT\t'))return row;const x=JSON.parse(row.slice('INTENT_CONTEXT\t'.length));fn(x);return 'INTENT_CONTEXT\t'+JSON.stringify(x);}).join('\n');
+ for(const [kind,fn] of [
+  ['TEMPORAL_CONTEXT_DRIFT',x=>x.temporalContext={...x.temporalContext,state:'REVIEWED',anchors:['2025']}],
+  ['SCOPE_DRIFT',x=>x.declaredContext.scopes=['different_population']],
+  ['METHODOLOGY_DRIFT',x=>x.methodologicalAssumptions[0].state='VERIFIED'],
+  ['EMPIRICAL_UNKNOWN_DRIFT',x=>x.empiricalUnknowns=[]],
+  ['APPLICABILITY_DRIFT',x=>x.applicabilityLimitations=[]],
+  ['COMPUTATION_REQUIREMENT_DRIFT',x=>x.computationalRequirements[0].kernelReady=!x.computationalRequirements[0].kernelReady]
+ ]){const text=mutateContext(fn),d=await detectControlledIntentDrift(a.intentText,a.intentPin,text,await casePin(text));assert.equal(d.status,'DRIFT_DETECTED');assert.ok(d.classes.includes(kind),kind);}
+});
