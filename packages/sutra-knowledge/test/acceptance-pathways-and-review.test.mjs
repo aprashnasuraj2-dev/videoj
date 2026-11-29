@@ -18,7 +18,7 @@ test('all five pathways require one-shot local review before same contract conve
 test('expired, denied, revoked or unbound model-review receipts refuse',async()=>{
  let time=100,answer='allow';const host=createPathwayReviewHost({decide:()=>answer,now:()=>time,ttlMs:20});
  await assert.rejects(host.prepare(await input('model_proposal')),/PATHWAY_HOST_RECEIPT/);
- let plan=await host.prepare(await input('template_rule'));assert.rejects(host.review(structuredClone(plan)),/PATHWAY_HOST_PLAN/);
+ let plan=await host.prepare(await input('template_rule'));await assert.rejects(host.review(structuredClone(plan)),/PATHWAY_HOST_PLAN/);
  let token=await host.review(plan);time=120;assert.throws(()=>host.execute(token),/PATHWAY_HOST_STALE/);
  plan=await host.prepare(await input('template_rule'));token=await host.review(plan);host.revoke();assert.throws(()=>host.execute(token),/PATHWAY_HOST_STALE/);
  answer='deny';plan=await host.prepare(await input('template_rule'));assert.equal((await host.review(plan)).status,'REFUSED');

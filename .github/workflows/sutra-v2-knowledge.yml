@@ -52,7 +52,7 @@ jobs:
         with:
           node-version: 24
       - name: Acceptance hardening regressions
-        run: node --test packages/sutra-knowledge/test/clarification-plan.test.mjs packages/sutra-knowledge/test/specialist-extract-review.test.mjs packages/sutra-knowledge/test/empirical-profile.test.mjs packages/sutra-knowledge/test/release-evidence-promotion.test.mjs packages/sutra-knowledge/test/paired-benchmark.test.mjs packages/sutra-knowledge/test/specialist-nl-pilot.test.mjs
+        run: node --test packages/sutra-knowledge/test/clarification-plan.test.mjs packages/sutra-knowledge/test/specialist-extract-review.test.mjs packages/sutra-knowledge/test/empirical-profile.test.mjs packages/sutra-knowledge/test/release-evidence-promotion.test.mjs packages/sutra-knowledge/test/paired-benchmark.test.mjs packages/sutra-knowledge/test/specialist-nl-pilot.test.mjs packages/sutra-knowledge/test/acceptance-pathways-and-review.test.mjs packages/sutra-knowledge/test/acceptance-corpus-economics-learner.test.mjs tools/sutra-evaluation/reproducible-build.test.mjs
       - name: Audit sole V2 execution queue
         if: always()
         run: node --test docs/sutra-v2/tools/checklist.test.mjs
@@ -350,8 +350,8 @@ jobs:
             sutra-v2-bridge-traces/
             sutra-v2-bridge-refinement.json
   browser:
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
         with:
@@ -362,18 +362,41 @@ jobs:
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: '24.22.3'
           cache: npm
           cache-dependency-path: apps/sutra-v2/package-lock.json
       - name: Preflight browser journey syntax before dependencies and build
         run: node --check apps/sutra-v2/test/browser.cjs
       - run: npm ci --prefix apps/sutra-v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.12'
+      - name: Install exact Rust WASM toolchain
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
+          echo 'RUSTUP_TOOLCHAIN=1.100.0' >> "$GITHUB_ENV"
       - name: Build isolated Rust WebAssembly support engine and canonical SUTRA v2 browser artifact
         run: |
           rustc --version
-          rustup target add wasm32-unknown-unknown
           node apps/sutra-v2/build.mjs
           node --test apps/sutra-v2/test/build-contract.test.mjs
+      - name: Execute exact WASM resource and independent finite-set oracle
+        run: |
+          PIN="$(sed -n "s/.*'\([0-9a-f]\{64\}\)'.*/\1/p" apps/sutra-v2/src/generated-support-pin.js)"
+          timeout 60s node tools/sutra-evaluation/verify-wasm-resource.mjs apps/sutra-v2/dist/support-lattice.wasm "$PIN" "$RUNNER_TEMP/sutra-wasm-resource.json"
+      - name: Compare two clean exact-revision product builds
+        env:
+          EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node tools/sutra-evaluation/reproducible-build.mjs "$EXPECTED_REVISION" "$RUNNER_TEMP/sutra-build-repro.json"
+      - name: Retain build and resource evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-build-resource-evidence
+          path: |
+            ${{ runner.temp }}/sutra-wasm-resource.json
+            ${{ runner.temp }}/sutra-build-repro.json
+          if-no-files-found: warn
       - run: node packages/sutra-runtime/verify-vendor.mjs
       - run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
       - name: Check guided route against actual replayed investigation states

@@ -8,7 +8,7 @@ pin=apps/sutra-v2/src/generated-support-pin.js
 mkdir -p apps/sutra-v2/public
 rustc --version
 rustc --edition=2021 --target wasm32-unknown-unknown --crate-type=cdylib \
-  -C opt-level=s -C panic=abort -C strip=symbols \
+  -C opt-level=s -C panic=abort -C strip=symbols -C link-arg=--max-memory=16777216 \
   packages/sutra-knowledge/support-lattice/wasm.rs -o "$out"
 hash=$(sha256sum "$out" | cut -d ' ' -f 1)
 case "$hash" in
