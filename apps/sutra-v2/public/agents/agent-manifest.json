@@ -29,9 +29,59 @@
     "https://sutra-guide.aafnaipatro.com"
   ],
   "peer_policy": {
-    "mode": "allowlist"
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the published guide peer after visitor approval; page-local and bridge actions remain owned by SUTRA."
   },
   "deployment": {
-    "mode": "static"
+    "mode": "static",
+    "runtime": "/runtime.js",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "brand": "SUTRA",
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "sutra",
+    "front_man": "planner",
+    "available": false,
+    "reason": "Static browser bundle: cross-site browser composition and the action bridge are published; no public server-side MCP facade is enabled."
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "sutra",
+        "front_man": "planner",
+        "aliases": [
+          "sutra",
+          "planner"
+        ],
+        "url": "sutra"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "read_workspace",
+      "review_living_version",
+      "propose_question_revision",
+      "get_sutra_capabilities"
+    ]
   }
 }

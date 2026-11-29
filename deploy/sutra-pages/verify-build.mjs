@@ -48,8 +48,17 @@ function requirePublication(files,manifest,expected,html,caller){
  for(const name of required)assert.ok(files.includes(name),'Missing public artifact: '+name);
  assert.deepEqual(manifest.networks.map(n=>[n.name,n.front_man,n.hocon]),expected,'Publication identity drift');
  assert.deepEqual(manifest.allowed_peers,caller?[GUIDE_ORIGIN]:[]);
- assert.deepEqual(manifest.peer_policy,{mode:caller?'allowlist':'closed'});
- assert.deepEqual(manifest.deployment,{mode:'static'});
+ if(caller){
+  assert.equal(manifest.brand,'SUTRA');
+  assert.equal(manifest.peer_policy?.mode,'closed');
+  assert.deepEqual(manifest.deployment,{mode:'static',runtime:'/runtime.js',self_contained_runtime:true,browser_mock:false,direct_byok:true,direct_mcp_requires_cors:true,public_mcp_facade:false});
+  assert.deepEqual(manifest.actions,{version:1,module:'./site-actions.js',bridge:'./bridge/action-bridge.html',agentTools:['read_workspace','review_living_version','propose_question_revision','get_sutra_capabilities']});
+  assert.deepEqual(manifest.agent_mcp,{protocol:'nsdeploy-agent-mcp/v1',network:'sutra',front_man:'planner',available:false,reason:manifest.agent_mcp.reason});
+  assert.equal(manifest.linking?.protocol,'nsdeploy-link/v1');
+ }else{
+  assert.deepEqual(manifest.peer_policy,{mode:'closed'});
+  assert.deepEqual(manifest.deployment,{mode:'static'});
+ }
  if(caller){
   const entries=[...html.matchAll(/<script\b[^>]*\btype=["']module["'][^>]*\bsrc=["']([^"']+)["'][^>]*>/g)].map(m=>m[1]);
   assert.equal(entries.length,1,'Expected a single Vite runtime entry');
@@ -64,7 +73,7 @@ function requirePublication(files,manifest,expected,html,caller){
 // two generated Vite entry assets. Unknown payloads cannot ride along with
 // byte-identical copying from a compromised or stale source directory.
 const ocrFixed=['ocr-assets/v1/worker.min.js','ocr-assets/v1/lang/eng.traineddata.gz',...['tesseract-core-lstm.wasm','tesseract-core-lstm.wasm.js','tesseract-core-simd-lstm.wasm','tesseract-core-simd-lstm.wasm.js'].map(name=>'ocr-assets/v1/core/'+name)];
-const callerFixed=['index.html','_headers','_routes.json','runtime.js','agents/agent-manifest.json','agents/links.json',...callerNetworks.map(n=>'agents/'+n[2].slice(2)),'support-lattice.wasm','sutra-proof-verifier.pyz','sutra-proof-verifier.pyz.sha256','offline.html','orbit-sw.js','orbit.webmanifest','sutra-orbit.svg','LICENSE.txt','NOTICE.txt','nsdeploy-LICENSE.txt','nsdeploy-NOTICE.txt',...OCR_FILES.map(x=>x.file)];
+const callerFixed=['index.html','_headers','_routes.json','runtime.js','agents/agent-manifest.json','agents/links.json','agents/agent-mcp.json','agents/site-actions.js','agents/.well-known/nsdeploy-agent.json','agents/.well-known/nsdeploy.json','agents/bridge/action-bridge.html','agents/bridge/agent-manifest.json','agents/bridge/bridge-actions.js','agents/bridge/action-bridge.js',...callerNetworks.map(n=>'agents/'+n[2].slice(2)),'support-lattice.wasm','sutra-proof-verifier.pyz','sutra-proof-verifier.pyz.sha256','offline.html','orbit-sw.js','orbit.webmanifest','sutra-orbit.svg','LICENSE.txt','NOTICE.txt','nsdeploy-LICENSE.txt','nsdeploy-NOTICE.txt',...ocrFixed,...OCR_FILES.map(x=>x.file)];
 const guideFixed=['index.html','_headers','agents/agent-manifest.json','agents/checklist.network.json','agents/links.json','peer.config.json','src/main.js','src/style.css','LICENSE.txt','NOTICE.txt'];
 function exactInventory(files,fixed,caller){
  const assets=files.filter(p=>/^assets\/[A-Za-z0-9_-]+\.(?:js|css)$/.test(p));

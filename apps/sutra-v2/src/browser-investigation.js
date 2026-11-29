@@ -4,13 +4,14 @@ import {createConsentInspector} from '../../../packages/sutra-consent/index.js';
 import {admitReviewedAnswer} from '../../../packages/sutra-runtime/reviewed-answer.js';
 import {prepareWorkspaceEvidence} from '../../../packages/sutra-runtime/workspace-evidence.js';
 import {loadLocalNetwork,runNetwork,RuntimeError} from '../../../packages/sutra-runtime/index.js';
+import {SITE_TOOLS_REF} from '../../../packages/sutra-runtime/site-tools.js';
 import {readBoundedResponse,isFullJson} from '../../../packages/sutra-runtime/bounded-response.js';
 import {parseUniqueJson} from '../../../packages/sutra-runtime/strict-json.js';
 import {createProviderAdapter} from '../../../packages/sutra-inference/client.js';
 const GUIDE_ORIGIN='https://sutra-guide.aafnaipatro.com';
 const peerLimits=Object.freeze({maxDepth:3,maxAgents:3,maxModelCalls:6,maxSteps:3,concurrency:1,timeoutMs:60000,maxOutputChars:12000,maxToolCalls:6,maxContextBytes:32768});
 const defaultLimits=Object.freeze({maxDepth:2,maxAgents:2,maxModelCalls:4,maxSteps:3,concurrency:1,timeoutMs:60000,maxOutputChars:12000,maxToolCalls:4,maxContextBytes:32768});
-const canonicalLimits=Object.freeze({maxDepth:3,maxAgents:12,maxModelCalls:12,maxSteps:8,concurrency:2,timeoutMs:60000,maxOutputChars:16000,maxToolCalls:20,maxContextBytes:65536});
+const canonicalLimits=Object.freeze({maxDepth:3,maxAgents:12,maxModelCalls:16,maxSteps:8,concurrency:2,timeoutMs:60000,maxOutputChars:16000,maxToolCalls:20,maxContextBytes:65536});
 const canonicalRoles=Object.freeze(['planner','researcher','coder','analyst','critic','coordinator']);
 const fail=code=>{throw Error(code);};
 const validOrigin=origin=>{const u=new URL(origin);return u.origin===origin&&(u.protocol==='https:'||u.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(u.hostname));};
@@ -55,9 +56,11 @@ export async function prepareBrowserInvestigation({origin,objective,selection,ge
    if(route?.inference!=='configured'||route.routerBase!=='/api/v1'||route.publisherFunded!==true||route.byok!==false||!['hosted','self_hosted'].includes(route.backend)||route.provider!==undefined&&!(route.backend==='hosted'?['openai','gemini','groq','openrouter']:['self_hosted']).includes(route.provider)||typeof route.model!=='string'||!/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$/.test(route.model)||route.model==='mock-1'||typeof route.inferenceContractId!=='string'||!/^[a-f0-9]{64}$/.test(route.inferenceContractId))fail('BROWSER_ROUTER_UNAVAILABLE');
   }
  }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);controller.abort();}
- const definition=structuredClone(network.definition),graphPin=await digest(definition);
+ const publishedDefinition=structuredClone(network.definition),graphPin=await digest(publishedDefinition);
+ const definition=structuredClone(publishedDefinition);
+ if(canonical&&siteTools)for(const agent of definition.tools)if(agent.name!=='planner')agent.tools=[...agent.tools,{url:SITE_TOOLS_REF}];
  const model=modelAdapter?.approvedModel??route.model,contract=route?.inferenceContractId;
- const preview=Object.freeze({objective,model,router:modelAdapter?.endpoint??origin+'/api/v1',provider:modelAdapter?.providerLabel??route.provider??'publisher_unspecified',backend:modelAdapter?'browser_direct':route.backend,...(contract?{inferenceContractId:contract}:{}),graphPin,artifactDigests:network.artifactDigests,runtimeCommit:runtimeIdentity.commit,network:network.name,front:network.frontMan,limits,actionPolicy:Object.freeze(siteTools?{registeredSiteActions:1,externalWrites:'human_confirmed_local_only'}:{registeredSiteActions:0,externalWrites:'disabled'}),...(evidence?{evidence}:{}),...(peerUrl?{peerUrl,peerBinding:callerPeerUrl===undefined?'publisher':'caller'}:{})});
+ const preview=Object.freeze({objective,model,router:modelAdapter?.endpoint??origin+'/api/v1',provider:modelAdapter?.providerLabel??route.provider??'publisher_unspecified',backend:modelAdapter?'browser_direct':route.backend,...(contract?{inferenceContractId:contract}:{}),graphPin,artifactDigests:network.artifactDigests,runtimeCommit:runtimeIdentity.commit,network:network.name,front:network.frontMan,limits,actionPolicy:Object.freeze(siteTools?{registeredSiteActions:3,externalWrites:'human_confirmed_local_only'}:{registeredSiteActions:0,externalWrites:'disabled'}),...(evidence?{evidence}:{}),...(peerUrl?{peerUrl,peerBinding:callerPeerUrl===undefined?'publisher':'caller'}:{})});
  let consumed=false;
  return Object.freeze({preview,async run({signal,onEvent,decidePeer}={}){
   if(consumed)fail('BROWSER_PLAN_CONSUMED');consumed=true;
@@ -94,6 +97,11 @@ export async function prepareBrowserInvestigation({origin,objective,selection,ge
    }
    if(canonical){
     for(const role of canonicalRoles)if(!result.events.some(e=>e.kind==='agent'&&e.phase==='end'&&e.agent===role&&e.status==='ok'))fail('BROWSER_ROLE_COVERAGE');
+    const grounded=result.events.some(e=>e.kind==='tool'&&e.phase==='end'&&['mcp_website_read_workspace','mcp_website_review_living_version','mcp_website_get_sutra_capabilities'].includes(e.tool)&&e.status==='ok');
+    if(!grounded)fail('BROWSER_SITE_GROUNDING_MISSING');
+    const coordinatorStart=result.events.findIndex(e=>e.kind==='agent'&&e.phase==='start'&&e.agent==='coordinator');
+    const specialistEnds=canonicalRoles.slice(1,5).map(role=>result.events.findIndex(e=>e.kind==='agent'&&e.phase==='end'&&e.agent===role&&e.status==='ok'));
+    if(coordinatorStart<0||specialistEnds.some(index=>index<0||index>coordinatorStart))fail('BROWSER_COORDINATION_ORDER');
    }else if(peerUrl){
     const peerOrigin=new URL(peerUrl).origin;if(!['checklist','source_select'].every(agent=>result.events.some(e=>e.kind==='agent'&&e.phase==='end'&&e.agent===agent&&e.origin===peerOrigin&&e.status==='ok')))fail('BROWSER_PEER_DELEGATION_MISSING');
    }else if(!result.events.some(e=>e.kind==='agent'&&e.phase==='end'&&e.agent==='critic'&&e.status==='ok'))fail('BROWSER_DELEGATION_MISSING');

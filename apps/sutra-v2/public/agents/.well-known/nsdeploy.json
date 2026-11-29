@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "sutra",
+      "front_man": "planner",
+      "aliases": [
+        "sutra",
+        "planner"
+      ],
+      "url": "sutra"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
