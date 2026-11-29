@@ -4,14 +4,60 @@
 const MAX_BYTES=8*1024*1024,MAX_PIXELS=8_388_608,MAX_SOURCE=16384;
 const E=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 const set=(button,enabled)=>{button.disabled=!enabled;};
+function imageBounds(bytes,mediaType){
+ const u16=(i,little=false)=>little?bytes[i]|bytes[i+1]<<8:bytes[i]<<8|bytes[i+1];
+ const u24=i=>bytes[i]|bytes[i+1]<<8|bytes[i+2]<<16;
+ const four=i=>String.fromCharCode(...bytes.subarray(i,i+4));
+ if(mediaType==='image/png'){
+  if(bytes.length<24||bytes[0]!==137||four(1)!=='PNG\r'||bytes[5]!==10||bytes[6]!==26||bytes[7]!==10||four(12)!=='IHDR')throw Error('OCR_SIGNATURE');
+  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  return [view.getUint32(16,false),view.getUint32(20,false)];
+ }
+ if(mediaType==='image/jpeg'){
+  if(bytes.length<16||bytes[0]!==255||bytes[1]!==216)throw Error('OCR_SIGNATURE');
+  const startOfFrame=new Set([0xC0,0xC1,0xC2,0xC3,0xC5,0xC6,0xC7,0xC9,0xCA,0xCB,0xCD,0xCE,0xCF]);
+  let at=2;
+  while(at+4<=bytes.length){
+   if(bytes[at++]!==255)throw Error('OCR_JPEG_STRUCTURE');
+   while(at<bytes.length&&bytes[at]===255)at++;
+   const marker=bytes[at++];
+   if(marker===0xD9||marker===0xDA)break;
+   if(marker===0x01||marker>=0xD0&&marker<=0xD7)continue;
+   if(at+2>bytes.length)break;
+   const size=u16(at);at+=2;
+   if(size<2||at+size-2>bytes.length)break;
+   if(startOfFrame.has(marker)){
+    if(size<7)throw Error('OCR_JPEG_STRUCTURE');
+    return [u16(at+3),u16(at+1)];
+   }
+   at+=size-2;
+  }
+  throw Error('OCR_DIMENSIONS_UNAVAILABLE');
+ }
+ if(mediaType==='image/webp'){
+  if(bytes.length<30||four(0)!=='RIFF'||four(8)!=='WEBP')throw Error('OCR_SIGNATURE');
+  const kind=four(12);
+  if(kind==='VP8X')return [1+u24(24),1+u24(27)];
+  if(kind==='VP8L'){
+   if(bytes[20]!==0x2F)throw Error('OCR_WEBP_STRUCTURE');
+   return [1+(bytes[21]|(bytes[22]&63)<<8),1+((bytes[22]>>6)|(bytes[23]<<2)|((bytes[24]&15)<<10))];
+  }
+  if(kind==='VP8 '){
+   if(bytes[23]!==0x9D||bytes[24]!==0x01||bytes[25]!==0x2A)throw Error('OCR_WEBP_STRUCTURE');
+   return [u16(26,true)&0x3FFF,u16(28,true)&0x3FFF];
+  }
+  throw Error('OCR_WEBP_STRUCTURE');
+ }
+ throw Error('OCR_MEDIA_TYPE');
+}
 export async function validateOCRImage(file){
- if(!file||!Number.isSafeInteger(file.size)||file.size<16||file.size>MAX_BYTES||!['image/png','image/jpeg','image/webp'].includes(file.type))throw Error('OCR_FILE_TYPE_OR_SIZE');
- const b=new Uint8Array(await file.slice(0,16).arrayBuffer());
- const png=b[0]===137&&b[1]===80&&b[2]===78&&b[3]===71&&b[4]===13&&b[5]===10&&b[6]===26&&b[7]===10;
- const jpeg=b[0]===255&&b[1]===216&&b[2]===255;
- const webp=String.fromCharCode(...b.slice(0,4))==='RIFF'&&String.fromCharCode(...b.slice(8,12))==='WEBP';
- if(!(file.type==='image/png'&&png||file.type==='image/jpeg'&&jpeg||file.type==='image/webp'&&webp))throw Error('OCR_SIGNATURE');
- return Object.freeze({bytes:file.size,mediaType:file.type});
+ if(!file||!Number.isSafeInteger(file.size)||file.size<24||file.size>MAX_BYTES||
+    !['image/png','image/jpeg','image/webp'].includes(file.type))throw Error('OCR_FILE_TYPE_OR_SIZE');
+ const bytes=new Uint8Array(await file.slice(0,131072).arrayBuffer());
+ const [width,height]=imageBounds(bytes,file.type);
+ if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||
+    width>MAX_PIXELS||height>MAX_PIXELS||width*height>MAX_PIXELS)throw Error('OCR_IMAGE_BOUNDS');
+ return Object.freeze({bytes:file.size,mediaType:file.type,width,height});
 }
 export function reviewedOCRText(raw,{limit=MAX_SOURCE}={}){
  if(typeof raw!=='string'||!raw.trim()||raw.length>limit||/[\r\u0000\ud800-\udfff]/u.test(raw))throw Error('OCR_TEXT_BOUNDS');
