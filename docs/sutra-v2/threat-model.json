@@ -994,7 +994,7 @@
         },
         {
           "path": "apps/sutra-v2/test/ocr-browser.cjs",
-          "test": "unverified_local_ocr"
+          "test": "Source was atomically admitted as unverified text"
         }
       ],
       "openGates": [
