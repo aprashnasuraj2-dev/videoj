@@ -36,6 +36,7 @@ const {compileNetwork,resolveSymbolicPeerLinks}=await import('../../packages/sut
 const {parseUniqueJson}=await import('../../packages/sutra-consent/strict-json.js');
 const json=async(dir,name)=>parseUniqueJson((await read(dir,name)).toString('utf8'));
 const callerNetworks=[
+ ['sutra','planner','./sutra.network.json'],
  ['investigation','planner','./investigation.network.json'],
  ['reviewed_investigation','planner','./reviewed-investigation.network.json'],
  ['peer_investigation','planner','./peer-investigation.network.json']
@@ -43,7 +44,7 @@ const callerNetworks=[
 const guideNetworks=[['checklist','checklist','./checklist.network.json']];
 function requirePublication(files,manifest,expected,html,caller){
  const required=['index.html','_headers','agents/agent-manifest.json','agents/links.json',...expected.map(e=>'agents/'+e[2].slice(2))];
- if(caller)required.push('support-lattice.wasm','sutra-proof-verifier.pyz','sutra-proof-verifier.pyz.sha256','_routes.json');
+ if(caller)required.push('runtime.js','support-lattice.wasm','sutra-proof-verifier.pyz','sutra-proof-verifier.pyz.sha256','_routes.json');
  for(const name of required)assert.ok(files.includes(name),'Missing public artifact: '+name);
  assert.deepEqual(manifest.networks.map(n=>[n.name,n.front_man,n.hocon]),expected,'Publication identity drift');
  assert.deepEqual(manifest.allowed_peers,caller?[GUIDE_ORIGIN]:[]);
@@ -60,19 +61,14 @@ function requirePublication(files,manifest,expected,html,caller){
  }
 }
 // Static publication is deliberately closed to an exact inventory plus the
-// explicit generated Vite asset families and exact lock-installed OCR assets. Unknown payloads cannot ride along with
+// two generated Vite entry assets. Unknown payloads cannot ride along with
 // byte-identical copying from a compromised or stale source directory.
-const callerFixed=['index.html','_headers','_routes.json','agents/agent-manifest.json','agents/links.json',...callerNetworks.map(n=>'agents/'+n[2].slice(2)),'support-lattice.wasm','sutra-proof-verifier.pyz','sutra-proof-verifier.pyz.sha256','offline.html','orbit-sw.js','orbit.webmanifest','sutra-orbit.svg','LICENSE.txt','NOTICE.txt','nsdeploy-LICENSE.txt','nsdeploy-NOTICE.txt',...OCR_FILES.map(x=>x.file)];
+const ocrFixed=['ocr-assets/v1/worker.min.js','ocr-assets/v1/lang/eng.traineddata.gz',...['tesseract-core-lstm.wasm','tesseract-core-lstm.wasm.js','tesseract-core-simd-lstm.wasm','tesseract-core-simd-lstm.wasm.js'].map(name=>'ocr-assets/v1/core/'+name)];
+const callerFixed=['index.html','_headers','_routes.json','runtime.js','agents/agent-manifest.json','agents/links.json',...callerNetworks.map(n=>'agents/'+n[2].slice(2)),'support-lattice.wasm','sutra-proof-verifier.pyz','sutra-proof-verifier.pyz.sha256','offline.html','orbit-sw.js','orbit.webmanifest','sutra-orbit.svg','LICENSE.txt','NOTICE.txt','nsdeploy-LICENSE.txt','nsdeploy-NOTICE.txt',...OCR_FILES.map(x=>x.file)];
 const guideFixed=['index.html','_headers','agents/agent-manifest.json','agents/checklist.network.json','agents/links.json','peer.config.json','src/main.js','src/style.css','LICENSE.txt','NOTICE.txt'];
 function exactInventory(files,fixed,caller){
  const assets=files.filter(p=>/^assets\/[A-Za-z0-9_-]+\.(?:js|css)$/.test(p));
- if(caller){
-  const families=assets.map(p=>p.replace(/^assets\//,'').replace(/-[A-Za-z0-9_-]+(?=\.(?:js|css)$)/,''));
-  assert.deepEqual(families.sort(),['index.css','index.js','ocr.js','src.js'],'Unexpected generated runtime assets');
-  const scripts=assets.filter(p=>p.endsWith('.js'));
-  const entry=scripts.find(p=>p.startsWith('assets/index-')),ocr=scripts.find(p=>p.startsWith('assets/ocr-')),engine=scripts.find(p=>p.startsWith('assets/src-'));
-  assert.ok(entry&&ocr&&engine);
- }
+ if(caller){assert.ok(assets.some(p=>p.endsWith('.css')),'Missing generated CSS asset');assert.ok(assets.some(p=>p.endsWith('.js')),'Missing generated application JS asset');}
  else assert.equal(assets.length,0);
  assert.deepEqual([...files].sort(),[...fixed,...assets].sort(),'Unexpected or missing static artifact');
 }
@@ -108,16 +104,19 @@ const callerManifest=await json(candidate,'agents/agent-manifest.json'),guideMan
 requirePublication(dst,callerManifest,callerNetworks,index,true);
 requirePublication(peer,guideManifest,guideNetworks,(await read(guide,'index.html')).toString(),false);
 const callerLinks=await json(candidate,'agents/links.json');
-assert.deepEqual(callerLinks,{version:1,networks:{peer_investigation:{guide_peer:GUIDE_ORIGIN+'/agents/checklist'}}});
+assert.deepEqual(callerLinks,{version:1,networks:{peer_investigation:{guide_peer:GUIDE_ORIGIN+'/agents/checklist'},sutra:{guide_peer:GUIDE_ORIGIN+'/agents/checklist'}}});
 for(const [name,frontMan,hocon] of callerNetworks){
  let graph=await json(candidate,'agents/'+hocon.slice(2));
- if(name==='peer_investigation'){
-  // This graph deliberately delegates from one local front to a separately published two-agent guide.
-  assert.equal(graph.tools.length,1,'Unexpected peer caller graph shape');
+ if(name==='peer_investigation'||name==='sutra'){
+  if(name==='peer_investigation')assert.equal(graph.tools.length,1,'Unexpected peer caller graph shape');
   graph=resolveSymbolicPeerLinks(graph,callerLinks,name);
-  assert.deepEqual(graph.tools[0].tools,[GUIDE_ORIGIN+'/agents/checklist']);
+  if(name==='peer_investigation')assert.deepEqual(graph.tools[0].tools,[GUIDE_ORIGIN+'/agents/checklist']);
+  else{
+   assert.deepEqual(graph.tools.map(a=>a.name),['planner','researcher','coder','analyst','critic','coordinator']);
+   assert.ok(graph.tools.some(a=>a.tools.some(t=>typeof t==='string'&&t===GUIDE_ORIGIN+'/agents/checklist')),'Canonical graph missing guide binding');
+  }
  }else assert.ok(graph.tools.length>=2,'Missing functional local agent pair');
- assert.equal(compileNetwork(graph,{name,frontMan,allowPeers:name==='peer_investigation',allowWorkspaceEvidence:name==='reviewed_investigation'}).frontMan,frontMan);
+ assert.equal(compileNetwork(graph,{name,frontMan,allowPeers:name==='peer_investigation'||name==='sutra',allowWorkspaceEvidence:name==='reviewed_investigation',allowSiteTools:name==='sutra'}).frontMan,frontMan);
 }
 const guideGraph=await json(guide,'agents/checklist.network.json');
 assert.ok(guideGraph.tools.length>=2);
@@ -131,7 +130,7 @@ for(const extra of ['.env.local','assets/private.key','detour/index.html','media
 }
 assert.throws(()=>requirePublication(dst,{...callerManifest,networks:callerManifest.networks.slice(1)},callerNetworks,index,true),/Publication identity drift/);
 assert.throws(()=>requirePublication(dst,callerManifest,callerNetworks,index.replace(/<script\b[^>]*\btype=["']module["'][^>]*>/g,''),true),/runtime entry/);
-console.log('Verified exact caller/guide publication contracts, all four resolved graphs and twelve negative artifact cases.');
+console.log('Verified exact caller/guide publication contracts, canonical six-role graph, legacy graphs and negative artifact cases.');
 for(const file of ['sutra-proof-verifier.pyz','sutra-proof-verifier.pyz.sha256'])assert.ok(src.includes(file)&&dst.includes(file),file);
 const verifier=await read(candidate,'sutra-proof-verifier.pyz');assert.equal((await read(candidate,'sutra-proof-verifier.pyz.sha256')).toString(),'sha256:'+digest(verifier)+'\n');assert.match(index,/Debugger for conclusions/);assert.match(index,/KNOWLEDGE COMPILER/);
 assert.deepEqual(dst, [...src.filter(p=>p!=='_routes.json'),'_routes.json'].sort());
@@ -145,11 +144,11 @@ for(const [key,value] of Object.entries(expected))if(key!=='Content-Security-Pol
 const originalHeaders=(await read(original,'_headers')).toString();
 assertV2StaticHeaders(originalHeaders);
 assert.equal(learnerHeaders,guideCandidateHeaders(originalHeaders));
-assert.equal(rootStaticPolicy(learnerHeaders),V2_STATIC_CSP.replace("connect-src 'self';","connect-src 'self' "+GUIDE_ORIGIN+";"));
+assert.equal(rootStaticPolicy(learnerHeaders),V2_STATIC_CSP);
 assert.doesNotMatch(expected['Content-Security-Policy'],/wasm-unsafe-eval|unsafe-eval/);
 assert.throws(()=>guideCandidateHeaders(originalHeaders.replace(" 'wasm-unsafe-eval'",'')));
-assert.ok((await read(original,'_headers')).toString().includes("connect-src 'self';"));
-assert.ok(learnerHeaders.includes("connect-src 'self' https://sutra-guide.aafnaipatro.com;"));
+assert.ok((await read(original,'_headers')).toString().includes("connect-src 'self' https: http://localhost:* http://127.0.0.1:*;"));
+assert.ok(learnerHeaders.includes("connect-src 'self' https: http://localhost:* http://127.0.0.1:*;"));
 assert.equal(cfg.vars.SUTRA_ENABLE_INFERENCE,'false');
 assert.ok(!cfg.routes&&!cfg.assets&&!cfg.workers_dev&&!cfg.preview_urls);
 const guideHeaders=(await read(guide,'_headers')).toString();

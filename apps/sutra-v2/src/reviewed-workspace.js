@@ -476,6 +476,23 @@ async function work(fn){
 // Autonomous browser OCR admission is a local user-supplied source import, not
 // an approval to believe its contents or contact a model. Preserve the existing
 // reviewed-workspace revision/invalidation and source capacity rules.
+export function readBrowserAgentWorkspace(){
+ const current=semanticCurrent,investigation=current?.report?.investigation;
+ return Object.freeze({
+  question:String(by('question')?.value??'').slice(0,2000),
+  sourceCount:sources.length,
+  bindingCount:bindings.length,
+  proposalCount:stagedProposals.length,
+  visibleStatus:String(by('status')?.textContent??'').slice(0,2000),
+  current:current?Object.freeze({
+   versionText:current.versionText,
+   versionPin:current.digest,
+   triage:String(investigation?.triage?.state??'UNKNOWN').slice(0,100),
+   candidateCount:Array.isArray(investigation?.candidates)?investigation.candidates.length:0
+  }):null
+ });
+}
+
 export async function admitLocalOCRSource(candidate,{questionCandidate='',isCurrent=()=>true}={}){
  if(!candidate||Object.keys(candidate).sort().join(',')!=='id,lineage,text'||candidate.lineage!=='unverified_local_ocr'||
     typeof candidate.id!=='string'||!/^ocr_[a-f0-9]{32}$/.test(candidate.id)||
