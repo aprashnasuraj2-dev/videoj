@@ -1,6 +1,6 @@
 {
   "version": "sutra-v2-threat-model-v1",
-  "updated": "2026-11-25",
+  "updated": "2026-11-29",
   "scope": "SUTRA browser/runtime, evidence pipeline, synthetic action authority/witness laboratory, inference boundary, and planned multi-provider BYOK workspace. This is an executable engineering register, not a security certification.",
   "nonClaims": [
     "A model, peer, signature, hash, receipt, witness, or provenance record does not establish factual truth.",
@@ -69,6 +69,10 @@
     {
       "id": "storage-attacker",
       "authority": "May replace/corrupt one local store in modeled rollback tests. Coordinated privileged rollback of all trust domains remains open."
+    },
+    {
+      "id": "local-ocr-worker",
+      "authority": "Extracts unverified user-supplied image text locally. No source truth, numeric admission, provider disclosure or model authority."
     }
   ],
   "assets": [
@@ -122,6 +126,12 @@
     },
     {
       "id": "exported-trace",
+      "confidentiality": "high",
+      "integrity": "high",
+      "availability": "medium"
+    },
+    {
+      "id": "local-image-ocr",
       "confidentiality": "high",
       "integrity": "high",
       "availability": "medium"
@@ -190,6 +200,13 @@
       "to": "action-authority",
       "allowed": "private local durable store under documented assumptions",
       "forbidden": "claim that signatures alone prevent privileged coordinated rollback"
+    },
+    {
+      "id": "B10-browser-ocr",
+      "from": "browser-host",
+      "to": "local-ocr-worker",
+      "allowed": "bounded user-supplied image pixels and same-origin pinned OCR runtime assets",
+      "forbidden": "automatic external upload, credential release, or numeric and action authority from OCR text"
     }
   ],
   "threats": [
@@ -953,6 +970,61 @@
         "V2-P06-REFINE",
         "V2-RUNTIME-02",
         "V2-P05-ROLLBACK",
+        "V2-P22-RELEASE"
+      ]
+    },
+    {
+      "id": "T28-ocr-untrusted-text",
+      "severity": "high",
+      "category": [
+        "integrity",
+        "privacy",
+        "availability"
+      ],
+      "mechanism": "A hostile or misrecognized image contains instruction-like text or fabricated quantities, or image dimensions exhaust local worker capacity.",
+      "invariant": "Admit local OCR only as unverified source text; the reviewed compiler retains independent binding admission and no provider disclosure is implied. Worker and image bounds apply.",
+      "evidence": [
+        {
+          "path": "apps/sutra-v2/src/reviewed-workspace.js",
+          "test": "export async function admitLocalOCRSource"
+        },
+        {
+          "path": "apps/sutra-v2/test/ocr-queue.test.mjs",
+          "test": "OCRQueue"
+        },
+        {
+          "path": "apps/sutra-v2/test/ocr-browser.cjs",
+          "test": "unverified_local_ocr"
+        }
+      ],
+      "openGates": [
+        "V2-P01-THREAT",
+        "V2-P03-TAINT",
+        "V2-P22-RELEASE"
+      ]
+    },
+    {
+      "id": "T29-retired-credential-publication",
+      "severity": "critical",
+      "category": [
+        "confidentiality",
+        "integrity"
+      ],
+      "mechanism": "A stale handle or late response is reused after local credential removal, or the operator mistakes removal for revocation of already-disclosed bytes.",
+      "invariant": "Retire local identity, refuse new or late authority, preserve published history and conservative budget without claiming recall or remote deletion.",
+      "evidence": [
+        {
+          "path": "packages/sutra-inference/test/credential-vault.test.mjs",
+          "test": "removed and cleared opaque profile identifiers cannot be recycled"
+        },
+        {
+          "path": "packages/sutra-inference/test/provider-workspace.test.mjs",
+          "test": "already published results remain historical data after local credential removal"
+        }
+      ],
+      "openGates": [
+        "V2-P01-THREAT",
+        "V2-P04-CONSENT",
         "V2-P22-RELEASE"
       ]
     }

@@ -378,7 +378,8 @@
         "docs/sutra-v2/tools/checklist.test.mjs",
         "docs/sutra-v2/tools/evidence-delta.mjs",
         "docs/sutra-v2/tools/evidence-delta.test.mjs",
-        "docs/sutra-v2/tools/verify-evidence-delta-ci.mjs"
+        "docs/sutra-v2/tools/verify-evidence-delta-ci.mjs",
+        "docs/sutra-v2/evaluation/ocr-npm-metadata.json"
       ],
       "requiredWorkflows": [
         "Validate SUTRA knowledge kernel"

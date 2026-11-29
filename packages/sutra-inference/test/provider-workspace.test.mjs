@@ -372,3 +372,5 @@ test('revocation while provider response is pending fences late publication even
  await assert.rejects(w.execute(input,{assertDispatchCurrent:()=>{throw Error('STALE');}}),/STALE/);
  assert.equal(contacts,1);
 });
+
+test('already published results remain historical data after local credential removal; no new dispatch is authorized',async()=>{let contacts=0;const w=make(async()=>{contacts++;return {actualInputBytes:5,actualOutputTokens:2,value:{text:'published observation'}};});const a=w.addProfile({providerId:'provider-a',label:'Work',credential:alpha}),input={handle:a.handle,model:'alpha-small',inputBytes:10,maxOutputTokens:10,operation:{q:'public'}};const result=await w.execute(input),before=JSON.stringify(result);w.removeProfile(a.handle);assert.equal(JSON.stringify(result),before);assert.equal(result.value.text,'published observation');assert.equal(before.includes(alpha),false);await assert.rejects(w.execute(input));assert.equal(contacts,1);assert.equal(w.budgetSnapshot().global.used.calls,1);assert.equal(w.budgetSnapshot().global.used.actualOutputTokens,2);});
