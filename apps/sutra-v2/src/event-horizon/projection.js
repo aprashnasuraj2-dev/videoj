@@ -22,7 +22,8 @@ export function projectTaskRun(run,events=[]){
  }
  for(const t of run.tasks.slice(0,64)){
   if(!valid(t.id)||tasks.has(t.id))continue;
-  const routeAttempts=Array.isArray(t.routeAttempts)?t.routeAttempts.slice(0,16).map(a=>({routeId:safe(a.routeId),phase:safe(a.phase??a.status)})):[],dispatched=routeAttempts.some(a=>a.phase==='dispatch-attempt'),responseObserved=routeAttempts.some(a=>a.phase==='response');
+  const routeAttempts=Array.isArray(t.routeAttempts)?t.routeAttempts.slice(0,16).map(a=>({routeId:safe(a.routeId),phase:safe(a.phase??a.status)})):[];
+  const taskProviderEvents=events.filter(e=>e?.runId===run.runId&&e?.version===run.version&&e?.origin===run.origin&&e?.type==='provider.phase'&&e?.payload?.taskId===t.id),dispatched=taskProviderEvents.some(e=>e.payload.phase==='dispatch-attempt'),responseObserved=taskProviderEvents.some(e=>e.payload.phase==='response');
   const n=entity(run.runId,'task',t.id,t.id,t.status,{taskKind:safe(t.kind),agentId:safe(t.agentId),waitingFor:Array.isArray(t.waitingFor)?t.waitingFor.filter(valid):[],routeAttempts,consultationSlots:Array.isArray(t.consultationSlots)?t.consultationSlots.slice(0,16).map(a=>({slotId:safe(a.slotId),phase:safe(a.phase??a.status)})):[],outcomeState:classifyOutcomeState({status:state(t.status),dispatched,responseObserved,recoverable:['partial','paused','stale','incomplete','unadmitted'].includes(state(t.status))})});
   tasks.set(t.id,n);nodes.push(n);
   if(agents.has(t.agentId))edges.push(relation(agents.get(t.agentId).key,n.key,'assignment','admitted manifest'));
@@ -50,7 +51,7 @@ export function createResearchProjection({maxNodes=512,maxEvents=120}={}){
   if(!nodes.has(n.key)&&nodes.size>=maxNodes){overflow=true;return null;}
   nodes.set(n.key,n);return n;
  }
- function update(n,status){return add(n.kind,n.id,n.label,status,{...Object.fromEntries(Object.entries(n).filter(([k])=>!['key','kind','id','label','status'].includes(k)))});}
+ function update(n,status){return add(n.kind,n.id,n.label,status,{...Object.fromEntries(Object.entries(n).filter(([k])=>!['key','kind','id','label','status','outcomeState'].includes(k)))});}
  function link(a,b,kind,authority){
   if(!a||!b||a.key===b.key)return;
   const e=relation(a.key,b.key,kind,authority);if(edges.size>=maxNodes*2&&!edges.has(e.key)){overflow=true;return;}
