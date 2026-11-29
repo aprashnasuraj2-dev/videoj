@@ -70,6 +70,13 @@ export async function projectInvestigationObjectGraph(versionText,expectedPin){
  add('source:question','source',contract.question.digest,'USER_STATEMENT','recorded');
  add('question','question',contract.question.digest,'REVIEWED_CONTRACT','reviewed',['source:question']);
  edge('question','source:question','provenance',false,'REVIEWED_CONTRACT');
+ edge('question','source:question','derives_from',true,'QUESTION_BYTE_DEPENDENCY');
+
+ const planId='plan:candidate_batch',planDigest=await casePin(wire.batchText);
+ add(planId,'plan',planDigest,'REVIEWED_CANDIDATE_BATCH','reviewed',['question']);
+ edge(planId,'question','derives_from',true,'REVIEWED_CANDIDATE_BATCH');
+ edge(planId,'question','plans_for',false,'REVIEWED_CANDIDATE_BATCH');
+
  for(const source of contract.sources){
   const sourceId='source:'+source.id,evidenceId='evidence:'+source.id;
   add(sourceId,'source',source.digest,'DECLARED_SOURCE_BYTES','recorded');
@@ -79,13 +86,19 @@ export async function projectInvestigationObjectGraph(versionText,expectedPin){
  }
  for(const binding of contract.bindings){
   const evidenceId=evidenceIds.get(binding.span.sourceId);if(!evidenceId)fail('OBJECT_GRAPH_SOURCE');
+  const observationId='observation:'+binding.id,observationDigest=await digest({sourceId:binding.span.sourceId,start:binding.span.start,end:binding.span.end,quote:binding.span.quote});
+  add(observationId,'observation',observationDigest,'REVIEWED_SOURCE_SPAN','reviewed',[evidenceId]);
+  edge(observationId,evidenceId,'provenance',false,'REVIEWED_CONTRACT');
+  edge(observationId,evidenceId,'derives_from',true,'SOURCE_SPAN_DEPENDENCY');
   const quantityId='quantity:'+binding.id,contentDigest=await digest({sourceId:binding.span.sourceId,start:binding.span.start,end:binding.span.end,quote:binding.span.quote,type:binding.type});
-  add(quantityId,'quantity',contentDigest,'COMPILER_ADMITTED_SPAN','reviewed',[evidenceId]);
-  edge(quantityId,evidenceId,'derives_from',true,'COMPILER_ADMISSION');
+  add(quantityId,'quantity',contentDigest,'COMPILER_ADMITTED_SPAN','reviewed',[observationId]);
+  edge(quantityId,observationId,'derives_from',true,'COMPILER_ADMISSION');
+  edge(quantityId,observationId,'observes',false,'COMPILER_ADMISSION');
  }
  for(const candidate of investigation.candidates){
   const candidateId='candidate:'+candidate.id,candidateDigest=await digest({id:candidate.id,meaning:candidate.meaning,meaningStatus:candidate.meaningStatus,facets:candidate.facets});
-  add(candidateId,'candidate_interpretation',candidateDigest,'REVIEWED_ANNOTATION','review_required',['source:question']);
+  add(candidateId,'candidate_interpretation',candidateDigest,'REVIEWED_ANNOTATION','review_required',['question']);
+  edge(candidateId,'question','derives_from',true,'QUESTION_INTERPRETATION_DEPENDENCY');
   edge(candidateId,'question','interprets',false,'REVIEWED_ANNOTATION');
   for(const facet of FACETS){
    const value=candidate.facets[facet];if(!value?.statement)continue;
@@ -96,25 +109,56 @@ export async function projectInvestigationObjectGraph(versionText,expectedPin){
    for(const evidenceId of refs)edge(definitionId,evidenceId,'provenance',false,'REVIEWED_ANNOTATION');
   }
   if(candidate.admission!=='ADMITTED'||!candidate.computation?.proposalDigest)continue;
+  const hypothesisId='hypothesis:'+candidate.id,hypothesisDigest=await digest({candidateId:candidate.id,proposalDigest:candidate.computation.proposalDigest,meaning:candidate.meaning});
+  add(hypothesisId,'hypothesis',hypothesisDigest,'REVIEWED_CANDIDATE','unverified',[candidateId]);
+  edge(hypothesisId,candidateId,'derives_from',true,'REVIEWED_CANDIDATE');
+  edge(hypothesisId,candidateId,'refines',false,'REVIEWED_CANDIDATE');
+  edge(planId,hypothesisId,'plans_for',false,'REVIEWED_CANDIDATE_BATCH');
+
+  const bindingIds=candidate.computation.bindingIds??[],quantityIds=bindingIds.map(id=>'quantity:'+id).filter(id=>objects.some(x=>x.id===id));
+  const assumptionId='assumption:'+candidate.id,assumptionDigest=await digest({candidateId:candidate.id,bindingIds,condition:'Reviewed values and declared types are used conditionally; empirical applicability remains unverified.'});
+  add(assumptionId,'assumption',assumptionDigest,'SYSTEM_METHOD_CONDITION','unverified',quantityIds.slice(0,32));
+
   const computationId='computation:'+candidate.id;
-  add(computationId,'computation',candidate.computation.proposalDigest,'REVIEWED_COMPILER',candidate.computation.status??'unresolved');
-  for(const bindingId of candidate.computation.bindingIds??[]){
-   const quantityId='quantity:'+bindingId;if(objects.some(x=>x.id===quantityId))edge(computationId,quantityId,'computes',true,'COMPILER_ADMISSION');
-  }
+  add(computationId,'computation',candidate.computation.proposalDigest,'REVIEWED_COMPILER',candidate.computation.status??'unresolved',[hypothesisId,assumptionId,...quantityIds].slice(0,32));
+  edge(computationId,hypothesisId,'derives_from',true,'REVIEWED_COMPILER');
+  edge(computationId,assumptionId,'assumes',true,'CONDITIONAL_METHOD');
+  for(const quantityId of quantityIds)edge(computationId,quantityId,'computes',true,'COMPILER_ADMISSION');
+
+  const receiptId='receipt:'+candidate.id,receiptDigest=await digest({candidateId:candidate.id,proposalDigest:candidate.computation.proposalDigest,status:candidate.computation.status,bindingIds});
+  add(receiptId,'receipt',receiptDigest,'COMPILER_REPLAY_RECEIPT','recorded',[computationId]);
+  edge(receiptId,computationId,'derives_from',true,'COMPILER_REPLAY');
+  edge(receiptId,computationId,'records',false,'COMPILER_REPLAY');
+
+  const proofId='proof:'+candidate.id,proofDigest=await digest({candidateId:candidate.id,receiptDigest,scope:'Deterministic conditional computation only; no empirical truth claim.'});
+  add(proofId,'proof',proofDigest,'DETERMINISTIC_CONDITIONAL_REPLAY','conditional_only',[receiptId]);
+  edge(proofId,receiptId,'derives_from',true,'DETERMINISTIC_REPLAY');
+  edge(proofId,computationId,'proves',true,'DETERMINISTIC_REPLAY');
+
   const claimId='claim:'+candidate.id,claimDigest=await digest({candidateId:candidate.id,proposalDigest:candidate.computation.proposalDigest,status:candidate.computation.status});
-  add(claimId,'claim',claimDigest,'CONDITIONAL_COMPUTATION',candidate.computation.status??'unresolved',[computationId]);
-  edge(claimId,computationId,'derives_from',true,'REVIEWED_COMPILER');
+  add(claimId,'claim',claimDigest,'CONDITIONAL_COMPUTATION',candidate.computation.status??'unresolved',[proofId]);
+  edge(claimId,proofId,'derives_from',true,'REVIEWED_COMPILER');
   edge(claimId,'question','answers',false,'CONDITIONAL_ONLY');
   edge(claimId,candidateId,'refines',false,'CONDITIONAL_ONLY');
  }
+ const claimIds=objects.filter(x=>x.kind==='claim').map(x=>x.id),hypothesisIds=objects.filter(x=>x.kind==='hypothesis').map(x=>x.id);
+ const decisionId='decision:triage',decisionDigest=await digest({triage:investigation.triage,decisionAuthority:'NONE'});
+ add(decisionId,'decision',decisionDigest,'SYSTEM_TRIAGE_NO_DECISION_AUTHORITY','classification_only',claimIds.slice(0,32));
+ edge(decisionId,'question','derives_from',true,'SYSTEM_TRIAGE_DEPENDENCY');
+ edge(decisionId,'question','answers',false,'NON_AUTHORITATIVE_TRIAGE');
+ for(const claimId of claimIds)edge(decisionId,claimId,'derives_from',true,'SYSTEM_TRIAGE_DEPENDENCY');
+ for(const hypothesisId of hypothesisIds)edge(decisionId,hypothesisId,'refines',false,'NON_AUTHORITATIVE_TRIAGE');
+
  if(wire.previousDigest){
   add('revision:previous','revision',wire.previousDigest,'PINNED_PARENT_REFERENCE','historical_parent_unreplayed');
  }
- add('revision:current','revision',expectedPin,'PINNED_VERSION_REPLAY','replayed');
+ add('revision:current','revision',expectedPin,'PINNED_VERSION_REPLAY','replayed',[planId,decisionId]);
  if(wire.previousDigest)edge('revision:current','revision:previous','revises',true,'PINNED_VERSION_REPLAY');
- for(const claim of objects.filter(x=>x.kind==='claim'))edge('revision:current',claim.id,'derives_from',true,'PINNED_VERSION_REPLAY');
+ edge('revision:current',planId,'derives_from',true,'PINNED_VERSION_REPLAY');
+ edge('revision:current',decisionId,'derives_from',true,'PINNED_VERSION_REPLAY');
+ for(const claimId of claimIds)edge('revision:current',claimId,'derives_from',true,'PINNED_VERSION_REPLAY');
  const graph=createKnowledgeObjectGraph({versionDigest:expectedPin,objects,edges});
- return freeze({graph,report,qualification:'Typed graph reconstructed only after exact canonical version replay. Derived content digests bind admitted projection payloads. Conditional claims remain conditional; parent revision is only a pinned reference unless separately replayed. No node grants truth, consent or execution authority.'});
+ return freeze({graph,report,qualification:'Typed graph reconstructed only after exact canonical version replay. Observations are reviewed source spans; assumptions are explicit conditional-method constraints; hypotheses are reviewed candidates; receipts/proofs establish only deterministic replay structure; triage is a non-authoritative classification. No node grants empirical truth, consent, permission or execution authority.'});
 }
 // Sealing is not authorization, source authenticity or truth; it binds exact input
 // bytes. The caller retains the pin independently from the artifact.

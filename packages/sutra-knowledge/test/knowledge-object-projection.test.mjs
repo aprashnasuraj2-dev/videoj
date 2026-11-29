@@ -3,17 +3,24 @@ import {livingFixture} from '../examples/living-investigation.mjs';
 import {projectInvestigationObjectGraph} from '../investigation-revision.js';
 import {incrementalKnowledgeInvalidation} from '../knowledge-object-graph.js';
 const verifier=fileURLToPath(new URL('../reference/verify_knowledge_object_graph.py',import.meta.url));
-test('canonical replay projects source, evidence, quantity, interpretation, computation, claim and revision nodes',async()=>{
+test('canonical replay projects the full typed investigation object vocabulary without granting truth authority',async()=>{
  const v=await livingFixture('finance'),p=await projectInvestigationObjectGraph(v.versionText,v.digest),kinds=new Set(p.graph.nodes.map(x=>x.kind));
- for(const kind of ['source','evidence','quantity','definition','candidate_interpretation','computation','claim','question','revision'])assert.equal(kinds.has(kind),true,kind);
- assert.equal(kinds.has('decision'),false);assert.equal(kinds.has('proof'),false);assert.equal(kinds.has('receipt'),false);
- assert.match(p.qualification,/No node grants truth/);assert.equal(p.graph.versionDigest,v.digest);
+ for(const kind of ['source','evidence','observation','quantity','definition','claim','assumption','hypothesis','candidate_interpretation','decision','plan','computation','proof','receipt','question','revision'])assert.equal(kinds.has(kind),true,kind);
+ const decision=p.graph.nodes.find(x=>x.id==='decision:triage'),proofs=p.graph.nodes.filter(x=>x.kind==='proof');
+ assert.equal(decision.provenance.authority,'SYSTEM_TRIAGE_NO_DECISION_AUTHORITY');assert.equal(decision.state,'classification_only');
+ assert.ok(proofs.length>0&&proofs.every(x=>x.provenance.authority==='DETERMINISTIC_CONDITIONAL_REPLAY'&&x.state==='conditional_only'));
+ assert.match(p.qualification,/No node grants empirical truth, consent, permission or execution authority/);assert.equal(p.graph.versionDigest,v.digest);
 });
-test('secondary source invalidation reaches only its admitted computation/claim plus current revision',async()=>{
+test('secondary source invalidation crosses evidence/observation into only dependent conditional calculations and triage',async()=>{
  const v=await livingFixture('finance'),{graph}=await projectInvestigationObjectGraph(v.versionText,v.digest);
  const affected=incrementalKnowledgeInvalidation(graph,['source:secondary']).affected;
- for(const id of ['source:secondary','evidence:secondary','quantity:second','quantity:other','computation:secondary_view','claim:secondary_view','revision:current'])assert.ok(affected.includes(id),id);
- for(const id of ['quantity:first','quantity:baseline','computation:primary_view','claim:primary_view'])assert.equal(affected.includes(id),false,id);
+ for(const id of ['source:secondary','evidence:secondary','observation:second','observation:other','quantity:second','quantity:other','computation:secondary_view','receipt:secondary_view','proof:secondary_view','claim:secondary_view','decision:triage','revision:current'])assert.ok(affected.includes(id),id);
+ for(const id of ['quantity:first','quantity:baseline','computation:primary_view','receipt:primary_view','proof:primary_view','claim:primary_view'])assert.equal(affected.includes(id),false,id);
+});
+test('question-byte invalidation reaches plan, interpretations, hypotheses, computations and current revision',async()=>{
+ const v=await livingFixture('finance'),{graph}=await projectInvestigationObjectGraph(v.versionText,v.digest),affected=incrementalKnowledgeInvalidation(graph,['source:question']).affected;
+ for(const id of ['source:question','question','plan:candidate_batch','decision:triage','revision:current'])assert.ok(affected.includes(id),id);
+ for(const kind of ['candidate_interpretation','hypothesis','computation','receipt','proof','claim'])for(const node of graph.nodes.filter(x=>x.kind===kind))assert.ok(affected.includes(node.id),node.id);
 });
 test('revised version carries pinned parent revision without pretending parent replay',async()=>{
  const parent=await livingFixture('engineering'),child=await livingFixture('engineering',{revised:true,previousDigest:parent.digest});
