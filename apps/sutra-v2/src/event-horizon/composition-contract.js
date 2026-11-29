@@ -136,29 +136,32 @@ function admitLimits(x){
  for(const [k,min,max] of [['maxDepth',1,8],['maxAgents',1,64],['maxModelCalls',0,64],['maxToolCalls',0,128],['maxContextBytes',1024,1048576],['timeoutMs',1000,600000]])if(!Number.isSafeInteger(x[k])||x[k]<min||x[k]>max)fail('COMPOSITION_LIMITS');
  return freeze({...x});
 }
-export function estimateComposition({definition=null,workflowIds=[],objective='',limits=DEFAULT_EXECUTION_LIMITS,assumptions={}}={}){
+export function estimateComposition({definition=null,workflowIds=[],requirements=[],objective='',limits=DEFAULT_EXECUTION_LIMITS,assumptions={}}={}){
  const admittedLimits=admitLimits(limits);
- if(typeof objective!=='string'||objective.length>1000||!unique(workflowIds,16)||workflowIds.some(id=>!workflowRegistry.some(w=>w.id===id))||!plain(assumptions))fail('COMPOSITION_ESTIMATE');
- let agentCount=0,maxDepth=0,toolCalls=0;
- if(definition!==null){const d=admitDesign(definition),a=delegationAnalysis(d.definition);agentCount=a.definitionCount;maxDepth=a.maxDepth;toolCalls=a.edgeCount;}
+ if(typeof objective!=='string'||objective.length>1000||!unique(workflowIds,16)||workflowIds.some(id=>!workflowRegistry.some(w=>w.id===id))||!unique(requirements,capabilityCatalog.length)||requirements.some(id=>!descriptorById.has(id))||!plain(assumptions))fail('COMPOSITION_ESTIMATE');
+ let agentCount=0,maxDepth=0,delegationEdges=0;
+ if(definition!==null){const d=admitDesign(definition),a=delegationAnalysis(d.definition);agentCount=a.definitionCount;maxDepth=a.maxDepth;delegationEdges=a.edgeCount;}
  const workflows=workflowIds.map(id=>workflowRegistry.find(w=>w.id===id));
+ const covered=new Set(workflows.flatMap(w=>w.capabilities)),missingCapabilities=requirements.filter(id=>!covered.has(id));
  const modelRoutes=workflows.filter(w=>['model','hybrid'].includes(w.kind)).length;
- const modelCallLowerBound=agentCount?Math.max(modelRoutes?1:0,2*agentCount-1):modelRoutes;
+ const toolCallLowerBound=workflows.filter(w=>['deterministic','host','hybrid'].includes(w.kind)).length;
+ const modelCallLowerBound=agentCount&&modelRoutes?Math.max(modelRoutes,2*agentCount-1):modelRoutes;
  const contextBytes=encoder.encode(objective).length+(definition?encoder.encode(JSON.stringify(definition)).length:0);
  const perCallLatencyMs=Number.isSafeInteger(assumptions.perModelCallLatencyMs)&&assumptions.perModelCallLatencyMs>=0?assumptions.perModelCallLatencyMs:null;
  const perCallCostMicros=Number.isSafeInteger(assumptions.perModelCallCostMicros)&&assumptions.perModelCallCostMicros>=0?assumptions.perModelCallCostMicros:null;
  const estimatedLatencyMs=perCallLatencyMs===null?null:modelCallLowerBound*perCallLatencyMs;
  const estimatedCostMicros=perCallCostMicros===null?null:modelCallLowerBound*perCallCostMicros;
  const reasons=[];
+ if(missingCapabilities.length)reasons.push('capability_gap');
  if(agentCount>admittedLimits.maxAgents)reasons.push('agent_limit');
  if(maxDepth>admittedLimits.maxDepth)reasons.push('depth_limit');
  if(modelCallLowerBound>admittedLimits.maxModelCalls)reasons.push('model_call_limit');
- if(toolCalls>admittedLimits.maxToolCalls)reasons.push('tool_call_limit');
+ if(toolCallLowerBound>admittedLimits.maxToolCalls)reasons.push('tool_call_limit');
  if(contextBytes>admittedLimits.maxContextBytes)reasons.push('context_limit');
  if(estimatedLatencyMs!==null&&estimatedLatencyMs>admittedLimits.timeoutMs)reasons.push('deadline_limit');
- return freeze({feasible:reasons.length===0,reasons,agentCount,maxDepth,toolCalls,modelCallLowerBound,contextBytes,
+ return freeze({feasible:reasons.length===0,reasons,missingCapabilities,agentCount,maxDepth,delegationEdges,toolCallLowerBound,modelCallLowerBound,contextBytes,
   estimatedLatencyMs,estimatedCostMicros,units:{estimatedLatencyMs:'ms',estimatedCostMicros:'micros'},limits:admittedLimits,
-  qualification:'Structural lower bounds only. Null cost/latency means unknown; no provider price, billing or completion is inferred.'});
+  qualification:'Structural lower bounds only. Delegation edges are not counted as tool calls. Null cost/latency means unknown; no provider price, billing or completion is inferred.'});
 }
 export function selectComposition(candidates,{requireIndependentEvidence=false,independenceCheck=null}={}){
  if(!Array.isArray(candidates)||!candidates.length||candidates.length>32||requireIndependentEvidence&&typeof independenceCheck!=='function')fail('SELECTION_INPUT');
@@ -205,13 +208,14 @@ export async function verifyCompositionPlan(sealed){
 }
 export function executionEligibility(sealed){
  if(!sealed?.preview||sealed.preview.schema!==COMPOSITION_PLAN_SCHEMA)return freeze({eligible:false,reasons:['invalid_plan']});
- const p=sealed.preview,a=delegationAnalysis(p.definition),modelWorkflows=p.requirements.some(id=>['candidate_plan','challenge','peer_critique'].includes(id));
- const modelLower=modelWorkflows?2*a.definitionCount-1:0,reasons=[];
+ const p=sealed.preview,a=delegationAnalysis(p.definition),descriptors=p.requirements.map(id=>descriptorById.get(id));
+ const modelWorkflows=descriptors.some(d=>d?.constraints.requiresModel),modelLower=modelWorkflows?2*a.definitionCount-1:0;
+ const toolLower=descriptors.filter(d=>d&&!d.constraints.requiresModel&&d.allowedTools.length).length,reasons=[];
  if(a.definitionCount>p.limits.maxAgents)reasons.push('agent_limit');
  if(a.maxDepth>p.limits.maxDepth)reasons.push('depth_limit');
  if(modelLower>p.limits.maxModelCalls)reasons.push('model_call_limit');
- if(a.edgeCount>p.limits.maxToolCalls)reasons.push('tool_call_limit');
- return freeze({eligible:reasons.length===0,reasons,required:{agents:a.definitionCount,depth:a.maxDepth,modelCallLowerBound:modelLower,toolCalls:a.edgeCount},limits:p.limits});
+ if(toolLower>p.limits.maxToolCalls)reasons.push('tool_call_limit');
+ return freeze({eligible:reasons.length===0,reasons,required:{agents:a.definitionCount,depth:a.maxDepth,modelCallLowerBound:modelLower,toolCallLowerBound:toolLower,delegationEdges:a.edgeCount},limits:p.limits});
 }
 
 export const compositionEvaluationCorpus=freeze([
