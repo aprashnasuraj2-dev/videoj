@@ -36,8 +36,22 @@
           "positiveTests": "Clean locked npm build and SHA256 verification",
           "adversarialTests": "Alter lockfile, binary or checkout identity; reject stale evidence",
           "verificationMethod": "Clean CI and artifact manifest",
-          "status": "Researching",
-          "evidence": [],
+          "status": "Candidate acceptance verified; canonical release not closed",
+          "evidence": [
+            {
+              "id": "V2-P00-REPRO",
+              "sourceRevision": "2df59e53cc6edfdc27a66b93e80b5699dde61b59",
+              "run": 46245735569,
+              "job": 141292336334,
+              "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46245735569/job/141292336334",
+              "description": "Two clean detached exact-source builds compare complete SHA-256 manifests with pinned Node/npm/Rust/Python identities and dependency lock; runner image identity recorded, no universal reproducibility claim.",
+              "verificationSteps": [
+                "Install exact Rust WASM toolchain",
+                "Compare two clean exact-revision product builds"
+              ],
+              "acceptanceBatch": "acceptance-20-20261129"
+            }
+          ],
           "knownLimitations": "CI runner image and several toolchain versions still float"
         },
         {
@@ -371,10 +385,35 @@
           "positiveTests": "Reference fixtures on browser and native",
           "adversarialTests": "Changed bytes, invalid inputs, missing module, excessive work",
           "verificationMethod": "Rust tests, browser matrix, size/startup benchmark",
-          "status": "Not started",
+          "status": "Candidate acceptance verified; canonical release not closed",
           "evidence": [
             "Candidate pending exact CI: V2-only static CSP, Chromium external-script negative control and exact Pages guide-origin transform; parent 9c6aaa593e99c5c469a28d154f611d2e57e3ae69",
-            "Exact source 68c32ae70c523daf1e8e70a125ba6c5738bba4d9 passed knowledge push 45566732763, PR 45566742207 and Pages ingress 45566742003; all nine observed runs succeeded, including both Chromium CSP probes and independent replay. Scope: local packaged candidate, no HTTPS deployment. Prior marker failure 39207bc454ec74afaa15f3ebf08d8867b2275614 is retained (job 139037256767, T16 build evidence marker)."
+            "Exact source 68c32ae70c523daf1e8e70a125ba6c5738bba4d9 passed knowledge push 45566732763, PR 45566742207 and Pages ingress 45566742003; all nine observed runs succeeded, including both Chromium CSP probes and independent replay. Scope: local packaged candidate, no HTTPS deployment. Prior marker failure 39207bc454ec74afaa15f3ebf08d8867b2275614 is retained (job 139037256767, T16 build evidence marker).",
+            {
+              "id": "V2-P07-WASM",
+              "sourceRevision": "2df59e53cc6edfdc27a66b93e80b5699dde61b59",
+              "run": 46245735569,
+              "job": 141292336334,
+              "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46245735569/job/141292336334",
+              "description": "Exact WASM digest, zero imports, direct-set oracle, 16 MiB linear-memory cap, malformed ABI controls, native Rust and independent Go reconstruction of actual browser exports pass.",
+              "verificationSteps": [
+                "Execute exact WASM resource and independent finite-set oracle",
+                "Independently reconstruct actual Rust support exports using Go"
+              ],
+              "acceptanceBatch": "acceptance-20-20261129"
+            },
+            {
+              "id": "V2-P07-WASM",
+              "sourceRevision": "2df59e53cc6edfdc27a66b93e80b5699dde61b59",
+              "run": 46245735569,
+              "job": 141292336600,
+              "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46245735569/job/141292336600",
+              "description": "Exact WASM digest, zero imports, direct-set oracle, 16 MiB linear-memory cap, malformed ABI controls, native Rust and independent Go reconstruction of actual browser exports pass.",
+              "verificationSteps": [
+                "Rust bounded support lattice and exhaustive reference controls"
+              ],
+              "acceptanceBatch": "acceptance-20-20261129"
+            }
           ],
           "knownLimitations": "Existing bounded support tests are not general policy execution or physical hardware tests Packaged V2 CSP candidate passed exact CI; deployed HTTPS remains unverified. General WASM profile hardening is open."
         }
@@ -2798,11 +2837,37 @@
     },
     {
       "id": "V2-D24-DISCLOSURE-FRONTIER",
-      "status": "Implemented but unverified",
+      "status": "Candidate acceptance verified; canonical release not closed",
       "dependencies": [
         "V2-D23-SOURCE-ECONOMICS"
       ],
-      "scope": "V2-048 candidate: separately pinned explicit same-source joint observation actions with exact joint tuple partitions, hard worst-branch abstract exposure cap independent of effort, one-time source acquisition, and explicit unavailable-action exclusion. Distinguish budget infeasibility from insufficient offered information. No implicit full-source disclosure, real privacy estimate or authorization. Synthetic open 3 units vs bounded 4 units and cap-1 infeasibility; 512 independent sequence oracle controls authored. No browser/independent Python replay yet; exact CI pending. V2-051 candidate: integrate explicit exposure-constrained planner into actual Chromium with four export modes (cap 4 bundle, cap 2 separate, cap 1 infeasible, withdrawn bundle). Independent Python finite-set replay rebuilds the fixture, action schedule, joint partitions, effort and exposure constraints, source withdrawal, exact branch trees and state counts; 20 mutations per actual report authored. No measured privacy risk, execution or authorization. Exact candidate CI pending."
+      "scope": "V2-048 candidate: separately pinned explicit same-source joint observation actions with exact joint tuple partitions, hard worst-branch abstract exposure cap independent of effort, one-time source acquisition, and explicit unavailable-action exclusion. Distinguish budget infeasibility from insufficient offered information. No implicit full-source disclosure, real privacy estimate or authorization. Synthetic open 3 units vs bounded 4 units and cap-1 infeasibility; 512 independent sequence oracle controls authored. No browser/independent Python replay yet; exact CI pending. V2-051 candidate: integrate explicit exposure-constrained planner into actual Chromium with four export modes (cap 4 bundle, cap 2 separate, cap 1 infeasible, withdrawn bundle). Independent Python finite-set replay rebuilds the fixture, action schedule, joint partitions, effort and exposure constraints, source withdrawal, exact branch trees and state counts; 20 mutations per actual report authored. No measured privacy risk, execution or authorization. Exact candidate CI pending.",
+      "evidence": [
+        {
+          "id": "V2-D24-DISCLOSURE-FRONTIER",
+          "sourceRevision": "2df59e53cc6edfdc27a66b93e80b5699dde61b59",
+          "run": 46245735569,
+          "job": 141292336334,
+          "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46245735569/job/141292336334",
+          "description": "Actual browser exposure-constrained policy exports distinguish budget infeasible from insufficient information, joint actions and withdrawal; independent finite-set Python replay verifies policy trees and adversarial controls.",
+          "verificationSteps": [
+            "Independently reconstruct explicit exposure-constrained policy exports"
+          ],
+          "acceptanceBatch": "acceptance-20-20261129"
+        },
+        {
+          "id": "V2-D24-DISCLOSURE-FRONTIER",
+          "sourceRevision": "2df59e53cc6edfdc27a66b93e80b5699dde61b59",
+          "run": 46245735569,
+          "job": 141292336600,
+          "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46245735569/job/141292336600",
+          "description": "Actual browser exposure-constrained policy exports distinguish budget infeasible from insufficient information, joint actions and withdrawal; independent finite-set Python replay verifies policy trees and adversarial controls.",
+          "verificationSteps": [
+            "Run full JavaScript knowledge regression before external formal dependency"
+          ],
+          "acceptanceBatch": "acceptance-20-20261129"
+        }
+      ]
     },
     {
       "id": "V2-D25-CALLER-REVIEWED-WORKSPACE",
@@ -2876,7 +2941,7 @@
     {
       "id": "V2-LK02-INTENT-IR",
       "track": "B",
-      "status": "Implementation in progress",
+      "status": "Candidate acceptance verified; canonical release not closed",
       "dependencies": [
         "V2-LK01-SEMANTIC-TRIAGE"
       ],
@@ -2888,6 +2953,31 @@
           "sourceRevision": "6684c3f41fdf22c73aa9d43c89b273d63071f35f",
           "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/45603794880/job/139169262471",
           "description": "All nine workflows green at V2-054, knowledge PR 45603794880 and push 45603785280. Scoped 13-facet annotations, nine obligations and exact source-linked references; broader semantic compiler remains open."
+        },
+        {
+          "id": "V2-LK02-INTENT-IR",
+          "sourceRevision": "2df59e53cc6edfdc27a66b93e80b5699dde61b59",
+          "run": 46245735569,
+          "job": 141292336600,
+          "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46245735569/job/141292336600",
+          "description": "Closed versioned semantic records preserve source-bound spans, typed roles, original question, unresolved context and nine obligations. Omission, negation, scope and contradictory repinning adversaries pass.",
+          "verificationSteps": [
+            "Run focused semantic corpus and contextual evidence gate",
+            "Run full JavaScript knowledge regression before external formal dependency"
+          ],
+          "acceptanceBatch": "acceptance-20-20261129"
+        },
+        {
+          "id": "V2-LK02-INTENT-IR",
+          "sourceRevision": "2df59e53cc6edfdc27a66b93e80b5699dde61b59",
+          "run": 46245735569,
+          "job": 141292336334,
+          "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46245735569/job/141292336334",
+          "description": "Closed versioned semantic records preserve source-bound spans, typed roles, original question, unresolved context and nine obligations. Omission, negation, scope and contradictory repinning adversaries pass.",
+          "verificationSteps": [
+            "Independently replay actual browser question mapping and adversarial mutations"
+          ],
+          "acceptanceBatch": "acceptance-20-20261129"
         }
       ]
     },
@@ -2949,7 +3039,7 @@
     {
       "id": "V2-LK04-ROUNDTRIP",
       "track": "B",
-      "status": "Implementation in progress",
+      "status": "Candidate acceptance verified; canonical release not closed",
       "dependencies": [
         "V2-LK02-INTENT-IR"
       ],
@@ -2985,13 +3075,38 @@
           "sourceRevision": "e3476be3c2b2c34dd7aae1be184858f133f6dcb8",
           "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/45711834940/job/139547926314",
           "description": "Exact V2-104 all ten workflows passed; portable independent Python reconstruction before and after qualifier edits, 16 repinned mutations and four pin controls; scoped reconstruction only."
+        },
+        {
+          "id": "V2-LK04-ROUNDTRIP",
+          "sourceRevision": "2df59e53cc6edfdc27a66b93e80b5699dde61b59",
+          "run": 46245735569,
+          "job": 141292336600,
+          "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46245735569/job/141292336600",
+          "description": "Deterministic controlled reconstruction detects changed scope, definition, negation, denominator, invented relation and obligation/type drift; independent browser replay confirms.",
+          "verificationSteps": [
+            "Run focused semantic corpus and contextual evidence gate",
+            "Run full JavaScript knowledge regression before external formal dependency"
+          ],
+          "acceptanceBatch": "acceptance-20-20261129"
+        },
+        {
+          "id": "V2-LK04-ROUNDTRIP",
+          "sourceRevision": "2df59e53cc6edfdc27a66b93e80b5699dde61b59",
+          "run": 46245735569,
+          "job": 141292336334,
+          "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46245735569/job/141292336334",
+          "description": "Deterministic controlled reconstruction detects changed scope, definition, negation, denominator, invented relation and obligation/type drift; independent browser replay confirms.",
+          "verificationSteps": [
+            "Independently replay browser controlled reconstruction and adversarial mutations"
+          ],
+          "acceptanceBatch": "acceptance-20-20261129"
         }
       ]
     },
     {
       "id": "V2-LK05-SEMANTIC-COUNTERFACTUAL",
       "track": "B",
-      "status": "Implementation in progress",
+      "status": "Candidate acceptance verified; canonical release not closed",
       "dependencies": [
         "V2-LK02-INTENT-IR"
       ],
@@ -3015,13 +3130,39 @@
           "sourceRevision": "977ece77d14a84dcdcbf0529c94eb5bcb8f2d8b8",
           "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/45719789152",
           "description": "40/40 frozen developer assumption cases, exact and unrestricted greedy tied 40/42 with 36 review items; actual focused-probe browser export independently reconstructed. Broader gate open."
+        },
+        {
+          "id": "V2-LK05-SEMANTIC-COUNTERFACTUAL",
+          "sourceRevision": "2df59e53cc6edfdc27a66b93e80b5699dde61b59",
+          "run": 46245735569,
+          "job": 141292336600,
+          "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46245735569/job/141292336600",
+          "description": "Material year, sign, denominator, population, aggregation, unit and causal probes expose accidental agreement; finite reference replay preserves incomplete search and untested subsets.",
+          "verificationSteps": [
+            "Run full JavaScript knowledge regression before external formal dependency",
+            "Independently verify minimal semantic probe suite against combination enumeration",
+            "Execute frozen 40-case assumption benchmark against matched review selectors"
+          ],
+          "acceptanceBatch": "acceptance-20-20261129"
+        },
+        {
+          "id": "V2-LK05-SEMANTIC-COUNTERFACTUAL",
+          "sourceRevision": "2df59e53cc6edfdc27a66b93e80b5699dde61b59",
+          "run": 46245735569,
+          "job": 141292336334,
+          "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46245735569/job/141292336334",
+          "description": "Material year, sign, denominator, population, aggregation, unit and causal probes expose accidental agreement; finite reference replay preserves incomplete search and untested subsets.",
+          "verificationSteps": [
+            "Independently replay actual browser semantic probe suite"
+          ],
+          "acceptanceBatch": "acceptance-20-20261129"
         }
       ]
     },
     {
       "id": "V2-LK06-SEMANTIC-WORLDS",
       "track": "B",
-      "status": "Implementation in progress",
+      "status": "Candidate acceptance verified; canonical release not closed",
       "dependencies": [
         "V2-LK02-INTENT-IR",
         "V2-LK05-SEMANTIC-COUNTERFACTUAL"
@@ -3046,6 +3187,31 @@
           "sourceRevision": "977ece77d14a84dcdcbf0529c94eb5bcb8f2d8b8",
           "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/45719789152",
           "description": "40/40 frozen developer assumption cases, exact and unrestricted greedy tied 40/42 with 36 review items; actual focused-probe browser export independently reconstructed. Broader gate open."
+        },
+        {
+          "id": "V2-LK06-SEMANTIC-WORLDS",
+          "sourceRevision": "2df59e53cc6edfdc27a66b93e80b5699dde61b59",
+          "run": 46245735569,
+          "job": 141292336600,
+          "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46245735569/job/141292336600",
+          "description": "Bounded semantic and empirical axes match brute-force small-world reference, preserve joint interaction witnesses and explicit truncation; no invented completeness or probabilities.",
+          "verificationSteps": [
+            "Run full JavaScript knowledge regression before external formal dependency",
+            "Independently verify minimal semantic probe suite against combination enumeration"
+          ],
+          "acceptanceBatch": "acceptance-20-20261129"
+        },
+        {
+          "id": "V2-LK06-SEMANTIC-WORLDS",
+          "sourceRevision": "2df59e53cc6edfdc27a66b93e80b5699dde61b59",
+          "run": 46245735569,
+          "job": 141292336334,
+          "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46245735569/job/141292336334",
+          "description": "Bounded semantic and empirical axes match brute-force small-world reference, preserve joint interaction witnesses and explicit truncation; no invented completeness or probabilities.",
+          "verificationSteps": [
+            "Independently replay actual browser finite semantic world grid"
+          ],
+          "acceptanceBatch": "acceptance-20-20261129"
         }
       ]
     },
@@ -3355,7 +3521,7 @@
     {
       "id": "V2-LK13-STRUCTURAL-WEAKNESS",
       "track": "B",
-      "status": "Implementation in progress",
+      "status": "Candidate acceptance verified; canonical release not closed",
       "dependencies": [
         "V2-LK08-KNOWLEDGE-GRAPH"
       ],
@@ -3379,13 +3545,38 @@
           "sourceRevision": "c5f6dba9049df6fb40113fff6e2b1994499345ff",
           "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/45726374744/job/139597167744",
           "description": "Exact frozen structural corpus and independent graph oracle CI step successful; scoped synthetic benchmark only."
+        },
+        {
+          "id": "V2-LK13-STRUCTURAL-WEAKNESS",
+          "sourceRevision": "2df59e53cc6edfdc27a66b93e80b5699dde61b59",
+          "run": 46245735569,
+          "job": 141292336600,
+          "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46245735569/job/141292336600",
+          "description": "Conservative ancestry and duplicate-byte cohorts, dependency cuts across finance and engineering, thirty frozen topology cases and independent graph oracle pass. Unknown independence stays unknown.",
+          "verificationSteps": [
+            "Run full JavaScript knowledge regression before external formal dependency",
+            "Execute thirty frozen structural ancestry cases and independent graph oracle"
+          ],
+          "acceptanceBatch": "acceptance-20-20261129"
+        },
+        {
+          "id": "V2-LK13-STRUCTURAL-WEAKNESS",
+          "sourceRevision": "2df59e53cc6edfdc27a66b93e80b5699dde61b59",
+          "run": 46245735569,
+          "job": 141292336334,
+          "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46245735569/job/141292336334",
+          "description": "Conservative ancestry and duplicate-byte cohorts, dependency cuts across finance and engineering, thirty frozen topology cases and independent graph oracle pass. Unknown independence stays unknown.",
+          "verificationSteps": [
+            "Independently replay actual browser structural exposure and tampering"
+          ],
+          "acceptanceBatch": "acceptance-20-20261129"
         }
       ]
     },
     {
       "id": "V2-LK14-STATISTICAL-PROFILES",
       "track": "B",
-      "status": "Implementation in progress",
+      "status": "Candidate acceptance verified; canonical release not closed",
       "dependencies": [
         "V2-LK02-INTENT-IR",
         "V2-LK06-SEMANTIC-WORLDS"
@@ -3422,6 +3613,35 @@
           "sourceRevision": "135e25a00f963ad8c88cae6f39b26b0a6349226f",
           "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/45708878554/job/139537814652",
           "description": "Exact V2-095 10/10 passed. Actual Chromium two-group comparison and corrected source, multiplicity and design changes, independent offline Python replay; kernel includes small-allocation oracle and 18 cross-language cases. No clinical/causal inference or verified sampling."
+        },
+        {
+          "id": "V2-LK14-STATISTICAL-PROFILES",
+          "sourceRevision": "2df59e53cc6edfdc27a66b93e80b5699dde61b59",
+          "run": 46245735569,
+          "job": 141292336600,
+          "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46245735569/job/141292336600",
+          "description": "Supported interval, binomial, two-group, power and multiplicity profiles have independent numerical replay and explicit design, bias, missingness, heterogeneity and causal obligations.",
+          "verificationSteps": [
+            "Acceptance hardening regressions",
+            "Independently verify bounded statistical power profile",
+            "Independently compare two-group conditional arithmetic",
+            "Execute and independently replay frozen statistical benchmark"
+          ],
+          "acceptanceBatch": "acceptance-20-20261129"
+        },
+        {
+          "id": "V2-LK14-STATISTICAL-PROFILES",
+          "sourceRevision": "2df59e53cc6edfdc27a66b93e80b5699dde61b59",
+          "run": 46245735569,
+          "job": 141292336334,
+          "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46245735569/job/141292336334",
+          "description": "Supported interval, binomial, two-group, power and multiplicity profiles have independent numerical replay and explicit design, bias, missingness, heterogeneity and causal obligations.",
+          "verificationSteps": [
+            "Independently replay actual browser continuous interval enclosure",
+            "Independently replay actual browser conditional binomial model",
+            "Independently replay actual browser two-group conditional model"
+          ],
+          "acceptanceBatch": "acceptance-20-20261129"
         }
       ]
     },
