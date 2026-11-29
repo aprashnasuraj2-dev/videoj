@@ -17,6 +17,19 @@ test('wrong explicit front fails closed',()=>assert.throws(()=>compileNetwork(co
 test('overdepth fails before execution',()=>assert.throws(()=>compileNetwork(copy(),{limits:{maxDepth:1}}),e=>e.code==='DEPTH'));
 test('oversized graph rejected',()=>{const g=copy();g.metadata.description='x'.repeat(70000);assert.throws(()=>compileNetwork(g),e=>e.code==='NETWORK_SIZE');});
 test('circular JS data rejected',()=>{const g=copy();g.metadata.self=g;assert.throws(()=>compileNetwork(g),e=>e.code==='NETWORK_DATA');});
+test('peer pin admission accepts raw or portable sha256-prefixed digests but normalizes internally',async()=>{
+ const hex='a'.repeat(64),definition={metadata:{},max_steps:2,tools:[{name:'one',function:{description:'one',parameters:{type:'object',properties:{request:{type:'string'}},required:['request'],additionalProperties:false}},instructions:'Answer.',tools:[]}]};
+ const model=scriptedModel(['ok']);
+ const inspector={request:async()=>({decision:'allow',scope:'once'})};
+ const manifest={networks:[{name:'peer',hocon:'./peer.network.json',front:'one'}]};
+ const graph=definition;
+ const fetchImpl=async url=>new Response(JSON.stringify(url.endsWith('agent-manifest.json')?manifest:graph),{status:200,headers:{'content-type':'application/json','access-control-allow-origin':'*'}});
+ // Validation happens before fetched bytes are compared, so either syntax is admitted as a pin row.
+ for(const manifestPin of [hex,'sha256:'+hex])await assert.rejects(
+  runNetwork({definition:base(),request:'x',model,peerRuntime:{inspector,fetchImpl,peerPins:[{peerUrl:'https://peer.example/agents/peer.network.json',manifest:manifestPin,definition:hex}]}}),
+  e=>e.code!=='PEER_PINS'
+ );
+});
 test('limits use bounded host maxima rather than silently widening the profile',()=>{const raised=executionLimits({maxDepth:4,maxModelCalls:20,maxToolCalls:24});assert.equal(raised.maxDepth,4);assert.equal(raised.maxModelCalls,20);assert.equal(raised.maxToolCalls,24);for(const limits of [{timeoutMs:Infinity},{maxAgents:13},{maxDepth:0},{maxDepth:5},{maxModelCalls:21},{maxToolCalls:25},{concurrency:3},{unknown:1}])assert.throws(()=>executionLimits(limits),e=>e.code==='LIMIT_CONFIG');});
 test('missing adapter never silently falls back to mock',async()=>assert.rejects(run({model:undefined}),e=>e.code==='MODEL_UNAVAILABLE'));
 test('pre-aborted run makes no model calls',async()=>{const controller=new AbortController();controller.abort();let calls=0;await assert.rejects(run({signal:controller.signal,model:{mode:'scripted-test',chat(){calls++;}}}));assert.equal(calls,0);});
@@ -138,8 +151,9 @@ test('adapter cannot weaken canonical tool argument schema by mutating the offer
  let calls=0,mutationRejected=false;
  await assert.rejects(run({model:{mode:'scripted-test',async chat({tools}){
   calls++;
+  const offeredName=tools[0].function.name;
   try{tools[0].function.parameters.properties.request.type='integer';}catch{mutationRejected=true;}
-  return {content:'',toolCalls:[{id:'forged',type:'function',function:{name:'evidence',arguments:'{"request":12}'}}]};
+  return {content:'',toolCalls:[{id:'forged',type:'function',function:{name:offeredName,arguments:'{"request":12}'}}]};
  }}}),e=>e.code==='ARGUMENTS'&&e.diagnostics.completedModelCalls===0);
  assert.equal(calls,1);assert.equal(mutationRejected,true,'offered schema copy must be immutable to the adapter');
 });
