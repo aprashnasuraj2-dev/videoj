@@ -22,3 +22,6 @@ export const hybridVersionHandoff=channel();
 // One ephemeral offer, bound to exact source ID and text. Not automatically admitted.
 let researchSource=null;
 export const researchSourceHandoff=Object.freeze({offer(candidate){researchSource=structuredClone(candidate);},read(){return researchSource;},clear(){researchSource=null;}});
+
+// Current sealed contract explicitly offered to the optional operator console.
+export const operatorContractHandoff=channel();
