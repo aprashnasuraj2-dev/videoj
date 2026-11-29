@@ -170,3 +170,12 @@ test('disclosure result cannot publish if consent is revoked in the outcome obse
  await assert.rejects(inspector.perform(intent,async()=>{effects++;return 'private result';},{onEvent:e=>{if(e.type==='outcome')inspector.clearSession();}}),e=>e.code==='CANCELLED');
  assert.equal(effects,1);assert.deepEqual(inspector.exportEvents().filter(e=>e.type==='outcome').map(e=>e.status),['completed']);
 });
+
+
+test('bounded source-read contact is explicit and exact-resource bound',async()=>{
+ const seen=[],inspector=createConsentInspector({decide:intent=>{seen.push(intent);return 'allow';}});
+ const contact={origin:'https://source.example',kind:'source_read',purpose:'Read bounded public source records',disclosure:['query'],resource:'https://source.example/api/source-tools',preview:{query:'timing'}};
+ const value=await inspector.perform(contact,async approved=>approved.resource);
+ assert.equal(value,'https://source.example/api/source-tools');assert.equal(seen.length,1);assert.equal(seen[0].kind,'source_read');assert.deepEqual(seen[0].scopeOptions,['once']);
+ await assert.rejects(inspector.perform({...contact,resource:'https://other.example/api/source-tools'},async()=>{}),e=>e.code==='CONTACT_URL');
+});
