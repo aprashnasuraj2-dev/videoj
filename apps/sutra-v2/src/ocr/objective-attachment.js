@@ -19,7 +19,7 @@ export function reviewedOCRText(raw,{limit=MAX_SOURCE}={}){
 }
 const hex=bytes=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
 async function sourceId(file,text){
- // Source identity is scoped to both original file bytes and manually reviewed text.
+ // Source identity is scoped to original file bytes and raw machine-extracted text.
  const fileHash=hex(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()));
  const textHash=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(fileHash+':'+text)));
  return 'ocr_'+textHash.slice(0,32);
@@ -56,12 +56,13 @@ export function mountObjectiveOCR({objective,ingestSource}={}){
   preview.hidden=true;if(url){URL.revokeObjectURL(url);url=null;}
   await discard();refresh();
  }
- input.addEventListener('change',async()=>{
+ async function acceptImage(selected){
   const token=++epoch;
   processing=false;completed=false;file=null;review.value='';review.hidden=true;preview.hidden=true;
   if(url){URL.revokeObjectURL(url);url=null;}
-  void discard();refresh();
-  const selected=input.files?.[0];if(!selected){message('No image selected.','idle');return;}
+  await discard();refresh();
+  if(token!==epoch||closed)return;
+  if(!selected){message('No image selected.','idle');return;}
   try{
    await validateOCRImage(selected);
    if(token!==epoch||closed)return;
@@ -71,7 +72,25 @@ export function mountObjectiveOCR({objective,ingestSource}={}){
   }catch{
    if(token===epoch){input.value='';message('Image refused: use a valid PNG, JPEG or WebP under 8 MiB.','refused');}
   }finally{refresh();}
- });
+ }
+ input.addEventListener('change',()=>{void acceptImage(input.files?.[0]);});
+ // Image clipboard and drop are local user-provided resources; ordinary text
+ // paste and text drag/drop keep their existing behavior.
+ for(const target of [details,objective]){
+  target.addEventListener('dragover',event=>{
+   if(event.dataTransfer?.types?.includes('Files'))event.preventDefault();
+  });
+  target.addEventListener('drop',event=>{
+   const candidate=[...(event.dataTransfer?.files??[])].find(f=>['image/png','image/jpeg','image/webp'].includes(f.type));
+   if(!candidate)return;
+   event.preventDefault();details.open=true;void acceptImage(candidate);
+  });
+  target.addEventListener('paste',event=>{
+   const candidate=[...(event.clipboardData?.files??[])].find(f=>['image/png','image/jpeg','image/webp'].includes(f.type));
+   if(!candidate)return;
+   event.preventDefault();details.open=true;void acceptImage(candidate);
+  });
+ }
  async function scanImage(){
   if(!file||processing||closed)return;
   const selected=file,token=++epoch;
@@ -79,6 +98,8 @@ export function mountObjectiveOCR({objective,ingestSource}={}){
   message('Preparing image and lazily loading local OCR assets…','loading');
   let ownedBitmap=null,created=null;
   try{
+   await discard();
+   if(token!==epoch||closed)return;
    await validateOCRImage(selected);
    if(typeof createImageBitmap!=='function')throw Error('OCR_BITMAP_UNAVAILABLE');
    ownedBitmap=await createImageBitmap(selected);
