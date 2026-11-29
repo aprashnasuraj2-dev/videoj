@@ -18,7 +18,7 @@ export function evidenceHistoryDigest(events){
  }
  return prev;
 }
-export function appendEvidenceEvent(history,retainedDigest,event){
+function append(history,retainedDigest,event){
  if(evidenceHistoryDigest(history)!==retainedDigest)throw Error('EVIDENCE_HISTORY_PREFIX');
  const row={sequence:history.length+1,previousDigest:retainedDigest,state:event.state,sourceSha:event.sourceSha,gate:event.gate,reason:event.reason,artifactDigests:[...event.artifactDigests]};
  const next=[...history,row];return {events:next,digest:evidenceHistoryDigest(next)};
@@ -32,5 +32,13 @@ export function validateEvidencePromotion({sourceSha,workflowName,jobName,artifa
  if(artifact.name!==artifactName||!id(artifact.id)||artifact.expired!==false||artifact.workflow_run?.id!==run.id||artifact.workflow_run?.head_sha!==sourceSha||artifact.digest!==artifactDigest)failures.push('ARTIFACT_NOT_EXACT');
  if(manifest.sourceSha!==sourceSha||manifest.runId!==run.id||manifest.jobId!==job.id||manifest.artifactId!==artifact.id||manifest.artifactDigest!==artifactDigest)failures.push('MANIFEST_NOT_EXACT');
  return {schema:'sutra-evidence-promotion/v1',sourceSha,workflowName,jobName,artifactName,artifactDigest,eligible:failures.length===0,failures,authority:'STRUCTURAL_ONLY_AUTHENTICATED_METADATA_REQUIRED'};
+}
+export function appendEvidenceEvent(history,retainedDigest,event){
+ if(event?.state==='PROMOTED')throw Error('EVIDENCE_PROMOTION_GATE_REQUIRED');
+ return append(history,retainedDigest,event);
+}
+export function promoteEvidence(history,retainedDigest,gate,input){
+ const validation=validateEvidencePromotion(input);
+ return append(history,retainedDigest,{state:validation.eligible?'PROMOTED':'FAILED',sourceSha:input.sourceSha,gate,reason:validation.eligible?'EXACT_STRUCTURAL_MATCH':validation.failures.join(','),artifactDigests:[validation.artifactDigest]});
 }
 export {GENESIS as EVIDENCE_HISTORY_GENESIS};
