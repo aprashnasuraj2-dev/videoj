@@ -1,10 +1,14 @@
-# Continue with SUTRA — active execution contract
+# Continue with SUTRA — master execution contract
 
-“Continue with SUTRA” means:
+“Continue with SUTRA” now means:
 
-> Resolve the exact current `main` head, inspect exact-head CI, and execute the next dependency-ready item in `docs/sutra-v2/CHECKLIST.md`.
+> Resolve exact `main`, inspect exact-head CI, then execute the next dependency-ready item in [MASTER-CHECKLIST.md](MASTER-CHECKLIST.md) on the single active master integration PR.
 
-SUTRA is one product. The current living-knowledge architecture is the advanced continuation of earlier SUTRA engineering and may reuse earlier runtime, consent, evidence, provider, browser, interoperability and source-integrity implementation wherever technically relevant.
+The product direction is [Corrigible Knowledge Web](CORRIGIBLE-KNOWLEDGE-WEB.md): independent websites can publish conclusions that other agents can challenge, fork, correct and replay through the open agentic web.
+
+The historical [CHECKLIST.md](CHECKLIST.md) remains a machine-checked detailed acceptance/evidence ledger while tooling is migrated. It must not compete with the master product checklist for feature selection. [DEVPOST-PRE-RELEASE.md](DEVPOST-PRE-RELEASE.md) and Event Horizon are evidence/design inventories, not separate execution queues.
+
+SUTRA is one product. Preserve and reuse existing runtime, semantic, evidence, revision, consent, provider, browser and verification work; extend through adapters rather than rebuilding parallel systems.
 
 ## Preservation rule
 
