@@ -23,5 +23,5 @@ async function bind(store){
   async fork(input={}){return mutate(input.expectedHistoryPin,h=>h.fork(input));}
  });
 }
-export async function createDurableReviewedMergeHistory(directory){return bind(await createFlockedReviewedMergeStore(directory));}
-export async function openDurableReviewedMergeHistory(directory){return bind(await openLocalReviewedMergeStore(directory));}
+export async function createDurableReviewedMergeHistory(directory,options){return bind(await createFlockedReviewedMergeStore(directory,options));}
+export async function openDurableReviewedMergeHistory(directory,options){return bind(await openLocalReviewedMergeStore(directory,options));}
