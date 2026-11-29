@@ -266,3 +266,5 @@ export function createDisclosureConsentInspector({decide,onEvent,now=()=>new Dat
     exportEvents(){return events.map(event=>({...event,disclosure:[...event.disclosure]}));}
   });
 }
+
+export {createAuthorityLifecycle,AuthorityLifecycleError,AUTHORITY_STATE_VERSION} from './authority-lifecycle.js';

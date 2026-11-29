@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createProtocolWorkspace} from '../protocol-workspace.js';
 import {createDisclosureConsentInspector} from '../../sutra-consent/index.js';
+import {createAuthorityLifecycle} from '../../sutra-consent/authority-lifecycle.js';
 import {prepareAuthorizedProviderTask,capacitySlots,rankProviderRoutes,runAuthorizedProviderGraph} from '../authorized-routing.js';
 const pin='sha256:'+'a'.repeat(64);
 const limits={maxCalls:4,maxInputBytes:100000,maxOutputTokens:512,maxConcurrent:2};
@@ -148,4 +149,20 @@ test('provider graphs refuse mixed budget authorities or repeated invocation IDs
  const entry=(taskId,prepared)=>({taskId,prepared,approvedPlanPin:prepared.planPin,consentInspector:i,admit:x=>x});
  for(const other of [q,same])await assert.rejects(runAuthorizedProviderGraph({tasks,approvals:[entry('a',p),entry('b',other)],runId:'invalid_graph',version:pin}),e=>e.code==='GRAPH_APPROVAL');
  assert.deepEqual(f.seen,[]);assert.deepEqual(g.seen,[]);
+});
+
+test('durable authority generation prevents stale or rollback-restored provider approval from dispatching',async()=>{
+ const f=fixture(),p=await prepareAuthorizedProviderTask(f.config);let now=100;
+ const authority=createAuthorityLifecycle({now:()=>now}),stale=authority.snapshot();
+ const grant=authority.issue({purpose:'provider_dispatch',binding:p.planPin,expiresAt:200});
+ const inspector=createDisclosureConsentInspector({decide:()=>{authority.rotate();return 'allow';}});
+ await assert.rejects(p.execute({approvedPlanPin:p.planPin,consentInspector:inspector,assertCurrent:()=>authority.assertCurrent(grant,{purpose:'provider_dispatch',binding:p.planPin})}),e=>['REVOKED','STALE_GENERATION'].includes(e.code));
+ assert.deepEqual(f.seen,[]);
+ const retained=authority.snapshot();
+ assert.throws(()=>createAuthorityLifecycle({persisted:stale,minimumGeneration:retained.generation,now:()=>now}),e=>e.code==='ROLLBACK');
+ const restarted=createAuthorityLifecycle({persisted:retained,minimumGeneration:retained.generation,now:()=>now});
+ assert.throws(()=>restarted.assertCurrent(grant),e=>e.code==='CAPABILITY');
+ const q=await prepareAuthorizedProviderTask(f.config),fresh=restarted.issue({purpose:'provider_dispatch',binding:q.planPin,expiresAt:200});
+ const out=await q.execute({approvedPlanPin:q.planPin,consentInspector:createDisclosureConsentInspector({decide:()=> 'allow'}),assertCurrent:()=>restarted.assertCurrent(fresh,{purpose:'provider_dispatch',binding:q.planPin})});
+ assert.equal(out.status,'completed');assert.deepEqual(f.seen,['local']);
 });
