@@ -162,6 +162,7 @@ jobs:
             sutra-entity-reference-benchmark.json
             sutra-external-human-evidence-matrix.json
             sutra-semantic-performance.json
+            apps/sutra-v2/test-output/integrated-system-performance.json
           if-no-files-found: error
       - name: Run full JavaScript knowledge regression before external formal dependency
         env:
