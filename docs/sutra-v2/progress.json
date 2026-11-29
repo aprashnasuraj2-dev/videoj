@@ -850,6 +850,70 @@
       "job": 141234852826,
       "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46227207947/job/141234852826",
       "description": "Exact version replay materializes the full admitted typed investigation vocabulary, including source/evidence/observation/quantity/derived value/definition/claim/assumption/hypothesis/candidate interpretation/conditional contradiction/question/decision/plan/computation/proof/receipt/revision. Executable dependencies are cycle-safe, invalidation is independently reconstructed in Python, and Event Horizon consumes the replayed graph without granting truth, consent, permission or execution authority."
+    },
+    {
+      "id": "V2-BENCH-003",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "run": 46239941004,
+      "job": 141274226250,
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "Exact historical integration candidate job succeeded; bounded development corpus acceptance only. Successful step: Execute frozen 40-case semantic development benchmark and independent oracle. No held-out or expert generalization claim."
+    },
+    {
+      "id": "V2-BENCH-004",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "run": 46239941004,
+      "job": 141274226250,
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "Exact historical integration candidate job succeeded; bounded development corpus acceptance only. Successful step: Execute frozen 40-case assumption benchmark against matched review selectors. No held-out or expert generalization claim."
+    },
+    {
+      "id": "V2-BENCH-005",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "run": 46239941004,
+      "job": 141274226250,
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "Exact historical integration candidate job succeeded; bounded development corpus acceptance only. Successful step: Execute frozen 40-case atomic revision development benchmark; independently replay frozen atomic revision benchmark exports. No held-out or expert generalization claim."
+    },
+    {
+      "id": "V2-BENCH-006",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "run": 46239941004,
+      "job": 141274226250,
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "Exact historical integration candidate job succeeded; bounded development corpus acceptance only. Successful step: Execute thirty frozen structural ancestry cases and independent graph oracle. No held-out or expert generalization claim."
+    },
+    {
+      "id": "V2-BENCH-007",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "run": 46239941004,
+      "job": 141274226250,
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "Exact historical integration candidate job succeeded; bounded development corpus acceptance only. Successful step: Execute frozen robust acquisition cases and independent exhaustive oracle. No held-out or expert generalization claim."
+    },
+    {
+      "id": "V2-BENCH-008",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "run": 46239941004,
+      "job": 141274226250,
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941004/job/141274226250",
+      "description": "Exact historical integration candidate job succeeded; bounded development corpus acceptance only. Successful step: Execute frozen replay and tamper differential benchmark. No held-out or expert generalization claim."
+    },
+    {
+      "id": "V2-SEM-008",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "run": 46239941118,
+      "job": 141274226318,
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941118/job/141274226318",
+      "description": "External human annotation corpus boundaries and full corpus execution passed; public human ambiguity evidence only, not specialist review."
+    },
+    {
+      "id": "V2-SEM-009",
+      "sourceRevision": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+      "run": 46239941118,
+      "job": 141274226318,
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46239941118/job/141274226318",
+      "description": "Semantic review and residual-error measurement passed; diagnostic review burden, not measured human time or calibrated truth probability."
     }
   ],
   "release": "not_authorized",
@@ -1349,6 +1413,20 @@
       "conclusion": "cancelled",
       "qualification": "No pass claimed. New fixture had invalid numeric-token boundary and reused an unknown-charge session; locally corrected without relaxing either control. Corrected source passed all 16 workflows.",
       "correctionRevision": "6ed9761fa23a709ec54061fbc12b2ac8894070a6"
+    },
+    {
+      "sourceRevision": "7a589a8cac975f9d155beb24f8299cfdf4074d26",
+      "run": 46241571316,
+      "job": 141279334786,
+      "conclusion": "failure",
+      "qualification": "Checklist count/evidence mismatches blocked the new tests; no pass claimed."
+    },
+    {
+      "sourceRevision": "504347f309391d414d8338aaa3f5453c1851cc2d",
+      "run": 46241666748,
+      "job": 141279634661,
+      "conclusion": "failure",
+      "qualification": "18 focused regressions passed; checklist audit failed. The missing-evidence markers are reconciled conservatively; original failure retained."
     }
   ],
   "reconciledDurableCandidate": {
@@ -13217,18 +13295,18 @@
     "validationPr": 61,
     "validationMergeAllowed": false,
     "activeTask": "V2-ORCH-003",
-    "remainingTasks": 96,
+    "remainingTasks": 87,
     "activeTasks": 1,
-    "completedSinceReset": 68,
-    "remainingIncludingActive": 97,
+    "completedSinceReset": 77,
+    "remainingIncludingActive": 88,
     "externalBlockers": 10,
     "optionalRemainingTasks": 4,
-    "foundationRemainingIncludingActive": 93,
+    "foundationRemainingIncludingActive": 84,
     "explicitPriorityCounts": {
       "P0": 11,
       "P1": 16,
       "P2": 3,
-      "unclassified": 67
+      "unclassified": 58
     },
     "priorityCountQualification": "Explicit roadmap/checklist priorities only; unclassified checklist tasks use dependency order, no inferred priority labels."
   },
@@ -13859,5 +13937,245 @@
       "jobs": 25,
       "failures": 0
     }
+  },
+  "acceptanceReconciliation20261129": {
+    "schema": "sutra-acceptance-reconciliation/v1",
+    "sourceRevision": "504347f309391d414d8338aaa3f5453c1851cc2d",
+    "historicalVerifiedSource": "8168fd2a4261343d2c0d59a8fbe350b35d850784",
+    "restoredHistoricalReceipts": [
+      "V2-BENCH-003",
+      "V2-BENCH-004",
+      "V2-BENCH-005",
+      "V2-BENCH-006",
+      "V2-BENCH-007",
+      "V2-BENCH-008",
+      "V2-SEM-008",
+      "V2-SEM-009"
+    ],
+    "reopenedUnboundMarkers": [
+      {
+        "id": "V2-SEM-001",
+        "priorMarker": "x",
+        "acceptance": "Implement bounded natural-language-to-meaning/program induction; executing supplied gold programs is not sufficient.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-SEM-002",
+        "priorMarker": "x",
+        "acceptance": "Expand ambiguity coverage for signed/relative change, denominator, timeframe, population, negation, quantifier, modality, units and causal wording.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-SEM-003",
+        "priorMarker": "x",
+        "acceptance": "Complete the versioned intent IR with original question, candidate meanings and separate source/extraction/entity/scope/relationship/method/computation/empirical/applicability obligations.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-SEM-005",
+        "priorMarker": "x",
+        "acceptance": "Implement controlled-language round trip and detect scope/definition/negation/denominator/invented-relation drift.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-SEM-006",
+        "priorMarker": "x",
+        "acceptance": "Provide structured table, template/rule, user-expression, document and optional model-proposal pathways that produce the same reviewed contract where semantically equivalent.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-SEC-001",
+        "priorMarker": "x",
+        "acceptance": "Integrate credential generation/lifetime with #51 operator approval and common consent.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-SEC-002",
+        "priorMarker": "x",
+        "acceptance": "Define post-publication credential lifecycle and what can/cannot be revoked after a result is already published.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-SEC-005",
+        "priorMarker": "x",
+        "acceptance": "Add cross-user/session isolation tests for storage, receipts, credentials, approvals and cached investigations.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-SEC-009",
+        "priorMarker": "x",
+        "acceptance": "Verify coordinated rollback/recovery/refinement does not restore revoked authority.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-SEC-010",
+        "priorMarker": "x",
+        "acceptance": "Define secure deletion/lifetime guarantees for browser and host credential material without claiming impossible remote deletion.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-SEC-011",
+        "priorMarker": "x",
+        "acceptance": "Run final combined trust-boundary regression over the integrated product.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-LK02-INTENT-IR",
+        "priorMarker": "x",
+        "acceptance": "Full versioned intent representation preserves source-bound facets/unknowns and passes omission/negation/scope adversaries.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-LK04-ROUNDTRIP",
+        "priorMarker": "x",
+        "acceptance": "Controlled-language reconstruction detects changed scope, definition, negation, denominator and invented relations.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-LK05-SEMANTIC-COUNTERFACTUAL",
+        "priorMarker": "x",
+        "acceptance": "Material perturbations expose accidental agreement across required ambiguity families.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-LK06-SEMANTIC-WORLDS",
+        "priorMarker": "x",
+        "acceptance": "Bounded semantic/empirical worlds match brute force on small cases and expose truncation/completeness honestly.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-LK12-ACQUISITION",
+        "priorMarker": "x",
+        "acceptance": "Noisy/failed observations, shared/uncertain costs and decision value are handled under explicit assumptions.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-LK13-STRUCTURAL-WEAKNESS",
+        "priorMarker": "x",
+        "acceptance": "Shared ancestry/exposure/cuts work across domains and unknown ancestry remains unknown.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-LK19-TRUST-BOUNDARY",
+        "priorMarker": "x",
+        "acceptance": "Integrated injection, poison, Unicode, overflow, exhaustion, stale/replay/credential, disclosure and cross-user adversaries pass without automatic external action.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-P01-THREAT",
+        "priorMarker": "x",
+        "acceptance": "Complete principals/trust-boundary/capability/threat-to-test map for the integrated V2 product.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-P02-RUNTIME",
+        "priorMarker": "x",
+        "acceptance": "Verify host-owned closed admission, origin/nesting/cancellation and hard run budgets end-to-end.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-P03-TAINT",
+        "priorMarker": "x",
+        "acceptance": "Preserve typed untrusted provenance and prevent untrusted text/data from becoming authority.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-P04-CONSENT",
+        "priorMarker": "x",
+        "acceptance": "Bind exact operation/destination/lifetime/disclosure to revocable approval.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-P05-RECOVERY",
+        "priorMarker": "x",
+        "acceptance": "Complete durable recovery with unknown outcomes and bounded contacts.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-P05-ROLLBACK",
+        "priorMarker": "x",
+        "acceptance": "Complete rollback/equivocation protection relative to independently retained state.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-P06-REFINE",
+        "priorMarker": "x",
+        "acceptance": "Complete verified refinement between implementation traces and bounded formal model.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-P09-IR",
+        "priorMarker": "x",
+        "acceptance": "Complete stable intermediate representation across supported semantic and execution pathways.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-P11-UNCERTAINTY",
+        "priorMarker": "x",
+        "acceptance": "Complete supported uncertainty/statistical semantics and independent parity.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-P14-BUDGET",
+        "priorMarker": "x",
+        "acceptance": "Complete provider/global budget accounting including unknown charges and concurrent calls.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-P17-OBSERVE",
+        "priorMarker": "x",
+        "acceptance": "Complete authentic observatory/evidence capture without confusing observation with authority.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-P19-PERF",
+        "priorMarker": "x",
+        "acceptance": "Measure integrated performance, scaling and resource ceilings rather than component microbenchmarks only.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-D24-DISCLOSURE-FRONTIER",
+        "priorMarker": "x",
+        "acceptance": "Finish exact browser/independent verification of exposure-constrained acquisition and preserve “budget infeasible” versus “insufficient information”.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-RUNTIME-02",
+        "priorMarker": "x",
+        "acceptance": "Reconcile remaining runtime recovery/idempotency obligations into the V2 foundation gates.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-RUNTIME-03",
+        "priorMarker": "x",
+        "acceptance": "Reconcile remaining runtime consent/action-authority obligations into the integrated contract.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-WEB-001",
+        "priorMarker": "x",
+        "acceptance": "**P0** — Build isolated disabled-by-default credentialless HTTPS admission and bounded transport: exact disclosure authorization, DNS/IP pinning, per-hop re-admission, robots policy, cancellation, byte/contact/deadline budgets and deterministic refusal/no-contact fixtures.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-WEB-002",
+        "priorMarker": "x",
+        "acceptance": "**P1** — Implement standalone bounded web_search/web_read with configured provider routing, accurate intent/status, deterministic ranking, inert extraction and typed untrusted snapshots with raw/extracted digests.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-WEB-003",
+        "priorMarker": "x",
+        "acceptance": "**P1** — Verify standalone interface and compatibility: explicit construction, disabled/unregistered defaults, no reverse dependencies or changes to core behavior; existing security primitive consumers retain their contracts.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      },
+      {
+        "id": "V2-WEB-004",
+        "priorMarker": "x",
+        "acceptance": "**P1** — Verify isolated security, correctness and regression at exact revision with hostile deterministic fixtures, cancellation, resource/concurrency limits, offline snapshot integrity and foundation non-regression; no live provider claim.",
+        "reason": "No item-bound verified receipt in progress register; preserve historical candidate claim without promoting it."
+      }
+    ],
+    "qualification": "Candidate branch only. Reopening an unbound marker is not a finding that implementation is absent or broken. No canonical main merge or release promotion."
   }
 }
