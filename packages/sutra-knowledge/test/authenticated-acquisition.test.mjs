@@ -123,6 +123,6 @@ test('ancestry rejects copied, fabricated and sparse rows; reverified imports do
 });
 test('authenticated replay refuses oversized ASCII and multibyte bundles even with recomputed pins',async()=>{
  for(const authenticatedReceiptsText of ['x'.repeat(262145),'é'.repeat(131073)]){
-  await assert.rejects(replayAuthenticatedAcquisitionPath({authenticatedReceiptsText,authenticatedReceiptsPin:await casePin(authenticatedReceiptsText)}),/BUNDLE_PIN/);
+  await assert.rejects(replayAuthenticatedAcquisitionPath({authenticatedReceiptsText,authenticatedReceiptsPin:'sha256:'+createHash('sha256').update(authenticatedReceiptsText).digest('hex')}),/BUNDLE_PIN/);
  }
 });
