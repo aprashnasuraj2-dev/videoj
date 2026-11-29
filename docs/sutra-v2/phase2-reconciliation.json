@@ -625,17 +625,20 @@
     },
     {
       "id": "V2-CF-004",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Expand material perturbations across year/sign/denominator/population/aggregation/units/causal assumptions.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-knowledge/test/semantic-counterfactual.test.mjs",
-        "packages/sutra-knowledge/test/semantic-probe-suite.test.mjs"
+        "packages/sutra-knowledge/test/semantic-probe-suite.test.mjs",
+        "packages/sutra-knowledge/test/material-counterfactuals.test.mjs"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46208865867/job/141177788969"
       ],
-      "missingAcceptance": "Expand validated perturbation set for sign, denominator, population, aggregation, unit and causal semantics without changing frozen semantic kernel unnecessarily."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Seven frozen material counterfactual facets (year, sign, denominator, population, aggregation, units and causal assumptions) produce independently specified witness states, including unresolved zero denominator and blocked mismatched units. Exact Python replay accepts seven records and refuses seven repinned witness mutants. No inferred physical feasibility, unit conversion, causal identification or semantic correctness."
     },
     {
       "id": "V2-CF-005",
@@ -2312,8 +2315,8 @@
   "targetAudit": {
     "schema": "sutra-phase2-target-audit/v1",
     "baseline": "c5feac5af48b97e420a1cd958ef525c5cabaa3a4",
-    "latestVerifiedSource": "3b812d26039ce561b059154e4ae4af0d875f7dcf",
-    "currentCandidate": "64b1886ee0b26d20731a282716f4911d07012d92",
+    "latestVerifiedSource": "c2a4397656c4df833ceeccc7a032030477e85162",
+    "currentCandidate": "853ab13f8e685a1b013adf5685dddda57ada1897",
     "targetCount": 50,
     "canonicalClosures": 0,
     "qualification": "Exact candidate acceptances are individually pinned to completed 16/16 workflow source revisions, not inherited by newer heads; canonical main and release acceptance remain unchanged.",
@@ -2931,9 +2934,9 @@
       },
       {
         "id": "V2-CF-004",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Period and multi-axis changes expose accidental agreement and joint-only witnesses.",
-        "missingAcceptance": "Expand validated perturbation set for sign, denominator, population, aggregation, unit and causal semantics without changing frozen semantic kernel unnecessarily.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "Seven frozen material counterfactual facets (year, sign, denominator, population, aggregation, units and causal assumptions) produce independently specified witness states, including unresolved zero denominator and blocked mismatched units. Exact Python replay accepts seven records and refuses seven repinned witness mutants. No inferred physical feasibility, unit conversion, causal identification or semantic correctness.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -2948,7 +2951,9 @@
             "anchor": "joint-only witness requires both input changes"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [
+          "c2a4397656c4df833ceeccc7a032030477e85162"
+        ]
       },
       {
         "id": "V2-CF-005",
@@ -3446,7 +3451,7 @@
         "changedInSession": []
       }
     ],
-    "candidateClosures": 23,
+    "candidateClosures": 24,
     "promotions": [
       {
         "id": "V2-ORCH-002",
@@ -3631,6 +3636,14 @@
         "job": 141177029421,
         "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46208629264/job/141177029421",
         "description": "All 21 supported standalone verifier CLI profiles have successful fixture resource measurements (23 observations), exact byte ceilings, 21 repinned maximum-size unsupported envelopes and 21 oversize refusals. Independent Linux child processes are bounded by 512 MiB address space, 20 s CPU and 30 s wall time; observed accepted maxima were 0.184 s wall and 22.2 MiB RSS. Not a worst-case valid-input latency guarantee."
+      },
+      {
+        "id": "V2-CF-004",
+        "sourceRevision": "c2a4397656c4df833ceeccc7a032030477e85162",
+        "run": 46208865867,
+        "job": 141177788969,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46208865867/job/141177788969",
+        "description": "Seven frozen material counterfactual facets (year, sign, denominator, population, aggregation, units and causal assumptions) produce independently specified witness states, including unresolved zero denominator and blocked mismatched units. Exact Python replay accepts seven records and refuses seven repinned witness mutants. No inferred physical feasibility, unit conversion, causal identification or semantic correctness."
       }
     ],
     "acceptanceSources": {
@@ -3817,6 +3830,33 @@
           {
             "run": 46208629264,
             "job": 141177029421,
+            "conclusion": "success"
+          }
+        ]
+      },
+      "c2a4397656c4df833ceeccc7a032030477e85162": {
+        "successfulRuns": [
+          46208865943,
+          46208865855,
+          46208865945,
+          46208865944,
+          46208865843,
+          46208865886,
+          46208865847,
+          46208865952,
+          46208865841,
+          46208865844,
+          46208865962,
+          46208865937,
+          46208865934,
+          46208865947,
+          46208865908,
+          46208865867
+        ],
+        "jobs": [
+          {
+            "run": 46208865867,
+            "job": 141177788969,
             "conclusion": "success"
           }
         ]

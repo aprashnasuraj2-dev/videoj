@@ -716,6 +716,12 @@
       "sourceRevision": "3b812d26039ce561b059154e4ae4af0d875f7dcf",
       "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46208629264/job/141177029421",
       "description": "PR #66 candidate only. All 21 supported standalone verifier CLI profiles have successful fixture resource measurements (23 observations), exact byte ceilings, 21 repinned maximum-size unsupported envelopes and 21 oversize refusals. Independent Linux child processes are bounded by 512 MiB address space, 20 s CPU and 30 s wall time; observed accepted maxima were 0.184 s wall and 22.2 MiB RSS. Not a worst-case valid-input latency guarantee."
+    },
+    {
+      "id": "V2-CF-004",
+      "sourceRevision": "c2a4397656c4df833ceeccc7a032030477e85162",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46208865867/job/141177788969",
+      "description": "PR #66 candidate only. Seven frozen material counterfactual facets (year, sign, denominator, population, aggregation, units and causal assumptions) produce independently specified witness states, including unresolved zero denominator and blocked mismatched units. Exact Python replay accepts seven records and refuses seven repinned witness mutants. No inferred physical feasibility, unit conversion, causal identification or semantic correctness."
     }
   ],
   "release": "not_authorized",
@@ -13075,18 +13081,18 @@
     "validationPr": 61,
     "validationMergeAllowed": false,
     "activeTask": "V2-ORCH-003",
-    "remainingTasks": 118,
+    "remainingTasks": 117,
     "activeTasks": 1,
-    "completedSinceReset": 50,
-    "remainingIncludingActive": 119,
+    "completedSinceReset": 51,
+    "remainingIncludingActive": 118,
     "externalBlockers": 6,
     "optionalRemainingTasks": 4,
-    "foundationRemainingIncludingActive": 115,
+    "foundationRemainingIncludingActive": 114,
     "explicitPriorityCounts": {
       "P0": 11,
       "P1": 16,
       "P2": 3,
-      "unclassified": 89
+      "unclassified": 88
     },
     "priorityCountQualification": "Explicit roadmap/checklist priorities only; unclassified checklist tasks use dependency order, no inferred priority labels."
   },
@@ -13651,7 +13657,7 @@
   },
   "phase2CandidateAcceptance": {
     "pr": 66,
-    "sourceRevision": "3b812d26039ce561b059154e4ae4af0d875f7dcf",
+    "sourceRevision": "c2a4397656c4df833ceeccc7a032030477e85162",
     "closed": [
       "V2-ORCH-002",
       "V2-ORCH-004",
@@ -13675,10 +13681,11 @@
       "V2-ACQ-009",
       "V2-SEC-006",
       "V2-CF-006",
-      "V2-VER-007"
+      "V2-VER-007",
+      "V2-CF-004"
     ],
     "scope": "PR candidate only; release/main unchanged",
     "targetCount": 50,
-    "remainingTargets": 27
+    "remainingTargets": 26
   }
 }
