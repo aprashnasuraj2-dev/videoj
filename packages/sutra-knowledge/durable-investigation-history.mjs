@@ -71,6 +71,6 @@ async function bind(store){
 export async function openDurableInvestigationHistory(directory,options){
  return bind(await openLocalHistoryStore(directory,options));
 }
-export async function createDurableFlockedInvestigationHistory(directory){
- return bind(await createFlockedHistoryStore(directory));
+export async function createDurableFlockedInvestigationHistory(directory,options){
+ return bind(await createFlockedHistoryStore(directory,options));
 }
