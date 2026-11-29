@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {extractPdfIntelligence,parsePdfBbox,parseOcrTsv,verifyPdfSpan,PDF_OCR_PAGE_LIMIT} from '../pdf-intelligence.js';
+import {EventEmitter} from 'node:events';
+import {extractPdfIntelligence,parsePdfBbox,parseOcrTsv,verifyPdfSpan,PDF_OCR_PAGE_LIMIT,runSandboxedPdfBbox,runSandboxedPdfRaster,runSandboxedOcrTsv} from '../pdf-intelligence.js';
 
 const body=Buffer.from('%PDF-1.7 deterministic fixture bytes');
 const word=(x,y,x2,y2,text)=>`<word xMin="${x}" yMin="${y}" xMax="${x2}" yMax="${y2}">${text}</word>`;
@@ -63,4 +64,20 @@ test('bbox and OCR parsers reject malformed geometry, forged dimensions and malf
  const p={page:1,width:612,height:792};
  assert.throws(()=>parseOcrTsv('wrong header\n',p),e=>e.code==='OCR_TSV');
  assert.throws(()=>parseOcrTsv(tsv(['5\t1\t1\t1\t1\t1\t-1\t2\t3\t4\t90\tbad']),p),e=>e.code==='OCR_TSV');
+});
+
+test('bbox, raster and OCR subprocess envelopes stay fixed, credential-free and network-isolated',async()=>{
+ const invocations=[];
+ const fake=output=>(command,args,options)=>{invocations.push({command,args,options});const child=new EventEmitter();child.stdin=new EventEmitter();child.stdout=new EventEmitter();child.stderr=new EventEmitter();child.kill=()=>{};child.stdin.end=()=>queueMicrotask(()=>{child.stdout.emit('data',output);child.emit('close',0,null);});return child;};
+ const bboxOut=doc([page(word(72,80,110,92,'SUTRA')+word(115,80,145,92,'probe')+word(150,80,190,92,'enough')+word(195,80,230,92,'safe')+word(235,80,275,92,'words'))]);
+ await runSandboxedPdfBbox(body,{spawnProcess:fake(bboxOut)});
+ await runSandboxedPdfRaster(body,1,{spawnProcess:fake(Buffer.alloc(64,1))});
+ await runSandboxedOcrTsv(Buffer.alloc(64,1),{spawnProcess:fake(tsv(['5\t1\t1\t1\t1\t1\t10\t10\t30\t10\t90\tprobe']))});
+ assert.equal(invocations.length,3);
+ for(const call of invocations){
+  assert.equal(call.command,'/usr/bin/prlimit');assert.equal(call.options.shell,false);
+  assert.deepEqual(Object.keys(call.options.env).sort(),['LANG','PATH']);
+  assert.ok(call.args.includes('--unshare-net'));assert.ok(call.args.includes('--disable-userns'));assert.ok(call.args.includes('--clearenv'));assert.ok(call.args.includes('--cap-drop'));assert.ok(!call.args.includes('/home'));
+ }
+ assert.ok(invocations[0].args.includes('/usr/bin/pdftotext'));assert.ok(invocations[1].args.includes('/usr/bin/pdftocairo'));assert.ok(invocations[2].args.includes('/usr/bin/tesseract'));
 });
