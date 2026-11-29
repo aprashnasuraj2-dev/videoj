@@ -700,9 +700,13 @@ test('Event Horizon replays the exact retained version into the full typed knowl
  const version=await livingFixture('finance'),wire=JSON.parse(version.versionText),contract=JSON.parse(wire.contractText);
  const workspace={question:contract.question.text,sources:contract.sources.map(s=>({id:s.id,lineage:s.lineage,text:s.text})),bindings:contract.bindings.map(b=>({id:b.id,sourceId:b.span.sourceId,start:b.span.start,end:b.span.end,type:b.type})),current:{versionText:version.versionText,digest:version.digest,report:version.report},baseline:null};
  const model=await replayedKnowledgeProjection(workspace),kinds=new Set(model.nodes.map(n=>n.kind));
- for(const kind of ['question','source','evidence','observation','quantity','definition','candidate_interpretation','assumption','hypothesis','plan','computation','receipt','proof','claim','decision','revision'])assert.equal(kinds.has(kind),true,kind);
+ for(const kind of ['question','source','evidence','observation','quantity','derived_value','definition','candidate_interpretation','assumption','hypothesis','plan','computation','receipt','proof','claim','decision','revision'])assert.equal(kinds.has(kind),true,kind);
  assert.equal(model.version,version.digest);assert.match(model.qualification,/No node grants empirical truth, consent, permission or execution authority/);
  const decision=model.nodes.find(n=>n.kind==='decision');assert.equal(decision.provenance.authority,'SYSTEM_TRIAGE_NO_DECISION_AUTHORITY');
  const sourceGroups=declaredLineageGroups(model);assert.deepEqual(sourceGroups.map(g=>[g.lineage,g.sources.length]),[['report',2],['context_note',1]]);
  const cash=model.nodes.find(n=>n.key==='quantity:second'),rel=knowledgeRelations(model,cash.key);assert.ok(rel.upstream.has('observation:second'));assert.ok(rel.upstream.has('evidence:secondary'));
+ const divergent=await livingFixture('engineering',{revised:true}),dw=JSON.parse(divergent.versionText),dc=JSON.parse(dw.contractText);
+ const divergentWorkspace={question:dc.question.text,sources:dc.sources.map(s=>({id:s.id,lineage:s.lineage,text:s.text})),bindings:dc.bindings.map(b=>({id:b.id,sourceId:b.span.sourceId,start:b.span.start,end:b.span.end,type:b.type})),current:{versionText:divergent.versionText,digest:divergent.digest,report:divergent.report},baseline:null};
+ const divergentModel=await replayedKnowledgeProjection(divergentWorkspace),contradiction=divergentModel.nodes.find(n=>n.kind==='contradiction');
+ assert.ok(contradiction);assert.equal(contradiction.provenance.authority,'SYSTEM_CONDITIONAL_DIVERGENCE');assert.ok(knowledgeRelations(divergentModel,contradiction.key).upstream.has('derived_value:secondary_view'));
 });

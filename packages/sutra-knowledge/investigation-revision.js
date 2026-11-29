@@ -125,28 +125,45 @@ export async function projectInvestigationObjectGraph(versionText,expectedPin){
   edge(computationId,assumptionId,'assumes',true,'CONDITIONAL_METHOD');
   for(const quantityId of quantityIds)edge(computationId,quantityId,'computes',true,'COMPILER_ADMISSION');
 
+  const derivedValueId='derived_value:'+candidate.id,derivedValueDigest=await digest({candidateId:candidate.id,proposalDigest:candidate.computation.proposalDigest,status:candidate.computation.status});
+  add(derivedValueId,'derived_value',derivedValueDigest,'DETERMINISTIC_CONDITIONAL_RESULT',candidate.computation.status??'unresolved',[computationId]);
+  edge(derivedValueId,computationId,'derives_from',true,'REVIEWED_COMPILER');
+  edge(derivedValueId,computationId,'computes',false,'REVIEWED_COMPILER');
+
   const receiptId='receipt:'+candidate.id,receiptDigest=await digest({candidateId:candidate.id,proposalDigest:candidate.computation.proposalDigest,status:candidate.computation.status,bindingIds});
   add(receiptId,'receipt',receiptDigest,'COMPILER_REPLAY_RECEIPT','recorded',[computationId]);
   edge(receiptId,computationId,'derives_from',true,'COMPILER_REPLAY');
   edge(receiptId,computationId,'records',false,'COMPILER_REPLAY');
 
-  const proofId='proof:'+candidate.id,proofDigest=await digest({candidateId:candidate.id,receiptDigest,scope:'Deterministic conditional computation only; no empirical truth claim.'});
-  add(proofId,'proof',proofDigest,'DETERMINISTIC_CONDITIONAL_REPLAY','conditional_only',[receiptId]);
+  const proofId='proof:'+candidate.id,proofDigest=await digest({candidateId:candidate.id,receiptDigest,derivedValueDigest,scope:'Deterministic conditional computation only; no empirical truth claim.'});
+  add(proofId,'proof',proofDigest,'DETERMINISTIC_CONDITIONAL_REPLAY','conditional_only',[receiptId,derivedValueId]);
   edge(proofId,receiptId,'derives_from',true,'DETERMINISTIC_REPLAY');
-  edge(proofId,computationId,'proves',true,'DETERMINISTIC_REPLAY');
+  edge(proofId,derivedValueId,'proves',true,'DETERMINISTIC_REPLAY');
 
   const claimId='claim:'+candidate.id,claimDigest=await digest({candidateId:candidate.id,proposalDigest:candidate.computation.proposalDigest,status:candidate.computation.status});
-  add(claimId,'claim',claimDigest,'CONDITIONAL_COMPUTATION',candidate.computation.status??'unresolved',[proofId]);
+  add(claimId,'claim',claimDigest,'CONDITIONAL_COMPUTATION',candidate.computation.status??'unresolved',[proofId,derivedValueId]);
   edge(claimId,proofId,'derives_from',true,'REVIEWED_COMPILER');
+  edge(claimId,derivedValueId,'derives_from',true,'REVIEWED_COMPILER');
   edge(claimId,'question','answers',false,'CONDITIONAL_ONLY');
   edge(claimId,candidateId,'refines',false,'CONDITIONAL_ONLY');
  }
  const claimIds=objects.filter(x=>x.kind==='claim').map(x=>x.id),hypothesisIds=objects.filter(x=>x.kind==='hypothesis').map(x=>x.id);
- const decisionId='decision:triage',decisionDigest=await digest({triage:investigation.triage,decisionAuthority:'NONE'});
- add(decisionId,'decision',decisionDigest,'SYSTEM_TRIAGE_NO_DECISION_AUTHORITY','classification_only',claimIds.slice(0,32));
+ const derivedValues=objects.filter(x=>x.kind==='derived_value'&&['CONDITIONALLY_SATISFIED','CONDITIONALLY_REFUTED'].includes(x.state));
+ let contradictionId=null;
+ if(new Set(derivedValues.map(x=>x.state)).size>1){
+  if(derivedValues.length>32)fail('OBJECT_GRAPH_CONTRADICTION_BOUND');
+  contradictionId='contradiction:conditional_outcomes';
+  const values=derivedValues.map(x=>({id:x.id,state:x.state,contentDigest:x.contentDigest})).sort((a,b)=>sorts(a.id,b.id));
+  const contradictionDigest=await digest({kind:'conditional_outcome_divergence',values});
+  add(contradictionId,'contradiction',contradictionDigest,'SYSTEM_CONDITIONAL_DIVERGENCE','conditional_divergence',values.map(x=>x.id));
+  for(const value of values)edge(contradictionId,value.id,'derives_from',true,'SYSTEM_CONDITIONAL_DIVERGENCE');
+ }
+ const decisionId='decision:triage',decisionDigest=await digest({triage:investigation.triage,decisionAuthority:'NONE',contradictionId});
+ add(decisionId,'decision',decisionDigest,'SYSTEM_TRIAGE_NO_DECISION_AUTHORITY','classification_only',(contradictionId?[contradictionId,...claimIds]:claimIds).slice(0,32));
  edge(decisionId,'question','derives_from',true,'SYSTEM_TRIAGE_DEPENDENCY');
  edge(decisionId,'question','answers',false,'NON_AUTHORITATIVE_TRIAGE');
  for(const claimId of claimIds)edge(decisionId,claimId,'derives_from',true,'SYSTEM_TRIAGE_DEPENDENCY');
+ if(contradictionId){edge(decisionId,contradictionId,'derives_from',true,'SYSTEM_TRIAGE_DEPENDENCY');edge(decisionId,contradictionId,'decides',false,'NON_AUTHORITATIVE_TRIAGE');}
  for(const hypothesisId of hypothesisIds)edge(decisionId,hypothesisId,'refines',false,'NON_AUTHORITATIVE_TRIAGE');
 
  if(wire.previousDigest){
@@ -158,7 +175,7 @@ export async function projectInvestigationObjectGraph(versionText,expectedPin){
  edge('revision:current',decisionId,'derives_from',true,'PINNED_VERSION_REPLAY');
  for(const claimId of claimIds)edge('revision:current',claimId,'derives_from',true,'PINNED_VERSION_REPLAY');
  const graph=createKnowledgeObjectGraph({versionDigest:expectedPin,objects,edges});
- return freeze({graph,report,qualification:'Typed graph reconstructed only after exact canonical version replay. Observations are reviewed source spans; assumptions are explicit conditional-method constraints; hypotheses are reviewed candidates; receipts/proofs establish only deterministic replay structure; triage is a non-authoritative classification. No node grants empirical truth, consent, permission or execution authority.'});
+ return freeze({graph,report,qualification:'Typed graph reconstructed only after exact canonical version replay. Observations are reviewed source spans; assumptions are explicit conditional-method constraints; hypotheses are reviewed candidates; derived values are deterministic conditional results; contradiction objects record only divergence between replayed conditional outcomes; receipts/proofs establish only deterministic replay structure; triage is a non-authoritative classification. No node grants empirical truth, consent, permission or execution authority.'});
 }
 // Sealing is not authorization, source authenticity or truth; it binds exact input
 // bytes. The caller retains the pin independently from the artifact.

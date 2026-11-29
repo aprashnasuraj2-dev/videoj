@@ -1,7 +1,7 @@
 // Canonical graph projection, not a new truth or invalidation authority.
 import {investigationGraph,traceDependencies} from '../investigation-graph.js';
 import {projectInvestigationObjectGraph} from '../../../../packages/sutra-knowledge/investigation-revision.js';
-const names=Object.freeze({question:'Question',declared_lineage:'Declared lineage',source:'Source',evidence:'Evidence',observation:'Reviewed observation',reviewed_quantity:'Reviewed quantity',quantity:'Reviewed quantity',definition:'Definition',candidate_interpretation:'Interpretation',assumption:'Assumption',hypothesis:'Hypothesis',plan:'Plan',computation:'Computation',receipt:'Replay receipt',proof:'Conditional proof',claim:'Conditional claim',decision:'Non-authoritative decision',revision:'Revision'});
+const names=Object.freeze({question:'Question',declared_lineage:'Declared lineage',source:'Source',evidence:'Evidence',observation:'Reviewed observation',reviewed_quantity:'Reviewed quantity',quantity:'Reviewed quantity',derived_value:'Conditional derived value',contradiction:'Conditional contradiction',definition:'Definition',candidate_interpretation:'Interpretation',assumption:'Assumption',hypothesis:'Hypothesis',plan:'Plan',computation:'Computation',receipt:'Replay receipt',proof:'Conditional proof',claim:'Conditional claim',decision:'Non-authoritative decision',revision:'Revision'});
 export function knowledgeProjection(workspace){
  if(!workspace)return null;
  const graph=investigationGraph(workspace);

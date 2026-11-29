@@ -53,7 +53,7 @@ export function mountKnowledgeView(root,{openTool}){
  const comparison=E('section',undefined,'eh-candidate-comparison');comparison.id='eh-candidate-comparison';
  section.append(band,actions,comparison,grid,lineages,qualification);root.append(section);
  let current=null,model=null,typedModel=null,selected=null,active=false,dirty=true,replayEpoch=0;
- const categories=[['Question and sources',['question','declared_lineage','source','evidence']],['Reviewed observations',['reviewed_quantity','observation','quantity','definition']],['Interpretations',['candidate_interpretation','assumption','hypothesis']],['Computation, proof and revision',['plan','computation','receipt','proof','claim','decision','revision']]];
+ const categories=[['Question and sources',['question','declared_lineage','source','evidence']],['Reviewed observations',['reviewed_quantity','observation','quantity','derived_value','definition']],['Interpretations',['candidate_interpretation','assumption','hypothesis']],['Computation, proof and revision',['plan','computation','receipt','proof','claim','contradiction','decision','revision']]];
  function inspect(){
   inspector.replaceChildren(E('p','SOURCE MICROSCOPE','eh-kicker'));
   const n=model?.nodes.find(n=>n.key===selected);
