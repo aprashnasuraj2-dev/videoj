@@ -245,3 +245,11 @@ test('Phase 2 reconciliation requires knowledge verification without exempting u
  assert.ok(r.requiredWorkflows.includes('Validate SUTRA knowledge kernel'));
  assert.deepEqual(classifyChangedFiles(['docs/sutra-v2/tools/unknown.mjs'],map).unmapped,['docs/sutra-v2/tools/unknown.mjs']);
 });
+
+
+test('Event Horizon migration inventory is exact-mapped without waiving adjacent JSON',()=>{
+ const r=classifyChangedFiles(['docs/sutra-v2/event-horizon-migration-inventory.json'],map);
+ assert.deepEqual(r.unmapped,[]);assert.deepEqual(r.affectedSuites,['v2-knowledge-verification']);
+ assert.ok(r.requiredWorkflows.includes('Validate SUTRA knowledge kernel'));
+ assert.deepEqual(classifyChangedFiles(['docs/sutra-v2/event-horizon-migration-inventory-unreviewed.json'],map).unmapped,['docs/sutra-v2/event-horizon-migration-inventory-unreviewed.json']);
+});
