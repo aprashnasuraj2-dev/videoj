@@ -52,3 +52,29 @@ test('recovery checkpoints do not restore session consent for new external conta
  await freshApproval.perform(oldContact,async()=>{freshEffects++;});
  assert.equal(freshEffects,1);
 });
+
+
+test('witness-generation-bound recovery refuses rollback and generation omission before restoration',async()=>{
+ const principalPin='sha256:'+'b'.repeat(64),events=[];
+ const paused=await runTaskGraph({
+  tasks,handlers,runId:'witness_generation_checkpoint',version,executionOrigin:'deterministic',
+  maxNewTasks:1,recoveryProfile:profile,recoveryPrincipalPin:principalPin,recoveryAuthorityGeneration:1,
+  sealArtifact:sealRoleArtifact,onExecutionEvent:e=>events.push(e)
+ });
+ assert.equal(paused.status,'paused');assert.equal(paused.artifacts.length,1);
+ const checkpoint=await createTaskRecoveryCheckpoint({result:paused,events,recoveryProfile:profile});
+ const parsed=JSON.parse(checkpoint.text);assert.equal(parsed.schema,'sutra-task-recovery/v3');assert.equal(parsed.principalPin,principalPin);assert.equal(parsed.authorityGeneration,1);
+ await assert.rejects(prepareTaskRecovery({text:checkpoint.text,expectedPin:checkpoint.pin,expectedVersion:version,recoveryProfile:profile,expectedPrincipalPin:principalPin}),e=>e.code==='AUTHORITY_GENERATION');
+ await assert.rejects(prepareTaskRecovery({text:checkpoint.text,expectedPin:checkpoint.pin,expectedVersion:version,recoveryProfile:profile,expectedPrincipalPin:principalPin,expectedAuthorityGeneration:2}),e=>e.code==='AUTHORITY_GENERATION');
+ const recovery=await prepareTaskRecovery({text:checkpoint.text,expectedPin:checkpoint.pin,expectedVersion:version,recoveryProfile:profile,expectedPrincipalPin:principalPin,expectedAuthorityGeneration:1});
+ await assert.rejects(runTaskGraph({
+  tasks,handlers,runId:'wrong_generation_resume',version,executionOrigin:'deterministic',recovery,
+  recoveryProfile:profile,recoveryPrincipalPin:principalPin,recoveryAuthorityGeneration:2,sealArtifact:sealRoleArtifact
+ }),e=>e.code==='AUTHORITY_GENERATION');
+ const recoveryAgain=await prepareTaskRecovery({text:checkpoint.text,expectedPin:checkpoint.pin,expectedVersion:version,recoveryProfile:profile,expectedPrincipalPin:principalPin,expectedAuthorityGeneration:1});
+ const resumed=await runTaskGraph({
+  tasks,handlers,runId:'correct_generation_resume',version,executionOrigin:'deterministic',recovery:recoveryAgain,
+  recoveryProfile:profile,recoveryPrincipalPin:principalPin,recoveryAuthorityGeneration:1,sealArtifact:sealRoleArtifact
+ });
+ assert.equal(resumed.status,'completed');assert.equal(resumed.artifacts.length,2);
+});
