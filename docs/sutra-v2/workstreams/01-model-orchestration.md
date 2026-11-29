@@ -124,3 +124,23 @@ Three focused tests pass locally, including real loopback TCP through distinct O
 Source `90081a07c311950f5bbc0432b692db777119f55e` passed all 16 PR workflows. The in-process shared resource authority now has bounded global/provider/investigation/operation reservation, concurrency, lease cleanup and conservative unknown settlement, and provider plus research-model paths share it. This materially advances V2-ORCH-003 but does **not** close it: peer/acquisition resource semantics are still separate where they are not model-provider resources, and cumulative disclosure units are intentionally not converted into monetary/provider budget units. Maximum registered operations/leases remain bounded by the implementation limits; no distributed billing or currency guarantee is claimed.
 
 Provider/consent generation hardening is also materially stronger: opaque generation-bound capabilities survive only as metadata generations, credential rotation/restart invalidates stale authority, and a serialized historical wire receipt cannot become a provider dispatch capability. V2-SEC-001 remains open until independently retained durable revocation/generation authority is integrated across every host/consent path and local checkpoint rollback cannot resurrect it.
+
+
+## V2-ORCH-003 exact-source candidate acceptance — 2026-11-29
+
+Source `71ab53b634ced6ac09398fd0c0f96b3dc642108f` passed all 16 PR workflows. Autonomous-research run 46253334503, PostgreSQL job 141316298513 passed 28/28 provider/durable integration tests plus its companion PostgreSQL suites.
+
+The accepted provider/model resource boundary now combines:
+
+- durable PostgreSQL global, provider and investigation ceilings plus a unique per-call claim;
+- call/input-byte/output-token/concurrency reservation before effect;
+- optional estimated-cost reservation with actual-cost and overrun accounting;
+- conservative retained reservation when model invoice cost is unknown;
+- provider-workspace and research-model-broker contention through the same authority;
+- known completion releasing only active concurrency while cumulative reservations remain consumed;
+- unknown contacted response remaining active across authority reconstruction, blocking alternate provider fallback;
+- pre-contact acknowledged release of active concurrency only; no refund of consumed identity/call/resource reservation.
+
+Search/document acquisition budgets remain in the research authorization ledger, and evidence/peer disclosure remains in the consent ledger. Those units are intentionally not converted into provider tokens, calls or money; doing so would create false accounting precision. This separation is an accepted semantic boundary, not missing V2-ORCH-003 implementation.
+
+Residual scope: this is engineering acceptance of the shared dispatch authority, not a statement about live paid-provider billing accuracy, currency conversion, multi-region PostgreSQL availability, upstream cancellation, or production deployment. Those require separate gates.
