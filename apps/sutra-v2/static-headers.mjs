@@ -15,7 +15,7 @@ export function assertV2StaticHeaders(headers){
  if(policies.some((l,i)=>l.includes("'unsafe-eval'")||i>0&&l.includes("'wasm-unsafe-eval'")))throw Error('Unexpected eval policy');
  const cors=[];
  for(const block of headers.trim().split(/\r?\n\r?\n/)){const [path,...lines]=block.split(/\r?\n/);for(const line of lines){if(/^\s*Access-Control-/i.test(line)){if(line.trim()!=='Access-Control-Allow-Origin: *')throw Error('Unexpected static CORS field');cors.push(path);}}}
- if(JSON.stringify(cors.sort())!==JSON.stringify(['/agents/.well-known/nsdeploy-agent.json','/agents/.well-known/nsdeploy.json','/agents/agent-manifest.json','/agents/agent-mcp.json','/agents/investigation.network.json','/agents/links.json','/agents/peer-investigation.network.json','/agents/reviewed-investigation.network.json','/agents/sutra.network.json','/.well-known/sutra-knowledge.json','/assets/*','/knowledge/*','/runtime.js']))throw Error('V2 CORS must be limited to public graph artifacts');
+ if(JSON.stringify(cors.sort())!==JSON.stringify(['/.well-known/sutra-knowledge.json','/agents/.well-known/nsdeploy-agent.json','/agents/.well-known/nsdeploy.json','/agents/agent-manifest.json','/agents/agent-mcp.json','/agents/investigation.network.json','/agents/links.json','/agents/peer-investigation.network.json','/agents/reviewed-investigation.network.json','/agents/sutra.network.json','/assets/*','/knowledge/*','/runtime.js'].sort()))throw Error('V2 CORS must be limited to public graph artifacts');
  const bridge=headers.trim().split(/\r?\n\r?\n/).find(block=>block.startsWith('/agents/bridge/*\n'));
  if(!bridge)throw Error('Missing bridge header exception');
  const bridgeLines=bridge.split(/\r?\n/);

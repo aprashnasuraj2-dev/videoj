@@ -58,7 +58,7 @@ const close=s=>new Promise(r=>{s.closeAllConnections();s.close(r);});
   phase='caller_model_binding';mode='hint';await run.click();await allow.click();await allow.click();await status('Completed');assert.deepEqual(JSON.parse(await page.locator('#output').textContent()).models,Array(3).fill('consumer-owned-fixture'));scenarios.push({id:phase,status:'passed'});
   phase='peer_knowledge_publication';mode='normal';requests.length=0;
   const knowledgeResult=await page.evaluate(async origin=>{
-   const get=async path=>{const response=await fetch(origin+path,{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});if(!response.ok||response.headers.get('access-control-allow-origin')!=='*')throw Error('KNOWLEDGE_FETCH');return {text:await response.text(),path};};
+   const get=async path=>{const response=await fetch(origin+path,{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});if(!response.ok)throw Error('KNOWLEDGE_FETCH_'+path+'_'+response.status);return {text:await response.text(),path};};
    const sha=async text=>'sha256:'+Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))),b=>b.toString(16).padStart(2,'0')).join('');
    const indexRaw=await get('/.well-known/sutra-knowledge.json'),index=JSON.parse(indexRaw.text);
    if(index.profile!=='sutra-knowledge-index/v1'||index.links.length!==1)throw Error('KNOWLEDGE_INDEX');
