@@ -13,7 +13,7 @@ export const recoveryPrincipalPin=principalIdentityPin;
 function identity(pin,version,profile){if(!isPin(pin)||!isPin(version)||typeof profile!=='string'||!PROFILE.test(profile))fail('IDENTITY');}
 const KEY_ID=/^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 const keyValid=k=>k instanceof Uint8Array&&k.byteLength===32;
-const aad=(p,pin,version,profile,keyId)=>Buffer.from(JSON.stringify(keyId===null?['sutra-recovery-storage/v1',...p,pin,version,profile]:['sutra-recovery-storage/v2',...p,pin,version,profile,keyId]));
+const aad=(p,pin,version,profile,keyId,authorityGeneration)=>Buffer.from(JSON.stringify(authorityGeneration===undefined||authorityGeneration===null?(keyId===null?['sutra-recovery-storage/v1',...p,pin,version,profile]:['sutra-recovery-storage/v2',...p,pin,version,profile,keyId]):['sutra-recovery-storage/v3',...p,pin,version,profile,keyId,authorityGeneration]));
 const digest=text=>'sha256:'+createHash('sha256').update(text).digest('hex');
 export function createPostgresRecoveryStore(pool,{encryptionKey,keyRing,activeKeyId,maxArtifactsPerTenant=256,maxLifetimeSeconds=86400}={}){
  if(!pool||typeof pool.connect!=='function'||typeof pool.query!=='function'||!int(maxArtifactsPerTenant,1,4096)||!int(maxLifetimeSeconds,1,604800))fail('CONFIG');
@@ -27,9 +27,9 @@ export function createPostgresRecoveryStore(pool,{encryptionKey,keyRing,activeKe
  }
  const legacyKey=encryptionKey===undefined?null:Buffer.from(encryptionKey),writeId=activeKeyId??null;
  const readKey=id=>id===null?legacyKey:keys.get(id);
- function encrypt(own,pin,version,profile,text){
+ function encrypt(own,pin,version,profile,text,authorityGeneration){
   const nonce=randomBytes(12),cipher=createCipheriv('aes-256-gcm',readKey(writeId),nonce);
-  cipher.setAAD(aad(own,pin,version,profile,writeId));
+  cipher.setAAD(aad(own,pin,version,profile,writeId,authorityGeneration));
   return {nonce,ciphertext:Buffer.concat([cipher.update(text,'utf8'),cipher.final(),cipher.getAuthTag()])};
  }
  function decrypt(own,pin,version,profile,row){
@@ -43,7 +43,7 @@ export function createPostgresRecoveryStore(pool,{encryptionKey,keyRing,activeKe
  const tx=async fn=>{const c=await pool.connect();try{await c.query('BEGIN');const result=await fn(c);await c.query('COMMIT');return result;}catch(e){try{await c.query('ROLLBACK');}catch{}throw e;}finally{c.release();}};
  const first=r=>r.rows[0]??null;
  const where='tenant_id=$1 AND owner_id=$2 AND checkpoint_pin=$3';
- const metadata='checkpoint_pin AS pin,version_pin AS version,recovery_profile AS "recoveryProfile",state,expires_at AS "expiresAt"';
+ const metadata='checkpoint_pin AS pin,version_pin AS version,recovery_profile AS "recoveryProfile",authority_generation AS "authorityGeneration",state,expires_at AS "expiresAt"';
  const scrub="state=$4,nonce=NULL,ciphertext=NULL,key_id=NULL";
  async function assertWriteKey(c,tenant){
   if(!first(await c.query('SELECT tenant_id FROM sutra_research.tenant_limits WHERE tenant_id=$1 FOR UPDATE',[tenant])))fail('TENANT_NOT_CONFIGURED');
