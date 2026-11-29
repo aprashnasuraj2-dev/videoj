@@ -11,8 +11,15 @@ const round=x=>Number(x.toFixed(3)),measure=async f=>{const t=performance.now(),
 const median=xs=>{const x=[...xs].sort((a,b)=>a-b);return x[Math.floor(x.length/2)];};
 const input=(id,value)=>({id,kind:'input',value,dimension:[0,0,0],basis:'integrated performance fixture'});
 const derive=(id,a,b)=>({id,kind:'derive',op:'add',args:[a,b]});
-function chain(value,oneValue){const nodes=[input('root',value),input('one',oneValue)];let prior='root';for(let i=0;i<254;i++){const id='n'+i;nodes.push(derive(id,prior,'one'));prior=id;}return JSON.stringify({schemaVersion:1,nodes});}
-const before=chain('1','1'),after=chain('2','2');
+function forest(value,oneValue){
+ const nodes=[];
+ for(let lane=0;lane<16;lane++){
+  const root='root_'+lane,one='one_'+lane;nodes.push(input(root,value),input(one,oneValue));let prior=root;
+  for(let i=0;i<14;i++){const id='lane_'+lane+'_n'+i;nodes.push(derive(id,prior,one));prior=id;}
+ }
+ return JSON.stringify({schemaVersion:1,nodes});
+}
+const before=forest('1','1'),after=forest('2','2');
 const incrementalSamples=[],fullSamples=[];
 for(let i=0;i<9;i++){
  const v=createVerifier();await v.evaluate(before);
