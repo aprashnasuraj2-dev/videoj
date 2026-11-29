@@ -7,6 +7,7 @@ import {prepareTaskRecovery} from '../../sutra-runtime/execution-recovery.js';
 const fail=code=>{throw Object.assign(Error('Recovery store refused ('+code+').'),{code});};
 const ID=/^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,127}$/,PIN=/^sha256:[a-f0-9]{64}$/,PROFILE=/^[a-z][a-z0-9-]{0,79}\/v[1-9][0-9]{0,2}$/;
 const int=(x,min,max)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
+const generation=x=>x===undefined||int(x,1,2147483647);
 const isPin=x=>typeof x==='string'&&PIN.test(x);
 function principal(p){const v=normalizePrincipalIdentity(p);return [v.tenantId,v.ownerId];}
 export const recoveryPrincipalPin=principalIdentityPin;
@@ -35,7 +36,7 @@ export function createPostgresRecoveryStore(pool,{encryptionKey,keyRing,activeKe
  function decrypt(own,pin,version,profile,row){
   try{
    const key=readKey(row.key_id);if(!key)fail('INTEGRITY');
-   const body=row.ciphertext,decipher=createDecipheriv('aes-256-gcm',key,row.nonce);decipher.setAAD(aad(own,pin,version,profile,row.key_id));decipher.setAuthTag(body.subarray(-16));
+   const body=row.ciphertext,decipher=createDecipheriv('aes-256-gcm',key,row.nonce);decipher.setAAD(aad(own,pin,version,profile,row.key_id,row.authorityGeneration));decipher.setAuthTag(body.subarray(-16));
    const text=new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat([decipher.update(body.subarray(0,-16)),decipher.final()]));
    if(digest(text)!==pin)fail('INTEGRITY');return text;
   }catch{fail('INTEGRITY');}
@@ -51,9 +52,9 @@ export function createPostgresRecoveryStore(pool,{encryptionKey,keyRing,activeKe
   if((policy?.active_key_id??null)!==writeId)fail('WRITE_KEY_STALE');
  }
  return Object.freeze({
-  async save(p,{text,pin,version,recoveryProfile,lifetimeSeconds=maxLifetimeSeconds}={}){
-   const own=principal(p),expectedPrincipalPin=recoveryPrincipalPin(p);identity(pin,version,recoveryProfile);
-   if(typeof text!=='string'||Buffer.byteLength(text)<1||Buffer.byteLength(text)>262144||digest(text)!==pin||!int(lifetimeSeconds,1,maxLifetimeSeconds))fail('CHECKPOINT');
+  async save(p,{text,pin,version,recoveryProfile,authorityGeneration,lifetimeSeconds=maxLifetimeSeconds}={}){
+   const own=principal(p),expectedPrincipalPin=recoveryPrincipalPin(p);identity(pin,version,recoveryProfile);if(!generation(authorityGeneration))fail('AUTHORITY_GENERATION');
+   if(typeof text!=='string'||Buffer.byteLength(text)<1||Buffer.byteLength(text)>262144||digest(text)!==pin||!generation(authorityGeneration)||!int(lifetimeSeconds,1,maxLifetimeSeconds))fail('CHECKPOINT');
    // Admit the actual scoped artifact, not just a caller-supplied digest.
    await prepareTaskRecovery({text,expectedPin:pin,expectedVersion:version,recoveryProfile,expectedPrincipalPin});
    const {nonce,ciphertext}=encrypt(own,pin,version,recoveryProfile,text);
@@ -62,12 +63,12 @@ export function createPostgresRecoveryStore(pool,{encryptionKey,keyRing,activeKe
     // Count tombstones too: no silent eviction enabling old checkpoint replay.
     const count=first(await c.query('SELECT count(*)::int AS n FROM sutra_research.recovery_artifacts WHERE tenant_id=$1',[own[0]])).n;
     if(count>=maxArtifactsPerTenant)fail('CAPACITY');
-    const row=first(await c.query("INSERT INTO sutra_research.recovery_artifacts(tenant_id,owner_id,checkpoint_pin,version_pin,recovery_profile,state,expires_at,nonce,ciphertext,key_id) VALUES($1,$2,$3,$4,$5,'available',clock_timestamp()+$6::int*interval '1 second',$7,$8,$9) ON CONFLICT DO NOTHING RETURNING "+metadata,[...own,pin,version,recoveryProfile,lifetimeSeconds,nonce,ciphertext,writeId]));
+    const row=first(await c.query("INSERT INTO sutra_research.recovery_artifacts(tenant_id,owner_id,checkpoint_pin,version_pin,recovery_profile,authority_generation,state,expires_at,nonce,ciphertext,key_id) VALUES($1,$2,$3,$4,$5,$6,'available',clock_timestamp()+$7::int*interval '1 second',$8,$9,$10) ON CONFLICT DO NOTHING RETURNING "+metadata,[...own,pin,version,recoveryProfile,authorityGeneration??null,lifetimeSeconds,nonce,ciphertext,writeId]));
     if(!row)fail('DUPLICATE');return Object.freeze(row);
    });
   },
   async inspect(p,pin){const own=principal(p);if(!isPin(pin))fail('IDENTITY');const row=first(await pool.query('SELECT '+metadata+' FROM sutra_research.recovery_artifacts WHERE '+where,[...own,pin]));return row?Object.freeze(row):null;},
-  async claim(p,{pin,version,recoveryProfile}={}){
+  async claim(p,{pin,version,recoveryProfile,authorityGeneration}={}){
    const own=principal(p),expectedPrincipalPin=recoveryPrincipalPin(p);identity(pin,version,recoveryProfile);
    return tx(async c=>{
     const row=first(await c.query('SELECT '+metadata+',nonce,ciphertext,key_id,expires_at<=clock_timestamp() AS expired FROM sutra_research.recovery_artifacts WHERE '+where+' FOR UPDATE',[...own,pin]));
