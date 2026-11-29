@@ -15,7 +15,7 @@ test('simultaneous principals cannot reuse storage, approvals, capabilities or i
  const pool=new pg.Pool({connectionString:url,max:8});try{
   await pool.query(await readFile(new URL('../storage/postgres-schema.sql',import.meta.url),'utf8'));
   await pool.query('TRUNCATE sutra_research.events,sutra_research.sessions,sutra_research.daily_reservations');
-  await pool.query("INSERT INTO sutra_research.tenant_limits VALUES ('iso-tenant',20,100000,100000),('other-tenant',20,100000,100000) ON CONFLICT(tenant_id) DO UPDATE SET max_sessions=EXCLUDED.max_sessions,max_cost_micros=EXCLUDED.max_cost_micros,max_daily_cost_micros=EXCLUDED.max_daily_cost_micros");
+  await pool.query("INSERT INTO sutra_research.tenant_limits VALUES ('iso-tenant',20,100000,100000),('other-tenant',20,100000,100000) ON CONFLICT(tenant_id) DO UPDATE SET max_active=EXCLUDED.max_active,max_session_cost_micros=EXCLUDED.max_session_cost_micros,max_daily_cost_micros=EXCLUDED.max_daily_cost_micros");
   const store=createPostgresResearchStore(pool,{leaseSeconds:10,maxWorkers:4}),alice={tenantId:'iso-tenant',ownerId:'alice'},bob={tenantId:'iso-tenant',ownerId:'bob'},other={tenantId:'other-tenant',ownerId:'alice'};
   const [as,bs]=await Promise.all([store.enqueue(alice,approval),store.enqueue(bob,approval)]);assert.notEqual(as.sessionId,bs.sessionId);
   assert.equal(await store.read(bob,as.sessionId),null);assert.equal(await store.read(other,as.sessionId),null);assert.deepEqual(await store.events(bob,as.sessionId),[]);assert.equal(await store.report(other,as.sessionId),null);
