@@ -70,7 +70,8 @@ test('layout deterministic, preserves graph, contains every small graph node',()
 test('large graph falls back to accessible list',()=>{const {journal}=journalRun(64);assert.equal(layoutGraph(projectTaskRun(journal.snapshot('dynamic_run')),'radial').mode,'list');});
 
 import {exactMagnitude,conversionGraph,convertQuantity} from '../src/event-horizon/local-computation.js';
-import {knowledgeProjection,knowledgeRelations,declaredLineageGroups} from '../src/event-horizon/knowledge-model.js';
+import {knowledgeProjection,replayedKnowledgeProjection,knowledgeRelations,declaredLineageGroups} from '../src/event-horizon/knowledge-model.js';
+import {livingFixture} from '../../../packages/sutra-knowledge/examples/living-investigation.mjs';
 import {localToolGraph} from '../src/event-horizon/projection.js';
 test('exact input normalization without floating point',()=>{
  for(const [value,expected] of [['1000','1000'],['0.25','1/4'],['-0.5','-1/2'],['4/8','1/2'],['-0','0']])assert.equal(exactMagnitude(value),expected);
@@ -693,4 +694,15 @@ test('post-dispatch cancellation projects remote outcome unknown instead of impl
  assert.equal(emitter.emit('task.state',{taskId:task.id,kind:task.kind,agentId:task.agentId,status:'cancelled'}),true);assert.equal(emitter.emit('run.close',{status:'cancelled'}),true);
  const graph=projectTaskRun(journal.snapshot('provider_unknown'),journal.events('provider_unknown')),node=graph.nodes.find(n=>n.kind==='task');
  assert.equal(node.status,'cancelled');assert.equal(node.outcomeState,'outcome_unknown');assert.equal(graph.outcomeState,'outcome_unknown');
+});
+
+test('Event Horizon replays the exact retained version into the full typed knowledge graph',async()=>{
+ const version=await livingFixture('finance'),wire=JSON.parse(version.versionText),contract=JSON.parse(wire.contractText);
+ const workspace={question:contract.question.text,sources:contract.sources.map(s=>({id:s.id,lineage:s.lineage,text:s.text})),bindings:contract.bindings.map(b=>({id:b.id,sourceId:b.span.sourceId,start:b.span.start,end:b.span.end,type:b.type})),current:{versionText:version.versionText,digest:version.digest,report:version.report},baseline:null};
+ const model=await replayedKnowledgeProjection(workspace),kinds=new Set(model.nodes.map(n=>n.kind));
+ for(const kind of ['question','source','evidence','observation','quantity','definition','candidate_interpretation','assumption','hypothesis','plan','computation','receipt','proof','claim','decision','revision'])assert.equal(kinds.has(kind),true,kind);
+ assert.equal(model.version,version.digest);assert.match(model.qualification,/No node grants empirical truth, consent, permission or execution authority/);
+ const decision=model.nodes.find(n=>n.kind==='decision');assert.equal(decision.provenance.authority,'SYSTEM_TRIAGE_NO_DECISION_AUTHORITY');
+ const sourceGroups=declaredLineageGroups(model);assert.deepEqual(sourceGroups.map(g=>g.sources.length),[1,1,1]);
+ const cash=model.nodes.find(n=>n.key==='quantity:second'),rel=knowledgeRelations(model,cash.key);assert.ok(rel.upstream.has('observation:second'));assert.ok(rel.upstream.has('evidence:secondary'));
 });

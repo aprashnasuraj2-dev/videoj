@@ -1,5 +1,5 @@
 import {quantityUnits,convertQuantity,conversionGraph} from './local-computation.js';
-import {knowledgeProjection,knowledgeRelations,declaredLineageGroups,competingCandidates} from './knowledge-model.js';
+import {knowledgeProjection,replayedKnowledgeProjection,knowledgeRelations,declaredLineageGroups,competingCandidates} from './knowledge-model.js';
 const E=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const human=s=>String(s??'Unknown').replaceAll('_',' ').toLowerCase();
 function button(text,fn){const b=E('button',text);b.type='button';b.addEventListener('click',fn);return b;}
@@ -52,13 +52,14 @@ export function mountKnowledgeView(root,{openTool}){
  const qualification=E('p',undefined,'eh-copy');
  const comparison=E('section',undefined,'eh-candidate-comparison');comparison.id='eh-candidate-comparison';
  section.append(band,actions,comparison,grid,lineages,qualification);root.append(section);
- let current=null,model=null,selected=null,active=false,dirty=true;
- const categories=[['Question and sources',['question','declared_lineage','evidence']],['Reviewed quantities',['reviewed_quantity']],['Interpretations',['candidate_interpretation']]];
+ let current=null,model=null,typedModel=null,selected=null,active=false,dirty=true,replayEpoch=0;
+ const categories=[['Question and sources',['question','declared_lineage','source','evidence']],['Reviewed observations',['reviewed_quantity','observation','quantity','definition']],['Interpretations',['candidate_interpretation','assumption','hypothesis']],['Computation, proof and revision',['plan','computation','receipt','proof','claim','decision','revision']]];
  function inspect(){
   inspector.replaceChildren(E('p','SOURCE MICROSCOPE','eh-kicker'));
   const n=model?.nodes.find(n=>n.key===selected);
   if(!n){inspector.append(E('h3','Choose a recorded entity'),E('p','Inspect upstream inputs and downstream dependencies. This does not establish source truth.','eh-copy'));return;}
   inspector.append(E('h3',n.label),E('p',n.description+' · '+human(n.status),'eh-state'));
+  if(n.provenance)inspector.append(pairs([['Authority class',n.provenance.authority],['Content digest',n.identity],['Provenance sources',n.provenance.sourceIds?.join(', ')||'none']]));
   if(n.kind==='question')inspector.append(E('p',model.question||'No question selected.'));
   else if(n.source){
    inspector.append(pairs([['Source ID',n.source.id],['Declared lineage',n.source.lineage],['Recorded identity',n.identity],['Independence','Not established']]));
@@ -87,7 +88,7 @@ export function mountKnowledgeView(root,{openTool}){
   inspect();if(focus)[...columns.querySelectorAll('[data-knowledge-key]')].find(b=>b.dataset.knowledgeKey===key)?.focus({preventScroll:true});
  }
  function render(){
-  if(!active||!dirty)return;dirty=false;model=knowledgeProjection(current);
+  if(!active||!dirty)return;dirty=false;model=typedModel??knowledgeProjection(current);
   if(!model){question.textContent='No reviewed investigation';triage.textContent='Not evaluated';version.textContent='No retained version';columns.replaceChildren();lineageList.replaceChildren();comparison.replaceChildren();inspect();return;}
   const focused=document.activeElement?.dataset?.knowledgeKey;
   question.textContent=model.question||'No question selected';triage.textContent=model.triage?human(model.triage):'Draft · not evaluated';
@@ -113,5 +114,11 @@ export function mountKnowledgeView(root,{openTool}){
   if(selected&&model.nodes.some(n=>n.key===selected))select(selected);else{selected=null;inspect();}
   if(focused)[...columns.querySelectorAll('[data-knowledge-key]')].find(b=>b.dataset.knowledgeKey===focused)?.focus({preventScroll:true});
  }
- return Object.freeze({section,update(state){current=state;dirty=true;render();},setActive(value){active=!!value;render();}});
+ return Object.freeze({section,update(state){
+  current=state;typedModel=null;const token=++replayEpoch;dirty=true;render();
+  if(state?.current?.versionText&&state.current.digest)replayedKnowledgeProjection(state).then(next=>{
+   if(token!==replayEpoch||current!==state||next.version!==state.current?.digest)return;
+   typedModel=next;dirty=true;render();
+  }).catch(()=>{});
+ },setActive(value){active=!!value;render();}});
 }
