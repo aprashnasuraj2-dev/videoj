@@ -1,5 +1,6 @@
 import {createConsentInspector} from '../../../packages/sutra-consent/index.js';
 import {loadKnowledgeLink,loadPinnedKnowledgeResource} from '../../../packages/sutra-knowledge/knowledge-link.js';
+import {replayPortableKnowledge,challengePortableKnowledge,previewPortableRevision} from '../../../packages/sutra-knowledge/portable-knowledge-operation.js';
 
 const by=id=>document.getElementById(id);
 const dialog=by('knowledge-consent');
@@ -22,8 +23,25 @@ by('knowledge-consent-allow').onclick=()=>finishDecision('allow');
 by('knowledge-consent-deny').onclick=()=>finishDecision('deny');
 dialog.addEventListener('cancel',e=>{e.preventDefault();finishDecision('deny');});
 
-function setBusy(value){busy=value;for(const id of ['knowledge-load-finance','knowledge-load-engineering','knowledge-load-external','knowledge-investigation-verify','knowledge-fork'])by(id).disabled=value||((id==='knowledge-investigation-verify'||id==='knowledge-fork')&&!current);}
+const actionIds=['knowledge-investigation-verify','knowledge-replay','knowledge-challenge','knowledge-revision','knowledge-fork'];
+function supports(id){
+ if(!current)return false;
+ const ops=new Set(current.link.operations);
+ if(id==='knowledge-investigation-verify')return true;
+ if(id==='knowledge-replay')return ops.has('replay');
+ if(id==='knowledge-challenge')return ops.has('challenge');
+ if(id==='knowledge-revision')return ops.has('propose_revision')&&!!current.link.revision;
+ if(id==='knowledge-fork')return ops.has('fork');
+ return true;
+}
+function setBusy(value){
+ busy=value;
+ for(const id of ['knowledge-load-finance','knowledge-load-engineering','knowledge-load-external',...actionIds]){
+  const el=by(id);if(el)el.disabled=value||(actionIds.includes(id)&&!supports(id));
+ }
+}
 function state(kind,message){by('knowledge-status').dataset.state=kind;by('knowledge-status').textContent=message;}
+function operation(value){by('knowledge-operation-result').textContent=typeof value==='string'?value:JSON.stringify(value,null,2);}
 function card(dep,index){
  const article=document.createElement('article');article.className='knowledge-evidence-card';article.dataset.lineage=dep.lineage;
  const head=document.createElement('div'),title=document.createElement('strong'),badge=document.createElement('span');
@@ -44,13 +62,14 @@ function render(loaded){
  by('knowledge-unresolved').replaceChildren(...unresolved);
  by('knowledge-next').textContent=link.unresolved.length?'Challenge next: '+link.unresolved[0].label:'No unresolved obligation is declared by this descriptor.';
  by('knowledge-operations').textContent=link.operations.join(' · ');
- by('knowledge-proof').textContent='Descriptor '+link.id+' is data-only. Exact resource digest: '+loaded.resourceDigest+'.';
+ by('knowledge-proof').textContent='Descriptor '+link.id+' is data-only. Exact resource digest: '+loaded.resourceDigest+'.'+(link.revision?' Pinned revision candidate: '+link.revision.label+'.':'');
  by('knowledge-fork-result').textContent='No local fork prepared.';
+ operation('No operation executed.');
  state('loaded','Portable knowledge link loaded. Claims remain conditional until their declared evidence and semantics are reviewed.');
  setBusy(false);
 }
 async function load(url,external){
- if(busy)return;setBusy(true);current=null;state('loading','Loading exact knowledge descriptor…');
+ if(busy)return;setBusy(true);current=null;operation('No operation executed.');state('loading','Loading exact knowledge descriptor…');
  try{
   const absolute=new URL(url,location.href).href;
   const loaded=await loadKnowledgeLink({url:absolute,inspector:external?externalInspector:localInspector});
@@ -62,23 +81,60 @@ by('knowledge-load-engineering').onclick=()=>load('./knowledge/route-resilience.
 by('knowledge-load-external').onclick=()=>{
  const value=by('knowledge-url').value.trim();if(!value){state('refused','Enter one exact HTTPS knowledge-link URL.');return;}load(value,true);
 };
+function inspectorFor(url){return new URL(url).origin===location.origin?localInspector:externalInspector;}
+async function pinned(spec,label,{button=null}={}){
+ if(!current||busy)return null;setBusy(true);if(button)button.setAttribute('aria-busy','true');state('loading','Loading exact pinned '+label+'…');
+ try{return await loadPinnedKnowledgeResource({url:spec.url,expectedDigest:spec.digest,inspector:inspectorFor(spec.url)});}
+ catch(error){if(button)button.dataset.state='refused';state('refused','Linked '+label+' refused: '+(error?.code??error?.message??'pin/contact failure')+'.');return null;}
+ finally{if(button)button.removeAttribute('aria-busy');setBusy(false);}
+}
 async function verifyPinned(url,digest,button,label){
- if(!current||busy)return;setBusy(true);button.setAttribute('aria-busy','true');state('loading','Verifying exact linked '+label+' bytes…');
- try{
-  const same=new URL(url).origin===location.origin;
-  const result=await loadPinnedKnowledgeResource({url,expectedDigest:digest,inspector:same?localInspector:externalInspector});
-  button.dataset.state='verified';button.textContent='Verified exact bytes';
-  state('verified','Exact '+label+' bytes match the published SHA-256 pin. This verifies byte integrity only, not empirical truth or publisher identity.');
-  return result;
- }catch(error){button.dataset.state='refused';state('refused','Linked '+label+' refused: '+(error?.code??error?.message??'pin/contact failure')+'.');return null;}
- finally{button.removeAttribute('aria-busy');setBusy(false);}
+ const result=await pinned({url,digest},label,{button});if(!result)return null;
+ button.dataset.state='verified';button.textContent='Verified exact bytes';
+ state('verified','Exact '+label+' bytes match the published SHA-256 pin. This verifies byte integrity only, not empirical truth or publisher identity.');
+ return result;
 }
 async function verifyDependency(index,button){const dep=current?.link.dependsOn[index];if(dep)await verifyPinned(dep.url,dep.digest,button,'evidence snapshot');}
 by('knowledge-investigation-verify').onclick=async()=>{if(!current)return;await verifyPinned(current.link.investigation.url,current.link.investigation.digest,by('knowledge-investigation-verify'),'investigation');};
+by('knowledge-replay').onclick=async()=>{
+ if(!current||busy)return;
+ const result=await pinned(current.link.investigation,'investigation');if(!result)return;
+ setBusy(true);
+ try{
+  const replay=await replayPortableKnowledge(result.value);operation(replay);
+  state('verified','Exact SUTRA investigation replay completed locally. Conditional computation replay is not empirical verification.');
+ }catch(error){operation({status:'UNSUPPORTED_OR_REFUSED',code:error?.message??String(error)});state('refused','Replay unavailable for this published investigation profile.');}
+ finally{setBusy(false);}
+};
+by('knowledge-challenge').onclick=async()=>{
+ if(!current||busy)return;
+ const result=await pinned(current.link.investigation,'investigation');if(!result)return;
+ setBusy(true);state('loading','Searching the admitted interpretations for a bounded distinguishing scenario…');
+ try{
+  const challenge=await challengePortableKnowledge(result.value,{maxScenarios:8});operation(challenge);
+  const found=challenge.status==='DISTINGUISHING_SCENARIO_FOUND';
+  by('knowledge-next').textContent=found?'SUTRA found a finite synthetic scenario that makes previously agreeing admitted interpretations diverge. Inspect the exact replacements below.':'No distinguishing witness was found in the bounded searched scenarios; this is not proof of equivalence.';
+  state(found?'challenged':'verified',found?'Distinguishing scenario found locally. Agreement did not establish equivalence.':'Bounded challenge completed without a witness in the searched scenarios.');
+ }catch(error){operation({status:'UNSUPPORTED_OR_REFUSED',code:error?.message??String(error)});state('refused','Challenge unavailable for this published investigation profile.');}
+ finally{setBusy(false);}
+};
+by('knowledge-revision').onclick=async()=>{
+ if(!current||busy||!current.link.revision)return;
+ const parent=await pinned(current.link.investigation,'parent investigation');if(!parent)return;
+ const child=await pinned(current.link.revision,'candidate revision');if(!child)return;
+ setBusy(true);state('loading','Computing dependency-aware revision impact…');
+ try{
+  const impact=await previewPortableRevision(parent.value,child.value);operation(impact);
+  const changed=impact.candidates.filter(x=>x.before!==x.after).length,review=impact.nextReview.length;
+  by('knowledge-next').textContent='Revision impact: '+changed+' candidate outcome(s) changed; '+review+' candidate(s) require review. The parent remains unchanged.';
+  state('revised','Pinned candidate revision replayed locally against its exact parent. No revision was published or adopted automatically.');
+ }catch(error){operation({status:'REFUSED',code:error?.message??String(error)});state('refused','Revision preview refused because the candidate did not satisfy the exact-parent/version contract.');}
+ finally{setBusy(false);}
+};
 by('knowledge-fork').onclick=()=>{
  if(!current||busy)return;
  const fork={profile:'sutra-knowledge-fork-preview/v1',parentLinkId:current.link.id,parentResourceDigest:current.resourceDigest,claimId:current.link.claim.id,status:'local_preview',authority:'NONE'};
- by('knowledge-fork-result').textContent=JSON.stringify(fork,null,2);
+ by('knowledge-fork-result').textContent=JSON.stringify(fork,null,2);operation(fork);
  state('forked','Local fork preview prepared. The parent is unchanged; this preview has no publication or evidence authority.');
 };
 setBusy(false);
