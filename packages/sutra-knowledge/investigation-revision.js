@@ -3,6 +3,7 @@
 import {parseUniqueJson} from '../sutra-consent/strict-json.js';
 import {casePin} from './pinned-investigation.js';
 import {evaluateSemanticInvestigation,createSemanticInvestigationSession,FACETS} from './semantic-investigation.js';
+import {createKnowledgeObjectGraph} from './knowledge-object-graph.js';
 export const VERSION='sutra-investigation-version/v1';
 const HASH=/^sha256:[a-f0-9]{64}$/;
 const pin=x=>typeof x==='string'&&HASH.test(x);
@@ -55,6 +56,64 @@ export async function replayInvestigationVersion(versionText,expectedPin){
  const v=await admitVersion(versionText,expectedPin);
  const investigation=await evaluateSemanticInvestigation(v.contractText,v.contractPin,v.batchText,v.annotationText,v.annotationPin);
  return versionReport(v,expectedPin,investigation);
+}
+
+// Reconstruct a typed investigation-object graph only from an exact version
+// that has just survived canonical replay. Derived node digests bind their
+// exact admitted projection payload; no imported graph/report is an authority.
+export async function projectInvestigationObjectGraph(versionText,expectedPin){
+ const report=await replayInvestigationVersion(versionText,expectedPin),wire=parse(versionText,6),contract=parse(wire.contractText,9),investigation=report.investigation;
+ const objects=[],edges=[],add=(id,kind,contentDigest,authority,state,sourceIds=[])=>objects.push({id,kind,contentDigest,provenance:{authority,sourceIds},state});
+ const edge=(dependent,dependency,relation,executable,authority)=>edges.push({dependent,dependency,relation,executable,authority});
+ const digest=async value=>casePin(typeof value==='string'?value:JSON.stringify(value));
+ const evidenceIds=new Map(contract.sources.map(x=>[x.id,'evidence:'+x.id]));
+ add('source:question','source',contract.question.digest,'USER_STATEMENT','recorded');
+ add('question','question',contract.question.digest,'REVIEWED_CONTRACT','reviewed',['source:question']);
+ edge('question','source:question','provenance',false,'REVIEWED_CONTRACT');
+ for(const source of contract.sources){
+  const sourceId='source:'+source.id,evidenceId='evidence:'+source.id;
+  add(sourceId,'source',source.digest,'DECLARED_SOURCE_BYTES','recorded');
+  add(evidenceId,'evidence',source.digest,'REVIEWED_SOURCE_BYTES','reviewed',[sourceId]);
+  edge(evidenceId,sourceId,'provenance',false,'REVIEWED_CONTRACT');
+ }
+ for(const binding of contract.bindings){
+  const evidenceId=evidenceIds.get(binding.span.sourceId);if(!evidenceId)fail('OBJECT_GRAPH_SOURCE');
+  const quantityId='quantity:'+binding.id,contentDigest=await digest({sourceId:binding.span.sourceId,start:binding.span.start,end:binding.span.end,quote:binding.span.quote,type:binding.type});
+  add(quantityId,'quantity',contentDigest,'COMPILER_ADMITTED_SPAN','reviewed',[evidenceId]);
+  edge(quantityId,evidenceId,'derives_from',true,'COMPILER_ADMISSION');
+ }
+ for(const candidate of investigation.candidates){
+  const candidateId='candidate:'+candidate.id,candidateDigest=await digest({id:candidate.id,meaning:candidate.meaning,meaningStatus:candidate.meaningStatus,facets:candidate.facets});
+  add(candidateId,'candidate_interpretation',candidateDigest,'REVIEWED_ANNOTATION','review_required',['source:question']);
+  edge(candidateId,'question','interprets',false,'REVIEWED_ANNOTATION');
+  for(const facet of FACETS){
+   const value=candidate.facets[facet];if(!value?.statement)continue;
+   const definitionId='definition:'+candidate.id+':'+facet,definitionDigest=await digest({facet,statement:value.statement,references:value.references});
+   const refs=[...new Set(value.references.filter(x=>x.span?.sourceId&&evidenceIds.has(x.span.sourceId)).map(x=>evidenceIds.get(x.span.sourceId)))].slice(0,32);
+   add(definitionId,'definition',definitionDigest,'REVIEWED_ANNOTATION','declared',refs);
+   edge(candidateId,definitionId,'interprets',false,'REVIEWED_ANNOTATION');
+   for(const evidenceId of refs)edge(definitionId,evidenceId,'provenance',false,'REVIEWED_ANNOTATION');
+  }
+  if(candidate.admission!=='ADMITTED'||!candidate.computation?.proposalDigest)continue;
+  const computationId='computation:'+candidate.id;
+  add(computationId,'computation',candidate.computation.proposalDigest,'REVIEWED_COMPILER',candidate.computation.status??'unresolved');
+  for(const bindingId of candidate.computation.bindingIds??[]){
+   const quantityId='quantity:'+bindingId;if(objects.some(x=>x.id===quantityId))edge(computationId,quantityId,'computes',true,'COMPILER_ADMISSION');
+  }
+  const claimId='claim:'+candidate.id,claimDigest=await digest({candidateId:candidate.id,proposalDigest:candidate.computation.proposalDigest,status:candidate.computation.status});
+  add(claimId,'claim',claimDigest,'CONDITIONAL_COMPUTATION',candidate.computation.status??'unresolved',[computationId]);
+  edge(claimId,computationId,'derives_from',true,'REVIEWED_COMPILER');
+  edge(claimId,'question','answers',false,'CONDITIONAL_ONLY');
+  edge(claimId,candidateId,'refines',false,'CONDITIONAL_ONLY');
+ }
+ if(wire.previousDigest){
+  add('revision:previous','revision',wire.previousDigest,'PINNED_PARENT_REFERENCE','historical_parent_unreplayed');
+ }
+ add('revision:current','revision',expectedPin,'PINNED_VERSION_REPLAY','replayed');
+ if(wire.previousDigest)edge('revision:current','revision:previous','revises',true,'PINNED_VERSION_REPLAY');
+ for(const claim of objects.filter(x=>x.kind==='claim'))edge('revision:current',claim.id,'derives_from',true,'PINNED_VERSION_REPLAY');
+ const graph=createKnowledgeObjectGraph({versionDigest:expectedPin,objects,edges});
+ return freeze({graph,report,qualification:'Typed graph reconstructed only after exact canonical version replay. Derived content digests bind admitted projection payloads. Conditional claims remain conditional; parent revision is only a pinned reference unless separately replayed. No node grants truth, consent or execution authority.'});
 }
 // Sealing is not authorization, source authenticity or truth; it binds exact input
 // bytes. The caller retains the pin independently from the artifact.
