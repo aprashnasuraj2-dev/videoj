@@ -41,9 +41,17 @@ async function applyQuestion(question){
 Object.defineProperty(globalThis,'__SUTRA_AGENT_ACTIONS__',{value:Object.freeze({
  readWorkspace:()=>structuredClone(readState()),
  reviewLivingVersion,
- applyQuestion
+ proposeQuestion:stageQuestionProposal
 }),writable:false,configurable:false,enumerable:false});
-function proposal(p){currentProposal=p;by('bac-proposal').hidden=false;by('bac-proposal-json').textContent=JSON.stringify(p,null,2);}
+function proposal(p,handlers){
+ currentProposal={proposal:p,confirm:handlers?.confirm??(async()=>site.confirm(p.id)),cancel:handlers?.cancel??(()=>site.cancel(p.id))};
+ by('bac-proposal').hidden=false;by('bac-proposal-json').textContent=JSON.stringify(p,null,2);
+}
+function stageQuestionProposal(question){
+ const p={id:'page-proposal-'+crypto.randomUUID(),name:'set_question_draft',effect:'write_local',destination:'SUTRA reviewed workspace question draft',description:'Replace the editable investigation question in this browser tab only after this exact proposal is confirmed.',args:{question},authority:'NONE'};
+ proposal(p,{confirm:()=>applyQuestion(question),cancel:()=>true});
+ return {status:'REQUIRES_HUMAN_CONFIRMATION',proposal:p,authority:'NONE'};
+}
 function invalidate(){prepared=null;by('bac-run').disabled=true;by('bac-preview').textContent='—';if(!running)status('idle','Configuration changed. Prepare a fresh exact run.');}
 for(const id of ['bac-provider','bac-base','bac-model','bac-objective','bac-peer'])by(id).addEventListener('input',invalidate);
 by('bac-provider').addEventListener('change',()=>{
@@ -76,9 +84,9 @@ by('bac-run').onclick=async()=>{
 };
 by('bac-cancel').onclick=()=>running?.abort();
 by('bac-proposal-confirm').onclick=async()=>{
- if(!site||!currentProposal)return;const p=currentProposal;currentProposal=null;
- try{const result=await site.confirm(p.id);by('bac-proposal-json').textContent=JSON.stringify({proposal:p,result},null,2);status('applied','Human-confirmed local question draft applied. Reseal/re-evaluate the investigation before treating any prior result as current.');}
+ if(!currentProposal)return;const pending=currentProposal;currentProposal=null;
+ try{const result=await pending.confirm();by('bac-proposal-json').textContent=JSON.stringify({proposal:pending.proposal,result},null,2);status('applied','Human-confirmed local question draft applied. Reseal/re-evaluate the investigation before treating any prior result as current.');}
  catch(e){status('refused','Local proposal refused: '+(e?.code??e?.message??'SITE_PROPOSAL'));}
  finally{by('bac-proposal').hidden=true;}
 };
-by('bac-proposal-cancel').onclick=()=>{if(site&&currentProposal)site.cancel(currentProposal.id);currentProposal=null;by('bac-proposal').hidden=true;status('idle','Local proposal rejected; website state unchanged.');};
+by('bac-proposal-cancel').onclick=()=>{if(currentProposal)currentProposal.cancel?.();currentProposal=null;by('bac-proposal').hidden=true;status('idle','Local proposal rejected; website state unchanged.');};

@@ -74,3 +74,8 @@ test('action bridge is the only intentionally framable SUTRA surface',async()=>{
  assert.match(block,/! Content-Security-Policy/);assert.match(block,/! X-Frame-Options/);assert.ok(block.includes('Content-Security-Policy: '+V2_BRIDGE_CSP));
  const bridge=await readFile(resolve(app,'dist/agents/bridge/action-bridge.js'),'utf8');assert.match(bridge,/nsdeploy-actions-v1/);assert.doesNotMatch(bridge,/propose_question_revision|review_living_version|read_workspace/);
 });
+
+test('reference-compatible question action is proposal-only and never calls the page mutator directly',async()=>{
+ const source=await readFile(resolve(app,'dist/agents/site-actions.js'),'utf8');
+ assert.match(source,/proposeQuestion/);assert.doesNotMatch(source,/hook\(\)\.applyQuestion/);
+});
