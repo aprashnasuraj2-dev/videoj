@@ -471,6 +471,35 @@ async function work(fn){
  try{await fn(ticket);}catch(e){if(ticket===epoch)status('refused','REFUSED: '+(typeof e?.message==='string'&&/^(DRAFT|COMPILER|SEMANTIC|REVISION|CASE|RESTORE|CLARIFICATION|EXPRESSION|WORLD_GRID|COUNTERFACTUAL|BRANCH|TABLE|HISTORY|ACQUISITION|INTERVAL|BINOMIAL|FISHER|QUESTION|TEXT_FILE|PROBE_SUITE|EVIDENCE_RECOVERY|PROVENANCE|BINDING_SUGGESTION|MAPPING_REVIEW|MERGE_HISTORY)_[A-Z0-9_]{1,64}$/.test(e.message)?e.message:'invalid input or resource limit')+'.');}
  finally{busy=false;control();}
 }
+// Autonomous browser OCR admission is a local user-supplied source import, not
+// an approval to believe its contents or contact a model. Preserve the existing
+// reviewed-workspace revision/invalidation and source capacity rules.
+export async function admitLocalOCRSource(candidate,{questionCandidate=''}={}){
+ if(!candidate||Object.keys(candidate).sort().join(',')!=='id,lineage,text'||candidate.lineage!=='unverified_local_ocr'||
+    typeof candidate.id!=='string'||!/^ocr_[a-f0-9]{32}$/.test(candidate.id)||
+    typeof candidate.text!=='string'||!candidate.text.trim()||candidate.text.length>16384||
+    /[\r\u0000\ud800-\udfff]/u.test(candidate.text)||
+    typeof questionCandidate!=='string'||questionCandidate.length>1000)return {status:'refused',reason:'OCR_CONTRACT'};
+ if(busy||sources.length>=8||sources.some(s=>s.id===candidate.id)||
+    researchSourceHandoff.read()||['source-id','lineage','source-text'].some(id=>by(id)?.value.trim()))return {status:'refused',reason:'OCR_WORKSPACE_BUSY'};
+ busy=true;const ticket=epoch;control();
+ try{
+  const existing=by('question').value;
+  const question=existing||questionCandidate.trim()||'Investigate the user-supplied image as unverified source text.';
+  const proposedSources=[...sources,{id:candidate.id,lineage:candidate.lineage,text:candidate.text}];
+  await sealReviewedDraft(JSON.stringify({version:1,question,sources:proposedSources,bindings}));
+  if(ticket!==epoch||busy!==true)return {status:'refused',reason:'OCR_STALE'};
+  sources=proposedSources;
+  if(!existing)by('question').value=question;
+  invalidate('Local image OCR automatically added as unverified source text. No source truth, semantic interpretation or numeric binding assumed.');
+  refresh();
+  by('source-pick').value=candidate.id;
+  by('select-text').value=candidate.text;
+  return {status:'admitted',sourceId:candidate.id,question:by('question').value,sourceCount:sources.length,authority:'NONE'};
+ }catch(error){
+  return {status:'refused',reason:typeof error?.message==='string'&&/^DRAFT_[A-Z_]+$/.test(error.message)?error.message:'OCR_ADMISSION'};
+ }finally{busy=false;control();}
+}
 async function loadGuidedCase(domain,corrected,ticket){
  const c=await guidedLivingCase(domain,corrected);if(ticket!==epoch)return;
  const d=structuredClone(c.draft);sources=d.sources;bindings=d.bindings;by('question').value=d.question;
