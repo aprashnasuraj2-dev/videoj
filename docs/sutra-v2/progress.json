@@ -1898,6 +1898,13 @@
       "job": 141285042383,
       "conclusion": "failure",
       "qualification": "Verification-impact classification rejected unmapped ledger tools; exact paths and regression added."
+    },
+    {
+      "sourceRevision": "b824a38dce629ae398c2e5088d7b1ea70cbfba30",
+      "run": 46247921888,
+      "job": 141299194436,
+      "conclusion": "failure",
+      "qualification": "Browser timeout at typed local-binding refusal state; knowledge and dependency jobs passed. Later candidate corrects typed refusal and durable unknown state, adds public specialist fixtures, and reconciles integration OCR parent. Later exact-head CI not observed; no checklist acceptance credited."
     }
   ],
   "reconciledDurableCandidate": {
