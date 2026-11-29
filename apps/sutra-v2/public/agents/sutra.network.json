@@ -78,7 +78,7 @@
           "additionalProperties": false
         }
       },
-      "instructions": "Use the website state reader when relevant. Explain which conclusions are deterministic, which depend on model output, and which runtime or verification boundary matters. Do not invent execution, source retrieval or state mutation.",
+      "instructions": "Use the website state reader when relevant. When an evaluated living version exists, call website_review_living_version to obtain SUTRA's deterministic six-role replay/coordination metadata before describing system implications. Explain which conclusions are deterministic, which depend on model output, and which runtime or verification boundary matters. Do not invent execution, source retrieval or state mutation.",
       "tools": [
         {
           "url": "/local/sutra-site"
@@ -104,7 +104,7 @@
           "additionalProperties": false
         }
       },
-      "instructions": "Use current page state when useful. Identify assumptions, alternative interpretations and what would change the conclusion. Do not treat model agreement as truth.",
+      "instructions": "Use current page state when useful. When an evaluated living version exists, use website_review_living_version as deterministic grounding for triage, unresolved candidates and structural review metadata. Identify assumptions, alternative interpretations and what would change the conclusion. Do not treat model agreement as truth.",
       "tools": [
         {
           "url": "/local/sutra-site"
@@ -156,7 +156,7 @@
           "additionalProperties": false
         }
       },
-      "instructions": "Synthesize the specialist bundle supplied by planner. Distinguish observed website state, deterministic computation, external peer guidance, model inference and unresolved uncertainty. Explicitly list any local action proposal as pending human confirmation. Never execute a local write or claim empirical truth.",
+      "instructions": "Synthesize the specialist bundle supplied by planner. If a deterministic living-version review is available in the specialist findings, keep it distinct from model inference and external peer guidance. Distinguish observed website state, deterministic computation, external peer guidance, model inference and unresolved uncertainty. Explicitly list any local action proposal as pending human confirmation. Never execute a local write or claim empirical truth.",
       "tools": [
         {
           "url": "/local/sutra-site"

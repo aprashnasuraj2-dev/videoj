@@ -2,6 +2,8 @@ import './browser-agent-console.css';
 import {prepareBrowserInvestigation} from './browser-investigation.js';
 import {createBrowserByokAdapter,inspectBrowserModelConfig} from '../../../packages/sutra-inference/browser-byok.js';
 import {createSiteMcp} from '../../../packages/sutra-runtime/site-tools.js';
+import {runInvestigationReview} from '../../../packages/sutra-knowledge/investigation-role-review.js';
+import {readBrowserAgentWorkspace} from './reviewed-workspace.js';
 const by=id=>document.getElementById(id);
 const panel=document.createElement('section');panel.id='browser-agent-console';panel.className='browser-agent-console panel';panel.setAttribute('aria-labelledby','bac-title');
 panel.innerHTML='<p class="eyebrow">OPEN AGENTIC WEB / CANONICAL BROWSER NETWORK</p><h2 id="bac-title">Run SUTRA agents in this browser</h2><p>The browser loads <code>agent-manifest.json</code> and <code>sutra.network.json</code>, owns the six-role orchestration loop, and contacts only the model endpoint you approve. API keys are kept in memory for the prepared run and are never persisted by SUTRA.</p><div class="bac-grid"><label>Provider label<select id="bac-provider"><option value="browser_byok">OpenAI-compatible / custom CORS endpoint</option><option value="local_ollama">Local Ollama OpenAI-compatible endpoint</option></select></label><label>API base URL<input id="bac-base" type="url" autocomplete="off" spellcheck="false" placeholder="https://provider.example/v1"></label><label>Model name<input id="bac-model" autocomplete="off" spellcheck="false" maxlength="120" placeholder="model/name"></label><label>API key (memory only)<input id="bac-key" type="password" autocomplete="off" spellcheck="false" maxlength="4096" placeholder="Optional for local endpoints"></label></div><label>Investigation objective<textarea id="bac-objective" rows="3" maxlength="1000">Inspect the current SUTRA investigation, challenge its assumptions, and explain what should be checked next.</textarea></label><label><input id="bac-peer" type="checkbox"> Allow this run to contact the published SUTRA Guide peer over HTTPS if the researcher chooses that capability.</label><div class="bac-controls"><button id="bac-prepare" type="button">Prepare exact browser run</button><button id="bac-run" type="button" disabled>Run approved plan</button><button id="bac-cancel" type="button" class="secondary" disabled>Cancel run</button></div><p id="bac-status" role="status" aria-live="polite">No plan prepared.</p><details><summary>Exact plan preview</summary><pre id="bac-preview">—</pre></details><details open><summary>Agent activity</summary><pre id="bac-activity">—</pre></details><details><summary>Result</summary><pre id="bac-result">—</pre></details><div id="bac-proposal" class="bac-proposal" hidden><strong>Local website action proposal</strong><pre id="bac-proposal-json"></pre><p>This proposal has not changed the page. Confirming applies only the exact displayed question draft in this browser tab.</p><div class="bac-controls"><button id="bac-proposal-confirm" type="button">Confirm exact local change</button><button id="bac-proposal-cancel" type="button" class="secondary">Reject proposal</button></div></div>';
@@ -9,9 +11,19 @@ panel.innerHTML='<p class="eyebrow">OPEN AGENTIC WEB / CANONICAL BROWSER NETWORK
 let prepared=null,running=null,site=null,currentProposal=null,events=[];
 const status=(state,text)=>{by('bac-status').dataset.state=state;by('bac-status').textContent=text;};
 function readState(){
- const question=by('review-question')?.value??'',pin=by('review-semantic-pin')?.textContent??'',visibleStatus=by('review-semantic-result')?.textContent??'';
- const sourceSelect=by('review-source-pick');
- return {question:question.slice(0,2000),investigationDigest:/^sha256:[a-f0-9]{64}$/.test(pin)?pin:null,visibleStatus:visibleStatus.slice(0,2000),sourceCount:sourceSelect?.options?.length??0,authority:'NONE'};
+ const state=readBrowserAgentWorkspace(),current=state.current;
+ return {question:state.question,investigationDigest:current?.versionPin??null,triage:current?.triage??'NO_CURRENT_VERSION',visibleStatus:state.visibleStatus,sourceCount:state.sourceCount,bindingCount:state.bindingCount,proposalCount:state.proposalCount,authority:'NONE'};
+}
+async function reviewLivingVersion(){
+ const state=readBrowserAgentWorkspace(),current=state.current;
+ if(!current)return {status:'NO_CURRENT_LIVING_VERSION',authority:'NONE',qualification:'Create and evaluate a reviewed investigation version before deterministic role review.'};
+ const pin=current.versionPin,runId='browserreview_'+crypto.randomUUID().replaceAll('-','').slice(0,24);
+ const result=await runInvestigationReview({versionText:current.versionText,versionPin:pin,runId,timeoutMs:30000,assertCurrent:()=>{
+  if(readBrowserAgentWorkspace().current?.versionPin!==pin)throw Error('BROWSER_LIVING_VERSION_STALE');
+ }});
+ const coordinate=result.artifacts.find(a=>a.kind==='coordinate')?.value;
+ if(result.status!=='completed'||!coordinate)throw Error('BROWSER_LIVING_REVIEW_INCOMPLETE');
+ return {status:'COMPLETED',versionDigest:pin,tasks:result.tasks.map(t=>({id:t.id,agentId:t.agentId,status:t.status})),coordinate,authority:'NONE',qualification:'Deterministic local role review of the exact current version; no model call, new evidence, truth claim or workspace mutation.'};
 }
 async function applyQuestion(question){
  const input=by('review-question');if(!input)throw Error('SITE_QUESTION_UNAVAILABLE');
@@ -28,7 +40,7 @@ by('bac-prepare').onclick=async()=>{
   const config=inspectBrowserModelConfig({baseUrl:by('bac-base').value.trim(),model:by('bac-model').value.trim(),providerLabel:by('bac-provider').value});
   const adapter=createBrowserByokAdapter({baseUrl:by('bac-base').value.trim(),model:by('bac-model').value.trim(),apiKey:by('bac-key').value,providerLabel:by('bac-provider').value});
   by('bac-key').value='';
-  site=createSiteMcp({readState,applyQuestion,onProposal:proposal});
+  site=createSiteMcp({readState,reviewLivingVersion,applyQuestion,onProposal:proposal});
   const plan=await prepareBrowserInvestigation({origin:location.origin,objective:by('bac-objective').value.trim(),networkName:'sutra',modelAdapter:adapter,siteTools:site});
   prepared={plan,config,peer:by('bac-peer').checked};by('bac-preview').textContent=JSON.stringify({...plan.preview,credential:'memory-only; omitted'},null,2);
   by('bac-run').disabled=false;status('ready','Exact graph, endpoint and model are prepared. No model or peer request has been sent.');

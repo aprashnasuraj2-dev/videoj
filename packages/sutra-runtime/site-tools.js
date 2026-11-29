@@ -6,12 +6,14 @@ import {validateData} from './vendor/nsdeploy/actions.js';
 import {parseUniqueJson} from './strict-json.js';
 
 export const SITE_TOOLS_REF='/local/sutra-site';
-export const SITE_TOOL_NAMES=Object.freeze(['website_read_workspace','website_propose_question_revision']);
+export const SITE_TOOL_NAMES=Object.freeze(['website_read_workspace','website_review_living_version','website_propose_question_revision']);
 
 const readSchema=Object.freeze({type:'object',properties:{},required:[],additionalProperties:false});
 const questionSchema=Object.freeze({type:'object',properties:{question:{type:'string',minLength:1,maxLength:2000}},required:['question'],additionalProperties:false});
+const reviewSchema=readSchema;
 const definitions=Object.freeze([
  Object.freeze({name:'website_read_workspace',description:'Read bounded non-secret state from the current SUTRA page: question, visible status, current investigation digest and source count. Raw source text and credentials are never returned.',inputSchema:readSchema}),
+ Object.freeze({name:'website_review_living_version',description:'Run SUTRA\'s deterministic six-role living-knowledge review over the exact current investigation version in this browser. Returns bounded coordination metadata only; it does not contact a model, adopt evidence, or mutate the workspace.',inputSchema:reviewSchema}),
  Object.freeze({name:'website_propose_question_revision',description:'Prepare a proposed change to the current SUTRA investigation question. This does not modify the page. A human must inspect and confirm the exact proposal in the browser UI.',inputSchema:questionSchema})
 ]);
 const fail=code=>{const e=Error(code);e.code=code;throw e;};
@@ -20,8 +22,8 @@ function snapshot(value){
  if(typeof text!=='string'||text.length>16384)fail('SITE_STATE');
  try{return parseUniqueJson(text,{maxChars:16384,maxDepth:10});}catch{fail('SITE_STATE');}
 }
-export function createSiteMcp({readState,applyQuestion,onProposal,signal}={}){
- if(typeof readState!=='function'||typeof applyQuestion!=='function'||onProposal!==undefined&&typeof onProposal!=='function')fail('SITE_CONFIG');
+export function createSiteMcp({readState,reviewLivingVersion,applyQuestion,onProposal,signal}={}){
+ if(typeof readState!=='function'||typeof reviewLivingVersion!=='function'||typeof applyQuestion!=='function'||onProposal!==undefined&&typeof onProposal!=='function')fail('SITE_CONFIG');
  const registry=createLocalActionRegistry([{
   name:'set_question_draft',effect:'write_local',destination:'SUTRA reviewed workspace question draft',
   description:'Replace the editable investigation question in this browser tab only.',
@@ -36,6 +38,7 @@ export function createSiteMcp({readState,applyQuestion,onProposal,signal}={}){
   async callTool(name,args){
    current();
    if(name==='website_read_workspace'){validate(readSchema,args);return JSON.stringify(snapshot(await readState()));}
+   if(name==='website_review_living_version'){validate(reviewSchema,args);return JSON.stringify(snapshot(await reviewLivingVersion()));}
    if(name==='website_propose_question_revision'){
     validate(questionSchema,args);
     const proposal=registry.prepare('set_question_draft',{question:args.question});
