@@ -19,6 +19,11 @@ import {createTaskRecoveryCheckpoint} from '../../sutra-runtime/execution-recove
 import {sealRoleArtifact} from '../../sutra-knowledge/role-artifact-provenance.js';
 import {createPostgresRecoveryStore} from '../storage/postgres-recovery-store.mjs';
 import {bindAuthenticatedRecoveryStore} from '../storage/authenticated-recovery-store.mjs';
+import {createProtocolWorkspace} from '../../sutra-inference/protocol-workspace.js';
+import {createExternalReadMcp} from '../../sutra-runtime/external-mcp.js';
+import {createSourceMcp} from '../../sutra-runtime/source-mcp.js';
+import {admitManifest,authorizeResearch} from '../research-session.js';
+import {createResearchModelBroker} from '../model-broker.js';
 
 const url=process.env.SUTRA_TEST_POSTGRES;
 if(!url||new URL(url).pathname!=='/sutra_ci'||!['127.0.0.1','localhost'].includes(new URL(url).hostname))throw Error('Disposable loopback sutra_ci required');
@@ -124,6 +129,65 @@ test('combined authenticated witness, durable lifecycle, no-fallback and recover
  },async()=>{effects++;return {ok:true};});
  assert.deepEqual(completed,{ok:true});
  assert.equal((await boundary.inspect({investigationId:investigation,operationId:pin(203),adapterId:'external-mcp'})).outcomeState,'verified_complete');
+
+
+ // Concrete adapter conformance: durable state begins at each adapter's exact I/O hook.
+ let providerContacts=0,providerSeed=20;
+ const providerLimits={maxCalls:8,maxInputBytes:100000,maxOutputTokens:1000,maxConcurrent:2};
+ const protocol=createProtocolWorkspace({
+  connections:[{id:'provider-a',label:'Provider A',protocol:'openai-compatible-json',endpoint:'https://provider.example/v1/chat/completions',transportClass:'hosted',models:['fixture-model']}],
+  globalLimits:providerLimits,defaultProfileLimits:providerLimits,randomBytes:n=>new Uint8Array(n).fill(providerSeed++),clock,
+  exchange:async()=>{providerContacts++;return {status:200,bodyText:JSON.stringify({choices:[{index:0,finish_reason:'stop',message:{role:'assistant',content:'provider result'}}],usage:{completion_tokens:1}})};}
+ });
+ const profile=protocol.addProfile({providerId:'provider-a',label:'Primary',credential:'fixture-provider-secret'});
+ const prepared=protocol.prepareRequest({handle:profile.handle,model:'fixture-model',maxOutputTokens:16,operation:{question:'bounded fixture'}},{investigationVersion:investigation,invocationId:'call_'+'6'.repeat(32)});
+ const providerResult=await boundary.perform({
+  investigationId:investigation,operationId:pin(206),adapterId:'model-provider',intentKind:'disclosure',dispatchMode:'explicit',
+  intent:disclosure('modelCall',pin(306),'bounded provider fixture'),inspector:allowDisclosure
+ },(_intent,active,markDispatch)=>prepared.execute({signal:active,beforeDispatch:markDispatch}));
+ assert.equal(providerResult.value.text,'provider result');assert.equal(providerContacts,1);assert.equal((await operationAuthority.status(pin(206))).state,'settled');
+
+ const researchManifest={schema:'sutra-autonomous-research/v1',objective:'Compare bounded research fixture',scope:{publicWeb:true,queryDisclosureAllowed:true,allowPrivateNetworks:false,allowAuthentication:false,allowExternalWrites:false,privateEvidenceDisclosureAllowed:false},budget:{maxSearches:2,maxDocuments:2,maxLinkDepth:0,maxDurationSeconds:60,maxDownloadBytes:1048576,maxCostMicros:10000,maxModelCalls:2},providers:[{id:'brave',estimatedMaxCostMicros:1000}],modelPolicy:{allowPublicEvidenceDisclosure:true,roles:[{role:'bot',vendor:'openai',model:'fixture-bot',maxInputBytes:8192,maxOutputTokens:128,estimatedMaxCostMicros:1000}]}};
+ const researchText=JSON.stringify(researchManifest),researchAuth=authorizeResearch(researchText,{approvedPlanPin:admitManifest(researchText).planPin,approvePublicContact:true,approveEstimatedCost:true,approveModelDisclosure:true});
+ let researchContacts=0;
+ const researchBroker=createResearchModelBroker({authorization:researchAuth,credentials:{openai:'fixture-research-key'},exchangeFactory:()=>({close(){},async exchange(){researchContacts++;throw Error('lost research provider response');}})});
+ const researchPacket={objective:researchManifest.objective,searchesCompleted:0,documentsAdmitted:0,passagesAdmitted:0,missingObjectiveTerms:[],attemptedQuestions:[]};
+ await assert.rejects(boundary.perform({
+  investigationId:investigation,operationId:pin(207),adapterId:'research-model',intentKind:'disclosure',dispatchMode:'explicit',
+  intent:disclosure('researchCall',pin(307),'bounded research model fixture'),inspector:allowDisclosure
+ },(_intent,active,markDispatch)=>researchBroker.consult('bot',researchPacket,{signal:active,beforeDispatch:markDispatch,operationId:op(7)})));
+ assert.equal(researchContacts,1);assert.equal((await operationAuthority.status(pin(207))).state,'unknown');
+ researchBroker.close();researchAuth.close();
+
+ let mcpContacts=0;
+ const mcpClient=createExternalReadMcp({url:'https://example.com/mcp',inspector:allowContact,beforeDispatch:async()=>{},fetchImpl:async()=>{mcpContacts++;throw Error('lost MCP response');}});
+ await assert.rejects(boundary.perform({
+  investigationId:investigation,operationId:pin(208),adapterId:'external-mcp',dispatchMode:'explicit',intent:contact('real-mcp-adapter'),inspector:allowContact
+ },(_intent,_active,markDispatch)=>{
+  const client=createExternalReadMcp({url:'https://example.com/mcp',inspector:allowContact,beforeDispatch:markDispatch,fetchImpl:async()=>{mcpContacts++;throw Error('lost MCP response');}});
+  return client.listTools();
+ }));
+ assert.equal(mcpContacts,1);assert.equal((await operationAuthority.status(pin(208))).state,'unknown');
+ void mcpClient;
+
+ const timingFixture=JSON.parse(await readFile(new URL('../../../apps/sutra/src/fixtures/timing-source.json',import.meta.url),'utf8')),sourceCatalog=[timingFixture.source];
+ let sourceContacts=0;
+ await assert.rejects(boundary.perform({
+  investigationId:investigation,operationId:pin(209),adapterId:'source-mcp',dispatchMode:'explicit',intent:contact('real-source-adapter'),inspector:allowContact
+ },(_intent,_active,markDispatch)=>{
+  const client=createSourceMcp({origin:'https://example.com',sources:sourceCatalog,inspector:allowContact,beforeDispatch:markDispatch,fetchImpl:async()=>{sourceContacts++;throw Error('lost source response');}});
+  return client.callTool('search_lesson',{query:'timing'});
+ }));
+ assert.equal(sourceContacts,1);assert.equal((await operationAuthority.status(pin(209))).state,'unknown');
+
+ let refusedContacts=0;
+ await assert.rejects(boundary.perform({
+  investigationId:investigation,operationId:pin(210),adapterId:'external-mcp',dispatchMode:'explicit',intent:contact('invalid-local-call'),inspector:allowContact
+ },(_intent,_active,markDispatch)=>{
+  const client=createExternalReadMcp({url:'https://example.com/mcp',inspector:allowContact,beforeDispatch:markDispatch,fetchImpl:async()=>{refusedContacts++;throw Error('must not contact');}});
+  return client.callTool('not_approved',{});
+ }));
+ assert.equal(refusedContacts,0);assert.equal((await operationAuthority.status(pin(210))).state,'not_contacted');
 
  const version=pin(400),recoveryProfile='phase2-boundary/v1',events=[];
  const tasks=[{id:'first',kind:'compute',agentId:'local',dependsOn:[]},{id:'second',kind:'compute',agentId:'local',dependsOn:['first']}];
