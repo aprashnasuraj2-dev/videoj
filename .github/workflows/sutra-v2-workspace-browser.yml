@@ -94,6 +94,19 @@ jobs:
         run: |
           node apps/sutra-v2/test/research-revision.cjs
           node apps/sutra-v2/test/research-revision.cjs --mobile
+      - name: Exercise actual document injection and cross-peer private isolation
+        run: |
+          node apps/sutra-v2/test/poisoned-document.cjs
+          node apps/sutra-v2/test/cross-peer-isolation.cjs
+      - name: Preserve integrated document and peer adversarial evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-workspace-security-integration
+          path: |
+            apps/sutra-v2/test-output/poisoned-document-*
+            apps/sutra-v2/test-output/cross-peer-isolation.json
+          if-no-files-found: warn
       - name: Consume canonical V2 build from independent browser origin
         run: node tools/sutra-neutral-consumer/browser.cjs --v2-dist
       - name: Preserve independent conformance assertion and network report

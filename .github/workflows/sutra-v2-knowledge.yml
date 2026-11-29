@@ -161,7 +161,16 @@ jobs:
             sutra-semantic-performance.json
           if-no-files-found: error
       - name: Run full JavaScript knowledge regression before external formal dependency
+        env:
+          SUTRA_DURABLE_REVISION_OUTPUT: ${{ runner.temp }}/sutra-durable-revision-lifecycle
         run: node --test packages/sutra-knowledge/test/*.test.mjs
+      - name: Preserve integrated process-kill revision and replay evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-durable-revision-lifecycle
+          path: ${{ runner.temp }}/sutra-durable-revision-lifecycle
+          if-no-files-found: warn
       - name: Measure counterfactual resource scaling on fresh bounded processes
         run: |
           node packages/sutra-knowledge/evaluation/counterfactual-resource.mjs > sutra-v2-counterfactual-resource.json

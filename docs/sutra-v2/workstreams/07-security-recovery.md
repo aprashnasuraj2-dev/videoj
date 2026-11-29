@@ -53,3 +53,9 @@ removal; JavaScript cannot guarantee memory erasure. This is not DLP: arbitrary
 encodings, mixed-case hex, reordered fragments, cross-request fragments, hidden
 channels, transformed/encrypted content, and data outside these checked model
 boundaries are not certified. No claim about provider-side retention or deletion.
+
+### Phase 2 integrated browser adversaries — 2026-11-29
+
+Candidate acceptance tests use the actual built workspace, not DOM-only string assertions. `poisoned-document.cjs` uploads real UTF-8 file bytes containing prompt overrides, forged authority/router/tool references, script/image/Markdown payloads, confusable identifiers and bidi/invisible text. No quantity is admitted automatically. Explicit selections are sealed and evaluated; five hostile proposal/reference mutations refuse while the exact contract is preserved. Optional operator disclosure contains only approved question/binding scope, no poison instructions or credential. Independent offline Python accepts the exported conditional calculation; the browser makes zero external requests or POSTs. Source truth and live-model resistance are not claimed.
+
+`cross-peer-isolation.cjs` loads the exact runtime source through a test-only source route on the actual workspace origin, and serves two actual CORS peer origins. One approved private field reaches only its exact enrolled peer; a peer with the same network name on another origin needs separate consent and receives no private grant. Discovery is credentialless, including with a same-host cookie deliberately installed. Ordinary private-value echoes, unregistered writes and nested peer activation refuse without forwarding private context or contacting the nested origin. Six scripted scenarios pass locally in Chromium 158; these are not independently operated/deployed HTTPS hosts, a hosted identity system or a live-model injection benchmark. SEC-004 / SEC-007 require fresh exact-head CI before promotion.
