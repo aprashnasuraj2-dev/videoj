@@ -50,6 +50,7 @@ jobs:
           node --test packages/sutra-research/test/postgres.integration.mjs packages/sutra-research/test/postgres-provider.integration.mjs
           node --test packages/sutra-research/test/cross-principal.integration.mjs
           node --test packages/sutra-research/test/postgres-operation.integration.mjs
+          node --test packages/sutra-research/test/phase2-boundary.integration.mjs
         env:
           SUTRA_TEST_POSTGRES: postgresql://sutra_ci:sutra_ci_fixture@127.0.0.1:5432/sutra_ci
   pdf-sandbox:
