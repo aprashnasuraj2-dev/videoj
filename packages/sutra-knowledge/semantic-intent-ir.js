@@ -1,6 +1,7 @@
 // Canonical versioned semantic intent IR. Records obligations without resolving them by assertion.
 import {parseUniqueJson} from '../sutra-consent/strict-json.js';
 import {casePin} from './pinned-investigation.js';
+import {semanticOperationExpression} from './semantic-operation-schema.js';
 import {previewSemanticQuestion} from './semantic-question-engine.js';
 
 export const VERSION='sutra-semantic-intent-ir/v2';
@@ -35,6 +36,8 @@ function obligations(candidate){
   applicability:{state:'UNVERIFIED',note:'No external or professional applicability is inferred.'}
  };
 }
+const canonical=x=>x===null||typeof x!=='object'?JSON.stringify(x):Array.isArray(x)?'['+x.map(canonical).join(',')+']':'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+canonical(x[k])).join(',')+'}';
+const same=(a,b)=>canonical(a)===canonical(b);
 function validateObligations(o){
  if(!keys(o,OBLIGATIONS))fail('OBLIGATIONS');
  for(const k of OBLIGATIONS)if(!keys(o[k],['state','note'])||typeof o[k].state!=='string'||!o[k].state||typeof o[k].note!=='string'||!o[k].note)fail('OBLIGATION_'+k);
@@ -71,23 +74,39 @@ export async function verifySemanticIntentIR(intentText,intentPin){
  if(!keys(x.originalQuestion,['text','digest'])||typeof x.originalQuestion.text!=='string'||!HASH.test(x.originalQuestion.digest)||await casePin(x.originalQuestion.text)!==x.originalQuestion.digest)fail('QUESTION');
  if(!Array.isArray(x.sources)||!Array.isArray(x.bindings)||!Array.isArray(x.candidates)||!Array.isArray(x.unresolved)||!Array.isArray(x.ambiguities))fail('ARRAYS');
  const sourceIds=new Set();for(const s of x.sources){if(!keys(s,['id','digest','lineage'])||sourceIds.has(s.id)||!HASH.test(s.digest))fail('SOURCE');sourceIds.add(s.id);}
- const bindingIds=new Set();for(const b of x.bindings){if(!keys(b,['id','sourceId','span','type'])||bindingIds.has(b.id)||!sourceIds.has(b.sourceId))fail('BINDING');bindingIds.add(b.id);}
+ const bindingIds=new Set(),types=new Map();for(const b of x.bindings){if(!keys(b,['id','sourceId','span','type'])||bindingIds.has(b.id)||!(sourceIds.has(b.sourceId)||b.sourceId==='question')||!keys(b.span,['sourceId','start','end','quote'])||b.span.sourceId!==b.sourceId||!Number.isSafeInteger(b.span.start)||!Number.isSafeInteger(b.span.end)||b.span.start<0||b.span.end<=b.span.start||typeof b.span.quote!=='string'||new TextEncoder().encode(b.span.quote).length!==b.span.end-b.span.start||!keys(b.type,['kind','unit','scope','dimension'])||!Array.isArray(b.type.dimension)||b.type.dimension.length!==3||!b.type.dimension.every(n=>Number.isInteger(n)&&n>=-16&&n<=16))fail('BINDING');bindingIds.add(b.id);types.set(b.id,b.type);}
  if(!legacy){
   if(!keys(x.declaredContext,['bindingTypes','definitions','units','scopes'])||!Array.isArray(x.declaredContext.bindingTypes)||!Array.isArray(x.declaredContext.definitions)||!Array.isArray(x.declaredContext.units)||!Array.isArray(x.declaredContext.scopes))fail('DECLARED_CONTEXT');
   if(!keys(x.temporalContext,['state','anchors','note'])||x.temporalContext.state!=='UNRESOLVED_UNLESS_REVIEWED'||!Array.isArray(x.temporalContext.anchors)||x.temporalContext.anchors.length!==0||typeof x.temporalContext.note!=='string')fail('TEMPORAL_CONTEXT');
   if(!Array.isArray(x.methodologicalAssumptions)||!Array.isArray(x.computationalRequirements)||!Array.isArray(x.empiricalUnknowns)||!Array.isArray(x.applicabilityLimitations)||!x.empiricalUnknowns.includes('EXTERNAL_TRUTH')||!x.applicabilityLimitations.includes('DECLARED_SCOPE_ONLY'))fail('CONTEXT');
   const typeIds=new Set();for(const row of x.declaredContext.bindingTypes){if(!keys(row,['id','kind','unit','scope','dimension'])||typeIds.has(row.id)||!bindingIds.has(row.id)||!Array.isArray(row.dimension))fail('DECLARED_CONTEXT');typeIds.add(row.id);}
   if(typeIds.size!==bindingIds.size)fail('DECLARED_CONTEXT');
+  const bindingTypes=x.bindings.map(b=>({id:b.id,...b.type}));const declared={bindingTypes,definitions:[...new Set(bindingTypes.map(t=>t.kind))].sort(sort),units:[...new Set(bindingTypes.map(t=>t.unit))].sort(sort),scopes:[...new Set(bindingTypes.map(t=>t.scope))].sort(sort)};if(!same(x.declaredContext,declared))fail('DECLARED_CONTEXT_MISMATCH');
+  if(!same(x.methodologicalAssumptions,[{id:'method_validity',state:'UNVERIFIED'},{id:'measurement_validity',state:'UNVERIFIED'}])||!same(x.empiricalUnknowns,['SOURCE_AUTHENTICITY','MEASUREMENT_VALIDITY','EXTERNAL_TRUTH'])||!same(x.applicabilityLimitations,['DECLARED_SCOPE_ONLY','NO_PROFESSIONAL_APPLICABILITY_INFERENCE']))fail('CONTEXT_OBLIGATION_MISMATCH');
  }
  const candidateIds=new Set();for(const c of x.candidates){
   if(!keys(c,['id','meaning','mode','status','expression','relationship','obligations','decisionAuthority'])||candidateIds.has(c.id)||c.decisionAuthority!=='NONE')fail('CANDIDATE');candidateIds.add(c.id);validateObligations(c.obligations);
   if(!keys(c.relationship,['mode','operator','negated','denominatorBinding','baselineBinding','roles','declaredTypes'])||c.relationship.mode!==c.mode||typeof c.relationship.negated!=='boolean')fail('RELATIONSHIP');
   for(const id of Object.values(c.relationship.roles))if(!bindingIds.has(id))fail('ROLE_BINDING');
   for(const id of Object.keys(c.relationship.declaredTypes))if(!bindingIds.has(id))fail('TYPE_BINDING');
+  if(!legacy){
+   if(!['KERNEL_READY','PORTABLE_ONLY'].includes(c.status)||c.meaning!==c.mode.replaceAll('_',' ').toLowerCase()||!same(c.obligations,obligations(c)))fail('CANDIDATE_OBLIGATION_MISMATCH');
+   if(c.status==='KERNEL_READY'){let expected;try{expected=semanticOperationExpression(c.mode,c.relationship.roles,c.relationship.operator);}catch{fail('EXPRESSION_ROLE_MISMATCH');}if(c.expression!==expected)fail('EXPRESSION_ROLE_MISMATCH');}
+   else if(c.expression!==null||Object.keys(c.relationship.roles).length||c.mode!=='AGGREGATE_MEAN')fail('PORTABLE_ONLY_MISMATCH');
+   if(!same(c.relationship,relationship({mapping:c.relationship.roles,mode:c.mode,expression:c.expression},x.originalQuestion.text,types)))fail('RELATIONSHIP_MISMATCH');
+  }
  }
  if(!legacy){
   if(x.computationalRequirements.length!==candidateIds.size)fail('COMPUTATION');
-  const reqIds=new Set();for(const r of x.computationalRequirements){if(!keys(r,['candidateId','kernelReady','expression'])||reqIds.has(r.candidateId)||!candidateIds.has(r.candidateId)||typeof r.kernelReady!=='boolean')fail('COMPUTATION');reqIds.add(r.candidateId);}
+  const reqIds=new Set();for(const r of x.computationalRequirements){if(!keys(r,['candidateId','kernelReady','expression'])||reqIds.has(r.candidateId)||!candidateIds.has(r.candidateId)||typeof r.kernelReady!=='boolean')fail('COMPUTATION');reqIds.add(r.candidateId);const c=x.candidates.find(c=>c.id===r.candidateId);if(r.kernelReady!==(c.status==='KERNEL_READY')||r.expression!==c.expression)fail('COMPUTATION_MISMATCH');}
  }
  return freeze(x);
+}
+
+// A self-repinned record proves consistency, not provenance. At an authority boundary,
+// independently retained inputs must reproduce the entire canonical record.
+export async function verifySemanticIntentAgainstInputs(intentText,intentPin,input){
+ await verifySemanticIntentIR(intentText,intentPin);const expected=await buildSemanticIntentIR(input);
+ if(expected.intentPin!==intentPin||expected.intentText!==intentText)fail('EXACT_INPUT_REPLAY');
+ return expected;
 }

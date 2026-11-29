@@ -70,8 +70,10 @@ export async function planInvestigationClarifications(versionText,pin,{maxScenar
  const questions=best.indices.map(i=>options[i]);
  const unresolved=classes.filter(c=>!decisive(c.state)).map(c=>({candidateIds:c.candidateIds,state:c.state}));
  const remainder=material.filter(p=>!best.covered.has(p.key));
+ const agreementNotProven=witness.eligiblePairs.filter(p=>!synthetic.has(pairKey(membership.get(p.left),membership.get(p.right)))).map(p=>({...p,reason:witness.truncated?'WITNESS_BUDGET_EXHAUSTED':'NO_WITNESS_IN_FINITE_SEARCH'}));
+ const reviewState=unresolved.length?'UNRESOLVED_EMPIRICAL_OR_COMPUTATIONAL_INPUTS':remainder.length?'MATERIAL_PAIRS_UNCOVERED':questions.length?'MATERIAL_CLARIFICATIONS_AVAILABLE':agreementNotProven.length?'AGREEMENT_NOT_EQUIVALENCE':'NO_MATERIAL_DISTINCTION_DEMONSTRATED';
  return freeze({version:VERSION,versionDigest:pin,triage:replay.investigation.triage.state,
-  budget:{maxQuestions,maxScenarios},reviewClasses:classes.map(({facets,...c})=>c),materialPairs:material,questions,uncoveredMaterialPairs:remainder,unresolved,
+  budget:{maxQuestions,maxScenarios},reviewClasses:classes.map(({facets,...c})=>c),materialPairs:material,questions,uncoveredMaterialPairs:remainder,unresolved,agreementNotProven,reviewState,
   counts:{candidateCount:candidates.length,reviewClassCount:classes.length,materialPairs:material.length,coveredPairs:best.covered.size,coveredObservedPairs:best.observed,questions:questions.length},
   witnessSearch:{status:witness.status,evaluated:witness.evaluatedScenarioCount,possible:witness.possibleScenarioCount,truncated:witness.truncated,witnesses:witness.witnesses},
   optimization:'EXACT_SUBSET_OVER_SUPPLIED_FACETS_WITH_DECLARED_BUDGET',decisionAuthority:'NONE',

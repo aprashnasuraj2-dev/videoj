@@ -3,7 +3,7 @@ import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
 import {evaluateNpmAudit,reviewedVitePatch} from './npm-advisory-gate.js';
-import {inspectNpmLock} from './release-ci-evidence.js';
+import {resolveMissingLockLicenses,loadNpmVersion} from './npm-lock-metadata.mjs';
 const digest=b=>createHash('sha256').update(b).digest('hex');
 const output=resolve(process.argv[2]??'sutra-dependency-audit');
 await mkdir(output,{recursive:true});
@@ -12,7 +12,8 @@ await writeFile(resolve(output,'empty-global-npmrc'),'');
 const revision=spawnSync('git',['rev-parse','HEAD'],{encoding:'utf8'});if(revision.status!==0)throw Error('REVISION');
 const results=[];
 for(const dir of ['apps/sutra-v2','apps/sutra','apps/sutra-peer']){
- const lockPath=resolve(dir,'package-lock.json'),before=await readFile(lockPath),lock=JSON.parse(before),metadata=inspectNpmLock(lock);
+ const lockPath=resolve(dir,'package-lock.json'),before=await readFile(lockPath),lock=JSON.parse(before),checked=await resolveMissingLockLicenses(lock,loadNpmVersion),metadata=checked.metadata;
+ await writeFile(resolve(output,dir.replaceAll('/','-')+'-lock-metadata.json'),JSON.stringify({lockSha256:digest(before),issues:metadata.issues,observations:checked.observations,authority:checked.authority},null,2)+'\n');
  const base={directory:dir,lockSha256:digest(before),entries:metadata.entries.length,metadataPass:metadata.metadataPass};
  if(!metadata.metadataPass){results.push({...base,eligible:false,reason:'LOCK_METADATA'});continue;}
  // A known direct advisory must not disappear merely because the registry has not ingested it.
