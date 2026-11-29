@@ -48,11 +48,14 @@ jobs:
         env:
           EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
-      - name: Audit sole V2 execution queue
-        run: node --test docs/sutra-v2/tools/checklist.test.mjs
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Acceptance hardening regressions
+        run: node --test packages/sutra-knowledge/test/clarification-plan.test.mjs packages/sutra-knowledge/test/specialist-extract-review.test.mjs packages/sutra-knowledge/test/empirical-profile.test.mjs packages/sutra-knowledge/test/release-evidence-promotion.test.mjs packages/sutra-knowledge/test/paired-benchmark.test.mjs packages/sutra-knowledge/test/specialist-nl-pilot.test.mjs
+      - name: Audit sole V2 execution queue
+        if: always()
+        run: node --test docs/sutra-v2/tools/checklist.test.mjs
       - name: Validate executable SUTRA v2 threat model coverage
         run: node docs/sutra/tools/threat-model-check.mjs
       - name: Verify typed investigation task runtime
@@ -70,8 +73,6 @@ jobs:
           if-no-files-found: warn
       - name: Verify council orchestration and operator integration before external formal tool download
         run: node --test packages/sutra-consent/test/*.test.mjs packages/sutra-knowledge/test/approved-expression-council.test.mjs packages/sutra-knowledge/test/hybrid-investigation.test.mjs packages/sutra-knowledge/test/agent-council.test.mjs packages/sutra-knowledge/test/expression-council.test.mjs packages/sutra-knowledge/test/expression-review-answers.test.mjs packages/sutra-knowledge/test/local-council-config.test.mjs packages/sutra-knowledge/test/local-council-runner.test.mjs packages/sutra-knowledge/test/local-hybrid-runner.test.mjs packages/sutra-knowledge/test/mixed-council-runner.test.mjs packages/sutra-knowledge/test/binding-suggestions.test.mjs packages/sutra-knowledge/test/binding-suggestion-request.test.mjs packages/sutra-knowledge/test/local-binding-runner.test.mjs
-      - name: Acceptance hardening regressions
-        run: node --test packages/sutra-knowledge/test/clarification-plan.test.mjs packages/sutra-knowledge/test/specialist-extract-review.test.mjs packages/sutra-knowledge/test/empirical-profile.test.mjs packages/sutra-knowledge/test/release-evidence-promotion.test.mjs packages/sutra-knowledge/test/paired-benchmark.test.mjs packages/sutra-knowledge/test/specialist-nl-pilot.test.mjs
       - name: Replay pinned statistical profiles independently
         run: node --test packages/sutra-knowledge/test/pinned-table-profile.test.mjs packages/sutra-knowledge/test/research-investigation.test.mjs packages/sutra-consent/test/principal-identity.test.mjs
       - name: Execute and independently replay frozen statistical benchmark
