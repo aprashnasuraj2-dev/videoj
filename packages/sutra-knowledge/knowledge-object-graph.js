@@ -28,7 +28,7 @@ const pairRules=Object.freeze({
  refines:[new Set(KNOWLEDGE_OBJECT_KINDS),new Set(KNOWLEDGE_OBJECT_KINDS)],
  provenance:[new Set(KNOWLEDGE_OBJECT_KINDS),new Set(['evidence','observation','proof'])]
 });
-function validPair(edge,nodes){
+function validPair(edge,nodeIndex){
  const [dependentKinds,dependencyKinds]=pairRules[edge.relation];
  return dependentKinds.has(nodeIndex.get(edge.dependent).kind)&&dependencyKinds.has(nodeIndex.get(edge.dependency).kind);
 }
