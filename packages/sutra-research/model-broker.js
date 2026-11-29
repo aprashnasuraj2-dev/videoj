@@ -117,7 +117,7 @@ export function createResearchModelBroker({authorization,credentials={},resource
      durableIdentity=Object.freeze({version:authorization.planPin,invocationId:'call_'+operationId.slice(3)});
      let admitted;
      try{admitted=await dispatchGuard(durableIdentity,Object.freeze({providerId:r.vendor,inputBytes:bytes,maxOutputTokens:r.maxOutputTokens,estimatedCostMicros:r.estimatedMaxCostMicros}));}
-     catch{fail('MODEL_DISPATCH_GUARD_UNKNOWN');}
+     catch(e){if(e?.code==='QUOTA_OR_POLICY')fail('MODEL_RESOURCE_BUDGET');if(e?.code==='PROFILE_BINDING')fail('MODEL_RESOURCE_POLICY');fail('MODEL_DISPATCH_GUARD_UNKNOWN');}
      if(admitted===false)fail('MODEL_DUPLICATE_OPERATION');if(admitted!==true)fail('MODEL_DISPATCH_GUARD_UNKNOWN');durableClaimed=true;
     }
     await beforeDispatch();assertModelAuthorization(authorization);if(closed||signal?.aborted)fail('MODEL_CANCELLED');
