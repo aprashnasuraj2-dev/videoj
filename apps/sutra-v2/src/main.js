@@ -114,6 +114,8 @@ scopeButton.addEventListener('click',async()=>{
  finally{scopeBusy=false;scopeButton.removeAttribute('aria-busy');}
 });
 
+import './knowledge-web.js';
+
 import './investigation.js';
 
 import './quiz.js';
