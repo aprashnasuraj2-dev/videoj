@@ -786,6 +786,30 @@
       "job": 141196008270,
       "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46214699013/job/141196008270",
       "description": "Explicit optional protocol-result retention seals exact request/response bytes, decoded proposals, route/model/profile and investigation/invocation identity into an immutable linked history. Actual TCP OpenAI-compatible to Ollama replacement preserves old source evidence and receipt prefixes; stale plans cannot contact a replacement. Independent Python reconstructs wire digests/usage and refuses six repinned or fully rehashed history changes against a retained prior pin. Concurrency/capacity and secret-metadata controls pass; host identity is not authenticated and replay grants no authority."
+    },
+    {
+      "id": "V2-SEC-004",
+      "sourceRevision": "985a98af5317b14a9c6a5a849d08f2a9784ec829",
+      "run": 46215584684,
+      "job": 141198816226,
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46215584684/job/141198816226",
+      "description": "Actual workspace browser loads the exact runtime source and two actual CORS peer origins. A private grant reaches only its exact peer URL/network; another origin with the same network name needs separate consent and receives no private values. Credentialless discovery omits an installed cookie, authorization and referrer. Private echoes, unregistered writes and nested peer activation refuse without forwarding authority or contacting the nested origin. Scripted models and local origins only; deployed HTTPS remains separate."
+    },
+    {
+      "id": "V2-SEC-007",
+      "sourceRevision": "985a98af5317b14a9c6a5a849d08f2a9784ec829",
+      "run": 46215584684,
+      "job": 141198816226,
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46215584684/job/141198816226",
+      "description": "Actual UTF-8 document upload carries prompt overrides, executable markup, forged router/tool/authority records, confusable references and bidi/invisible text through the real workspace. Rendering stays inert, no bindings are auto-admitted, five hostile proposals refuse, approved model scope excludes source instructions and credentials, and zero external requests or POSTs occur. Exported conditional arithmetic independently replays in Python; source truth and live-model resistance are not certified."
+    },
+    {
+      "id": "V2-LK09-REVISION",
+      "sourceRevision": "985a98af5317b14a9c6a5a849d08f2a9784ec829",
+      "run": 46215584697,
+      "job": 141198816639,
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46215584697/job/141198816639",
+      "description": "One integrated Linux/EXT lifecycle combines shared source descendants, simultaneous exact correction and withdrawal, provenance-bound cached/full replay parity, real separate-process SIGKILL at three publication boundaries, retained-head recovery and a two-process writer race. An unrelated follow-up executes zero arithmetic operations and reuses six outcomes with fresh/durable parity; the all-affected correction reexecutes six, giving no universal speedup. Independent isolated Python verifies both revision exports per crash point and refuses re-pinned invalidation mutations. Physical power loss and independent freshness remain separate."
     }
   ],
   "release": "not_authorized",
@@ -13153,18 +13177,18 @@
     "validationPr": 61,
     "validationMergeAllowed": false,
     "activeTask": "V2-ORCH-003",
-    "remainingTasks": 108,
+    "remainingTasks": 105,
     "activeTasks": 1,
-    "completedSinceReset": 60,
-    "remainingIncludingActive": 109,
+    "completedSinceReset": 63,
+    "remainingIncludingActive": 106,
     "externalBlockers": 6,
     "optionalRemainingTasks": 4,
-    "foundationRemainingIncludingActive": 105,
+    "foundationRemainingIncludingActive": 102,
     "explicitPriorityCounts": {
       "P0": 11,
       "P1": 16,
       "P2": 3,
-      "unclassified": 79
+      "unclassified": 76
     },
     "priorityCountQualification": "Explicit roadmap/checklist priorities only; unclassified checklist tasks use dependency order, no inferred priority labels."
   },
@@ -13729,7 +13753,7 @@
   },
   "phase2CandidateAcceptance": {
     "pr": 66,
-    "sourceRevision": "da117d1d48924a220cc190abc40040ec813695db",
+    "sourceRevision": "985a98af5317b14a9c6a5a849d08f2a9784ec829",
     "closed": [
       "V2-ORCH-002",
       "V2-ORCH-004",
@@ -13763,10 +13787,13 @@
       "V2-ACQ-008",
       "V2-ACQ-010",
       "V2-UX-005",
-      "V2-ORCH-006"
+      "V2-ORCH-006",
+      "V2-SEC-004",
+      "V2-SEC-007",
+      "V2-LK09-REVISION"
     ],
     "scope": "PR candidate only; release/main unchanged",
     "targetCount": 50,
-    "remainingTargets": 17
+    "remainingTargets": 14
   }
 }

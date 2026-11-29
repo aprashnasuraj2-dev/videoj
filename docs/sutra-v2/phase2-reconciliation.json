@@ -782,17 +782,19 @@
     },
     {
       "id": "V2-SEC-004",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Verify peer-to-peer/private-context isolation and prevent authority transfer through untrusted peer content.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-runtime/test/private-context.test.mjs",
         "packages/sutra-runtime/test/peer-boundary.test.mjs"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46215584684/job/141198816226"
       ],
-      "missingAcceptance": "Full integrated workspace cross-peer adversarial path with actual separate origins."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Actual workspace browser loads the exact runtime source and two actual CORS peer origins. A private grant reaches only its exact peer URL/network; another origin with the same network name needs separate consent and receives no private values. Credentialless discovery omits an installed cookie, authorization and referrer. Private echoes, unregistered writes and nested peer activation refuse without forwarding authority or contacting the nested origin. Scripted models and local origins only; deployed HTTPS remains separate."
     },
     {
       "id": "V2-SEC-005",
@@ -832,9 +834,9 @@
     },
     {
       "id": "V2-SEC-007",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Run integrated prompt/document injection and poisoned-reference tests through the real workspace.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-research/model-broker.js",
         "packages/sutra-inference/provider-workspace.js",
@@ -846,9 +848,11 @@
         "docs/sutra-v2/workstreams/01-model-orchestration.md",
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194933",
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514482/job/141082568603",
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46215584684/job/141198816226"
       ],
-      "missingAcceptance": "Integrated poisoned-source/injection from actual document intake through reviewed browser output and external action boundary."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Actual UTF-8 document upload carries prompt overrides, executable markup, forged router/tool/authority records, confusable references and bidi/invisible text through the real workspace. Rendering stays inert, no bindings are auto-admitted, five hostile proposals refuse, approved model scope excludes source instructions and credentials, and zero external requests or POSTs occur. Exported conditional arithmetic independently replays in Python; source truth and live-model resistance are not certified."
     },
     {
       "id": "V2-SEC-008",
@@ -1325,9 +1329,9 @@
     },
     {
       "id": "V2-LK09-REVISION",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Incremental correction/withdrawal equals full recompute under shared descendants, concurrency, stale cache and interrupted writes.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-knowledge/investigation-history.js",
         "packages/sutra-knowledge/durable-investigation-history.mjs",
@@ -1341,9 +1345,11 @@
         "packages/sutra-knowledge/test/revision-dependency-closure.test.mjs"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46215584697/job/141198816639"
       ],
-      "missingAcceptance": "Full cross-process interrupted writes plus incremental parity in the same integrated lifecycle; physical power loss remains external."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "One integrated Linux/EXT lifecycle combines shared source descendants, simultaneous exact correction and withdrawal, provenance-bound cached/full replay parity, real separate-process SIGKILL at three publication boundaries, retained-head recovery and a two-process writer race. An unrelated follow-up executes zero arithmetic operations and reuses six outcomes with fresh/durable parity; the all-affected correction reexecutes six, giving no universal speedup. Independent isolated Python verifies both revision exports per crash point and refuses re-pinned invalidation mutations. Physical power loss and independent freshness remain separate."
     },
     {
       "id": "V2-LK10-VERSION-CONTROL",
@@ -2353,8 +2359,8 @@
   "targetAudit": {
     "schema": "sutra-phase2-target-audit/v1",
     "baseline": "c5feac5af48b97e420a1cd958ef525c5cabaa3a4",
-    "latestVerifiedSource": "da117d1d48924a220cc190abc40040ec813695db",
-    "currentCandidate": "da117d1d48924a220cc190abc40040ec813695db",
+    "latestVerifiedSource": "985a98af5317b14a9c6a5a849d08f2a9784ec829",
+    "currentCandidate": "985a98af5317b14a9c6a5a849d08f2a9784ec829",
     "targetCount": 50,
     "canonicalClosures": 0,
     "qualification": "Exact candidate acceptances are individually pinned to completed 16/16 workflow source revisions, not inherited by newer heads; canonical main and release acceptance remain unchanged.",
@@ -3165,9 +3171,9 @@
       },
       {
         "id": "V2-SEC-004",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Private grants bind exact peer URL/network/direction; untrusted peer graph cannot activate nested external tools or forwarding.",
-        "missingAcceptance": "Full integrated workspace cross-peer adversarial path with actual separate origins.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "Actual workspace browser loads the exact runtime source and two actual CORS peer origins. A private grant reaches only its exact peer URL/network; another origin with the same network name needs separate consent and receives no private values. Credentialless discovery omits an installed cookie, authorization and referrer. Private echoes, unregistered writes and nested peer activation refuse without forwarding authority or contacting the nested origin. Scripted models and local origins only; deployed HTTPS remains separate.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -3182,7 +3188,17 @@
             "anchor": "untrusted peer graph cannot activate nested remote"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [
+          "985a98af5317b14a9c6a5a849d08f2a9784ec829"
+        ],
+        "acceptanceEvidence": {
+          "sourceRevision": "985a98af5317b14a9c6a5a849d08f2a9784ec829",
+          "run": 46215584684,
+          "job": 141198816226,
+          "artifactId": 15291906524,
+          "artifactSHA256": "d27a1730079fe12a177836457e74031a47f11ebf6a1f1b021b368ce375ec2de7",
+          "independentlyReplayed": true
+        }
       },
       {
         "id": "V2-SEC-005",
@@ -3232,9 +3248,9 @@
       },
       {
         "id": "V2-SEC-007",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Semantic intake refuses source instructions and invisible suffixes; peer authority-like content remains inert.",
-        "missingAcceptance": "Integrated poisoned-source/injection from actual document intake through reviewed browser output and external action boundary.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "Actual UTF-8 document upload carries prompt overrides, executable markup, forged router/tool/authority records, confusable references and bidi/invisible text through the real workspace. Rendering stays inert, no bindings are auto-admitted, five hostile proposals refuse, approved model scope excludes source instructions and credentials, and zero external requests or POSTs occur. Exported conditional arithmetic independently replays in Python; source truth and live-model resistance are not certified.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "semantic",
@@ -3249,7 +3265,17 @@
             "anchor": "host security boundary follows hostile peer instructions"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [
+          "985a98af5317b14a9c6a5a849d08f2a9784ec829"
+        ],
+        "acceptanceEvidence": {
+          "sourceRevision": "985a98af5317b14a9c6a5a849d08f2a9784ec829",
+          "run": 46215584684,
+          "job": 141198816226,
+          "artifactId": 15291906524,
+          "artifactSHA256": "d27a1730079fe12a177836457e74031a47f11ebf6a1f1b021b368ce375ec2de7",
+          "independentlyReplayed": true
+        }
       },
       {
         "id": "V2-SEC-008",
@@ -3484,9 +3510,9 @@
       },
       {
         "id": "V2-LK09-REVISION",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Atomic correction/withdrawal and shared descendants are tested against fresh replay; private history cache and CAS preserve exact versions.",
-        "missingAcceptance": "Full cross-process interrupted writes plus incremental parity in the same integrated lifecycle; physical power loss remains external.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "One integrated Linux/EXT lifecycle combines shared source descendants, simultaneous exact correction and withdrawal, provenance-bound cached/full replay parity, real separate-process SIGKILL at three publication boundaries, retained-head recovery and a two-process writer race. An unrelated follow-up executes zero arithmetic operations and reuses six outcomes with fresh/durable parity; the all-affected correction reexecutes six, giving no universal speedup. Independent isolated Python verifies both revision exports per crash point and refuses re-pinned invalidation mutations. Physical power loss and independent freshness remain separate.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -3501,7 +3527,17 @@
             "anchor": "concurrent compare-and-swap allows exactly one update"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [
+          "985a98af5317b14a9c6a5a849d08f2a9784ec829"
+        ],
+        "acceptanceEvidence": {
+          "sourceRevision": "985a98af5317b14a9c6a5a849d08f2a9784ec829",
+          "run": 46215584697,
+          "job": 141198816639,
+          "artifactId": 15292011026,
+          "artifactSHA256": "fad2387ad8bf8b1574ea495f0c4bbd9fc6c636b4871f487656d88d793c943575",
+          "independentlyReplayed": true
+        }
       },
       {
         "id": "V2-LK10-VERSION-CONTROL",
@@ -3550,7 +3586,7 @@
         "changedInSession": []
       }
     ],
-    "candidateClosures": 33,
+    "candidateClosures": 36,
     "promotions": [
       {
         "id": "V2-ORCH-002",
@@ -3815,6 +3851,30 @@
         "job": 141196008270,
         "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46214699013/job/141196008270",
         "description": "Explicit optional protocol-result retention seals exact request/response bytes, decoded proposals, route/model/profile and investigation/invocation identity into an immutable linked history. Actual TCP OpenAI-compatible to Ollama replacement preserves old source evidence and receipt prefixes; stale plans cannot contact a replacement. Independent Python reconstructs wire digests/usage and refuses six repinned or fully rehashed history changes against a retained prior pin. Concurrency/capacity and secret-metadata controls pass; host identity is not authenticated and replay grants no authority."
+      },
+      {
+        "id": "V2-SEC-004",
+        "sourceRevision": "985a98af5317b14a9c6a5a849d08f2a9784ec829",
+        "run": 46215584684,
+        "job": 141198816226,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46215584684/job/141198816226",
+        "description": "Actual workspace browser loads the exact runtime source and two actual CORS peer origins. A private grant reaches only its exact peer URL/network; another origin with the same network name needs separate consent and receives no private values. Credentialless discovery omits an installed cookie, authorization and referrer. Private echoes, unregistered writes and nested peer activation refuse without forwarding authority or contacting the nested origin. Scripted models and local origins only; deployed HTTPS remains separate."
+      },
+      {
+        "id": "V2-SEC-007",
+        "sourceRevision": "985a98af5317b14a9c6a5a849d08f2a9784ec829",
+        "run": 46215584684,
+        "job": 141198816226,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46215584684/job/141198816226",
+        "description": "Actual UTF-8 document upload carries prompt overrides, executable markup, forged router/tool/authority records, confusable references and bidi/invisible text through the real workspace. Rendering stays inert, no bindings are auto-admitted, five hostile proposals refuse, approved model scope excludes source instructions and credentials, and zero external requests or POSTs occur. Exported conditional arithmetic independently replays in Python; source truth and live-model resistance are not certified."
+      },
+      {
+        "id": "V2-LK09-REVISION",
+        "sourceRevision": "985a98af5317b14a9c6a5a849d08f2a9784ec829",
+        "run": 46215584697,
+        "job": 141198816639,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46215584697/job/141198816639",
+        "description": "One integrated Linux/EXT lifecycle combines shared source descendants, simultaneous exact correction and withdrawal, provenance-bound cached/full replay parity, real separate-process SIGKILL at three publication boundaries, retained-head recovery and a two-process writer race. An unrelated follow-up executes zero arithmetic operations and reuses six outcomes with fresh/durable parity; the all-affected correction reexecutes six, giving no universal speedup. Independent isolated Python verifies both revision exports per crash point and refuses re-pinned invalidation mutations. Physical power loss and independent freshness remain separate."
       }
     ],
     "acceptanceSources": {
@@ -4262,6 +4322,48 @@
           {
             "run": 46214699013,
             "job": 141196008270,
+            "conclusion": "success"
+          }
+        ]
+      },
+      "985a98af5317b14a9c6a5a849d08f2a9784ec829": {
+        "successfulRuns": [
+          46215584590,
+          46215584682,
+          46215584614,
+          46215584733,
+          46215584697,
+          46215584582,
+          46215584713,
+          46215584692,
+          46215584719,
+          46215584628,
+          46215584693,
+          46215584600,
+          46215584642,
+          46215584627,
+          46215584684,
+          46215584704
+        ],
+        "jobs": [
+          {
+            "run": 46215584684,
+            "job": 141198816226,
+            "conclusion": "success"
+          },
+          {
+            "run": 46215584697,
+            "job": 141198816323,
+            "conclusion": "success"
+          },
+          {
+            "run": 46215584697,
+            "job": 141198816556,
+            "conclusion": "success"
+          },
+          {
+            "run": 46215584697,
+            "job": 141198816639,
             "conclusion": "success"
           }
         ]
