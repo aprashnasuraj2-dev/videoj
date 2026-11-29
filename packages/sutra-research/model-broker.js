@@ -79,9 +79,11 @@ function admitDisclosure(role,input,objective,scope){
   for(const c of input.conflictCandidates)if(!exact(c,['id','leftPassageId','rightPassageId','kind'])||typeof c.id!=='string'||!/^conflict_[0-9a-f]{24}$/.test(c.id)||!ids.has(c.leftPassageId)||!ids.has(c.rightPassageId)||c.leftPassageId===c.rightPassageId||c.kind!=='numeric_discrepancy_candidate')fail('MODEL_PACKET');
  }
 }
-export function createResearchModelBroker({authorization,credentials={},resourceAuthority,exchangeFactory=createHostedModelExchange,resolveAll=async host=>(await lookup(host,{all:true,verbatim:true})).map(({address,family})=>({address,family}))}={}){
+export function createResearchModelBroker({authorization,credentials={},resourceAuthority,dispatchGuard,dispatchReconcile,dispatchRelease,exchangeFactory=createHostedModelExchange,resolveAll=async host=>(await lookup(host,{all:true,verbatim:true})).map(({address,family})=>({address,family}))}={}){
  assertModelAuthorization(authorization);const policy=authorization.plan.modelPolicy,roles=new Map(policy.roles.map(r=>[r.role,r]));
  const resourceMethods=['reserve','assertActive','markUnknown','settle','releaseBeforeEffect'];if(resourceAuthority!==undefined){const d=resourceAuthority&&typeof resourceAuthority==='object'?Object.getOwnPropertyDescriptors(resourceAuthority):null;if(!d||resourceMethods.some(k=>typeof d[k]?.value!=='function'))fail('MODEL_RESOURCE_AUTHORITY');}
+ const durable=[dispatchGuard,dispatchReconcile,dispatchRelease],durableEnabled=durable.some(x=>x!==undefined);
+ if(durableEnabled&&durable.some(x=>typeof x!=='function'))fail('MODEL_DISPATCH_AUTHORITY');
  const vendors=[...new Set(policy.roles.map(r=>r.vendor))];
  for(const vendor of vendors)if(typeof credentials[vendor]!=='string'||!/^[\x21-\x7e]{8,512}$/.test(credentials[vendor]))fail('MODEL_CREDENTIAL');
  const routes=vendors.map(v=>({connectionId:v,endpoint:MODEL_PROFILES[v].endpoint,protocol:MODEL_PROFILES[v].protocol,authMode:MODEL_PROFILES[v].authMode,models:[...new Set(policy.roles.filter(r=>r.vendor===v).map(r=>r.model))]}));
@@ -102,13 +104,21 @@ export function createResearchModelBroker({authorization,credentials={},resource
    const profile=MODEL_PROFILES[r.vendor],system=role==='bot'&&policy.webAccess==='on_demand'?onDemandPrompt:prompts[role],messages=profile.protocol==='anthropic-messages-json'?[{role:'user',content:user}]:[{role:'system',content:system},{role:'user',content:user}];
    if(containsCredential([r.model,system],credentialValues))fail('MODEL_SENSITIVE');
    const bodyText=JSON.stringify({model:r.model,messages,max_tokens:r.maxOutputTokens,stream:false,...(profile.protocol==='anthropic-messages-json'?{system}:{})});
-   const bytes=Buffer.byteLength(bodyText);let sharedLease=null,contacted=false;
+   const bytes=Buffer.byteLength(bodyText);let sharedLease=null,contacted=false,durableClaimed=false,durableIdentity=null;
    try{
     authorization.reserveModel(role,bytes);
     if(resourceAuthority){
      if(typeof operationId!=='string'||!/^op_[a-f0-9]{32}$/.test(operationId))fail('MODEL_OPERATION');
      try{sharedLease=resourceAuthority.reserve({providerId:r.vendor,investigationId:authorization.planPin,operationId,inputBytes:bytes,maxOutputTokens:r.maxOutputTokens,estimatedCostMicros:r.estimatedMaxCostMicros});}
      catch(e){if(e?.code==='QUOTA')fail('MODEL_RESOURCE_BUDGET');if(e?.code==='OUTCOME_UNKNOWN')fail('MODEL_OUTCOME_UNKNOWN');if(e?.code==='DUPLICATE_OPERATION')fail('MODEL_DUPLICATE_OPERATION');fail('MODEL_RESOURCE_AUTHORITY');}
+    }
+    if(durableEnabled){
+     if(typeof operationId!=='string'||!/^op_[a-f0-9]{32}$/.test(operationId))fail('MODEL_OPERATION');
+     durableIdentity=Object.freeze({version:authorization.planPin,invocationId:'call_'+operationId.slice(3)});
+     let admitted;
+     try{admitted=await dispatchGuard(durableIdentity,Object.freeze({providerId:r.vendor,inputBytes:bytes,maxOutputTokens:r.maxOutputTokens,estimatedCostMicros:r.estimatedMaxCostMicros}));}
+     catch{fail('MODEL_DISPATCH_GUARD_UNKNOWN');}
+     if(admitted===false)fail('MODEL_DUPLICATE_OPERATION');if(admitted!==true)fail('MODEL_DISPATCH_GUARD_UNKNOWN');durableClaimed=true;
     }
     await beforeDispatch();assertModelAuthorization(authorization);if(closed||signal?.aborted)fail('MODEL_CANCELLED');
     const active=signal?AbortSignal.any([authorization.signal,signal]):authorization.signal;
@@ -119,8 +129,13 @@ export function createResearchModelBroker({authorization,credentials={},resource
     const decoded=parseResponse(raw,profile.protocol,r.maxOutputTokens);
     if(secretLike(JSON.stringify(decoded.value))||containsCredential(decoded.value,credentialValues)||containsCredential(decoded.reportedModel,credentialValues))fail('MODEL_SENSITIVE');
     if(sharedLease){try{resourceAuthority.settle(sharedLease.leaseId);}catch{fail('MODEL_RESOURCE_RECONCILE');}}
+    if(durableClaimed){try{await dispatchReconcile(durableIdentity,Object.freeze({actualInputBytes:bytes,actualOutputTokens:decoded.outputTokens}));}catch{fail('MODEL_DISPATCH_RECONCILE_UNKNOWN');}}
     return {value:decoded.value,receipt:{role,vendor:r.vendor,model:r.model,inputDigest:digest(bodyText),responseDigest:digest(raw.bodyText),inputBytes:bytes,reportedOutputTokens:decoded.outputTokens,...(decoded.reportedModel?{reportedModel:decoded.reportedModel}:{}),authority:'NONE'}};
-   }catch(error){if(sharedLease){try{if(contacted)resourceAuthority.markUnknown(sharedLease.leaseId);else resourceAuthority.releaseBeforeEffect(sharedLease.leaseId);}catch{}}throw error;}
+   }catch(error){
+    if(sharedLease){try{if(contacted)resourceAuthority.markUnknown(sharedLease.leaseId);else resourceAuthority.releaseBeforeEffect(sharedLease.leaseId);}catch{}}
+    if(durableClaimed&&!contacted&&dispatchRelease){try{await dispatchRelease(durableIdentity);}catch{/* Lost release acknowledgement remains conservatively reserved. */}}
+    throw error;
+   }
   },
   close(){closed=true;exchange.close();}
  });
