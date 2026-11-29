@@ -560,16 +560,19 @@
     },
     {
       "id": "V2-VER-007",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Record CPU/memory/input-size bounds for independent verification and refuse oversized artifacts deterministically.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
-        "packages/sutra-knowledge/test/history-scale.test.mjs"
+        "packages/sutra-knowledge/test/history-scale.test.mjs",
+        "packages/sutra-knowledge/reference/measure_offline_verifier.py"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46208629264/job/141177029421"
       ],
-      "missingAcceptance": "Measure independent verifier CPU and peak memory across all supported profiles and adversarial maximum inputs."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "All 21 supported standalone verifier CLI profiles have successful fixture resource measurements (23 observations), exact byte ceilings, 21 repinned maximum-size unsupported envelopes and 21 oversize refusals. Independent Linux child processes are bounded by 512 MiB address space, 20 s CPU and 30 s wall time; observed accepted maxima were 0.184 s wall and 22.2 MiB RSS. Not a worst-case valid-input latency guarantee."
     },
     {
       "id": "V2-CF-001",
@@ -2309,8 +2312,8 @@
   "targetAudit": {
     "schema": "sutra-phase2-target-audit/v1",
     "baseline": "c5feac5af48b97e420a1cd958ef525c5cabaa3a4",
-    "latestVerifiedSource": "99e7f695911f64bac9d3cc6e6377903b80724758",
-    "currentCandidate": "f2ca48661fa2cc0aeb786176f7edd524592a2d71",
+    "latestVerifiedSource": "3b812d26039ce561b059154e4ae4af0d875f7dcf",
+    "currentCandidate": "64b1886ee0b26d20731a282716f4911d07012d92",
     "targetCount": 50,
     "canonicalClosures": 0,
     "qualification": "Exact candidate acceptances are individually pinned to completed 16/16 workflow source revisions, not inherited by newer heads; canonical main and release acceptance remain unchanged.",
@@ -2842,9 +2845,9 @@
       },
       {
         "id": "V2-VER-007",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Existing bounded history scale and grid input-size guards; new expanded policy tree bound in JS/Python. Measured isolated offline verifier CPU/RSS with explicit OS ceilings and deterministic repinned oversize refusal for all 21 CLI profiles; valid fixture coverage is incomplete, so acceptance remains open.",
-        "missingAcceptance": "Measure independent verifier CPU and peak memory across all supported profiles and adversarial maximum inputs.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "All 21 supported standalone verifier CLI profiles have successful fixture resource measurements (23 observations), exact byte ceilings, 21 repinned maximum-size unsupported envelopes and 21 oversize refusals. Independent Linux child processes are bounded by 512 MiB address space, 20 s CPU and 30 s wall time; observed accepted maxima were 0.184 s wall and 22.2 MiB RSS. Not a worst-case valid-input latency guarantee.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -2855,7 +2858,8 @@
         ],
         "changedInSession": [
           "92ed084473ccb140e3258238bec9ff0424bd0679",
-          "001b8db44529ef58fc96e666816809d386994087"
+          "001b8db44529ef58fc96e666816809d386994087",
+          "3b812d26039ce561b059154e4ae4af0d875f7dcf"
         ]
       },
       {
@@ -3442,7 +3446,7 @@
         "changedInSession": []
       }
     ],
-    "candidateClosures": 22,
+    "candidateClosures": 23,
     "promotions": [
       {
         "id": "V2-ORCH-002",
@@ -3619,6 +3623,14 @@
         "job": 141174268192,
         "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46207758406/job/141174268192",
         "description": "Eleven fresh bounded Linux Node processes measure wall time, CPU, peak RSS and execution accounting across 2/4/8 candidates, 16/64/256/4096 worlds and 13/61-node graphs. Exact CI confirms coverage and execution assertions. These are fixture observations, not a universal latency bound or full worst-case cross-product guarantee."
+      },
+      {
+        "id": "V2-VER-007",
+        "sourceRevision": "3b812d26039ce561b059154e4ae4af0d875f7dcf",
+        "run": 46208629264,
+        "job": 141177029421,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46208629264/job/141177029421",
+        "description": "All 21 supported standalone verifier CLI profiles have successful fixture resource measurements (23 observations), exact byte ceilings, 21 repinned maximum-size unsupported envelopes and 21 oversize refusals. Independent Linux child processes are bounded by 512 MiB address space, 20 s CPU and 30 s wall time; observed accepted maxima were 0.184 s wall and 22.2 MiB RSS. Not a worst-case valid-input latency guarantee."
       }
     ],
     "acceptanceSources": {
@@ -3778,6 +3790,33 @@
           {
             "run": 46207758406,
             "job": 141174268236,
+            "conclusion": "success"
+          }
+        ]
+      },
+      "3b812d26039ce561b059154e4ae4af0d875f7dcf": {
+        "successfulRuns": [
+          46208629127,
+          46208629182,
+          46208629075,
+          46208629105,
+          46208629146,
+          46208629061,
+          46208629033,
+          46208629068,
+          46208629043,
+          46208629152,
+          46208629088,
+          46208629039,
+          46208629173,
+          46208629187,
+          46208629264,
+          46208629072
+        ],
+        "jobs": [
+          {
+            "run": 46208629264,
+            "job": 141177029421,
             "conclusion": "success"
           }
         ]
