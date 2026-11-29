@@ -1,3 +1,4 @@
+import {installPortableHistoryPanel} from './portable-history-panel.js';
 import {installObservationPanel} from './observation-panel.js';
 import {installHybridSemanticPanel} from './hybrid-semantic-panel.js';
 import {updateMaster} from './master.js';
@@ -1735,3 +1736,5 @@ observationPanel=installObservationPanel({parent:by('acq-trace-panel'),readConte
   by('acq-trace-label').value=b.outcome;by('acq-trace-source').value=b.sourceText;by('acq-trace-source').setSelectionRange(b.start,b.end);
  }
 });
+
+installPortableHistoryPanel({parent:by('history-panel'),getHistory:()=>history?.snapshot()??null});

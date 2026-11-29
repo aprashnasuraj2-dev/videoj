@@ -1,0 +1,32 @@
+import {openPortableHistoryLines,exportPortableHistoryLines,PORTABLE_HISTORY_LIMITS} from '../../../packages/sutra-knowledge/portable-history-lines.js';
+export function installPortableHistoryPanel({parent,getHistory}){
+ const panel=document.createElement('details');panel.id='review-portable-history-panel';const heading=document.createElement('summary');heading.textContent='Inspect a larger portable history';panel.append(heading);
+ const note=document.createElement('p');note.textContent='Read-only archive: up to 32 versions and 2 MiB total; each record keeps the existing 256 KiB bound. Every version is replayed locally. This does not expand the durable store, restore credentials or replace your current investigation.';panel.append(note);
+ const file=document.createElement('input');file.id='review-portable-history-file';file.type='file';file.accept='.ndjson,.jsonl,text/plain,application/x-ndjson';const label=document.createElement('label');label.htmlFor=file.id;label.textContent='Portable history file';panel.append(label,file);
+ const pin=document.createElement('input');pin.id='review-portable-history-pin';pin.maxLength=71;pin.autocomplete='off';const pl=document.createElement('label');pl.htmlFor=pin.id;pl.textContent='Separately retained archive digest';panel.append(pl,pin);
+ const status=document.createElement('p');status.id='review-portable-history-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.dataset.state='idle';status.textContent='No larger history inspected.';panel.append(status);
+ const select=document.createElement('select');select.id='review-portable-history-select';select.disabled=true;select.setAttribute('aria-label','Verified historical version');panel.append(select);
+ const result=document.createElement('pre');result.id='review-portable-history-result';panel.append(result);
+ const buttons={};for(const [id,text] of [['inspect','Replay entire archive'],['cancel','Cancel archive replay'],['from-current','Export current history as line archive'],['export','Save exact verified archive'],['export-pin','Save archive digest'],['version','Save selected exact version'],['version-pin','Save selected version digest']]){const b=document.createElement('button');b.type='button';b.id='review-portable-history-'+id;b.textContent=text;buttons[id]=b;panel.append(b);}parent.append(panel);
+ const entry=document.createElement('button');entry.type='button';entry.id='review-portable-history-open';entry.textContent='Inspect saved large history';document.getElementById('review-seal').parentElement.append(entry);entry.onclick=()=>{for(let node=panel;node;node=node.parentElement)if(node.tagName==='DETAILS')node.open=true;panel.scrollIntoView({block:'center'});file.focus({preventScroll:true});};
+ let epoch=0,busy=false,opened=null,controller=null;
+ function state(name,message){status.dataset.state=name;status.textContent=message;}
+ function controls(){file.disabled=pin.disabled=busy;buttons.inspect.disabled=busy||!file.files?.length||!pin.value;buttons.cancel.disabled=!busy;buttons['from-current'].disabled=busy;for(const id of ['export','export-pin','version','version-pin'])buttons[id].disabled=busy||!opened;select.disabled=busy||!opened;}
+ function clear(){epoch++;controller?.abort();opened=null;select.replaceChildren();result.textContent='';state('idle','Archive selection changed; previous verification withdrawn.');controls();}
+ file.onchange=clear;pin.oninput=clear;
+ function render(){if(!opened)return;const v=opened.summary.versions.find(v=>v.digest===select.value);result.textContent=opened.summary.versionCount+' exact versions · '+opened.summary.byteLength+' bytes\n'+v.question+'\n'+v.triage+'\n'+v.candidates.map(c=>c.id+' · '+c.status).join('\n')+'\n'+v.digest+'\n'+opened.summary.qualification;}
+ function adopt(value){opened=value;select.replaceChildren();for(const v of opened.summary.versions){const option=document.createElement('option');option.value=v.digest;option.textContent=v.digest.slice(7,19)+' · '+v.triage;select.append(option);}select.value=opened.summary.branches[0].head;render();state('verified',opened.summary.versionCount+' versions freshly replayed in this browser. Current workspace and durable history unchanged.');}
+ select.onchange=render;
+ buttons.inspect.onclick=async()=>{
+  if(busy)return;clear();const ticket=epoch,f=file.files?.[0],expected=pin.value.trim();busy=true;controller=new AbortController();controls();state('running','Replaying bounded archive locally…');
+  try{if(!f||f.size<1||f.size>PORTABLE_HISTORY_LIMITS.maxBytes)throw Error('SIZE');const text=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()),value=await openPortableHistoryLines(text,expected,{signal:controller.signal});if(ticket!==epoch||f!==file.files?.[0]||expected!==pin.value.trim())return;adopt(value);}catch{if(ticket===epoch)state('refused','Archive refused: size, digest, parent order, version replay, cancellation or deadline. Current workspace unchanged.');}finally{busy=false;controller=null;controls();}
+ };
+ buttons.cancel.onclick=()=>{clear();state('cancelled','Archive replay cancelled; current workspace unchanged.');};
+ buttons['from-current'].onclick=async()=>{
+  if(busy)return;clear();const h=getHistory(),ticket=epoch;busy=true;controller=new AbortController();controls();
+  try{if(!h)throw Error('NO_HISTORY');const value=await exportPortableHistoryLines(h.historyText,h.digest,{signal:controller.signal});if(ticket!==epoch||h.digest!==getHistory()?.digest)return;adopt(value);}catch{if(ticket===epoch)state('refused','Start a current portable history first. No archive or authority restored.');}finally{busy=false;controller=null;controls();}
+ };
+ const download=(text,name,type)=>{const url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),0);};
+ buttons.export.onclick=()=>{if(opened&&!busy)download(opened.archiveText,'sutra-portable-history.ndjson','application/x-ndjson');};buttons['export-pin'].onclick=()=>{if(opened&&!busy)download(opened.archivePin+'\n','sutra-portable-history.sha256','text/plain');};
+ buttons.version.onclick=()=>{if(opened&&!busy)download(opened.select(select.value).versionText,'sutra-selected-history-version.json','application/json');};buttons['version-pin'].onclick=()=>{if(opened&&!busy)download(select.value+'\n','sutra-selected-history-version.sha256','text/plain');};controls();return Object.freeze({clear});
+}

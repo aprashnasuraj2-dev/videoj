@@ -107,6 +107,15 @@ jobs:
             apps/sutra-v2/test-output/poisoned-document-*
             apps/sutra-v2/test-output/cross-peer-isolation.json
           if-no-files-found: warn
+      - name: Inspect and independently replay larger bounded portable histories
+        run: node apps/sutra-v2/test/portable-history.cjs
+      - name: Preserve larger portable history evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-portable-history-lines
+          path: apps/sutra-v2/test-output/portable-history*
+          if-no-files-found: warn
       - name: Consume canonical V2 build from independent browser origin
         run: node tools/sutra-neutral-consumer/browser.cjs --v2-dist
       - name: Preserve independent conformance assertion and network report
