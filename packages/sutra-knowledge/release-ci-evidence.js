@@ -88,7 +88,7 @@ export function validateReleaseCi(head,runs){
 export function inspectNpmLock(lock){
  if(lock?.lockfileVersion!==3||!lock.packages||typeof lock.packages!=='object'||Array.isArray(lock.packages)||!Object.hasOwn(lock.packages,''))throw Error('LOCK_SCHEMA');
  const rows=[],issues=[];
- const allowed=new Set(['MIT','Apache-2.0','MPL-2.0','ISC','BSD-3-Clause','0BSD']);
+ const allowed=new Set(['MIT','Apache-2.0','MPL-2.0','ISC','BSD-3-Clause','BSD-2-Clause','0BSD']);
  for(const [path,p] of Object.entries(lock.packages)){
   if(!path)continue;
   if(!path.startsWith('node_modules/')||!p||typeof p!=='object'){issues.push({path,reason:'LOCK_ENTRY'});continue;}

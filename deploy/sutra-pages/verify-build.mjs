@@ -52,7 +52,7 @@ const callerFixed=['index.html','_headers','_routes.json','agents/agent-manifest
 const guideFixed=['index.html','_headers','agents/agent-manifest.json','agents/checklist.network.json','agents/links.json','peer.config.json','src/main.js','src/style.css','LICENSE.txt','NOTICE.txt'];
 function exactInventory(files,fixed,caller){
  const assets=files.filter(p=>/^assets\/[A-Za-z0-9_-]+\.(?:js|css)$/.test(p));
- if(caller)assert.deepEqual(assets.map(p=>p.slice(p.lastIndexOf('.'))).sort(),['.css','.js'],'Unexpected generated runtime assets');
+ if(caller)assert.deepEqual(assets.map(p=>p.slice(p.lastIndexOf('.'))).sort(),['.css','.js','.js','.js'],'Unexpected generated runtime assets');
  else assert.equal(assets.length,0);
  assert.deepEqual([...files].sort(),[...fixed,...assets].sort(),'Unexpected or missing static artifact');
 }

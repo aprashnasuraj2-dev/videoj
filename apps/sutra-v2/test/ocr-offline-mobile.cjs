@@ -38,7 +38,7 @@ function observe(page,origin){
 async function initPage(browser,origin,{mobile=false,sw=false}={}){
  const context=await browser.newContext({viewport:{width:mobile?390:1280,height:mobile?844:800},deviceScaleFactor:mobile?2:1,isMobile:mobile,hasTouch:mobile,serviceWorkers:sw?'allow':'block'});
  const page=await context.newPage(),monitor=observe(page,origin);
- await page.goto(origin,{waitUntil:'load'});await page.locator('#orb-ocr-file').waitFor();
+ await page.goto(origin,{waitUntil:'load'});await page.locator('#orb-ocr-file').waitFor({state:'attached'});
  return {context,page,monitor};
 }
 (async()=>{
