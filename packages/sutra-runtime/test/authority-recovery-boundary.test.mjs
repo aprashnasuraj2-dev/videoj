@@ -25,9 +25,9 @@ test('restored deterministic knowledge cannot restore revoked execution authorit
 
 test('recovery checkpoints do not restore session consent for new external contact',async()=>{
  const events=[];
- const completed=await runTaskGraph({tasks:[tasks[0]],handlers,runId:'consent_checkpoint',version,executionOrigin:'deterministic',recoveryProfile:profile,sealArtifact:sealRoleArtifact,onExecutionEvent:e=>events.push(e)});
- assert.equal(completed.status,'completed');
- const checkpoint=await createTaskRecoveryCheckpoint({result:completed,events,recoveryProfile:profile});
+ const paused=await runTaskGraph({tasks,handlers,runId:'consent_checkpoint',version,executionOrigin:'deterministic',maxNewTasks:1,recoveryProfile:profile,sealArtifact:sealRoleArtifact,onExecutionEvent:e=>events.push(e)});
+ assert.equal(paused.status,'paused');assert.equal(paused.artifacts.length,1);
+ const checkpoint=await createTaskRecoveryCheckpoint({result:paused,events,recoveryProfile:profile});
  const oldContact={origin:'https://peer.example',kind:'peer_manifest',purpose:'Read fixture',disclosure:['network name'],network:'fixture'};
  let oldDecisions=0,oldEffects=0;
  const oldInspector=createConsentInspector({decide:()=>{oldDecisions++;return {decision:'allow',scope:'session'};}});
