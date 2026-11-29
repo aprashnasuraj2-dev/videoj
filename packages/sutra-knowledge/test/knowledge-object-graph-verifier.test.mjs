@@ -24,3 +24,12 @@ test('independent verifier rejects executable cycles, kind forgery and version d
  const kind=structuredClone(graph);kind.nodes[0].kind='execution_authority';r=run(kind);assert.equal(r.status,2);assert.match(r.stderr,/NODE/);
  const drift=structuredClone(graph);drift.nodes[0].versionDigest=pin('e');r=run(drift);assert.equal(r.status,2);assert.match(r.stderr,/NODE/);
 });
+
+test('independent verifier rejects duplicate JSON keys and matches JS UTF-16 admission limits',()=>{
+ const graph=fixture(),wire=JSON.stringify({graph,changedIds:['obs']});
+ const duplicate=spawnSync('python3',[verifier],{input:'{"graph":null,'+wire.slice(1),encoding:'utf8'});
+ assert.equal(duplicate.status,2);assert.match(duplicate.stderr,/DUPLICATE_KEY/);
+ const exact=structuredClone(graph);exact.nodes[0].state='😀'.repeat(32);assert.equal(run(exact).status,0);
+ exact.nodes[0].state+='😀';const over=run(exact);assert.equal(over.status,2);assert.match(over.stderr,/NODE/);
+ assert.equal(run(graph,Array(4097).fill('obs')).status,2);
+});

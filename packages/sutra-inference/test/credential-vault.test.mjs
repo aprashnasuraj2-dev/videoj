@@ -149,3 +149,16 @@ test('finite alternate canary representations are refused and removal clears the
  v.remove(a.handle);
  for(const form of forms)assert.equal(v.containsSecret(form),false);
 });
+
+test('reentrant entropy callback cannot exceed vault capacity or clear live profiles during admission',()=>{
+ let v,seed=0,armed=false;
+ const input=i=>({providerId:'provider-a',label:'Profile '+i,credential:'credential-safe-'+String(i).padStart(8,'0')});
+ v=createEphemeralCredentialVault({catalog,randomBytes:n=>{
+  const b=new Uint8Array(n).fill(++seed);
+  if(armed){armed=false;assert.throws(()=>v.addProfile(input(99)),e=>e.code==='REENTRANT');assert.throws(()=>v.clear(),e=>e.code==='REENTRANT');}
+  return b;
+ }});
+ for(let i=0;i<7;i++)v.addProfile(input(i));
+ armed=true;v.addProfile(input(7));assert.equal(v.list().length,8);
+ assert.throws(()=>v.addProfile(input(8)),e=>e.code==='PROFILE_LIMIT');
+});

@@ -359,3 +359,16 @@ test('provider failure after logical expiry stays visible as unknown without ref
  assert.equal(snap.global.used.actualOutputTokens,0);
  assert.doesNotMatch(JSON.stringify(snap),/DELAYED_FAILURE_PRIVATE_CANARY/);
 });
+
+test('revocation while provider response is pending fences late publication even without abort signal',async()=>{
+ let revoked=false,release,contacts=0;const pending=new Promise(resolve=>{release=resolve;});
+ const w=make(async()=>{contacts++;return pending;});
+ const a=w.addProfile({providerId:'provider-a',label:'Work',credential:alpha});
+ const input={handle:a.handle,model:'alpha-small',inputBytes:100,maxOutputTokens:50,operation:{q:'safe'}};
+ const run=w.execute(input,{assertDispatchCurrent:()=>{if(revoked)throw Error('STALE');}});
+ const refused=assert.rejects(run,e=>e.code==='PROVIDER_UNKNOWN');
+ assert.equal(contacts,1);revoked=true;release({actualInputBytes:10,actualOutputTokens:5,value:{text:'late'}});
+ await refused;assert.equal(w.budgetSnapshot().global.used.unknown,1);
+ await assert.rejects(w.execute(input,{assertDispatchCurrent:()=>{throw Error('STALE');}}),/STALE/);
+ assert.equal(contacts,1);
+});

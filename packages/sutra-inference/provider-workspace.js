@@ -250,6 +250,8 @@ export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimi
     // between the handle check, all-profile canary scan, settlement and return.
     vault.describe(handle);
     if(observedProfileSet!==profileSetToken)stop('PROFILE_SET_CHANGED');
+    // A host authority may be revoked without aborting the transport signal.
+    assertDispatchCurrent();
     if(!closed(raw,['actualInputBytes','actualOutputTokens','value']))stop('PROVIDER_RESULT');
     const value=admitOperation(raw.value);
     try{ledger.settle(lease.leaseId,{actualInputBytes:raw.actualInputBytes,actualOutputTokens:raw.actualOutputTokens,now:readClock()});}

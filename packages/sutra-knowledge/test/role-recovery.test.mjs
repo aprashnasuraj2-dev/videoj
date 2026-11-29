@@ -52,3 +52,18 @@ test('cancelled or stale runs cannot become recovery artifacts',async()=>{
  assert.equal(result.status,'cancelled');assert.equal(result.artifacts.length,0);
  await assert.rejects(createTaskRecoveryCheckpoint({result,events,recoveryProfile:ROLE_RECOVERY_PROFILE}),e=>e.code==='NOT_SAFE_PAUSE');
 });
+
+test('principal-bound recovery rejects cross-principal and unscoped restore, preserves rightful capability',async()=>{
+ const f=await paused(),A='sha256:'+'a'.repeat(64),B='sha256:'+'b'.repeat(64),events=[];
+ const result=await runInvestigationReview({...f.args,runId:'scoped_pause',maxNewTasks:2,recoveryPrincipalPin:A,onExecutionEvent:e=>events.push(e)});
+ const cp=await createTaskRecoveryCheckpoint({result,events,recoveryProfile:ROLE_RECOVERY_PROFILE}),scoped={...f,cp};
+ assert.equal(JSON.parse(cp.text).principalPin,A);
+ await assert.rejects(recover(scoped,{expectedPrincipalPin:B}),e=>e.code==='PRINCIPAL');
+ await assert.rejects(recover(scoped),e=>e.code==='PRINCIPAL');
+ await assert.rejects(recover(f,{expectedPrincipalPin:A}),e=>e.code==='PRINCIPAL');
+ const cap=await recover(scoped,{expectedPrincipalPin:A});
+ await assert.rejects(runInvestigationReview({...f.args,runId:'cross',recovery:cap,recoveryPrincipalPin:B}),e=>e.code==='PRINCIPAL');
+ await assert.rejects(runInvestigationReview({...f.args,runId:'unscoped',recovery:cap}),e=>e.code==='PRINCIPAL');
+ const resumed=await runInvestigationReview({...f.args,runId:'rightful',recovery:cap,recoveryPrincipalPin:A});
+ assert.equal(resumed.status,'completed');assert.equal(resumed.artifacts.length,6);
+});

@@ -23,7 +23,7 @@ PAIR={
 }
 def die(code): raise ValueError(code)
 def exact(x,keys): return isinstance(x,dict) and set(x)==set(keys)
-def text(x,n): return isinstance(x,str) and 0<len(x)<=n and not any(ord(c)<32 or ord(c)==127 or 0xD800<=ord(c)<=0xDFFF for c in x)
+def text(x,n): return isinstance(x,str) and 0<sum(1+(ord(c)>0xffff) for c in x)<=n and not any(ord(c)<32 or ord(c)==127 or 0xD800<=ord(c)<=0xDFFF for c in x)
 def verify(payload):
  if not exact(payload,{'graph','changedIds'}): die('ENVELOPE')
  g=payload['graph']; roots=payload['changedIds']
@@ -52,15 +52,24 @@ def verify(payload):
    indegree[y]-=1
    if indegree[y]==0: ready.append(y)
  if count!=len(nodes): die('CYCLE')
- if not isinstance(roots,list) or not roots or len(set(roots))!=len(roots) or any(x not in nodes for x in roots): die('ROOTS')
+ if not isinstance(roots,list) or not roots or len(roots)>4096 or any(not isinstance(x,str) or x not in nodes for x in roots) or len(set(roots))!=len(roots): die('ROOTS')
  affected=set(roots);queue=list(roots);traversed=0
  for x in queue:
   for y in children[x]:
    traversed+=1
    if y not in affected: affected.add(y);queue.append(y)
  return {'schema':'sutra-knowledge-graph-independent-verification/v1','valid':True,'versionDigest':g['versionDigest'],'nodeCount':len(nodes),'edgeCount':len(g['edges']),'affected':sorted(affected),'traversedEdges':traversed}
+MAX_INPUT=64*1024*1024
+def unique_pairs(pairs):
+ out={}
+ for k,v in pairs:
+  if k in out: die('DUPLICATE_KEY')
+  out[k]=v
+ return out
 if __name__=='__main__':
  try:
-  payload=json.load(sys.stdin);print(json.dumps(verify(payload),separators=(',',':'),sort_keys=True))
+  raw=sys.stdin.buffer.read(MAX_INPUT+1)
+  if len(raw)>MAX_INPUT: die('INPUT_SIZE')
+  payload=json.loads(raw.decode('utf-8','strict'),object_pairs_hook=unique_pairs);print(json.dumps(verify(payload),separators=(',',':'),sort_keys=True))
  except Exception as e:
   print(json.dumps({'valid':False,'error':str(e)},separators=(',',':')),file=sys.stderr);sys.exit(2)

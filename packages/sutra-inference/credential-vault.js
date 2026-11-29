@@ -62,7 +62,7 @@ export function createEphemeralCredentialVault({catalog,randomBytes}={}){
  });
  if(typeof fill!=='function')stop('RANDOM');
  const profiles=new Map();
- const handles=new WeakMap();
+ const handles=new WeakMap();let adding=false;
 
  const allocateId=()=>{
   for(let attempt=0;attempt<4;attempt++){
@@ -96,6 +96,8 @@ export function createEphemeralCredentialVault({catalog,randomBytes}={}){
   mode:'ephemeral-credential-vault',
   providers,
   addProfile(input){
+   if(adding)stop('REENTRANT');adding=true;
+   try{
    if(!closed(input,['providerId','label','credential'])||typeof input.providerId!=='string'||!providerById.has(input.providerId)||typeof input.label!=='string'||!labelPattern.test(input.label)||!secretValid(input.credential))stop('PROFILE');
    const forms=secretForms(input.credential);
    if(hasCanary(input.label,forms))stop('SECRET_LABEL');
@@ -108,6 +110,7 @@ export function createEphemeralCredentialVault({catalog,randomBytes}={}){
    const profile={id,provider,label:input.label,secret:input.credential,forms,handle};
    profiles.set(id,profile);handles.set(handle,id);
    return Object.freeze({handle,profile:metadata(profile)});
+   }finally{adding=false;}
   },
   list(){return listProfiles();},
   // Host-only bounded representation canary check; no secret value is returned. Not general DLP.
@@ -118,11 +121,13 @@ export function createEphemeralCredentialVault({catalog,randomBytes}={}){
   },
   describe(handle){return metadata(profileForHandle(handle));},
   remove(handle){
+   if(adding)stop('REENTRANT');
    const profile=profileForHandle(handle);
    handles.delete(handle);profiles.delete(profile.id);profile.secret='';profile.forms.length=0;
    return true;
   },
   clear(){
+   if(adding)stop('REENTRANT');
    for(const profile of profiles.values()){handles.delete(profile.handle);profile.secret='';profile.forms.length=0;}
    profiles.clear();
   },

@@ -2,7 +2,8 @@
 // relative to the trusted host, not authenticated historical execution.
 import {createExecutionCheckpoint,openExecutionCheckpoint} from './execution-checkpoint.js';
 import {parseUniqueJson} from '../sutra-consent/strict-json.js';
-const SCHEMA='sutra-task-recovery/v1',MAX=262144,capabilities=new WeakMap();
+const SCHEMA='sutra-task-recovery/v1',MAX=262144,capabilities=new WeakMap(),resultOwners=new WeakMap();
+const SCOPED='sutra-task-recovery/v2';
 const fail=code=>{const e=Error('Task recovery refused ('+code+').');e.code=code;throw e;};
 const pin=x=>typeof x==='string'&&/^sha256:[0-9a-f]{64}$/.test(x);
 const profile=x=>typeof x==='string'&&/^[a-z][a-z0-9-]{0,79}\/v[1-9][0-9]{0,2}$/.test(x);
@@ -12,17 +13,29 @@ async function digest(text){if(typeof text!=='string'||!text.length||text.length
 function requirePaused(cp){
  if(cp.checkpoint.origin!=='deterministic'||cp.checkpoint.status!=='paused'||!cp.checkpoint.artifactPins?.length||!cp.snapshot.tasks.some(t=>t.status==='queued')||cp.snapshot.tasks.some(t=>!['queued','completed'].includes(t.status)))fail('NOT_SAFE_PAUSE');
 }
+// Trusted runtime only: bind a result to its authenticated host principal before export.
+export function bindRecoveryResultPrincipal(result,principalPin){
+ if(principalPin===undefined)return result;
+ if(!pin(principalPin)||resultOwners.has(result))fail('PRINCIPAL');
+ resultOwners.set(result,principalPin);return result;
+}
 export async function createTaskRecoveryCheckpoint({result,events,recoveryProfile}={}){
  if(!profile(recoveryProfile))fail('PROFILE');
  if(!Object.isFrozen(result)||!Object.isFrozen(result?.artifacts)||result.artifacts.some(a=>!Object.isFrozen(a)||!Object.isFrozen(a.provenance)))fail('RESULT');
  const cp=await createExecutionCheckpoint(result,events);requirePaused(cp);
- const text=JSON.stringify({schema:SCHEMA,recoveryProfile,checkpointText:cp.text,checkpointPin:cp.pin,artifacts:result.artifacts});
+ const principalPin=resultOwners.get(result);
+ const text=JSON.stringify({schema:principalPin===undefined?SCHEMA:SCOPED,recoveryProfile,checkpointText:cp.text,checkpointPin:cp.pin,artifacts:result.artifacts,...(principalPin===undefined?{}:{principalPin})});
  return Object.freeze({text,pin:await digest(text),version:cp.checkpoint.version,recoveryProfile,qualification:'Contains private admitted values. Keep locally and retain the pin separately. A trusted local pin does not authenticate past execution.'});
 }
-export async function prepareTaskRecovery({text,expectedPin,expectedVersion,recoveryProfile}={}){
+export async function prepareTaskRecovery({text,expectedPin,expectedVersion,recoveryProfile,expectedPrincipalPin}={}){
  if(!pin(expectedPin)||!pin(expectedVersion)||!profile(recoveryProfile)||await digest(text)!==expectedPin)fail('PIN');
  const x=freeze(parseUniqueJson(text,{maxChars:MAX,maxDepth:32}));
- if(!keys(x,['schema','recoveryProfile','checkpointText','checkpointPin','artifacts'])||x.schema!==SCHEMA||x.recoveryProfile!==recoveryProfile)fail('PROFILE');
+ const fields=['schema','recoveryProfile','checkpointText','checkpointPin','artifacts'];
+ if(expectedPrincipalPin!==undefined&&!pin(expectedPrincipalPin))fail('PRINCIPAL');
+ if(x?.schema===SCOPED){if(!keys(x,[...fields,'principalPin'])||!pin(x.principalPin)||x.principalPin!==expectedPrincipalPin)fail('PRINCIPAL');}
+ else if(expectedPrincipalPin!==undefined)fail('PRINCIPAL');
+ else if(!keys(x,fields)||x.schema!==SCHEMA)fail('PROFILE');
+ if(x.recoveryProfile!==recoveryProfile)fail('PROFILE');
  const cp=await openExecutionCheckpoint(x.checkpointText,x.checkpointPin,expectedVersion);requirePaused(cp);
  // Rehash each retained value and predecessor link against the independently
  // retained checkpoint. Imported values are never accepted as new evidence.
@@ -30,12 +43,12 @@ export async function prepareTaskRecovery({text,expectedPin,expectedVersion,reco
  const checked=await createExecutionCheckpoint(result,cp.checkpoint.events);
  if(checked.pin!==cp.pin||checked.text!==cp.text)fail('LINEAGE');
  const capability=Object.freeze({kind:SCHEMA});
- capabilities.set(capability,Object.freeze({version:expectedVersion,priorRunId:result.runId,recoveryPin:expectedPin,recoveryProfile,manifest:cp.checkpoint.events[0].payload.tasks,artifacts:x.artifacts}));
+ capabilities.set(capability,Object.freeze({version:expectedVersion,priorRunId:result.runId,recoveryPin:expectedPin,recoveryProfile,principalPin:expectedPrincipalPin,manifest:cp.checkpoint.events[0].payload.tasks,artifacts:x.artifacts}));
  return capability;
 }
 // Only runtime-owned deterministic restoration consumes this opaque handle.
-export function consumeTaskRecovery(capability,{version,runId,recoveryProfile,manifest}){
- const r=capabilities.get(capability);if(!r)fail('CAPABILITY');capabilities.delete(capability);
+export function consumeTaskRecovery(capability,{version,runId,recoveryProfile,manifest,principalPin}){
+ const r=capabilities.get(capability);if(!r)fail('CAPABILITY');if(r.principalPin!==principalPin)fail('PRINCIPAL');capabilities.delete(capability);
  if(r.version!==version||r.priorRunId===runId||r.recoveryProfile!==recoveryProfile||JSON.stringify(r.manifest)!==JSON.stringify(manifest))fail('IDENTITY');
  return r;
 }
