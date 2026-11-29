@@ -1,5 +1,6 @@
 import {createResearchActivityProjector} from './research-activity.js';
 import {createAutonomousResearchPanel} from './autonomous-research-panel.js';
+import {admitLocalOCRSource} from './reviewed-workspace.js';
 import {createHostedPlanPanel} from './hosted-plan-panel.js';
 import {createResearchPlanPanel} from './research-plan-panel.js';
 import {createTaskRecoveryCheckpoint,prepareTaskRecovery} from '../../../packages/sutra-runtime/execution-recovery.js';
@@ -439,6 +440,18 @@ function initialize(){
  const rehearsal=E('details');rehearsal.id='orb-rehearsal';rehearsal.append(E('summary','Optional simulated rehearsal'));const rehearsalControls=$('orb-play').parentElement;rehearsalControls.before(rehearsal);rehearsal.append(rehearsalControls,$('orb-progress'));setupMap();$('orb-list').parentElement.id='orb-list-wrap';adaptiveWorkspace=mountAdaptiveWorkspace(root.querySelector('.orb-visual'),{feed:executionFeed,openTool(id){setMode('investigation',true);go(id);},openWorkflow(id){const research={browser_plan:'orb-autonomous-browser-prepare',reviewed_browser:'orb-autonomous-evidence-prepare',local_research:'orb-autonomous-auto',local_model_research:'orb-autonomous-prepare',peer_browser:'orb-autonomous-peer-prepare'};const knowledge={semantic_workspace:'review-semantic-list',local_revision:'review-transaction-panel',proof:'review-semantic-export'};if(Object.hasOwn(research,id)){setMode('universe',true);go(research[id]);}else if(Object.hasOwn(knowledge,id)){setMode('investigation',true);go(knowledge[id]);}}});autonomousPanel=createAutonomousResearchPanel($('orb-autonomous-panel'),{
  getModels(){return configs.filter(c=>c.id!=='ollama'&&c.include!==false&&c.model.trim()).sort((a,b)=>(Number(a.priority)||999)-(Number(b.priority)||999)||a.id.localeCompare(b.id)).map(c=>({vendor:c.id,model:c.model.trim()}));},
  openConnections(){setMode('routes',true);},
+ hasLocalOCR(){return !!latest?.sources.some(x=>x.lineage==='unverified_local_ocr'&&x.text.trim());},
+ // OCR is a local read capability. Admission never grants external execution.
+ ingestLocalOCR(candidate,context){
+  if(autonomousActive||activeReview||activeChallenge||checkpointBusy||recoveryBusy)
+   return {status:'refused',reason:'OCR_RUNTIME_BUSY'};
+  return admitLocalOCRSource(candidate,context).then(result=>{
+   // A new image/source changes the evidence set. Invalidate any prepared
+   // browser/host/model plan so stale approved disclosure cannot be replayed.
+   if(result?.status==='admitted'&&!result.alreadyPresent)autonomousPanel?.invalidate();
+   return result;
+  });
+ },
  stageManualObjective(question){
   if(!latest||latest.busy||activeReview||activeChallenge||checkpointBusy||recoveryBusy||autonomousActive||typeof question!=='string'||!question.trim()||question.length>1000)return false;
   const field=$('review-question');if(!field||field.disabled)return false;
@@ -452,7 +465,22 @@ function initialize(){
  },
  canStart(){return !activeReview&&!activeChallenge&&!$('studio-run').disabled;},
  saveFile:saveReviewFile,
- getEvidenceSelection(){const field=$('review-select-text'),sourceId=$('review-source-pick')?.value,s=latest?.sources.find(x=>x.id===sourceId);if(!s||!field||field.value!==s.text||field.selectionEnd<=field.selectionStart||latest.busy)return null;return {sourceId,sourceText:s.text,start:field.selectionStart,end:field.selectionEnd};},
+ getEvidenceSelection({preferOCR=false}={}){
+  if(latest?.busy)return null;
+  const imageSource=latest?.sources.filter(x=>x.lineage==='unverified_local_ocr'&&x.text.trim()).at(-1);
+  const localOCR=()=>{
+   if(!imageSource)return null;
+   let end=Math.min(512,imageSource.text.length);
+   if(end>0){const cp=imageSource.text.charCodeAt(end-1);if(cp>=0xD800&&cp<=0xDBFF)end--;}
+   if(!end)return null;
+   return {sourceId:imageSource.id,sourceText:imageSource.text,start:0,end};
+  };
+  if(preferOCR){const candidate=localOCR();if(candidate)return candidate;}
+  const field=$('review-select-text'),sourceId=$('review-source-pick')?.value,s=latest?.sources.find(x=>x.id===sourceId);
+  if(s&&field&&field.value===s.text&&field.selectionEnd>field.selectionStart)
+   return {sourceId,sourceText:s.text,start:field.selectionStart,end:field.selectionEnd};
+  return localOCR();
+ },
  stageSource(c){if(!latest||latest.busy||activeReview||activeChallenge||checkpointBusy||recoveryBusy||autonomousActive||latest.sources.length>=8||latest.sources.some(s=>s.id===c.id))return false;const fields=[$('review-source-id'),$('review-lineage'),$('review-source-text')];if(fields.some(e=>!e||e.disabled||e.value.trim()))return false;[fields[0].value,fields[1].value,fields[2].value]=[c.id,c.lineage,c.text];researchSourceHandoff.offer(c);go('review-source-text');return true;},
  onState(active,details){autonomousActive=active;if(active)adaptiveWorkspace.startResearch();else adaptiveWorkspace.endResearch(details?.status);researchActivity.reset();if(active&&simulation){playing=false;simulation=false;renderControls();}for(const a of agents){a.status='idle';a.station=null;}renderInspector();frameDriver.wake();},
  onEvent(e,transportMode){

@@ -55,3 +55,16 @@ test('canonical artifact cannot include historical product entrypoints, source m
 test('static distribution carries exact root and bundled-runtime license notices',async()=>{
  for(const [name,source] of [["LICENSE.txt","LICENSE"],["NOTICE.txt","NOTICE"],["nsdeploy-LICENSE.txt","packages/sutra-runtime/vendor/nsdeploy/LICENSE.txt"],["nsdeploy-NOTICE.txt","packages/sutra-runtime/vendor/nsdeploy/NOTICE.md"]])assert.deepEqual(await readFile(resolve(app,'dist',name)),await readFile(resolve(app,'../..',source)),name);
 });
+
+test('lazy local OCR assets are pinned to installed npm packages with self-only egress',async()=>{
+ const assets=resolve(app,'dist/ocr-assets/v1'),installed=resolve(app,'node_modules');
+ const files=[['worker.min.js','tesseract.js/dist/worker.min.js'],
+  ...['tesseract-core.wasm','tesseract-core.wasm.js','tesseract-core-simd.wasm','tesseract-core-simd.wasm.js','tesseract-core-lstm.wasm','tesseract-core-lstm.wasm.js','tesseract-core-simd-lstm.wasm','tesseract-core-simd-lstm.wasm.js'].map(name=>['core/'+name,'tesseract.js-core/'+name]),
+  ['lang/eng.traineddata.gz','@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz']];
+ for(const [relative,npmRelative] of files)assert.equal(sha(await readFile(resolve(assets,relative))),sha(await readFile(resolve(installed,npmRelative))),relative);
+ const headers=await readFile(resolve(app,'dist/_headers'),'utf8');
+ assert.match(headers,/\/ocr-assets\/v1\/\*/);assert.equal(rootStaticPolicy(headers),V2_STATIC_CSP);
+ const sw=await readFile(resolve(app,'dist/orbit-sw.js'),'utf8');
+ assert.match(sw,/ocr-assets/);assert.match(sw,/eng\\.traineddata/);
+ assert.doesNotMatch(sw,/cache\.put\(.*(?:image|ocrText|investigation|api)/i);
+});

@@ -28,6 +28,8 @@ jobs:
       - run: node --check apps/sutra-v2/test/browser.cjs
       - run: node --test apps/sutra-v2/test/council-activity.test.mjs apps/sutra-v2/test/execution-channel.test.mjs apps/sutra-v2/test/investigation-graph.test.mjs apps/sutra-v2/test/frame-driver.test.mjs apps/sutra-v2/test/impact-projection.test.mjs apps/sutra-v2/test/research-source-handoff.test.mjs apps/sutra-v2/test/research-activity.test.mjs apps/sutra-v2/test/reviewed-answer.test.mjs apps/sutra-v2/test/browser-run-receipt.test.mjs apps/sutra-v2/test/history-host.test.mjs
       - run: node --test apps/sutra-v2/test/event-horizon.test.mjs
+      - name: Verify optional lazy OCR queue boundaries before installing browser model assets
+        run: node --test apps/sutra-v2/test/ocr-queue.test.mjs
       - run: npm ci --prefix apps/sutra-v2
       - name: Build actual canonical browser artifact
         run: |
@@ -36,6 +38,8 @@ jobs:
           node --test apps/sutra-v2/test/build-contract.test.mjs
       - run: node packages/sutra-runtime/verify-vendor.mjs
       - run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Verify real lazy local OCR image to reviewed question and evidence in Chromium
+        run: node apps/sutra-v2/test/ocr-browser.cjs
       - name: Verify adaptive workspace and explicit legacy mode
         run: node apps/sutra-v2/test/event-horizon-browser.cjs
       - name: Preserve adaptive workspace screenshots

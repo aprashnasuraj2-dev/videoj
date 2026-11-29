@@ -1,6 +1,6 @@
 import {spawnSync} from 'node:child_process';
 import {existsSync} from 'node:fs';
-import {readFile,copyFile} from 'node:fs/promises';
+import {readFile,copyFile,mkdir} from 'node:fs/promises';
 import {dirname,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -12,10 +12,24 @@ const run=(cmd,args)=>{const r=spawnSync(cmd,args,{cwd:root,stdio:'inherit',env:
 if(!existsSync(vite))throw Error('Missing pinned SUTRA toolchain. Run npm ci --prefix apps/sutra-v2 first.');
 run('sh',['packages/sutra-knowledge/support-lattice/build-wasm.sh']);
 run(node,[vite,'build','apps/sutra-v2']);
+// OCR assets are copied from exact npm-ci dependencies, not fetched at runtime.
+// Prefix is versioned so the opt-in PWA cannot reuse stale workers/core/models.
+const ocr=resolve(here,'dist/ocr-assets/v1');
+const installed=resolve(here,'node_modules');
+await mkdir(resolve(ocr,'core'),{recursive:true});
+await mkdir(resolve(ocr,'lang'),{recursive:true});
+await copyFile(resolve(installed,'tesseract.js/dist/worker.min.js'),resolve(ocr,'worker.min.js'));
+for(const name of [
+ 'tesseract-core.wasm','tesseract-core.wasm.js',
+ 'tesseract-core-simd.wasm','tesseract-core-simd.wasm.js',
+ 'tesseract-core-lstm.wasm','tesseract-core-lstm.wasm.js',
+ 'tesseract-core-simd-lstm.wasm','tesseract-core-simd-lstm.wasm.js'
+])await copyFile(resolve(installed,'tesseract.js-core',name),resolve(ocr,'core',name));
+await copyFile(resolve(installed,'@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz'),resolve(ocr,'lang/eng.traineddata.gz'));
 await copyFile(resolve(here,'_headers'),resolve(here,'dist/_headers'));
 for(const [name,source] of [["LICENSE.txt","LICENSE"],["NOTICE.txt","NOTICE"],["nsdeploy-LICENSE.txt","packages/sutra-runtime/vendor/nsdeploy/LICENSE.txt"],["nsdeploy-NOTICE.txt","packages/sutra-runtime/vendor/nsdeploy/NOTICE.md"]])await copyFile(resolve(root,source),resolve(here,'dist',name));
 run('python3',['packages/sutra-knowledge/reference/build_offline_verifier.py','apps/sutra-v2/dist']);
 const html=await readFile(resolve(here,'dist/index.html'),'utf8');
 if(!html.includes('SUTRA')||!html.includes('Debugger for conclusions')||!html.includes('KNOWLEDGE COMPILER'))throw Error('Built artifact is not the SUTRA v2 product entry.');
 for(const file of ['dist/_headers','dist/support-lattice.wasm','dist/sutra-proof-verifier.pyz','dist/sutra-proof-verifier.pyz.sha256'])if(!existsSync(resolve(here,file)))throw Error('Missing staged V2 artifact: '+file);
-console.log(JSON.stringify({product:'sutra-v2',entry:'apps/sutra-v2/dist/index.html',deployment:false}));
+console.log(JSON.stringify({product:'sutra-v2',entry:'apps/sutra-v2/dist/index.html',ocrAssets:'ocr-assets/v1/',ocrLanguage:'eng',deployment:false}));

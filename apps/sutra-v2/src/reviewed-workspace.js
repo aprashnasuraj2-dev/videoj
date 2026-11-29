@@ -473,6 +473,40 @@ async function work(fn){
  try{await fn(ticket);}catch(e){if(ticket===epoch){const result=reviewedOperationState(e);status(result.state,result.message);}}
  finally{busy=false;control();}
 }
+// Autonomous browser OCR admission is a local user-supplied source import, not
+// an approval to believe its contents or contact a model. Preserve the existing
+// reviewed-workspace revision/invalidation and source capacity rules.
+export async function admitLocalOCRSource(candidate,{questionCandidate='',isCurrent=()=>true}={}){
+ if(!candidate||Object.keys(candidate).sort().join(',')!=='id,lineage,text'||candidate.lineage!=='unverified_local_ocr'||
+    typeof candidate.id!=='string'||!/^ocr_[a-f0-9]{32}$/.test(candidate.id)||
+    typeof candidate.text!=='string'||!candidate.text.trim()||candidate.text.length>16384||
+    /[\r\u0000\ud800-\udfff]/u.test(candidate.text)||
+    typeof questionCandidate!=='string'||questionCandidate.length>1000||typeof isCurrent!=='function'||!isCurrent())return {status:'refused',reason:'OCR_CONTRACT'};
+ const existingSource=sources.find(s=>s.id===candidate.id);
+ if(existingSource&&existingSource.text===candidate.text&&existingSource.lineage===candidate.lineage)
+  return {status:'admitted',alreadyPresent:true,sourceId:candidate.id,question:by('question').value,sourceCount:sources.length,authority:'NONE'};
+ // Machine OCR is appended directly to canonical source state: it neither
+ // reads nor overwrites any unsubmitted manual/research source form fields.
+ if(busy||sources.length>=8||existingSource)return {status:'refused',reason:'OCR_WORKSPACE_BUSY'};
+ busy=true;const ticket=epoch;control();
+ try{
+  const existing=by('question').value;
+  const question=existing||questionCandidate.trim()||'Investigate the user-supplied image as unverified source text.';
+  const proposedSources=[...sources,{id:candidate.id,lineage:candidate.lineage,text:candidate.text}];
+  await sealReviewedDraft(JSON.stringify({version:1,question,sources:proposedSources,bindings}));
+  if(ticket!==epoch||busy!==true||!isCurrent())return {status:'refused',reason:'OCR_STALE'};
+  sources=proposedSources;
+  if(!existing)by('question').value=question;
+  invalidate('Local image OCR automatically added as unverified source text. No source truth, semantic interpretation or numeric binding assumed.');
+  refresh();
+  by('source-pick').value=candidate.id;
+  by('select-text').value=candidate.text;
+  renderStudio();
+  return {status:'admitted',sourceId:candidate.id,question:by('question').value,sourceCount:sources.length,authority:'NONE'};
+ }catch(error){
+  return {status:'refused',reason:typeof error?.message==='string'&&/^DRAFT_[A-Z_]+$/.test(error.message)?error.message:'OCR_ADMISSION'};
+ }finally{busy=false;control();renderStudio();}
+}
 async function loadGuidedCase(domain,corrected,ticket,publicCase=false){
  const c=await (publicCase?guidedPublicResearchCase(domain,corrected):guidedLivingCase(domain,corrected));if(ticket!==epoch)return;
  const d=structuredClone(c.draft);sources=d.sources;bindings=d.bindings;by('question').value=d.question;
