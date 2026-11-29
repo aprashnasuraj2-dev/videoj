@@ -52,7 +52,7 @@ jobs:
         with:
           node-version: 24
       - name: Acceptance hardening regressions
-        run: node --test packages/sutra-knowledge/test/clarification-plan.test.mjs packages/sutra-knowledge/test/specialist-extract-review.test.mjs packages/sutra-knowledge/test/empirical-profile.test.mjs packages/sutra-knowledge/test/release-evidence-promotion.test.mjs packages/sutra-knowledge/test/paired-benchmark.test.mjs packages/sutra-knowledge/test/specialist-nl-pilot.test.mjs packages/sutra-knowledge/test/acceptance-pathways-and-review.test.mjs packages/sutra-knowledge/test/acceptance-corpus-economics-learner.test.mjs tools/sutra-evaluation/reproducible-build.test.mjs
+        run: node --test packages/sutra-knowledge/test/clarification-plan.test.mjs packages/sutra-knowledge/test/specialist-extract-review.test.mjs packages/sutra-knowledge/test/empirical-profile.test.mjs packages/sutra-knowledge/test/release-evidence-promotion.test.mjs packages/sutra-knowledge/test/paired-benchmark.test.mjs packages/sutra-knowledge/test/specialist-nl-pilot.test.mjs packages/sutra-knowledge/test/acceptance-pathways-and-review.test.mjs packages/sutra-knowledge/test/acceptance-corpus-economics-learner.test.mjs tools/sutra-evaluation/reproducible-build.test.mjs packages/sutra-knowledge/test/public-research-journeys.test.mjs
       - name: Audit sole V2 execution queue
         if: always()
         run: node --test docs/sutra-v2/tools/checklist.test.mjs
