@@ -94,7 +94,7 @@ test('canonical researcher can consent to a second-origin peer and run its graph
    if(!completed.has('coordinator'))return call('coordinator',{request:'Coordinate completed specialist findings.'});
    return {content:'Canonical peer fixture complete; peer guidance remains unverified and site state remains distinct.',toolCalls:[]};
   }
-  if(system.includes('external checklist')&&names.includes('checklist')&&!toolMessages.some(m=>m.name==='checklist'))return call('checklist',{request:'Identify missing evidence.'});
+  if(names.includes('checklist')&&!toolMessages.some(m=>m.name==='checklist'))return call('checklist',{request:'Identify missing evidence.'});
   if(names.includes('website_read_workspace')&&!toolMessages.some(m=>m.name==='website_read_workspace'))return call('website_read_workspace',{});
   return {content:'Local specialist fixture result.',toolCalls:[]};
  }};
