@@ -69,6 +69,10 @@ export function openOperationAuthority(pool,{namespace,principalPin,leaseMs=3000
     r=one(await c.query("UPDATE sutra_operations.operations SET expires_at=clock_timestamp()+$3::integer*interval '1 millisecond' WHERE namespace=$1 AND operation_id=$2 RETURNING *",[namespace,r.operation_id,leaseMs]));
    }else if(action==='begin'&&r.state==='reserved'){
     r=one(await c.query("UPDATE sutra_operations.operations SET state='dispatching' WHERE namespace=$1 AND operation_id=$2 RETURNING *",[namespace,r.operation_id]));
+   }else if(action==='unknown'&&r.state==='dispatching'){
+    r=one(await c.query("UPDATE sutra_operations.operations SET state='unknown' WHERE namespace=$1 AND operation_id=$2 RETURNING *",[namespace,r.operation_id]));
+   }else if(action==='unknown'&&r.state==='unknown'){
+    // Idempotent local acknowledgement of an already-conservative outcome.
    }else if(action==='cancel'&&r.state==='reserved'){
     await decrement(c,r);
     r=one(await c.query("UPDATE sutra_operations.operations SET state='not_contacted' WHERE namespace=$1 AND operation_id=$2 RETURNING *",[namespace,r.operation_id]));
@@ -93,5 +97,5 @@ export function openOperationAuthority(pool,{namespace,principalPin,leaseMs=3000
    for(const r of rows)await expire(c,r);return rows.length;
   });
  }
- return Object.freeze({principalPin,reserve,begin:cap=>transition(cap,'begin'),renew:cap=>transition(cap,'renew'),cancel:cap=>transition(cap,'cancel'),settle:(cap,pin)=>transition(cap,'settle',pin),status,reap});
+ return Object.freeze({principalPin,reserve,begin:cap=>transition(cap,'begin'),unknown:cap=>transition(cap,'unknown'),renew:cap=>transition(cap,'renew'),cancel:cap=>transition(cap,'cancel'),settle:(cap,pin)=>transition(cap,'settle',pin),status,reap});
 }

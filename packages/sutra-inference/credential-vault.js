@@ -61,7 +61,9 @@ export function createEphemeralCredentialVault({catalog,randomBytes}={}){
   const bytes=new Uint8Array(length);globalThis.crypto.getRandomValues(bytes);return bytes;
  });
  if(typeof fill!=='function')stop('RANDOM');
- const profiles=new Map();
+ const profiles=new Map(),retiredIds=new Set();
+ // Bounded lifetime allocation registry: profile identity is never reused in this vault.
+ const MAX_LIFETIME_PROFILES=4096;
  const handles=new WeakMap();let adding=false;
 
  const allocateId=()=>{
@@ -70,7 +72,7 @@ export function createEphemeralCredentialVault({catalog,randomBytes}={}){
    if(!(bytes instanceof Uint8Array)||bytes.length!==16)stop('RANDOM');
    const id=bytesToHex(bytes);
    if(!/^([0-9a-f]{32})$/.test(id)||/^0+$/.test(id))stop('RANDOM');
-   if(!profiles.has(id))return id;
+   if(!profiles.has(id)&&!retiredIds.has(id))return id;
   }
   stop('RANDOM_COLLISION');
  };
@@ -104,6 +106,7 @@ export function createEphemeralCredentialVault({catalog,randomBytes}={}){
    if(containsSecret(input.label))stop('SECRET_LABEL');
    if(publicFields().some(x=>hasCanary(x,forms)))stop('SECRET_METADATA');
    if(profiles.size>=8)stop('PROFILE_LIMIT');
+   if(profiles.size+retiredIds.size>=MAX_LIFETIME_PROFILES)stop('LIFETIME_PROFILE_LIMIT');
    const id=allocateId(),provider=providerById.get(input.providerId);
    if(hasCanary(id,forms)||containsSecret(id))stop('SECRET_METADATA');
    const handle=Object.freeze(Object.assign(Object.create(null),{kind:'sutra-credential-handle-v1',profileId:id}));
@@ -123,12 +126,12 @@ export function createEphemeralCredentialVault({catalog,randomBytes}={}){
   remove(handle){
    if(adding)stop('REENTRANT');
    const profile=profileForHandle(handle);
-   handles.delete(handle);profiles.delete(profile.id);profile.secret='';profile.forms.length=0;
+   handles.delete(handle);profiles.delete(profile.id);retiredIds.add(profile.id);profile.secret='';profile.forms.length=0;
    return true;
   },
   clear(){
    if(adding)stop('REENTRANT');
-   for(const profile of profiles.values()){handles.delete(profile.handle);profile.secret='';profile.forms.length=0;}
+   for(const profile of profiles.values()){handles.delete(profile.handle);retiredIds.add(profile.id);profile.secret='';profile.forms.length=0;}
    profiles.clear();
   },
   use(handle,providerId,callback){
