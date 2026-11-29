@@ -3,7 +3,7 @@
   "baseline": "074e13ef536c1eacb555d6a14925e0e4f2462a7f",
   "branch": "sutra/master-investigation-ui",
   "pr": 66,
-  "qualification": "Initial candidate-only inventory. All open requirements enumerated; uninspected entries are not individually reconciled. No canonical queue promotion, no release acceptance.",
+  "qualification": "Living PR-candidate reconciliation register. Forty-one of fifty bounded target acceptances have exact source-bound candidate evidence; canonical closure remains zero. Open engineering and human/external obligations are retained explicitly. No release acceptance is inferred.",
   "baselineEvidence": {
     "successfulPRWorkflows": 16,
     "knowledgeRun": 46171194875,
@@ -11,25 +11,22 @@
     "workspaceRun": 46171194990
   },
   "tranche": {
-    "id": "phase2-provider-outcome-expiry",
-    "baselineDefectReproduced": true,
-    "isolatedPatchedAssertions": 13,
-    "ci": "pending at creation",
+    "id": "phase2-authority-typed-graph-reconciliation-2026-11-29",
+    "parent": "90081a07c311950f5bbc0432b692db777119f55e",
+    "qualification": "Exact-head 16/16 CI at the parent supports bounded candidate promotion of SEC-003, SEC-008, UX-007 and LK08 only. ORCH-003, SEC-001/005/009 and UX-008 remain engineering work; human/external gates are unchanged.",
     "changedFiles": [
-      "packages/sutra-inference/budget-ledger.js",
-      "packages/sutra-inference/test/budget-ledger.test.mjs",
-      "packages/sutra-inference/test/provider-workspace.test.mjs",
-      "packages/sutra-inference/README.md",
+      "docs/sutra-v2/phase2-reconciliation.json",
+      "docs/sutra-v2/progress.json",
+      "docs/sutra-v2/roadmap.json",
+      "docs/sutra-v2/CHECKLIST.md",
+      "docs/sutra-v2/CONTINUE.md",
       "docs/sutra-v2/workstreams/01-model-orchestration.md",
-      "docs/sutra-v2/phase2-reconciliation.json"
+      "docs/sutra-v2/workstreams/02-persistent-knowledge.md",
+      "docs/sutra-v2/workstreams/07-security-recovery.md",
+      "docs/sutra-v2/workstreams/08-unified-workspace.md",
+      "docs/sutra-v2/phase2-task-ledger-2026-11-29.md"
     ],
-    "ciObservation": {
-      "run": 46173572539,
-      "job": 141067159444,
-      "conclusion": "failure",
-      "reason": "new reconciliation JSON missing exact impact classification",
-      "correction": "exact mapping with unknown-path regression"
-    }
+    "ci": "parent 90081a07c311950f5bbc0432b692db777119f55e: 16/16 successful workflows"
   },
   "items": [
     {
@@ -635,7 +632,7 @@
     {
       "id": "V2-CF-003",
       "queueState": "candidate-complete",
-      "acceptance": "Preserve everywhere the distinction between \u201cno witness yet\u201d and \u201cno witness in the fully exhausted declared domain\u201d.",
+      "acceptance": "Preserve everywhere the distinction between “no witness yet” and “no witness in the fully exhausted declared domain”.",
       "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-knowledge/test/semantic-counterfactual.test.mjs",
@@ -771,9 +768,9 @@
     },
     {
       "id": "V2-SEC-003",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Verify transport isolation across provider, peer, evidence and local-witness paths.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-research/model-broker.js",
         "packages/sutra-inference/provider-workspace.js",
@@ -783,14 +780,17 @@
         "packages/sutra-inference/authorized-routing.js",
         "packages/sutra-knowledge/investigation-role-review.js",
         "packages/sutra-runtime/test/peer-boundary.test.mjs",
-        "packages/sutra-inference/test/protocol-workspace.test.mjs"
+        "packages/sutra-inference/test/protocol-workspace.test.mjs",
+        "packages/sutra-runtime/test/combined-transport-isolation.test.mjs",
+        "packages/sutra-consent/authority-lifecycle.js"
       ],
       "evidence": [
         "docs/sutra-v2/workstreams/01-model-orchestration.md",
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46171194933",
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46227207947/job/141234852826"
       ],
-      "missingAcceptance": "Combined provider/peer/evidence/witness isolation in one threat suite and verified remote egress."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate."
     },
     {
       "id": "V2-SEC-004",
@@ -868,17 +868,22 @@
     },
     {
       "id": "V2-SEC-008",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Enforce disclosure budgets consistently across model, peer and acquisition flows.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-inference/test/protocol-workspace.test.mjs",
-        "packages/sutra-knowledge/test/disclosure-frontier.test.mjs"
+        "packages/sutra-knowledge/test/disclosure-frontier.test.mjs",
+        "packages/sutra-consent/disclosure-budget.js",
+        "packages/sutra-inference/authorized-routing.js",
+        "packages/sutra-runtime/index.js",
+        "packages/sutra-knowledge/test/authenticated-acquisition.test.mjs"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46227207947/job/141234852826"
       ],
-      "missingAcceptance": "Common cumulative disclosure accounting across model, peer and acquisition paths; host authenticated consent now exact."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate."
     },
     {
       "id": "V2-SEC-009",
@@ -964,16 +969,18 @@
     },
     {
       "id": "V2-UX-007",
-      "queueState": "remaining",
-      "acceptance": "Complete one coherent flow: question \u2192 evidence \u2192 interpretations \u2192 review \u2192 investigation \u2192 conclusion \u2192 challenge \u2192 revision \u2192 impact \u2192 export.",
-      "reconciliation": "partial; implementation candidate",
+      "queueState": "candidate-complete",
+      "acceptance": "Complete one coherent flow: question → evidence → interpretations → review → investigation → conclusion → challenge → revision → impact → export.",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
-        ".github/workflows/sutra-v2-workspace-browser.yml"
+        ".github/workflows/sutra-v2-workspace-browser.yml",
+        "apps/sutra-v2/test/browser.cjs"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514495/job/141082568659"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514495/job/141082568659",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46227207906/job/141234852636"
       ],
-      "missingAcceptance": "Single coherent objective-first path across every listed phase, including manual receipt and challenge replay, with acceptance test."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate."
     },
     {
       "id": "V2-UX-008",
@@ -1337,18 +1344,26 @@
     },
     {
       "id": "V2-LK08-KNOWLEDGE-GRAPH",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Versioned claims/evidence/assumptions/hypotheses/definitions/observations/derived values/contradictions/questions/decisions/plans/proofs have typed provenance and cycle-safe executable edges.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-knowledge/test/revision-dependency-closure.test.mjs",
-        ".github/workflows/sutra-v2-knowledge.yml"
+        ".github/workflows/sutra-v2-knowledge.yml",
+        "packages/sutra-knowledge/knowledge-object-graph.js",
+        "packages/sutra-knowledge/investigation-revision.js",
+        "packages/sutra-knowledge/reference/verify_knowledge_object_graph.py",
+        "packages/sutra-knowledge/test/knowledge-object-projection.test.mjs",
+        "apps/sutra-v2/src/event-horizon/knowledge-model.js",
+        "apps/sutra-v2/src/event-horizon/explorers.js",
+        "apps/sutra-v2/test/event-horizon.test.mjs"
       ],
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46227207947/job/141234852826"
       ],
-      "missingAcceptance": "Full versioned claim/evidence/assumption/hypothesis/definition/observation/derived/contradiction/question/decision/plan/proof graph integration."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate."
     },
     {
       "id": "V2-LK09-REVISION",
@@ -1771,11 +1786,11 @@
     {
       "id": "V2-D24-DISCLOSURE-FRONTIER",
       "queueState": "remaining",
-      "acceptance": "Finish exact browser/independent verification of exposure-constrained acquisition and preserve \u201cbudget infeasible\u201d versus \u201cinsufficient information\u201d.",
+      "acceptance": "Finish exact browser/independent verification of exposure-constrained acquisition and preserve “budget infeasible” versus “insufficient information”.",
       "reconciliation": "uninspected at requirement level",
       "implementation": [],
       "evidence": [],
-      "missingAcceptance": "Finish exact browser/independent verification of exposure-constrained acquisition and preserve \u201cbudget infeasible\u201d versus \u201cinsufficient information\u201d."
+      "missingAcceptance": "Finish exact browser/independent verification of exposure-constrained acquisition and preserve “budget infeasible” versus “insufficient information”."
     },
     {
       "id": "V2-RUNTIME-02",
@@ -1834,38 +1849,38 @@
     {
       "id": "V2-WEB-001",
       "queueState": "remaining",
-      "acceptance": "**P0** \u2014 Build isolated disabled-by-default credentialless HTTPS admission and bounded transport: exact disclosure authorization, DNS/IP pinning, per-hop re-admission, robots policy, cancellation, byte/contact/deadline budgets and deterministic refusal/no-contact fixtures.",
+      "acceptance": "**P0** — Build isolated disabled-by-default credentialless HTTPS admission and bounded transport: exact disclosure authorization, DNS/IP pinning, per-hop re-admission, robots policy, cancellation, byte/contact/deadline budgets and deterministic refusal/no-contact fixtures.",
       "reconciliation": "uninspected at requirement level",
       "implementation": [],
       "evidence": [],
-      "missingAcceptance": "**P0** \u2014 Build isolated disabled-by-default credentialless HTTPS admission and bounded transport: exact disclosure authorization, DNS/IP pinning, per-hop re-admission, robots policy, cancellation, byte/contact/deadline budgets and deterministic refusal/no-contact fixtures."
+      "missingAcceptance": "**P0** — Build isolated disabled-by-default credentialless HTTPS admission and bounded transport: exact disclosure authorization, DNS/IP pinning, per-hop re-admission, robots policy, cancellation, byte/contact/deadline budgets and deterministic refusal/no-contact fixtures."
     },
     {
       "id": "V2-WEB-002",
       "queueState": "remaining",
-      "acceptance": "**P1** \u2014 Implement standalone bounded web_search/web_read with configured provider routing, accurate intent/status, deterministic ranking, inert extraction and typed untrusted snapshots with raw/extracted digests.",
+      "acceptance": "**P1** — Implement standalone bounded web_search/web_read with configured provider routing, accurate intent/status, deterministic ranking, inert extraction and typed untrusted snapshots with raw/extracted digests.",
       "reconciliation": "uninspected at requirement level",
       "implementation": [],
       "evidence": [],
-      "missingAcceptance": "**P1** \u2014 Implement standalone bounded web_search/web_read with configured provider routing, accurate intent/status, deterministic ranking, inert extraction and typed untrusted snapshots with raw/extracted digests."
+      "missingAcceptance": "**P1** — Implement standalone bounded web_search/web_read with configured provider routing, accurate intent/status, deterministic ranking, inert extraction and typed untrusted snapshots with raw/extracted digests."
     },
     {
       "id": "V2-WEB-003",
       "queueState": "remaining",
-      "acceptance": "**P1** \u2014 Verify standalone interface and compatibility: explicit construction, disabled/unregistered defaults, no reverse dependencies or changes to core behavior; existing security primitive consumers retain their contracts.",
+      "acceptance": "**P1** — Verify standalone interface and compatibility: explicit construction, disabled/unregistered defaults, no reverse dependencies or changes to core behavior; existing security primitive consumers retain their contracts.",
       "reconciliation": "uninspected at requirement level",
       "implementation": [],
       "evidence": [],
-      "missingAcceptance": "**P1** \u2014 Verify standalone interface and compatibility: explicit construction, disabled/unregistered defaults, no reverse dependencies or changes to core behavior; existing security primitive consumers retain their contracts."
+      "missingAcceptance": "**P1** — Verify standalone interface and compatibility: explicit construction, disabled/unregistered defaults, no reverse dependencies or changes to core behavior; existing security primitive consumers retain their contracts."
     },
     {
       "id": "V2-WEB-004",
       "queueState": "remaining",
-      "acceptance": "**P1** \u2014 Verify isolated security, correctness and regression at exact revision with hostile deterministic fixtures, cancellation, resource/concurrency limits, offline snapshot integrity and foundation non-regression; no live provider claim.",
+      "acceptance": "**P1** — Verify isolated security, correctness and regression at exact revision with hostile deterministic fixtures, cancellation, resource/concurrency limits, offline snapshot integrity and foundation non-regression; no live provider claim.",
       "reconciliation": "uninspected at requirement level",
       "implementation": [],
       "evidence": [],
-      "missingAcceptance": "**P1** \u2014 Verify isolated security, correctness and regression at exact revision with hostile deterministic fixtures, cancellation, resource/concurrency limits, offline snapshot integrity and foundation non-regression; no live provider claim."
+      "missingAcceptance": "**P1** — Verify isolated security, correctness and regression at exact revision with hostile deterministic fixtures, cancellation, resource/concurrency limits, offline snapshot integrity and foundation non-regression; no live provider claim."
     },
     {
       "id": "V2-EXT-001",
@@ -2383,13 +2398,31 @@
         "docs/sutra-v2/phase2-reconciliation.json"
       ],
       "ci": "pending"
+    },
+    {
+      "id": "phase2-authority-typed-graph-reconciliation-2026-11-29",
+      "parent": "90081a07c311950f5bbc0432b692db777119f55e",
+      "qualification": "Exact-head 16/16 CI at the parent supports bounded candidate promotion of SEC-003, SEC-008, UX-007 and LK08 only. ORCH-003, SEC-001/005/009 and UX-008 remain engineering work; human/external gates are unchanged.",
+      "changedFiles": [
+        "docs/sutra-v2/phase2-reconciliation.json",
+        "docs/sutra-v2/progress.json",
+        "docs/sutra-v2/roadmap.json",
+        "docs/sutra-v2/CHECKLIST.md",
+        "docs/sutra-v2/CONTINUE.md",
+        "docs/sutra-v2/workstreams/01-model-orchestration.md",
+        "docs/sutra-v2/workstreams/02-persistent-knowledge.md",
+        "docs/sutra-v2/workstreams/07-security-recovery.md",
+        "docs/sutra-v2/workstreams/08-unified-workspace.md",
+        "docs/sutra-v2/phase2-task-ledger-2026-11-29.md"
+      ],
+      "ci": "parent 90081a07c311950f5bbc0432b692db777119f55e: 16/16 successful workflows"
     }
   ],
   "targetAudit": {
     "schema": "sutra-phase2-target-audit/v1",
     "baseline": "c5feac5af48b97e420a1cd958ef525c5cabaa3a4",
-    "latestVerifiedSource": "ed14032f528905d884ff48b7d905408408cb9c57",
-    "currentCandidate": "ed14032f528905d884ff48b7d905408408cb9c57",
+    "latestVerifiedSource": "90081a07c311950f5bbc0432b692db777119f55e",
+    "currentCandidate": "90081a07c311950f5bbc0432b692db777119f55e",
     "targetCount": 50,
     "canonicalClosures": 0,
     "qualification": "Exact candidate acceptances are individually pinned to completed 16/16 workflow source revisions, not inherited by newer heads; canonical main and release acceptance remain unchanged.",
@@ -3191,9 +3224,9 @@
       },
       {
         "id": "V2-SEC-003",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Peer/MCP provider boundary and scoped provider endpoint controls verified; authenticated observation transport now bounded.",
-        "missingAcceptance": "Combined provider/peer/evidence/witness isolation in one threat suite and verified remote egress.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "Integrated hostile trace now proves role/capability separation in both provider-to-peer/tool and peer/evidence/witness-to-provider directions, including route mutation after plan capture.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -3209,7 +3242,10 @@
           }
         ],
         "changedInSession": [
-          "51b56b1fed058a69b5c0c7329c03923c3d35873b"
+          "51b56b1fed058a69b5c0c7329c03923c3d35873b",
+          "3102814898e9308daa009561b092c70382e78ac4",
+          "10a7059c27c0c3b170f5b2b008bd7b2e580ce400",
+          "90081a07c311950f5bbc0432b692db777119f55e"
         ]
       },
       {
@@ -3322,9 +3358,9 @@
       },
       {
         "id": "V2-SEC-008",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Exact provider wire byte reservations and acquisition exposure cap are enforced in respective profiles.",
-        "missingAcceptance": "Common cumulative disclosure accounting across model, peer and acquisition paths; host authenticated consent now exact.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "One cumulative disclosure authority is exercised across provider/model, peer publication and acquisition ingress, with reservation before disclosure and conservative unknown-outcome retention.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -3340,7 +3376,11 @@
           }
         ],
         "changedInSession": [
-          "51b56b1fed058a69b5c0c7329c03923c3d35873b"
+          "51b56b1fed058a69b5c0c7329c03923c3d35873b",
+          "22ff77da6c13765e99b27382439b73ab0dd79861",
+          "18ab2fcff6e70861c73cc59e3c74ce0785739ca3",
+          "cb61fbd282442f58dfb060d14226aced7a8425cb",
+          "90081a07c311950f5bbc0432b692db777119f55e"
         ]
       },
       {
@@ -3443,9 +3483,9 @@
       },
       {
         "id": "V2-UX-007",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Complete browser journey includes draft recovery, research disagreement and revision/proof export; separate acquisition/challenge panels now extended.",
-        "missingAcceptance": "Single coherent objective-first path across every listed phase, including manual receipt and challenge replay, with acceptance test.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "One actual objective-first browser trace now crosses every bounded engineering phase from objective/question and evidence through interpretation, clarification, computation/review, challenge, correction, impact and export/replay.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "workspace",
@@ -3462,7 +3502,9 @@
         ],
         "changedInSession": [
           "d8b501b85e68eabafe5cef6cbd928ef8dcdb1d10",
-          "583d2764d84a6d9b2a895951dde625aec4d6f5d5"
+          "583d2764d84a6d9b2a895951dde625aec4d6f5d5",
+          "610e57e1380ee8b38ad51f7fd7477f875e455e04",
+          "90081a07c311950f5bbc0432b692db777119f55e"
         ]
       },
       {
@@ -3555,9 +3597,9 @@
       },
       {
         "id": "V2-LK08-KNOWLEDGE-GRAPH",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Typed version graph has exact source/binding/candidate/dependency edges and independent browser replay.",
-        "missingAcceptance": "Full versioned claim/evidence/assumption/hypothesis/definition/observation/derived/contradiction/question/decision/plan/proof graph integration.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "Exact replay now materializes the complete typed vocabulary required by this gate, including derived values and bounded conditional contradiction objects, with cycle-safe executable dependencies, independent Python invalidation verification and workspace integration.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -3572,7 +3614,17 @@
             "anchor": "Independently replay actual living investigation versions and scoped impact"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [
+          "08a797067213ec53188755fe4815f655054387ee",
+          "77ca5c3b45378e1c746a0c8af98d5cd166838cd1",
+          "3ffac73ee976ef16b4bd7c2559e578132382cac4",
+          "8ce182036d97ad130e84f0b873cfa05ecc69936a",
+          "fa83f976999952261f248d1f78408f716a81940a",
+          "9b2340d95ef9ff0f8a13104546baeb120188829c",
+          "4242358dfc7a37f5d457de70bfc6dbdb5d8fb585",
+          "c7473fe850e089d4d2cf9ab8ed9398eb239a9b05",
+          "90081a07c311950f5bbc0432b692db777119f55e"
+        ]
       },
       {
         "id": "V2-LK09-REVISION",
@@ -3659,7 +3711,7 @@
         "residualScope": "Blocked acceptance is not a completion or waiver; existing missing engineering/factual obligations remain unchanged."
       }
     ],
-    "candidateClosures": 37,
+    "candidateClosures": 41,
     "promotions": [
       {
         "id": "V2-ORCH-002",
@@ -3956,6 +4008,38 @@
         "job": 141200840684,
         "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46216224276/job/141200840684",
         "description": "Actual mobile-width workspace imports, replays, inspects and exactly exports a 32-version / 370,534-byte read-only portable history, exceeding inherited 12-version / 256-KiB history limits. Separate bounded records retain existing per-version and durable-store limits; total archive ceiling is 2 MiB. Wrong pins, malformed topology/count/reachability, over-limit files, stale previews and cancellation refuse without changing the private editable draft. Independent Python reconstructs every version and topology. This expands read-only portability, not durable storage or a single editable version limit."
+      },
+      {
+        "id": "V2-SEC-003",
+        "sourceRevision": "90081a07c311950f5bbc0432b692db777119f55e",
+        "run": 46227207947,
+        "job": 141234852826,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46227207947/job/141234852826",
+        "description": "Integrated hostile transport-role regression covers provider, peer, evidence/MCP and witness-shaped material in both directions: provider credentials cannot become peer/tool authority, peer/evidence/witness objects cannot become provider handles or dispatch capabilities, and post-plan route mutation cannot swap the captured provider capability. Tests are local/injected boundaries; deployed identity or general DLP is not inferred."
+      },
+      {
+        "id": "V2-SEC-008",
+        "sourceRevision": "90081a07c311950f5bbc0432b692db777119f55e",
+        "run": 46227207947,
+        "job": 141234852826,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46227207947/job/141234852826",
+        "description": "Cumulative disclosure accounting now covers provider/model values, peer private-field publication and authenticated acquisition/observation ingress. Reservations precede disclosure, exact one-use consent remains path-specific, uncertain provider outcomes retain disclosure reservation, and exported ledger state is metadata-only. Monetary/resource accounting remains a separate authority."
+      },
+      {
+        "id": "V2-UX-007",
+        "sourceRevision": "90081a07c311950f5bbc0432b692db777119f55e",
+        "run": 46227207906,
+        "job": 141234852636,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46227207906/job/141234852636",
+        "description": "Actual workspace-browser acceptance executes one objective-first investigation through question, evidence intake, reviewed bindings, competing interpretations, clarification, conditional computation/review, conclusion, challenge/counterfactual, evidence correction, impact reversal and exact export/replay. The trace uses implementation surfaces and forced offline operation; it is engineering acceptance, not human usability or source-truth validation."
+      },
+      {
+        "id": "V2-LK08-KNOWLEDGE-GRAPH",
+        "sourceRevision": "90081a07c311950f5bbc0432b692db777119f55e",
+        "run": 46227207947,
+        "job": 141234852826,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46227207947/job/141234852826",
+        "description": "Exact version replay materializes the full admitted typed investigation vocabulary, including source/evidence/observation/quantity/derived value/definition/claim/assumption/hypothesis/candidate interpretation/conditional contradiction/question/decision/plan/computation/proof/receipt/revision. Executable dependencies are cycle-safe, invalidation is independently reconstructed in Python, and Event Horizon consumes the replayed graph without granting truth, consent, permission or execution authority."
       }
     ],
     "acceptanceSources": {
@@ -4595,6 +4679,38 @@
             "conclusion": "success"
           }
         ]
+      },
+      "90081a07c311950f5bbc0432b692db777119f55e": {
+        "successfulRuns": [
+          46227207906,
+          46227207962,
+          46227208035,
+          46227208130,
+          46227207947,
+          46227207919,
+          46227208051,
+          46227208083,
+          46227207945,
+          46227207972,
+          46227208006,
+          46227207976,
+          46227208058,
+          46227208393,
+          46227207914,
+          46227207968
+        ],
+        "jobs": [
+          {
+            "run": 46227207906,
+            "job": 141234852636,
+            "conclusion": "success"
+          },
+          {
+            "run": 46227207947,
+            "job": 141234852826,
+            "conclusion": "success"
+          }
+        ]
       }
     },
     "humanDependentTargets": [
@@ -4607,48 +4723,28 @@
     "remainingEngineeringDependencies": [
       {
         "id": "V2-ORCH-003",
-        "rootCause": "Model workspace/PG scopes, research per-plan monetary usage, peer limits and observation attempt limits remain separate authorities.",
-        "required": "One actual shared multi-scope reservation/settlement authority with conservative unknown charges across every transport; do not mix monetary and abstract exposure units."
+        "rootCause": "Provider and research-model operations now share bounded global/provider/investigation/operation reservations, but peer/acquisition resource semantics are not one shared resource authority and disclosure exposure must not be conflated with monetary/provider resource units.",
+        "required": "Define which non-model resources genuinely belong in the shared authority, integrate them without mixing monetary and disclosure units, and prove cross-path contention/unknown settlement at the actual host boundary."
       },
       {
         "id": "V2-SEC-001",
-        "rootCause": "Browser profile generations and common consent are integrated, but CLI/environment aliases do not yet establish one durable generation/revocation lifecycle across all hosts.",
-        "required": "Host generation-bound approval and cold-restart/rotation/revocation evidence without persisting secrets in exports."
-      },
-      {
-        "id": "V2-SEC-003",
-        "rootCause": "Per-transport controls and real cross-peer tests are verified; combined provider/peer/evidence/witness role isolation remains unverified.",
-        "required": "One integrated adversarial trace proving route/capability swaps cannot move credentials or authority between roles."
+        "rootCause": "Generation-bound opaque capabilities, credential restart fences, rotation/revocation and historical-receipt nonauthority are implemented, but one independently retained durable revocation head is not yet integrated across every host/consent path.",
+        "required": "Bind every host generation and consent capability to durable metadata-only authority that survives cold restart and local checkpoint rollback without ever serializing secrets."
       },
       {
         "id": "V2-SEC-005",
-        "rootCause": "The supported local host is a single-operator profile. Scoped tokens and separate database namespaces are not full cross-user authority across every storage/cache/receipt path.",
-        "required": "Integrated principal/session ownership across storage, receipts, credentials, approval and caches, with cross-user attack evidence."
-      },
-      {
-        "id": "V2-SEC-008",
-        "rootCause": "Exact wire bytes, private-field grants and acquisition exposure caps exist separately, without one cumulative disclosure authority.",
-        "required": "Reserve and enforce cumulative disclosed bytes/fields across model, peer and acquisition operations; exact one-use consent remains mandatory."
+        "rootCause": "Database/session consent/cache and authority-capability isolation are tested, but portable task-recovery artifacts remain integrity-bound rather than authenticated-principal-bound; identifier knowledge alone must not be enough.",
+        "required": "Add host-authenticated principal/session ownership to recovery, receipts/profile metadata and remaining caches, then run cross-tenant replay attacks over all artifact classes."
       },
       {
         "id": "V2-SEC-009",
-        "rootCause": "Store/witness/cancellation recovery is tested in bounded profiles, but combined storage/witness/credential rollback cannot yet prove revoked authority stays revoked.",
-        "required": "Integrated rollback/restart/refinement against independently retained authority state; imported recordings must not regrant dispatch."
-      },
-      {
-        "id": "V2-UX-007",
-        "rootCause": "Objective/manual, research/revision, signed observation, operator approval and export journeys pass, but the full enumerated coherent journey still lacks one integrated acceptance trace.",
-        "required": "One objective-first question-to-evidence-to-interpretation-to-review-to-conclusion-to-challenge-to-revision-to-impact-to-export trace, including current consented receipt handling."
+        "rootCause": "Restored knowledge is separated from execution authority and fresh consent is required after restore, but the full authorize→revoke→advance independent witness→restore old local checkpoint→reuse approval attack is not yet one combined trace.",
+        "required": "Integrate storage recovery, durable generation/revocation and an independently retained witness/freshness value so local rollback cannot resurrect external-effect authority."
       },
       {
         "id": "V2-UX-008",
-        "rootCause": "History CAS/unknown writes, research disconnects and observation cancellation expose scoped statuses; a common taxonomy and recovery UX across every host flow is not verified.",
-        "required": "Consistent refused/failed/unknown/recoverable semantics and accessible cancellation/recovery across all host adapters, with no automatic retry of uncertain outcomes."
-      },
-      {
-        "id": "V2-LK08-KNOWLEDGE-GRAPH",
-        "rootCause": "The executable graph covers question/evidence/lineage/quantity/candidate dependencies; the full named claim/assumption/hypothesis/definition/observation/decision/plan/proof object model is not yet one admitted graph.",
-        "required": "Full typed versioned provenance and cycle-safe executable edges, integrated in the workspace and independent replay; adding presentation labels alone is insufficient."
+        "rootCause": "A common outcome taxonomy and retained-dispatch unknown semantics exist, but provider/research/MCP/source/recovery hosts are not yet one end-to-end recovery acceptance proving every uncertain remote outcome blocks automatic recipient fallback.",
+        "required": "Run one common-status integration across all host adapters, including accessible cancellation/recovery presentation and explicit no-retry/no-fallback behavior after unknown remote outcomes."
       }
     ]
   }
