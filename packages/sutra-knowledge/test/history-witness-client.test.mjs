@@ -70,3 +70,29 @@ test('client refuses insecure remote HTTP and mismatched authority private key b
  assert.throws(()=>createHistoryWitnessClient({origin:'http://example.com',contextPin:z,genesisPin:z,authorityPublicKey:pem(a.publicKey),authorityPrivateKey:pem(a.privateKey),witnessPublicKey:pem(w.publicKey)}),e=>e.code==='ORIGIN');
  assert.throws(()=>createHistoryWitnessClient({origin:'https://example.com',contextPin:z,genesisPin:z,authorityPublicKey:pem(a.publicKey),authorityPrivateKey:pem(other.privateKey),witnessPublicKey:pem(w.publicKey)}),e=>e.code==='KEY');
 });
+
+test('witness rejects repeated nonce before transport, even when first response failed',async()=>{
+ const a=generateKeyPairSync('ed25519'),w=generateKeyPairSync('ed25519'),z='sha256:'+'1'.repeat(64);let contacts=0;
+ const client=createHistoryWitnessClient({origin:'https://example.com',contextPin:z,genesisPin:z,authorityPublicKey:pem(a.publicKey),authorityPrivateKey:pem(a.privateKey),witnessPublicKey:pem(w.publicKey),randomBytes:n=>Buffer.alloc(n,7),fetchImpl:async()=>{contacts++;throw Error('fixture');}});
+ await assert.rejects(client.attest(),e=>e.code==='TRANSPORT');await assert.rejects(client.attest(),e=>e.code==='RANDOM');assert.equal(contacts,1);
+});
+test('witness rejects hostile retained view before executing getter or coercion',async t=>{
+ const f=await fixture(t),trusted=await f.client.attest();let reads=0;
+ assert.throws(()=>f.client.verifyTrusted({...trusted,get sequence(){reads++;return 0;}}),e=>e.code==='TRUSTED_VIEW');
+ assert.throws(()=>f.client.verifyTrusted({...trusted,headPin:{toString(){reads++;return trusted.headPin;}}}),e=>e.code==='TRUSTED_VIEW');assert.equal(reads,0);
+ assert.throws(()=>f.client.verifyTrusted({...trusted,viewBytes:'a'.repeat(200000)}),e=>e.code==='VIEW');
+});
+test('witness transport refuses redirects, oversized streams and mismatched lengths without buffering',async()=>{
+ const a=generateKeyPairSync('ed25519'),w=generateKeyPairSync('ed25519'),z='sha256:'+'1'.repeat(64);
+ const make=fetchImpl=>createHistoryWitnessClient({origin:'https://example.com',contextPin:z,genesisPin:z,authorityPublicKey:pem(a.publicKey),authorityPrivateKey:pem(a.privateKey),witnessPublicKey:pem(w.publicKey),fetchImpl});
+ let cancelled=0;
+ const badStream=new ReadableStream({start(c){c.enqueue(new Uint8Array(229));},cancel(){cancelled++;}});
+ await assert.rejects(make(async(_u,opts)=>{assert.equal(opts.credentials,'omit');return new Response(badStream,{headers:{'content-type':'application/octet-stream'}});}).attest(),e=>e.code==='TRANSPORT');assert.equal(cancelled,1);
+ await assert.rejects(make(async()=>new Response(new Uint8Array(228),{headers:{'content-type':'application/octet-stream','content-length':'999999999'}})).attest(),e=>e.code==='TRANSPORT');
+ await assert.rejects(make(async()=>({status:200,redirected:true,url:'https://other.example/witness/view',headers:new Headers({'content-type':'application/octet-stream'})})).attest(),e=>e.code==='TRANSPORT');
+});
+test('ambiguous advance recovery rejects a mismatched witness genesis',async()=>{
+ const before='sha256:'+'1'.repeat(64),after='sha256:'+'2'.repeat(64),known={sequence:0,headPin:before,genesisPin:before,viewPin:before,viewBytes:'fixture'};
+ const wrapped=openExternallyWitnessedHistoryStore({store:{read:async()=>({digest:after}),append:async()=>{}},witness:{verifyTrusted:()=>known,attest:async()=>known,advance:async()=>({...known,sequence:1,headPin:after,genesisPin:after})}});
+ await assert.rejects(wrapped.recoverAfterAmbiguousAdvance({beforePin:before,expectedHead:after,trustedView:known}),e=>e.code==='ADVANCE_VIEW');
+});

@@ -14,7 +14,7 @@ const digestBytes=pin=>{if(typeof pin!=='string'||!PIN.test(pin))fail('PIN');ret
 const pinBytes=bytes=>'sha256:'+createHash('sha256').update(bytes).digest('hex');
 const digestPin=bytes=>'sha256:'+Buffer.from(bytes).toString('hex');
 const b64=bytes=>Buffer.from(bytes).toString('base64url');
-const unb64=text=>{if(typeof text!=='string'||!/^[A-Za-z0-9_-]+$/.test(text))fail('VIEW');const b=Buffer.from(text,'base64url');if(b64(b)!==text)fail('VIEW');return b;};
+const unb64=text=>{if(typeof text!=='string'||text.length!==Math.ceil(VIEW_SIZE*4/3)||!/^[A-Za-z0-9_-]+$/.test(text))fail('VIEW');const b=Buffer.from(text,'base64url');if(b64(b)!==text)fail('VIEW');return b;};
 const rawPublic=key=>{
  const k=createPublicKey(key);if(k.asymmetricKeyType!=='ed25519')fail('KEY');
  const der=k.export({format:'der',type:'spki'});if(der.length<32)fail('KEY');return {key:k,raw:Buffer.from(der).subarray(-32)};
@@ -30,7 +30,7 @@ function parseView(bytes,{context,authority,witness,genesis}){
  return Object.freeze({sequence,genesisPin:digestPin(g),headPin:digestPin(head),viewBytes:b64(b),viewPin:pinBytes(b)});
 }
 function trustedShape(x){
- if(!x||typeof x!=='object'||Array.isArray(x)||Object.keys(x).length!==5||!Number.isSafeInteger(x.sequence)||x.sequence<0||!PIN.test(x.genesisPin)||!PIN.test(x.headPin)||!PIN.test(x.viewPin)||typeof x.viewBytes!=='string')fail('TRUSTED_VIEW');
+ if(!x||typeof x!=='object'||![Object.prototype,null].includes(Object.getPrototypeOf(x))||Reflect.ownKeys(x).length!==5||!['sequence','genesisPin','headPin','viewPin','viewBytes'].every(k=>{const d=Object.getOwnPropertyDescriptor(x,k);return d?.enumerable&&Object.hasOwn(d,'value');})||!Number.isSafeInteger(x.sequence)||x.sequence<0||x.sequence>0xffffffff||![x.genesisPin,x.headPin,x.viewPin].every(p=>typeof p==='string'&&PIN.test(p))||typeof x.viewBytes!=='string')fail('TRUSTED_VIEW');
 }
 function sameTrusted(a,b){return a.sequence===b.sequence&&a.genesisPin===b.genesisPin&&a.headPin===b.headPin&&a.viewPin===b.viewPin&&a.viewBytes===b.viewBytes;}
 function verifyTrusted(x,keys){
@@ -45,19 +45,31 @@ function endpointOrigin(origin){
 }
 async function post(fetchImpl,url,body,expected){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
+ let reader,received,finished=false,interrupt;
+ const stopped=new Promise((_,reject)=>{interrupt=()=>reject(new HistoryWitnessError('TRANSPORT'));controller.signal.addEventListener('abort',interrupt,{once:true});});
+ stopped.catch(()=>{});
+ const race=work=>Promise.race([Promise.resolve().then(work),stopped]);
+ const cancel=body=>{try{void Promise.resolve(body?.cancel()).catch(()=>{});}catch{}};
  try{
-  const r=await fetchImpl(url,{method:'POST',headers:{'content-type':MEDIA,'accept':MEDIA,'cache-control':'no-store'},body,signal:controller.signal,redirect:'error'});
+  const r=await race(()=>Promise.resolve(fetchImpl(url,{method:'POST',headers:{'content-type':MEDIA,'accept':MEDIA,'cache-control':'no-store'},body,signal:controller.signal,redirect:'error',credentials:'omit',cache:'no-store',referrer:'',referrerPolicy:'no-referrer'})).then(value=>{if(finished||controller.signal.aborted){cancel(value?.body);fail('TRANSPORT');}received=value;return value;}));
+  if(!r||r.redirected||r.url&&r.url!==url)fail('TRANSPORT');
   if(r.status!==200||r.headers.get('content-type')!==MEDIA)fail(r.status===409?'WITNESS_CONFLICT':'TRANSPORT');
-  const bytes=Buffer.from(await r.arrayBuffer());if(bytes.length!==expected)fail('TRANSPORT');return bytes;
+  const declared=r.headers.get('content-length');if(declared!==null&&(!/^\d+$/.test(declared)||Number(declared)!==expected))fail('TRANSPORT');
+  reader=r.body?.getReader();if(!reader)fail('TRANSPORT');
+  const bytes=Buffer.alloc(expected);let offset=0,empty=0;
+  for(;;){const {done,value}=await race(()=>reader.read());if(done)break;if(!(value instanceof Uint8Array)||value.byteLength>expected-offset||!value.byteLength&&++empty>32)fail('TRANSPORT');bytes.set(value,offset);offset+=value.byteLength;}
+  if(offset!==expected||controller.signal.aborted)fail('TRANSPORT');return bytes;
  }catch(e){if(e instanceof HistoryWitnessError)throw e;fail('TRANSPORT');}
- finally{clearTimeout(timer);}
+ finally{finished=true;clearTimeout(timer);controller.signal.removeEventListener('abort',interrupt);if(reader){cancel(reader);try{reader.releaseLock();}catch{}}else cancel(received?.body);}
 }
 export function createHistoryWitnessClient({origin,contextPin,genesisPin,authorityPublicKey,authorityPrivateKey,witnessPublicKey,fetchImpl=globalThis.fetch,randomBytes=systemRandom}={}){
  if(typeof fetchImpl!=='function'||typeof randomBytes!=='function')fail('CONFIG');
  const base=endpointOrigin(origin),context=digestBytes(contextPin),genesis=digestBytes(genesisPin),authority=rawPublic(authorityPublicKey),witness=rawPublic(witnessPublicKey),signer=privateKey(authorityPrivateKey);
  if(!createPublicKey(signer).export({format:'der',type:'spki'}).equals(authority.key.export({format:'der',type:'spki'})))fail('KEY');
  const keys={context,authority,witness,genesis};
- const challenge=()=>{const b=Buffer.from(randomBytes(32));if(b.length!==32||b.equals(Buffer.alloc(32)))fail('RANDOM');return b;};
+ // Bound retained challenge identities; never silently reuse a challenge.
+ const nonces=new Set();
+ const challenge=()=>{if(nonces.size>=65536)fail('CHALLENGE_LIMIT');const raw=randomBytes(32);if(!(raw instanceof Uint8Array)||raw.length!==32)fail('RANDOM');const b=Buffer.from(raw),id=b.toString('hex');if(b.equals(Buffer.alloc(32))||nonces.has(id))fail('RANDOM');nonces.add(id);return b;};
  const attest=async()=>{
   const nonce=challenge(),raw=await post(fetchImpl,base+'/witness/view',nonce,ATTEST_SIZE),seen=raw.subarray(0,32),view=raw.subarray(32,32+VIEW_SIZE),signature=raw.subarray(32+VIEW_SIZE);
   if(!seen.equals(nonce)||!edVerify(null,attestationMessage(context,authority.raw,nonce,view),witness.key,signature))fail('ATTESTATION');
@@ -93,7 +105,7 @@ export function openExternallyWitnessedHistoryStore({store,witness}={}){
    if(sameTrusted(live,known)){
     const history=await store.read(expectedHead);
     const next=await witness.advance(beforePin,expectedHead);
-    if(next.sequence!==known.sequence+1||next.headPin!==expectedHead)fail('ADVANCE_VIEW');
+    if(next.sequence!==known.sequence+1||next.headPin!==expectedHead||next.genesisPin!==known.genesisPin)fail('ADVANCE_VIEW');
     return Object.freeze({history,witness:next,recovery:'ADVANCED_NOW'});
    }
    if(live.sequence===known.sequence+1&&live.headPin===expectedHead){
