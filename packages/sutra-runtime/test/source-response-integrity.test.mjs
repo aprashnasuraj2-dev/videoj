@@ -196,3 +196,19 @@ test('ambiguous JSON-RPC member identity cannot admit source evidence',async()=>
  }});
  await assert.rejects(c.callTool('search_lesson',{query:'timing'}),e=>e.code==='SOURCE_CAPABILITY');assert.deepEqual(seen,[]);
 });
+
+
+test('source RPC host dispatch hook gates first fetch once and local refusal does not invoke it',async()=>{
+ let hooks=0,contacts=0;
+ const invalid=createSourceMcp({origin:'https://sutra.test',sources:catalog,beforeDispatch:async()=>{hooks++;},fetchImpl:async()=>{contacts++;throw Error('must not contact');}});
+ await assert.rejects(invalid.callTool('not_approved',{}),e=>e.code==='SOURCE_CAPABILITY');assert.equal(hooks,0);assert.equal(contacts,0);
+ const denied=createSourceMcp({origin:'https://sutra.test',sources:catalog,beforeDispatch:async()=>{hooks++;throw Error('host fence');},fetchImpl:async()=>{contacts++;throw Error('must not contact');}});
+ await assert.rejects(denied.listTools());assert.equal(hooks,1);assert.equal(contacts,0);
+ const methods=[],allowed=createSourceMcp({origin:'https://sutra.test',sources:catalog,beforeDispatch:async()=>{hooks++;},fetchImpl:async(_url,opts)=>{
+  const rpc=JSON.parse(opts.body);methods.push(rpc.method);
+  if(rpc.method==='notifications/initialized')return new Response(null,{status:202});
+  const result=rpc.method==='initialize'?{protocolVersion:'2025-06-18'}:{tools:tools.list()};
+  return Response.json({jsonrpc:'2.0',id:rpc.id,result});
+ }});
+ await allowed.listTools();assert.equal(hooks,2);assert.deepEqual(methods,['initialize','notifications/initialized','tools/list']);
+});
