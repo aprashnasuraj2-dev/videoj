@@ -20,8 +20,6 @@ await mkdir(resolve(ocr,'core'),{recursive:true});
 await mkdir(resolve(ocr,'lang'),{recursive:true});
 await copyFile(resolve(installed,'tesseract.js/dist/worker.min.js'),resolve(ocr,'worker.min.js'));
 for(const name of [
- 'tesseract-core.wasm','tesseract-core.wasm.js',
- 'tesseract-core-simd.wasm','tesseract-core-simd.wasm.js',
  'tesseract-core-lstm.wasm','tesseract-core-lstm.wasm.js',
  'tesseract-core-simd-lstm.wasm','tesseract-core-simd-lstm.wasm.js'
 ])await copyFile(resolve(installed,'tesseract.js-core',name),resolve(ocr,'core',name));

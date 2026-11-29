@@ -14,7 +14,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const origin='http://127.0.0.1:'+server.address().port,browser=await chromium.launch({headless:true});
  try{
   const context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}}),page=await context.newPage();
-  const calls=[],external=[],errors=[];
+  const calls=[],external=[],errors=[],diag=[],failedRequests=[],badResponses=[];
+  page.on('console',msg=>{if(msg.text().includes('OCR_LOCAL_DIAGNOSTIC'))diag.push(msg.text());});
+  page.on('requestfailed',req=>failedRequests.push({url:req.url(),failure:req.failure()}));
+  page.on('response',res=>{if(res.status()>=400)badResponses.push({url:res.url(),status:res.status()});});
   page.on('request',req=>{const url=new URL(req.url());calls.push(url.pathname);if(url.origin!==origin)external.push(req.url());});
   page.on('pageerror',err=>errors.push(err.message));
   await page.goto(origin);
@@ -33,6 +36,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.locator('#orb-ocr-file').setInputFiles({name:'sutra-question.png',mimeType:'image/png',buffer:png});
   await page.waitForFunction(()=>['completed','failed','refused'].includes(document.querySelector('#orb-ocr-status')?.dataset.state),null,{timeout:150000});
   const status=await page.locator('#orb-ocr-status').innerText();
+  if((await page.locator('#orb-ocr-status').getAttribute('data-state'))!=='completed')
+   console.error('OCR_BROWSER_FAIL_DIAGNOSTICS',JSON.stringify({status,diag,failedRequests,badResponses,ocrRequests:calls.filter(x=>x.includes('/ocr-assets/'))}));
   assert.equal(await page.locator('#orb-ocr-status').getAttribute('data-state'),'completed',status);
   const result=await page.locator('#orb-ocr-text').inputValue();
   assert.match(result,/SUTRA|OCR|123/i,'Actual pinned Tesseract returned text from a real image');
