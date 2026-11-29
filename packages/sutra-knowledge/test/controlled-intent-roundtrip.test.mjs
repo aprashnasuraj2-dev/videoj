@@ -19,7 +19,7 @@ test('re-pinning controlled text cannot hide baseline, type dimension, meaning, 
   ['CANDIDATE','STATUS_DRIFT',o=>o.status='APPROVED'],
   ['OBLIGATIONS','OBLIGATION_DRIFT',o=>o.obligations.empiricalValidity.state='VERIFIED']
  ]){const text=change(tag,fn),d=await detectControlledIntentDrift(a.intentText,a.intentPin,text,await casePin(text));assert.equal(d.status,'DRIFT_DETECTED');assert.ok(d.classes.includes(kind),kind);assert.equal(d.decisionAuthority,'NONE');}
- const rows=r.controlledText.trimEnd().split('\n'),duplicate=rows.concat(rows.slice(2)).join('\n')+'\n';
+ const rows=r.controlledText.trimEnd().split('\n'),candidateStart=rows.findIndex(x=>x.startsWith('CANDIDATE\t'));assert.ok(candidateStart>1);const duplicate=rows.concat(rows.slice(candidateStart)).join('\n')+'\n';
  await assert.rejects(detectControlledIntentDrift(a.intentText,a.intentPin,duplicate,await casePin(duplicate)),/CONTROLLED_INTENT_CANDIDATE/);
 });
 
