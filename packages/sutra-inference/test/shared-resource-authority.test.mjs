@@ -67,3 +67,34 @@ test('full 10000-operation bound advances cleanup amortized without retaining a 
  for(let i=0;i<total;i++){const id='op_'+i.toString(16).padStart(32,'0'),lease=a.reserve({providerId:'provider-a',investigationId:pin('9'),operationId:id,inputBytes:1,maxOutputTokens:1});a.settle(lease.leaseId);}
  const s=a.snapshot();assert.equal(s.operations.length,total);assert.equal(s.cleanup.queuedLeases,total);assert.equal(s.cleanup.cursor,total);assert.equal(s.cleanup.pendingFromCursor,0);assert.equal(s.cleanup.worstCaseRetainedEntries,20000);assert.equal(s.global.used.reservations,total);
 });
+
+test('entropy callback cannot reenter resource authority',()=>{
+ tick=0;seed=1;let a,attempted=0;
+ const req={providerId:'provider-a',investigationId:pin('a'),operationId:op('1'),inputBytes:10,maxOutputTokens:5};
+ a=make({randomBytes:n=>{if(++attempted===1)assert.throws(()=>a.reserve({...req,operationId:op('2')}),e=>e.code==='REENTRANT');return new Uint8Array(n).fill(seed++);}});
+ a.reserve(req);assert.equal(attempted,1);assert.equal(a.snapshot().global.used.reservations,1);
+});
+test('denied unique scope requests do not exhaust retained registries',()=>{
+ tick=0;seed=1;const a=make();
+ for(let i=0;i<1100;i++)assert.throws(()=>a.reserve({providerId:'provider-a',investigationId:'sha256:'+i.toString(16).padStart(64,'0'),operationId:op('1'),inputBytes:401,maxOutputTokens:1}),e=>e.code==='QUOTA');
+ assert.equal(a.snapshot().investigations.length,0);assert.equal(a.snapshot().operations.length,0);
+ a.reserve({providerId:'provider-a',investigationId:pin('a'),operationId:op('1'),inputBytes:1,maxOutputTokens:1});assert.equal(a.snapshot().operations.length,1);
+});
+test('contradictory late contact after local refusal is conservatively unknown',()=>{
+ tick=0;seed=1;const a=make(),r={providerId:'provider-a',investigationId:pin('a'),operationId:op('1'),inputBytes:1,maxOutputTokens:1};
+ const x=a.reserve(r);a.releaseBeforeEffect(x.leaseId);assert.equal(a.markUnknown(x.leaseId).state,'unknown-expired');
+ assert.throws(()=>a.reserve({...r,providerId:'provider-b'}),e=>e.code==='OUTCOME_UNKNOWN');
+});
+test('settlement rejects accessors without executing supplied getter',()=>{
+ tick=0;seed=1;const a=make(),x=a.reserve({providerId:'provider-a',investigationId:pin('a'),operationId:op('1'),inputBytes:1,maxOutputTokens:1});let reads=0;
+ assert.throws(()=>a.settle(x.leaseId,{get actualCostMicros(){reads++;return 0;}}),e=>e.code==='USAGE');assert.equal(reads,0);assert.equal(a.inspectLease(x.leaseId).active,true);
+ a.settle(x.leaseId,{actualCostMicros:0});assert.equal(a.inspectLease(x.leaseId).active,false);
+});
+test('late invoice sum stays exact beyond safe integer range',()=>{
+ const total=9010;let t=0,counter=1;
+ const a=createSharedResourceAuthority({globalLimits:limits(total+1,1,total+1,total+1,1),providerPolicies:[{providerId:'provider-a',limits:limits(total+1,1,total+1,total+1,1),defaultCostMicros:0}],investigationLimits:limits(total+1,1,total+1,total+1,1),operationLimits:limits(1,1,1,1,1),leaseTicks:1,randomBytes:n=>{const b=new Uint8Array(n);b[0]=counter&255;b[1]=(counter++>>8)&255;return b;},clock:()=>t});
+ const ids=[];for(let i=0;i<total;i++){ids.push(a.reserve({providerId:'provider-a',investigationId:pin('a'),operationId:'op_'+i.toString(16).padStart(32,'0'),inputBytes:1,maxOutputTokens:1}).leaseId);t++;}
+ for(const id of ids)a.settle(id,{actualCostMicros:1000000000000});
+ const s=a.snapshot().global.used;assert.equal(s.costOverflow,true);assert.equal(s.exactCostMicros.actual,'9010000000000000');assert.equal(s.committedCostMicros,Number.MAX_SAFE_INTEGER);assert.doesNotThrow(()=>JSON.stringify(a.snapshot()));
+ assert.throws(()=>a.reserve({providerId:'provider-a',investigationId:pin('a'),operationId:op('f'),inputBytes:1,maxOutputTokens:1}),e=>e.code==='QUOTA');
+});
