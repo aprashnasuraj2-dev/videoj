@@ -57,11 +57,11 @@ export function selectSpecialistRoutes(plan,routes){
  if(plan?.schema!=='sutra-specialist-composition/v1'||plan.decisionAuthority!=='NONE'||!dense(routes))fail('PLAN');
  const byId=new Map();
  for(const r of routes){
-  if(!plain(r)||!ID.test(r.id)||byId.has(r.id))fail('ROUTES');
+  if(!plain(r)||!ID.test(r.id)||byId.has(r.id)||!text(r.role,160))fail('ROUTES');
   byId.set(r.id,r);
  }
  return Object.freeze(plan.team.map(member=>{
-  const route=byId.get(member.id);if(!route)fail('ROUTE_MISSING');
+  const route=byId.get(member.id);if(!route||route.role!==member.role)fail('ROUTE_MISSING');
   // Preserve the exact already-approved route object; do not clone handles into
   // composition artifacts or invent a different model/provider identity.
   return route;
