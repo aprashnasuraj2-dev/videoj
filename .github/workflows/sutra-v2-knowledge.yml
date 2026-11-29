@@ -53,7 +53,7 @@ jobs:
         with:
           node-version: 24
       - name: Acceptance hardening regressions
-        run: node --test packages/sutra-knowledge/test/clarification-plan.test.mjs packages/sutra-knowledge/test/specialist-extract-review.test.mjs packages/sutra-knowledge/test/empirical-profile.test.mjs packages/sutra-knowledge/test/release-evidence-promotion.test.mjs packages/sutra-knowledge/test/paired-benchmark.test.mjs packages/sutra-knowledge/test/specialist-nl-pilot.test.mjs packages/sutra-knowledge/test/acceptance-pathways-and-review.test.mjs packages/sutra-knowledge/test/acceptance-corpus-economics-learner.test.mjs tools/sutra-evaluation/reproducible-build.test.mjs packages/sutra-knowledge/test/public-research-journeys.test.mjs packages/sutra-knowledge/test/statistical-power.test.mjs docs/sutra-v2/tools/evidence-delta.test.mjs packages/sutra-knowledge/test/matched-direct-comparison.test.mjs
+        run: node --test packages/sutra-knowledge/test/clarification-plan.test.mjs packages/sutra-knowledge/test/specialist-extract-review.test.mjs packages/sutra-knowledge/test/empirical-profile.test.mjs packages/sutra-knowledge/test/release-evidence-promotion.test.mjs packages/sutra-knowledge/test/paired-benchmark.test.mjs packages/sutra-knowledge/test/specialist-nl-pilot.test.mjs packages/sutra-knowledge/test/acceptance-pathways-and-review.test.mjs packages/sutra-knowledge/test/acceptance-corpus-economics-learner.test.mjs tools/sutra-evaluation/reproducible-build.test.mjs packages/sutra-knowledge/test/public-research-journeys.test.mjs packages/sutra-knowledge/test/statistical-power.test.mjs docs/sutra-v2/tools/evidence-delta.test.mjs packages/sutra-knowledge/test/matched-direct-comparison.test.mjs apps/sutra-v2/test/reviewed-operation-state.test.mjs packages/sutra-knowledge/test/integrated-performance-repeat.test.mjs
       - name: Execute matched independent arithmetic baseline
         run: node packages/sutra-knowledge/evaluation/matched-direct-comparison.mjs > "$RUNNER_TEMP/sutra-matched-direct-comparison.json"
       - name: Audit sole V2 execution queue
@@ -189,6 +189,10 @@ jobs:
         env:
           SUTRA_BENCHMARK_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
         run: node packages/sutra-knowledge/evaluation/integrated-system-performance.mjs
+      - name: Repeat integrated system performance in nine fresh processes
+        env:
+          SUTRA_BENCHMARK_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node packages/sutra-knowledge/evaluation/integrated-performance-repeat.mjs apps/sutra-v2/test-output/integrated-performance-repeat.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -208,6 +212,7 @@ jobs:
             sutra-external-human-evidence-matrix.json
             sutra-semantic-performance.json
             apps/sutra-v2/test-output/integrated-system-performance.json
+            apps/sutra-v2/test-output/integrated-performance-repeat.json
           if-no-files-found: error
       - name: Run full JavaScript knowledge regression before external formal dependency
         env:

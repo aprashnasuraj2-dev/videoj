@@ -162,3 +162,9 @@ test('reentrant entropy callback cannot exceed vault capacity or clear live prof
  armed=true;v.addProfile(input(7));assert.equal(v.list().length,8);
  assert.throws(()=>v.addProfile(input(8)),e=>e.code==='PROFILE_LIMIT');
 });
+
+test('removed and cleared opaque profile identifiers cannot be recycled by entropy collisions',()=>{
+ const v=createEphemeralCredentialVault({catalog,randomBytes:n=>new Uint8Array(n).fill(7)}),a=v.addProfile({providerId:'provider-a',label:'first',credential:canaryA});v.remove(a.handle);
+ assert.throws(()=>v.addProfile({providerId:'provider-a',label:'second',credential:canaryB}),e=>e.code==='RANDOM_COLLISION');assert.throws(()=>v.getHandle(a.profile.profileId),e=>e.code==='MISSING');
+ const w=createEphemeralCredentialVault({catalog,randomBytes:n=>new Uint8Array(n).fill(8)});w.addProfile({providerId:'provider-b',label:'first',credential:canaryB});w.clear();assert.throws(()=>w.addProfile({providerId:'provider-b',label:'next',credential:canaryA}),e=>e.code==='RANDOM_COLLISION');
+});

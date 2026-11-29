@@ -1,3 +1,4 @@
+import {reviewedOperationState} from './reviewed-operation-state.js';
 import {installPortableHistoryPanel} from './portable-history-panel.js';
 import {installObservationPanel} from './observation-panel.js';
 import {installHybridSemanticPanel} from './hybrid-semantic-panel.js';
@@ -468,7 +469,7 @@ function refresh(){
 }
 async function work(fn){
  if(busy)return;busy=true;const ticket=epoch;control();
- try{await fn(ticket);}catch(e){if(ticket===epoch)status('refused','REFUSED: '+(typeof e?.message==='string'&&/^(DRAFT|COMPILER|SEMANTIC|REVISION|CASE|RESTORE|CLARIFICATION|EXPRESSION|WORLD_GRID|COUNTERFACTUAL|BRANCH|TABLE|HISTORY|ACQUISITION|INTERVAL|BINOMIAL|FISHER|QUESTION|TEXT_FILE|PROBE_SUITE|EVIDENCE_RECOVERY|PROVENANCE|BINDING_SUGGESTION|MAPPING_REVIEW|MERGE_HISTORY)_[A-Z0-9_]{1,64}$/.test(e.message)?e.message:'invalid input or resource limit')+'.');}
+ try{await fn(ticket);}catch(e){if(ticket===epoch){const result=reviewedOperationState(e);status(result.state,result.message);}}
  finally{busy=false;control();}
 }
 async function loadGuidedCase(domain,corrected,ticket){
