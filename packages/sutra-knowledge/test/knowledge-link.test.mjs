@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createConsentInspector,ConsentError} from '../../sutra-consent/index.js';
-import {KNOWLEDGE_LINK_PROFILE,admitKnowledgeLinkText,knowledgeLinkDigest,loadKnowledgeLink} from '../knowledge-link.js';
+import {KNOWLEDGE_LINK_PROFILE,admitKnowledgeLinkText,knowledgeLinkDigest,loadKnowledgeLink,loadPinnedKnowledgeResource} from '../knowledge-link.js';
 
 const digest='sha256:'+'a'.repeat(64);
 const sample=()=>({
@@ -60,4 +60,20 @@ test('denial performs zero network contact',async()=>{
 test('loopback HTTP is accepted only for development',()=>{
  const x=sample();x.investigation.url='http://127.0.0.1:8787/investigation.json';x.dependsOn[0].url='http://localhost:8788/evidence.json';
  assert.equal(admitKnowledgeLinkText(JSON.stringify(x)).investigation.url.startsWith('http://127.0.0.1:'),true);
+});
+
+test('linked resource requires matching exact digest',async()=>{
+ const body=JSON.stringify({profile:'sutra-portable-investigation/v1',value:42});
+ const expected=await knowledgeLinkDigest(body);
+ const inspector=createConsentInspector({decide:()=>({decision:'allow',scope:'once'})});
+ const ok=await loadPinnedKnowledgeResource({url:'https://publisher.example/knowledge/investigation.json',expectedDigest:expected,inspector,fetchImpl:async()=>new Response(body,{status:200,headers:{'content-type':'application/json'}})});
+ assert.equal(ok.resourceDigest,expected);assert.equal(ok.value.value,42);
+ await assert.rejects(()=>loadPinnedKnowledgeResource({url:'https://publisher.example/knowledge/investigation.json',expectedDigest:'sha256:'+'0'.repeat(64),inspector,fetchImpl:async()=>new Response(body,{status:200,headers:{'content-type':'application/json'}})}),/KNOWLEDGE_LINK_PIN_MISMATCH/);
+});
+test('relative resources resolve against descriptor URL after load',async()=>{
+ const x=sample();x.investigation.url='./investigation.json';x.dependsOn[0].url='./source.json';
+ const body=JSON.stringify(x),inspector=createConsentInspector({decide:()=>({decision:'allow',scope:'once'})});
+ const loaded=await loadKnowledgeLink({url:'https://publisher.example/knowledge/link.json',inspector,fetchImpl:async()=>new Response(body,{status:200,headers:{'content-type':'application/json'}})});
+ assert.equal(loaded.link.investigation.url,'https://publisher.example/knowledge/investigation.json');
+ assert.equal(loaded.link.dependsOn[0].url,'https://publisher.example/knowledge/source.json');
 });
