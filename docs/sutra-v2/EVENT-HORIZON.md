@@ -1,5 +1,7 @@
 # SUTRA — EVENT HORIZON V2: adaptive frontend enhancement register
 
+> **UI IDEA INVENTORY, NOT A PARALLEL QUEUE.** Preserve its strongest visual and interaction concepts through [MASTER-CHECKLIST.md](MASTER-CHECKLIST.md) section E; do not trade UI quality for checklist simplification.
+
 **Created:** 2026-11-28. **Integration baseline:** PR #66, `2dfd08284d101ea809facef065672729ad1851a3` (not released). **Status:** 24 enhancement gates accepted for engineering scope (EH-A01–A12, EH-B01–B12); 76 remain open. **Acceptance head:** `71ab53b634ced6ac09398fd0c0f96b3dc642108f`, 16/16 PR workflows green. **Production decision:** unchanged NO-GO.
 
 **Mandate:** Intelligence takes the shape of the problem. The objective selects required capabilities; agents, tools, roles, models, publishers, task graphs and views remain independent. Zero, one, six or ten participants are valid when the admitted plan warrants them. No global cast, fixed station count or forced planner. Preserve and enhance inherited engineering rather than rebuild SUTRA from zero.
