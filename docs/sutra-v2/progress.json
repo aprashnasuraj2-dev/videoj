@@ -2199,6 +2199,20 @@
       "job": 141306169337,
       "conclusion": "failure",
       "qualification": "Legacy static artifact byte/count bound rejected OCR payload; new exact asset allowlist and upstream LSTM-only payload reduction retained."
+    },
+    {
+      "sourceRevision": "995d69ed9a74fa018a6999872f8451f39b43083b",
+      "run": 46250899690,
+      "job": 141308671160,
+      "conclusion": "failure",
+      "qualification": "OCR threat evidence named stale assertion; corrected at c6c78d8. Subsequent corpus upload failed after verification stopped."
+    },
+    {
+      "sourceRevision": "995d69ed9a74fa018a6999872f8451f39b43083b",
+      "run": 46250899690,
+      "job": 141308670908,
+      "conclusion": "failure",
+      "qualification": "320px/200% font-size reflow measured 341px document width. OCR summary fixed-width absolute position corrected at 0e902bd. Exact new revision verification required."
     }
   ],
   "reconciledDurableCandidate": {
@@ -3018,6 +3032,34 @@
       "sourceRevision": "61714c3c095ad254486b250c80cc84b0481dfdd2",
       "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/45788072332/job/139799827662",
       "description": "Shared-DAG simultaneous correction and withdrawal: 4 recomputed, 3 removed, 3 reused; dangling dependency refused without cache mutation; fresh and restored reports byte-identical. Integrated semantic/source-history/workspace acceptance open."
+    },
+    {
+      "id": "V2-DOM-003",
+      "sourceRevision": "f8aa72170c391ebdc9111422f97af2c08623ecf0",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46250095445/job/141306169752",
+      "description": "Actual browser public finance journey: two SEC reports, retained baseline and metric-definition revision expose disagreement without investment recommendation.",
+      "remaining": "Reconciled exact-head CI and full acceptance batch; no professional or clinical authority."
+    },
+    {
+      "id": "V2-DOM-004",
+      "sourceRevision": "f8aa72170c391ebdc9111422f97af2c08623ecf0",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46250095445/job/141306169752",
+      "description": "Actual browser EIA engineering journey distinguishes forecast from reported additions and hypothetical threshold; no engineering certification.",
+      "remaining": "Reconciled exact-head CI and full acceptance batch; no professional or clinical authority."
+    },
+    {
+      "id": "V2-DOM-006",
+      "sourceRevision": "f8aa72170c391ebdc9111422f97af2c08623ecf0",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46250095445/job/141306169752",
+      "description": "Actual finance and engineering journeys use the same local reviewed workspace and version transition architecture.",
+      "remaining": "Reconciled exact-head CI and full acceptance batch; no professional or clinical authority."
+    },
+    {
+      "id": "V2-DOM-007",
+      "sourceRevision": "f8aa72170c391ebdc9111422f97af2c08623ecf0",
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46250095445/job/141306169752",
+      "description": "Actual general and medical literature journeys retain scope disagreements using the same local workspace.",
+      "remaining": "Reconciled exact-head CI and full acceptance batch; no professional or clinical authority."
     }
   ],
   "reconciledCI": [
