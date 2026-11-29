@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {generateKeyPairSync,createHash,createPrivateKey,sign} from 'node:crypto';import {spawn} from 'node:child_process';
 import {casePin} from '../pinned-investigation.js';
-import {createDisclosureConsentInspector} from '../../sutra-consent/index.js';
+import {createDisclosureConsentInspector,createDisclosureBudget} from '../../sutra-consent/index.js';
 const consent=()=>createDisclosureConsentInspector({decide:()=> 'allow'});import {createAuthenticatedObservationClient,verifyAuthenticatedObservation,replayAuthenticatedAcquisitionPath,observationAncestry} from '../authenticated-acquisition.js';import {sealReviewedDraft,draftComparisonProposal} from '../reviewed-draft.js';import {sealInvestigationVersion} from '../investigation-revision.js';import {FACETS} from '../semantic-investigation.js';
 const pem=(k,type)=>k.export({format:'pem',type}).toString(),b64=b=>Buffer.from(b).toString('base64url');
 const child=String.raw`
@@ -125,4 +125,13 @@ test('authenticated replay refuses oversized ASCII and multibyte bundles even wi
  for(const authenticatedReceiptsText of ['x'.repeat(262145),'é'.repeat(131073)]){
   await assert.rejects(replayAuthenticatedAcquisitionPath({authenticatedReceiptsText,authenticatedReceiptsPin:'sha256:'+createHash('sha256').update(authenticatedReceiptsText).digest('hex')}),/BUNDLE_PIN/);
  }
+});
+
+test('authenticated acquisition consumes the same cumulative disclosure budget before egress',async t=>{
+ const k=generateKeyPairSync('ed25519'),url=await server(t,k),trustedKeys=[{keyId:'sensor_a',publicKey:pem(k.publicKey,'spki')}],classes={metadata:1000,source_text:1000,raw_binding:1000,derived_result:1000,private_field:1000};
+ const budget=createDisclosureBudget({maxBytes:1000,maxFields:4,perRecipientBytes:1000,perRecipientFields:4,maxClassBytes:classes});let contacts=0,n=1;
+ const inspector=createDisclosureConsentInspector({decide:()=> 'allow',budget,exposureClass:'raw_binding'});
+ const client=createAuthenticatedObservationClient({trustedKeys,consentInspector:inspector,randomBytes:size=>Buffer.alloc(size,n++),fetchImpl:(u,init)=>{contacts++;return fetch(u,init);}});
+ const first=await client.collect({endpointUrl:url,actionId:'read',sourceId:'source'});assert.equal(first.authentication,'ED25519_SIGNER_AND_CHALLENGE_VERIFIED');assert.equal(contacts,1);assert.equal(budget.snapshot().used.fields,4);
+ await assert.rejects(client.collect({endpointUrl:url,actionId:'read2',sourceId:'source'}),e=>e.code==='EXHAUSTED');assert.equal(contacts,1,'exhausted disclosure budget must refuse before second observation POST');
 });
