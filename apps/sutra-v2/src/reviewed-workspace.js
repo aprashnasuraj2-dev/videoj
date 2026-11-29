@@ -474,12 +474,12 @@ async function work(fn){
 // Autonomous browser OCR admission is a local user-supplied source import, not
 // an approval to believe its contents or contact a model. Preserve the existing
 // reviewed-workspace revision/invalidation and source capacity rules.
-export async function admitLocalOCRSource(candidate,{questionCandidate=''}={}){
+export async function admitLocalOCRSource(candidate,{questionCandidate='',isCurrent=()=>true}={}){
  if(!candidate||Object.keys(candidate).sort().join(',')!=='id,lineage,text'||candidate.lineage!=='unverified_local_ocr'||
     typeof candidate.id!=='string'||!/^ocr_[a-f0-9]{32}$/.test(candidate.id)||
     typeof candidate.text!=='string'||!candidate.text.trim()||candidate.text.length>16384||
     /[\r\u0000\ud800-\udfff]/u.test(candidate.text)||
-    typeof questionCandidate!=='string'||questionCandidate.length>1000)return {status:'refused',reason:'OCR_CONTRACT'};
+    typeof questionCandidate!=='string'||questionCandidate.length>1000||typeof isCurrent!=='function'||!isCurrent())return {status:'refused',reason:'OCR_CONTRACT'};
  if(busy||sources.length>=8||sources.some(s=>s.id===candidate.id)||
     researchSourceHandoff.read()||['source-id','lineage','source-text'].some(id=>by(id)?.value.trim()))return {status:'refused',reason:'OCR_WORKSPACE_BUSY'};
  busy=true;const ticket=epoch;control();
@@ -488,7 +488,7 @@ export async function admitLocalOCRSource(candidate,{questionCandidate=''}={}){
   const question=existing||questionCandidate.trim()||'Investigate the user-supplied image as unverified source text.';
   const proposedSources=[...sources,{id:candidate.id,lineage:candidate.lineage,text:candidate.text}];
   await sealReviewedDraft(JSON.stringify({version:1,question,sources:proposedSources,bindings}));
-  if(ticket!==epoch||busy!==true)return {status:'refused',reason:'OCR_STALE'};
+  if(ticket!==epoch||busy!==true||!isCurrent())return {status:'refused',reason:'OCR_STALE'};
   sources=proposedSources;
   if(!existing)by('question').value=question;
   invalidate('Local image OCR automatically added as unverified source text. No source truth, semantic interpretation or numeric binding assumed.');
