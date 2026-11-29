@@ -39,8 +39,8 @@ export function createHostOperationBoundary({authenticator,session,authority,ope
   return c;
  }
  return Object.freeze({
-  async perform({investigationId,operationId,adapterId,intent,intentKind='contact',inspector,signal,resourcePlan}={},effect){
-   if(typeof effect!=='function'||!['contact','disclosure'].includes(intentKind))fail('EFFECT');
+  async perform({investigationId,operationId,adapterId,intent,intentKind='contact',inspector,signal,resourcePlan,dispatchMode='automatic'}={},effect){
+   if(typeof effect!=='function'||!['contact','disclosure'].includes(intentKind)||!['automatic','explicit'].includes(dispatchMode))fail('EFFECT');
    const id=identity({investigationId,operationId,adapterId}),c=await current(),binding=witnessedIntentPin(intent,intentKind);
    const now=clock();if(!Number.isSafeInteger(now)||now<0||c.expiresAt<=now)fail('SESSION_EXPIRED');
    let authorityCapability,operationCapability,resourceTicket,contacted=false,completed=false;
@@ -57,10 +57,17 @@ export function createHostOperationBoundary({authenticator,session,authority,ope
     return await guarded.perform(intent,async(approvedIntent,activeSignal)=>{
      const again=await current();if(!same(c,again))fail('SESSION_CHANGED');
      if(resourcePlan!==undefined){if(!resourceGovernance)fail('RESOURCE_GOVERNANCE');resourceTicket=resourceGovernance.reserve(resourcePlan);}
-     await operationAuthority.begin(operationCapability);contacted=true;emit('dispatching',id);
+     let dispatchStarted=false;
+     const markDispatch=async()=>{
+      if(dispatchStarted)fail('DISPATCH_ALREADY_STARTED');
+      const latest=await current();if(!same(c,latest))fail('SESSION_CHANGED');
+      await operationAuthority.begin(operationCapability);dispatchStarted=true;contacted=true;emit('dispatching',id);
+     };
+     if(dispatchMode==='automatic')await markDispatch();
      let value;
-     try{value=await effect(approvedIntent,activeSignal);}
-     catch(error){try{await operationAuthority.unknown(operationCapability);emit('unknown',id);}catch{}try{if(resourceTicket)resourceGovernance.markUnknown(resourceTicket);}catch{}throw error;}
+     try{value=await effect(approvedIntent,activeSignal,markDispatch);}
+     catch(error){if(contacted){try{await operationAuthority.unknown(operationCapability);emit('unknown',id);}catch{}try{if(resourceTicket)resourceGovernance.markUnknown(resourceTicket);}catch{}}throw error;}
+     if(!contacted)fail('DISPATCH_NOT_STARTED');
      const completionPin=pin(JSON.stringify(['sutra-observed-operation-completion/v1',id.operationId,binding,id.adapterId]));
      await operationAuthority.settle(operationCapability,completionPin);
      if(resourceTicket)resourceGovernance.settle(resourceTicket);
