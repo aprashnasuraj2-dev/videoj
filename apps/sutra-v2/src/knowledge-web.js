@@ -54,6 +54,7 @@ function card(dep,index){
 }
 function render(loaded){
  current=loaded;const link=loaded.link,u=new URL(loaded.resource);
+ by('knowledge-investigation-verify').textContent='Verify investigation bytes';delete by('knowledge-investigation-verify').dataset.state;
  by('knowledge-claim-label').textContent=link.claim.label;
  by('knowledge-claim-state').textContent=link.claim.status;by('knowledge-claim-state').dataset.state=link.claim.status;
  by('knowledge-origin').textContent=u.origin;by('knowledge-digest').textContent=loaded.resourceDigest;
