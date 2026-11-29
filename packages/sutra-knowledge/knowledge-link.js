@@ -18,11 +18,33 @@ const exact=(x,keys,code)=>{if(!plain(x)||Object.keys(x).length!==keys.length||!
 const text=(v,max=240)=>typeof v==='string'&&v.trim().length>0&&v.length<=max&&!/[\u0000-\u001f\u007f]/.test(v)&&!/[\ud800-\udfff]/u.test(v);
 const ident=v=>typeof v==='string'&&ID.test(v);
 const hash=v=>typeof v==='string'&&HASH.test(v);
-function resource(v){
+function resource(v,{relative=false}={}){
+ if(typeof v!=='string'||v.length>2048||/[\u0000-\u001f\u007f]/.test(v))fail('URL');
+ if(relative&&(/^\.\/[A-Za-z0-9._~!function resource(v){
  if(typeof v!=='string'||v.length>2048||/[\u0000-\u001f\u007f]/.test(v))fail('URL');
  let u;try{u=new URL(v);}catch{fail('URL');}
  const loop=['localhost','127.0.0.1','[::1]'].includes(u.hostname);
  if(u.username||u.password||u.hash||u.protocol!=='https:'&&!(u.protocol==='http:'&&loop))fail('URL');
+ return u.href;
+}'()*+,;=:@%/-]+$/.test(v)||/^\/[A-Za-z0-9._~!function resource(v){
+ if(typeof v!=='string'||v.length>2048||/[\u0000-\u001f\u007f]/.test(v))fail('URL');
+ let u;try{u=new URL(v);}catch{fail('URL');}
+ const loop=['localhost','127.0.0.1','[::1]'].includes(u.hostname);
+ if(u.username||u.password||u.hash||u.protocol!=='https:'&&!(u.protocol==='http:'&&loop))fail('URL');
+ return u.href;
+}'()*+,;=:@%/-]+$/.test(v))){
+  if(v.includes('..')||v.includes('//'))fail('URL');
+  return v;
+ }
+ let u;try{u=new URL(v);}catch{fail('URL');}
+ const loop=['localhost','127.0.0.1','[::1]'].includes(u.hostname);
+ if(u.username||u.password||u.hash||u.protocol!=='https:'&&!(u.protocol==='http:'&&loop))fail('URL');
+ return u.href;
+}
+function resolvedResource(v,base){
+ if(!v.startsWith('./')&&!v.startsWith('/'))return v;
+ const u=new URL(v,base);
+ if(u.origin!==new URL(base).origin)fail('URL');
  return u.href;
 }
 function snapshot(value){
@@ -41,7 +63,7 @@ export function admitKnowledgeLinkValue(input){
  exact(x,['profile','id','title','investigation','claim','dependsOn','unresolved','operations'],'ROOT');
  if(x.profile!==KNOWLEDGE_LINK_PROFILE||!ident(x.id)||!text(x.title,160))fail('IDENTITY');
  exact(x.investigation,['url','digest'],'INVESTIGATION');
- const investigation={url:resource(x.investigation.url),digest:x.investigation.digest};
+ const investigation={url:resource(x.investigation.url,{relative:true}),digest:x.investigation.digest};
  if(!hash(investigation.digest))fail('INVESTIGATION');
  exact(x.claim,['id','label','status'],'CLAIM');
  if(!ident(x.claim.id)||!text(x.claim.label,320)||!STATUS.has(x.claim.status))fail('CLAIM');
@@ -51,7 +73,7 @@ export function admitKnowledgeLinkValue(input){
   exact(d,['id','url','digest','scope','meaning','lineage'],'DEPENDENCY');
   if(!ident(d.id)||depIds.has(d.id)||!hash(d.digest)||!text(d.scope,160)||!text(d.meaning,160)||!text(d.lineage,160))fail('DEPENDENCY');
   depIds.add(d.id);
-  return {id:d.id,url:resource(d.url),digest:d.digest,scope:d.scope.trim(),meaning:d.meaning.trim(),lineage:d.lineage.trim()};
+  return {id:d.id,url:resource(d.url,{relative:true}),digest:d.digest,scope:d.scope.trim(),meaning:d.meaning.trim(),lineage:d.lineage.trim()};
  });
  if(!Array.isArray(x.unresolved)||x.unresolved.length>32)fail('UNRESOLVED');
  const unresolvedIds=new Set();
@@ -82,6 +104,7 @@ export async function loadKnowledgeLink({url,inspector,fetchImpl=fetch,signal,ti
   url:target,fetchImpl,maxBytes:KNOWLEDGE_LINK_MAX_BYTES,signal,timeoutMs,withDigest:true
  });
  const admitted=admitKnowledgeLinkValue(response.value);
- return freeze({link:admitted,resource:target,resourceDigest:'sha256:'+response.sha256,bytes:response.bytes,
+ const resolved=freeze({...admitted,investigation:{...admitted.investigation,url:resolvedResource(admitted.investigation.url,target)},dependsOn:admitted.dependsOn.map(d=>({...d,url:resolvedResource(d.url,target)}))});
+ return freeze({link:resolved,resource:target,resourceDigest:'sha256:'+response.sha256,bytes:response.bytes,
   qualification:'Exact public descriptor bytes were fetched after consent and validated. This does not establish publisher identity, source truth, freshness or empirical independence.'});
 }
