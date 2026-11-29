@@ -11,7 +11,7 @@ function quantile(p){
  let a=-10,b=10;for(let i=0;i<80;i++){const m=(a+b)/2;if(cdf(m)<p)a=m;else b=m;}return (a+b)/2;
 }
 export function planTwoGroupPower({effect,sd,alpha=0.05,targetPower=0.8,attrition=0,multiplicity=1}={}){
- if(!isFinitePositive(Math.abs(effect))||!isFinitePositive(sd)||!Number.isFinite(alpha)||alpha<1e-6||alpha>=0.5||!Number.isFinite(targetPower)||targetPower<=0.5||targetPower>=0.99999||!Number.isFinite(attrition)||attrition<0||attrition>=0.9||!Number.isSafeInteger(multiplicity)||multiplicity<1||multiplicity>1000)throw RangeError('POWER_PROFILE');
+ if(typeof effect!=='number'||!isFinitePositive(Math.abs(effect))||!isFinitePositive(sd)||!Number.isFinite(alpha)||alpha<1e-6||alpha>=0.5||!Number.isFinite(targetPower)||targetPower<=0.5||targetPower>=0.99999||!Number.isFinite(attrition)||attrition<0||attrition>=0.9||!Number.isSafeInteger(multiplicity)||multiplicity<1||multiplicity>1000)throw RangeError('POWER_PROFILE');
  const adjustedAlpha=alpha/multiplicity,critical=quantile(1-adjustedAlpha/2),d=Math.abs(effect)/sd;
  if(!isFinitePositive(d)||d<1e-5||d>1000)throw RangeError('POWER_EFFECT_RANGE');
  const achieved=n=>{const shift=d*Math.sqrt(n/2);return cdf(-critical-shift)+1-cdf(critical-shift);};
