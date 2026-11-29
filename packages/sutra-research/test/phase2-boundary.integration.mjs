@@ -11,6 +11,9 @@ import {createHistoryWitnessClient} from '../../sutra-knowledge/history-witness-
 import {authorityGenerationPin,openWitnessedAuthority} from '../../sutra-knowledge/witnessed-authority.js';
 import {openOperationAuthority} from '../../sutra-inference/storage/postgres-operation-authority.mjs';
 import {createHostOperationBoundary} from '../../sutra-runtime/host-operation-boundary.mjs';
+import {createResourceGovernance} from '../../sutra-runtime/resource-governance.mjs';
+import {createSharedResourceAuthority} from '../../sutra-inference/shared-resource-authority.js';
+import {createDisclosureBudget} from '../../sutra-consent/disclosure-budget.js';
 import {runTaskGraph} from '../../sutra-runtime/investigation-tasks.js';
 import {createTaskRecoveryCheckpoint} from '../../sutra-runtime/execution-recovery.js';
 import {sealRoleArtifact} from '../../sutra-knowledge/role-artifact-provenance.js';
@@ -20,6 +23,7 @@ import {bindAuthenticatedRecoveryStore} from '../storage/authenticated-recovery-
 const url=process.env.SUTRA_TEST_POSTGRES;
 if(!url||new URL(url).pathname!=='/sutra_ci'||!['127.0.0.1','localhost'].includes(new URL(url).hostname))throw Error('Disposable loopback sutra_ci required');
 const pin=n=>'sha256:'+BigInt(n).toString(16).padStart(64,'0');
+const op=n=>'op_'+BigInt(n).toString(16).padStart(32,'0');
 const pem=k=>k.export({format:'pem',type:k.type==='private'?'pkcs8':'spki'}).toString();
 
 async function startWitness(t,{context,genesis,authority,witness}){
@@ -78,7 +82,18 @@ test('combined authenticated witness, durable lifecycle, no-fallback and recover
  });
  const session=await authenticator.authenticate(signedEnvelope({privateKey:issuer.privateKey,keyId,issuer:issuerId,audience,...principal,generation:1,sessionId:'session-generation-1'}));
  const operationAuthority=openOperationAuthority(pool,{namespace,principalPin,leaseMs:300000}),states=[];
- const boundary=createHostOperationBoundary({authenticator,session,authority:hostA,operationAuthority,clock,onState:e=>states.push(e)});
+ const resourceLimits={maxReservations:20,maxCostMicros:10000,maxInputBytes:100000,maxOutputTokens:10000,maxConcurrent:10};
+ let resourceSeed=1;const inferenceAuthority=createSharedResourceAuthority({
+  globalLimits:resourceLimits,providerPolicies:[{providerId:'provider-a',limits:resourceLimits,defaultCostMicros:10}],
+  investigationLimits:resourceLimits,operationLimits:{...resourceLimits,maxReservations:1,maxConcurrent:1},
+  leaseTicks:60000,randomBytes:n=>new Uint8Array(n).fill(resourceSeed++),clock
+ });
+ const researchUsed={searches:0,documents:0,reservedBytes:0,reservedCostMicros:0};
+ const researchAuthorization={assertActive(){},reserve(kind,{bytes,costMicros=0}){if(kind==='search')researchUsed.searches++;if(kind==='document')researchUsed.documents++;researchUsed.reservedBytes+=bytes;researchUsed.reservedCostMicros+=costMicros;},usage(){return {...researchUsed};}};
+ const disclosureBudget=createDisclosureBudget({maxBytes:1000,maxFields:50,perRecipientBytes:500,perRecipientFields:25,maxClassBytes:{metadata:1000,source_text:500,raw_binding:500,derived_result:500,private_field:100}});
+ const resourceGovernance=createResourceGovernance({inferenceAuthority,researchAuthorization,disclosureBudget});
+ const boundary=createHostOperationBoundary({authenticator,session,authority:hostA,operationAuthority,resourceGovernance,clock,onState:e=>states.push(e)});
+ const resources=n=>({inference:{providerId:'provider-a',investigationId:investigation,operationId:op(n),inputBytes:20,maxOutputTokens:10,estimatedCostMicros:10},research:[{kind:'document',bytes:40,costMicros:2}],disclosures:[{recipient:'https://example.com',bytes:8,fields:1,exposureClass:'metadata'}]});
  const allowDisclosure=createDisclosureConsentInspector({decide:()=>({decision:'allow',scope:'once'})});
  const denyDisclosure=createDisclosureConsentInspector({decide:()=>({decision:'deny',scope:'once'})});
  const allowContact=createConsentInspector({decide:()=>({decision:'allow',scope:'once'})});
@@ -88,13 +103,13 @@ test('combined authenticated witness, durable lifecycle, no-fallback and recover
  let effects=0;
  await assert.rejects(boundary.perform({
   investigationId:investigation,operationId:pin(201),adapterId:'model-provider',intentKind:'disclosure',
-  intent:disclosure('modelCall',pin(301),'denied'),inspector:denyDisclosure
+  intent:disclosure('modelCall',pin(301),'denied'),inspector:denyDisclosure,resourcePlan:resources(1)
  },async()=>{effects++;}),e=>e.code==='CONSENT_DENIED');
  assert.equal(effects,0);assert.equal((await operationAuthority.status(pin(201))).state,'not_contacted');
 
  await assert.rejects(boundary.perform({
   investigationId:investigation,operationId:pin(202),adapterId:'research-model',intentKind:'disclosure',
-  intent:disclosure('researchCall',pin(302),'unknown'),inspector:allowDisclosure
+  intent:disclosure('researchCall',pin(302),'unknown'),inspector:allowDisclosure,resourcePlan:resources(2)
  },async()=>{effects++;throw Error('lost upstream response');}));
  assert.equal(effects,1);assert.equal((await operationAuthority.status(pin(202))).state,'unknown');
 
@@ -105,7 +120,7 @@ test('combined authenticated witness, durable lifecycle, no-fallback and recover
  assert.equal(fallbackEffects,0,'same logical operation cannot fallback through a different adapter after unknown');
 
  const completed=await boundary.perform({
-  investigationId:investigation,operationId:pin(203),adapterId:'external-mcp',intent:contact('known'),inspector:allowContact
+  investigationId:investigation,operationId:pin(203),adapterId:'external-mcp',intent:contact('known'),inspector:allowContact,resourcePlan:resources(3)
  },async()=>{effects++;return {ok:true};});
  assert.deepEqual(completed,{ok:true});
  assert.equal((await boundary.inspect({investigationId:investigation,operationId:pin(203),adapterId:'external-mcp'})).outcomeState,'verified_complete');
@@ -125,12 +140,17 @@ test('combined authenticated witness, durable lifecycle, no-fallback and recover
 
  let lateEffects=0;
  const late=boundary.perform({
-  investigationId:investigation,operationId:pin(204),adapterId:'source-mcp',intent:contact('late-result'),inspector:allowContact
+  investigationId:investigation,operationId:pin(204),adapterId:'source-mcp',intent:contact('late-result'),inspector:allowContact,resourcePlan:resources(4)
  },async()=>{lateEffects++;await hostB.rotate();return {private:'late result'};});
  await assert.rejects(late,e=>['STALE_ANCHOR','AUTHORITY_BLOCKED','CONTACT_FAILED','CANCELLED'].includes(e.code));
  assert.equal(lateEffects,1);
  assert.equal((await operationAuthority.status(pin(204))).state,'settled','known remote completion remains recorded even when stale publication is denied');
  assert.equal(hostA.snapshot().mode,'blocked');
+ const governed=resourceGovernance.snapshot();
+ assert.equal(governed.inference.global.used.reservations,3,'denied consent must not reserve inference resources');
+ assert.equal(governed.inference.states.unknown,1,'lost research response keeps one inference operation unknown');
+ assert.equal(governed.research.documents,3);assert.equal(governed.disclosure.used.fields,3);
+ assert.equal(Object.hasOwn(governed,'total'),false,'resource dimensions must never collapse into one score');
  await assert.rejects(boundRecovery.claim({pin:checkpoint.pin,version,recoveryProfile}),e=>e.code==='GENERATION');
 
  const nextView=hostB.snapshot().trustedView;
