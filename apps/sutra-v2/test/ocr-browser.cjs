@@ -36,7 +36,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   assert.equal(await page.locator('#orb-autonomous-objective').inputValue(),'','Existing objective remains unchanged before review');
   assert.equal(await page.locator('#orb-ocr-text').isVisible(),false);
   await page.getByRole('button',{name:'Extract text on this device'}).click();
-  await page.waitForFunction(()=>['completed','failed'].includes(document.querySelector('#orb-ocr-status')?.dataset.state),{timeout:150000});
+  await page.waitForFunction(()=>['completed','failed'].includes(document.querySelector('#orb-ocr-status')?.dataset.state),null,{timeout:150000});
   const status=await page.locator('#orb-ocr-status').innerText();
   assert.equal(await page.locator('#orb-ocr-status').getAttribute('data-state'),'completed',status);
   const result=await page.locator('#orb-ocr-text').inputValue();
