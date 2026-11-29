@@ -230,7 +230,7 @@ test('durable cost reservation, overrun and unknown invoice accounting are conse
  await b.reconcile(key(1),actual);
  rows=await view(n2);const root=rows.find(r=>r.kind==='global');
  assert.equal(root.reserved_cost,'20');assert.equal(root.actual_cost,'0');assert.equal(root.overrun_cost,'0');
- assert.throws(()=>b.claim(key(2),{...resources(),estimatedCostMicros:1000000000001}),e=>e.code==='RESOURCES');
+ await assert.rejects(b.claim(key(2),{...resources(),estimatedCostMicros:1000000000001}),e=>e.code==='RESOURCES');
 });
 
 function researchManifest(){
