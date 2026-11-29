@@ -1,59 +1,80 @@
 // Common trusted-host lifecycle for effectful model, research, MCP and source calls.
 // It composes authenticated principal sessions, independently witnessed authority,
-// exact consent intent and a durable metadata-only operation ledger.
+// exact consent intent and the established five-scope durable operation authority.
+// Operational "units" are always one contact attempt; token, monetary and
+// disclosure budgets remain separate authorities with their own dimensions.
+import {createHash} from 'node:crypto';
 import {bindWitnessedConsent,witnessedIntentPin} from '../sutra-knowledge/witnessed-authority.js';
-import {classifyOutcomeState} from './outcome-state.js';
 
-const PIN=/^sha256:[a-f0-9]{64}$/, OP=/^op_[a-f0-9]{32}$/, ADAPTER=/^[a-z][a-z0-9-]{0,47}$/;
+const PIN=/^sha256:[a-f0-9]{64}$/, ADAPTER=/^[a-z][a-z0-9-]{0,63}$/;
 const fail=code=>{throw Object.assign(Error('Host operation boundary refused ('+code+').'),{code});};
 const methods=(x,names)=>x&&typeof x==='object'&&names.every(k=>typeof Object.getOwnPropertyDescriptor(x,k)?.value==='function');
 const same=(a,b)=>a.principalPin===b.principalPin&&a.generation===b.generation&&a.sessionId===b.sessionId&&a.expiresAt===b.expiresAt;
+const pin=text=>'sha256:'+createHash('sha256').update(text).digest('hex');
 const identity=x=>{
- if(!x||typeof x!=='object'||Array.isArray(x)||Reflect.ownKeys(x).length!==3||!PIN.test(x.investigationId)||!OP.test(x.operationId)||!ADAPTER.test(x.adapterId))fail('IDENTITY');
+ if(!x||typeof x!=='object'||Array.isArray(x)||Reflect.ownKeys(x).length!==3||
+  typeof x.investigationId!=='string'||!PIN.test(x.investigationId)||
+  typeof x.operationId!=='string'||!PIN.test(x.operationId)||
+  typeof x.adapterId!=='string'||!ADAPTER.test(x.adapterId))fail('IDENTITY');
  return Object.freeze({investigationId:x.investigationId,operationId:x.operationId,adapterId:x.adapterId});
 };
-export function createHostOperationBoundary({authenticator,session,authority,store,purpose='external_contact',onState,clock=Date.now,maxCapabilityMs=60000}={}){
- if(!methods(authenticator,['assertCurrent'])||!methods(authority,['snapshot','issue','perform','revoke'])||!methods(store,['claim','markContactStarted','complete','markUnknown','releaseBeforeEffect','inspect'])||typeof purpose!=='string'||!purpose.length||purpose.length>64||onState!==undefined&&typeof onState!=='function'||typeof clock!=='function'||!Number.isSafeInteger(maxCapabilityMs)||maxCapabilityMs<1||maxCapabilityMs>300000)fail('CONFIG');
- const emit=(state,detail)=>{try{onState?.(Object.freeze({state,...detail}));}catch{/* telemetry has no authority */}};
+const canonical=state=>({
+ reserved:'awaiting_approval',dispatching:'running',unknown:'outcome_unknown',
+ settled:'verified_complete',not_contacted:'refused'
+})[state]??'failed';
+
+export function createHostOperationBoundary({authenticator,session,authority,operationAuthority,purpose='external_contact',onState,clock=Date.now,maxCapabilityMs=60000}={}){
+ if(!methods(authenticator,['assertCurrent'])||
+  !methods(authority,['snapshot','issue','perform','revoke'])||
+  !methods(operationAuthority,['reserve','begin','unknown','cancel','settle','status'])||
+  typeof operationAuthority.principalPin!=='string'||!PIN.test(operationAuthority.principalPin)||
+  typeof purpose!=='string'||!purpose.length||purpose.length>64||
+  onState!==undefined&&typeof onState!=='function'||typeof clock!=='function'||
+  !Number.isSafeInteger(maxCapabilityMs)||maxCapabilityMs<1||maxCapabilityMs>300000)fail('CONFIG');
+ const emit=(state,detail)=>{try{onState?.(Object.freeze({state,outcomeState:canonical(state),...detail}));}catch{/* telemetry has no authority */}};
  async function current(){
   const c=await authenticator.assertCurrent(session),a=authority.snapshot();
-  if(a.mode!=='ready'||a.principalPin!==c.principalPin||a.generation!==c.generation)fail('AUTHORITY');
+  if(a.mode!=='ready'||a.principalPin!==c.principalPin||a.generation!==c.generation||operationAuthority.principalPin!==c.principalPin)fail('AUTHORITY');
   return c;
  }
  return Object.freeze({
   async perform({investigationId,operationId,adapterId,contact,inspector,signal}={},effect){
    if(typeof effect!=='function')fail('EFFECT');
    const id=identity({investigationId,operationId,adapterId}),c=await current(),binding=witnessedIntentPin(contact);
-   let capability;const now=clock();if(!Number.isSafeInteger(now)||now<0||c.expiresAt<=now)fail('SESSION_EXPIRED');
-   try{capability=await authority.issue({purpose,binding,expiresAt:Math.min(c.expiresAt,now+maxCapabilityMs)});}
+   const now=clock();if(!Number.isSafeInteger(now)||now<0||c.expiresAt<=now)fail('SESSION_EXPIRED');
+   let authorityCapability,operationCapability,contacted=false,completed=false;
+   try{authorityCapability=await authority.issue({purpose,binding,expiresAt:Math.min(c.expiresAt,now+maxCapabilityMs)});}
    catch{fail('AUTHORITY');}
-   let claimed=false,contacted=false,completed=false;
    try{
-    const admitted=await store.claim(c,id);claimed=admitted===true;
-    if(!claimed)fail('DUPLICATE_OPERATION');
-    emit('awaiting_approval',{...id,outcomeState:'awaiting_approval'});
-    const guarded=bindWitnessedConsent({authority,capability,inspector,purpose,binding});
-    const value=await guarded.perform(contact,async(intent,activeSignal)=>{
+    operationCapability=await operationAuthority.reserve({
+     operationId:id.operationId,investigationPin:id.investigationId,
+     provider:id.adapterId,kind:id.adapterId,requestPin:binding,units:1
+    });
+    if(!operationCapability)fail('DUPLICATE_OPERATION');
+    emit('reserved',id);
+    const guarded=bindWitnessedConsent({authority,capability:authorityCapability,inspector,purpose,binding});
+    return await guarded.perform(contact,async(intent,activeSignal)=>{
      const again=await current();if(!same(c,again))fail('SESSION_CHANGED');
-     await store.markContactStarted(c,id);contacted=true;emit('running',{...id,outcomeState:'running'});
-     let result;
-     try{result=await effect(intent,activeSignal);}
-     catch(error){throw error;}
-     await store.complete(c,id);completed=true;emit('verified_complete',{...id,outcomeState:'verified_complete'});return result;
+     await operationAuthority.begin(operationCapability);contacted=true;emit('dispatching',id);
+     let value;
+     try{value=await effect(intent,activeSignal);}
+     catch(error){try{await operationAuthority.unknown(operationCapability);emit('unknown',id);}catch{}throw error;}
+     const completionPin=pin(JSON.stringify(['sutra-observed-operation-completion/v1',id.operationId,binding,id.adapterId]));
+     await operationAuthority.settle(operationCapability,completionPin);completed=true;emit('settled',id);return value;
     },{signal});
-    return value;
    }catch(error){
-    if(claimed&&!contacted){
-     try{await store.releaseBeforeEffect(c,id);emit('refused',{...id,outcomeState:'refused'});}catch{/* conservative persisted reservation */}
-    }else if(claimed&&!completed){
-     try{await store.markUnknown(c,id);emit('outcome_unknown',{...id,outcomeState:'outcome_unknown'});}catch{/* conservative persisted reservation */}
+    if(operationCapability&&!contacted){
+     try{await operationAuthority.cancel(operationCapability);emit('not_contacted',id);}catch{/* unresolved reservation remains conservative */}
+    }else if(operationCapability&&contacted&&!completed){
+     try{await operationAuthority.unknown(operationCapability);emit('unknown',id);}catch{/* durable dispatch/expiry remains conservative */}
     }
     throw error;
-   }finally{try{authority.revoke(capability);}catch{}}
+   }finally{try{authority.revoke(authorityCapability);}catch{}}
   },
   async inspect({investigationId,operationId,adapterId}={}){
-   const c=await current(),row=await store.inspect(c,identity({investigationId,operationId,adapterId}));
-   return row?Object.freeze({...row,outcomeState:row.outcomeState??classifyOutcomeState({status:row.persistedState})}):null;
+   const id=identity({investigationId,operationId,adapterId});await current();
+   const row=await operationAuthority.status(id.operationId);
+   return Object.freeze({...row,adapterId:id.adapterId,outcomeState:canonical(row.state)});
   }
  });
 }
