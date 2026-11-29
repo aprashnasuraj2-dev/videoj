@@ -9,7 +9,7 @@ PAIR={
  'contradicts':({'claim','hypothesis','candidate_interpretation','observation','quantity','derived_value'},{'claim','hypothesis','candidate_interpretation','observation','quantity','derived_value'}),
  'defines':({'claim','hypothesis','question','candidate_interpretation','decision','plan','quantity','derived_value','computation'},{'definition'}),
  'observes':({'claim','hypothesis','quantity','derived_value','candidate_interpretation'},{'observation'}),
- 'derives_from':({'quantity','derived_value','computation','claim','proof','revision'},{'source','evidence','observation','quantity','derived_value','computation','assumption','definition','claim','proof','receipt'}),
+ 'derives_from':({'evidence','quantity','derived_value','computation','claim','proof','revision'},{'source','evidence','observation','quantity','derived_value','computation','assumption','definition','claim','proof','receipt'}),
  'assumes':({'claim','hypothesis','candidate_interpretation','decision','plan','proof','quantity','derived_value','computation','revision'},{'assumption'}),
  'answers':({'claim','candidate_interpretation','decision'},{'question'}),
  'decides':({'decision'},{'claim','hypothesis','candidate_interpretation','contradiction','question','quantity','derived_value','computation'}),

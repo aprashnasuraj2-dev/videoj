@@ -20,7 +20,7 @@ const pairRules=Object.freeze({
  contradicts:[new Set(['claim','hypothesis','candidate_interpretation','observation','quantity','derived_value']),new Set(['claim','hypothesis','candidate_interpretation','observation','quantity','derived_value'])],
  defines:[new Set(['claim','hypothesis','question','candidate_interpretation','decision','plan','quantity','derived_value','computation']),new Set(['definition'])],
  observes:[new Set(['claim','hypothesis','quantity','derived_value','candidate_interpretation']),new Set(['observation'])],
- derives_from:[new Set(['quantity','derived_value','computation','claim','proof','revision']),new Set(['source','evidence','observation','quantity','derived_value','computation','assumption','definition','claim','proof','receipt'])],
+ derives_from:[new Set(['evidence','quantity','derived_value','computation','claim','proof','revision']),new Set(['source','evidence','observation','quantity','derived_value','computation','assumption','definition','claim','proof','receipt'])],
  assumes:[new Set(['claim','hypothesis','candidate_interpretation','decision','plan','proof','quantity','derived_value','computation','revision']),new Set(['assumption'])],
  answers:[new Set(['claim','candidate_interpretation','decision']),new Set(['question'])],
  decides:[new Set(['decision']),new Set(['claim','hypothesis','candidate_interpretation','contradiction','question','quantity','derived_value','computation'])],

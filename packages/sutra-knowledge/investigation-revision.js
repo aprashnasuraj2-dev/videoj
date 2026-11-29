@@ -75,6 +75,7 @@ export async function projectInvestigationObjectGraph(versionText,expectedPin){
   add(sourceId,'source',source.digest,'DECLARED_SOURCE_BYTES','recorded');
   add(evidenceId,'evidence',source.digest,'REVIEWED_SOURCE_BYTES','reviewed',[sourceId]);
   edge(evidenceId,sourceId,'provenance',false,'REVIEWED_CONTRACT');
+  edge(evidenceId,sourceId,'derives_from',true,'SOURCE_BYTE_DEPENDENCY');
  }
  for(const binding of contract.bindings){
   const evidenceId=evidenceIds.get(binding.span.sourceId);if(!evidenceId)fail('OBJECT_GRAPH_SOURCE');
