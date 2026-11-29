@@ -33,7 +33,7 @@ export function snapshotContactConfig(value,keys,code){
  return result;
 }
 export function validateExternalMcpConfig(value){
- value=snapshotContactConfig(value,['url','inspector','fetchImpl'],'MCP_CONFIG');
+ value=snapshotContactConfig(value,['url','inspector','fetchImpl','beforeDispatch'],'MCP_CONFIG');
  if(typeof value.url!=='string'||value.url.length>2048||/[\u0000-\u0020\u007f]/.test(value.url))fail('MCP_URL','External MCP requires a fixed complete endpoint URL.');
  let parsed;
  try{parsed=new URL(value.url);}catch{fail('MCP_URL','External MCP endpoint URL is invalid.');}
@@ -41,9 +41,9 @@ export function validateExternalMcpConfig(value){
  if(parsed.username||parsed.password||parsed.search||parsed.hash||parsed.pathname!=='/mcp'||parsed.protocol!=='https:'&&!(parsed.protocol==='http:'&&loopback))fail('MCP_URL','External MCP requires a fixed HTTPS /mcp endpoint (HTTP loopback for tests).');
  let inspector;
  try{inspector=pinConsentInspector(value.inspector);}catch{fail('MCP_CONFIG','External MCP requires an explicit consent inspector.');}
- const fetchImpl=value.fetchImpl;
- if(fetchImpl!==undefined&&typeof fetchImpl!=='function')fail('MCP_CONFIG','External MCP transport must be callable.');
- return Object.freeze({url:parsed.href,origin:parsed.origin,inspector,fetchImpl:fetchImpl??fetch});
+ const fetchImpl=value.fetchImpl,beforeDispatch=value.beforeDispatch;
+ if(fetchImpl!==undefined&&typeof fetchImpl!=='function'||beforeDispatch!==undefined&&typeof beforeDispatch!=='function')fail('MCP_CONFIG','External MCP transport and dispatch hook must be callable.');
+ return Object.freeze({url:parsed.href,origin:parsed.origin,inspector,fetchImpl:fetchImpl??fetch,beforeDispatch:beforeDispatch??(async()=>{})});
 }
 export function createExternalReadMcp(options,{signal}={}){
  const {url,origin,inspector,fetchImpl}=validateExternalMcpConfig(options);
@@ -58,7 +58,7 @@ export function createExternalReadMcp(options,{signal}={}){
   active?.addEventListener('abort',cancel,{once:true});if(active?.aborted)cancel();
   const timeout=setTimeout(cancel,5000),id=++sequence,attempt=fence.begin();let status='failed';
   try{
-   const {bytes}=await readBoundedResponse({url,fetchImpl:(...args)=>{attempt.dispatch();return fetchImpl(...args);},signal:controller.signal,maxBytes:notification?0:32768,init:{
+   const {bytes}=await readBoundedResponse({url,fetchImpl:async(...args)=>{await beginDispatch();attempt.dispatch();return fetchImpl(...args);},signal:controller.signal,maxBytes:notification?0:32768,init:{
     method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json, text/event-stream','MCP-Protocol-Version':'2025-06-18'},
     body:JSON.stringify({jsonrpc:'2.0',...(notification?{}:{id}),method,params})
    },inspect:response=>{
