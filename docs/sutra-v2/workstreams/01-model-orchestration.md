@@ -111,3 +111,9 @@ Database-required profile policies now join global/provider/version reservations
 ## Phase 2 — known precontact durable release
 
 Separate durable terminal state for provably uncontacted acknowledged claims. Release only active counts, retain call and byte/token reservations and consumed identity. Stale/expired/cancelled before entering actual transport may use bounded host cleanup; lost guard acknowledgement or actual contact cannot. Exact terminal conflicts and real approved-route integration tested. CI pending.
+
+### Phase 2 provider-origin retention — 2026-11-29
+
+Candidate implementation: optional private result history is integrated at the actual protocol workspace admission boundary. Exact request/response bytes, decoded proposal, existing wire receipt and investigation/invocation/profile/model identity are sealed into immutable append-only entries. A retained earlier snapshot detects replacement of an entire rehashed prefix. Credential/profile replacement invalidates pending plans and preserves old source contracts and history bytes; old credentials never enter the history. Every current response metadata field is checked for live canaries before retention. Defaults remain non-retaining and no network authority is reconstructed from export.
+
+Three focused tests pass locally, including real loopback TCP through distinct OpenAI-compatible and Ollama protocol routes, opposite proposals compiled over unchanged source evidence, stale-plan no-contact, independent Python wire reconstruction, six repinned or rehashed history mutants, opt-in/bounds/canary controls, and concurrent completion with pre-contact capacity refusal. Exact CI is required before ORCH-006 promotion. The local whole inference command additionally encountered the existing unsupported-filesystem refusal in local-invocation-fence tests; that refusal was not relaxed. Supported CI/Linux regression remains mandatory.

@@ -1,3 +1,4 @@
+import {createPrivateResultHistory} from './result-history.js';
 // Extensible protocol registry, layered over the existing ephemeral vault and budget workspace.
 // There is deliberately no default network exchange or live credential UI. The caller owns
 // the trusted transport and must separately enforce consent, tenant and egress/DNS policies.
@@ -72,8 +73,8 @@ function endpoint(input,transportClass){
  }else stop('TRANSPORT_CLASS');
  return url.href;
 }
-export function createProtocolWorkspace({connections,adapters=[],exchange,globalLimits,defaultProfileLimits,providerLimits,dispatchGuard,dispatchReconcile,dispatchRelease,leaseTicks,randomBytes,clock}={}){
- if(!Array.isArray(connections)||connections.length<1||connections.length>8||!dense(connections)||!Array.isArray(adapters)||adapters.length>8||!dense(adapters)||typeof exchange!=='function')stop('CONFIG');
+export function createProtocolWorkspace({connections,adapters=[],exchange,globalLimits,defaultProfileLimits,providerLimits,dispatchGuard,dispatchReconcile,dispatchRelease,leaseTicks,randomBytes,clock,retainResultHistory=false}={}){
+ if(!Array.isArray(connections)||connections.length<1||connections.length>8||!dense(connections)||!Array.isArray(adapters)||adapters.length>8||!dense(adapters)||typeof exchange!=='function'||typeof retainResultHistory!=='boolean')stop('CONFIG');
  const registry=new Map(builtin.map(x=>[x.id,Object.freeze({...x})]));
  for(const a of adapters){
   if(!closed(a,['id','encode','decode'])||typeof a.id!=='string'||!ID.test(a.id)||registry.has(a.id)||typeof a.encode!=='function'||typeof a.decode!=='function')stop('ADAPTER');
@@ -85,9 +86,10 @@ export function createProtocolWorkspace({connections,adapters=[],exchange,global
   if(!closed(c,connectionKeys)||typeof c.id!=='string'||!ID.test(c.id)||map.has(c.id)||!str(c.label,64)||!registry.has(c.protocol)||!Array.isArray(c.models)||c.models.length<1||c.models.length>16||!dense(c.models)||c.models.some(x=>typeof x!=='string'||!MODEL.test(x))||new Set(c.models).size!==c.models.length)stop('CONNECTION');
   map.set(c.id,Object.freeze({...c,endpoint:endpoint(c.endpoint,c.transportClass),models:Object.freeze([...c.models])}));
  }
+ const history=retainResultHistory?createPrivateResultHistory():null,wireCaptures=new Map();
  const transports=[...map.values()].map(connection=>({providerId:connection.id,send:async({providerId,model,credential,operation},{signal}={})=>{
   if(signal?.aborted)stop('CANCELLED');
-  if(providerId!==connection.id||!connection.models.includes(model)||!closed(operation,['wireText','outputCap'])||!str(operation.wireText,131072)||!size(operation.outputCap,1,8192))stop('REQUEST');
+  if(providerId!==connection.id||!connection.models.includes(model)||!closed(operation,history?['wireText','outputCap','retentionId']:['wireText','outputCap'])||!str(operation.wireText,131072)||!size(operation.outputCap,1,8192))stop('REQUEST');
   // Credentials are intentionally supplied only to the injected host exchange;
   // never to encode/decode, model messages, graph, or returned records.
   const raw=await exchange(Object.freeze({connectionId:connection.id,protocol:connection.protocol,transportClass:connection.transportClass,endpoint:connection.endpoint,model,credential,bodyText:operation.wireText,maxOutputTokens:operation.outputCap}),{signal});
@@ -99,6 +101,7 @@ export function createProtocolWorkspace({connections,adapters=[],exchange,global
   const [requestDigest,responseDigest]=await Promise.all([wireDigest(operation.wireText),wireDigest(raw.bodyText)]);
   if(signal?.aborted)stop('CANCELLED');
   const wireReceipt={schema:'sutra-provider-wire-receipt/v1',providerId,protocol:connection.protocol,endpoint:connection.endpoint,model,requestDigest,responseDigest,inputBytes:bytes(operation.wireText),reportedOutputTokens:decoded.outputTokens,authority:'NONE'};
+  if(history){const capture=wireCaptures.get(operation.retentionId);if(!capture)stop('HISTORY_CAPTURE');workspace.admitOperation(parsed);workspace.admitOperation(raw.bodyText);capture.responseText=raw.bodyText;capture.receipt=wireReceipt;}
   return {actualInputBytes:wireReceipt.inputBytes,actualOutputTokens:decoded.outputTokens,value:{text:decoded.text,wireReceipt}};
  }}));
  const workspace=createProviderWorkspace({catalog:[...map.values()].map(({id,label,models,capabilities})=>({id,label,models,...(capabilities===undefined?{}:{capabilities})})),transports,globalLimits,defaultProfileLimits,providerLimits,dispatchGuard,dispatchReconcile,dispatchRelease,leaseTicks,randomBytes,clock});
@@ -114,6 +117,7 @@ export function createProtocolWorkspace({connections,adapters=[],exchange,global
   const operation=workspace.admitOperation(safeOperation(input.operation));
   const wireText=registry.get(c.protocol).encode(Object.freeze({model,operation,maxOutputTokens}));
   if(!str(wireText,131072)||bytes(wireText)>131072)stop('REQUEST_SIZE');
+  if(history&&bytes(wireText)>12000)stop('HISTORY_REQUEST_LIMIT');
   workspace.admitOperation(wireText);
   const decodedWire=parseUniqueJson(wireText,{maxChars:131072,maxDepth:32});
   workspace.admitOperation(decodedWire);
@@ -129,16 +133,27 @@ export function createProtocolWorkspace({connections,adapters=[],exchange,global
    if(signal?.aborted)stop('CANCELLED');
    if(consumed)stop('CONSUMED');
    fence();consumed=true;
-   const result=await workspace.execute({handle,model,inputBytes,maxOutputTokens,operation:{wireText,outputCap:maxOutputTokens}},{signal,investigationVersion,invocationId,assertDispatchCurrent});
+   const reservation=history?.reserve(),retentionId=history?crypto.randomUUID():null,capture={};
+   if(history)wireCaptures.set(retentionId,capture);
+   try{
+   const result=await workspace.execute({handle,model,inputBytes,maxOutputTokens,operation:{wireText,outputCap:maxOutputTokens,...(history?{retentionId}:{})}},{signal,investigationVersion,invocationId,assertDispatchCurrent});
    if(signal?.aborted)stop('CANCELLED');fence();
    const {text,wireReceipt}=result.value;
    if(!wireReceipt||wireReceipt.providerId!==profile.providerId||wireReceipt.endpoint!==c.endpoint||wireReceipt.protocol!==c.protocol||wireReceipt.model!==model||wireReceipt.inputBytes!==inputBytes)stop('WIRE_RECEIPT');
-   return Object.freeze({...result,value:Object.freeze({text}),wireReceipt});
+   let retainedResult=null;
+   if(history){
+    if(!capture.responseText||JSON.stringify(capture.receipt)!==JSON.stringify(wireReceipt))stop('HISTORY_CAPTURE');
+    retainedResult=await history.append(reservation,{profileId:profile.profileId,providerId:profile.providerId,model,investigationVersion:investigationVersion??null,invocationId:invocationId??null,maxOutputTokens,requestText:wireText,responseText:capture.responseText,valueText:text,receipt:wireReceipt});
+    if(signal?.aborted)stop('CANCELLED');fence();
+   }
+   return Object.freeze({...result,value:Object.freeze({text}),wireReceipt,...(retainedResult?{retainedResult}:{})});
+   }finally{if(history){wireCaptures.delete(retentionId);history.release(reservation);}}
   }});
  }
  return Object.freeze({...workspace,transportMode:'injected-protocol-laboratory',
   connections:Object.freeze([...map.values()].map(({id,label,protocol,transportClass,models})=>Object.freeze({id,label,protocol,transportClass,models}))),
   prepareRequest,
+  ...(history?{exportResultHistory:()=>history.snapshot()}:{}),
   async execute(input,{signal,investigationVersion,invocationId,assertDispatchCurrent}={}){
    if(signal?.aborted)stop('CANCELLED');
    return prepareRequest(input,{investigationVersion,invocationId}).execute({signal,assertDispatchCurrent});

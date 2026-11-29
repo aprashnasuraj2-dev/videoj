@@ -58,7 +58,16 @@ jobs:
       - name: Verify typed investigation task runtime
         run: node --test packages/sutra-runtime/test/investigation-tasks.test.mjs packages/sutra-runtime/test/execution-events.test.mjs packages/sutra-runtime/test/investigation-stress.test.mjs
       - name: Run bounded inference and opaque credential boundary tests
+        env:
+          SUTRA_PROVIDER_HISTORY_OUTPUT: ${{ runner.temp }}/sutra-provider-result-history
         run: node --test packages/sutra-inference/test/*.test.mjs
+      - name: Preserve exact provider-rotation history and independent replay
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-provider-result-history
+          path: ${{ runner.temp }}/sutra-provider-result-history
+          if-no-files-found: warn
       - name: Verify council orchestration and operator integration before external formal tool download
         run: node --test packages/sutra-consent/test/consent.test.mjs packages/sutra-knowledge/test/approved-expression-council.test.mjs packages/sutra-knowledge/test/hybrid-investigation.test.mjs packages/sutra-knowledge/test/agent-council.test.mjs packages/sutra-knowledge/test/expression-council.test.mjs packages/sutra-knowledge/test/expression-review-answers.test.mjs packages/sutra-knowledge/test/local-council-config.test.mjs packages/sutra-knowledge/test/local-council-runner.test.mjs packages/sutra-knowledge/test/local-hybrid-runner.test.mjs packages/sutra-knowledge/test/mixed-council-runner.test.mjs packages/sutra-knowledge/test/binding-suggestions.test.mjs packages/sutra-knowledge/test/binding-suggestion-request.test.mjs packages/sutra-knowledge/test/local-binding-runner.test.mjs
       - name: Execute threat-register runtime and API regressions
