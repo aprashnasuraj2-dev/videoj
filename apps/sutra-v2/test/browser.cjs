@@ -1829,6 +1829,25 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   await assumptionPage.locator('.assumption-panel').scrollIntoViewIfNeeded();await assumptionPage.screenshot({path:path.join(output,'assumption-resolved.png'),fullPage:false});
   await assumptionStep('start','SUPPORTED');assert.equal(await assumptionPage.locator('#debug-assumption-limit').inputValue(),'1/1');
   assert.deepEqual(assumptionErrors,[]);assert.deepEqual(assumptionExternal,[]);await assumptionPage.close();
+  // Actual unified workspace, same compiler and no external contact for public domains.
+  for(const domain of ['finance','engineering','general_research','medical_research']){
+   const p=await browser.newPage({viewport:{width:390,height:844},acceptDownloads:true}),faults=[],outside=[];
+   p.on('pageerror',e=>faults.push(e.message));p.on('request',r=>{if(new URL(r.url()).origin!==origin)outside.push(r.url());});
+   await p.goto(origin);await p.locator('#review-open').click();await p.locator('#review-sample-panel > summary').click();
+   const state=x=>p.waitForFunction(s=>document.querySelector('#review-status').dataset.state===s&&!document.querySelector('#review-reset').disabled,x);
+   await p.locator('#review-public-'+domain).click();await state('sample_ready');
+   assert.match(await p.locator('#review-sample-description').innerText(),/Public historical numeric transcriptions/);
+   await p.locator('#review-semantic-run').click();await state('semantic_ready');
+   const initial=await p.locator('#review-studio-state').innerText();
+   assert.match(initial,['finance','engineering'].includes(domain)?/AGREEMENT ON SUPPLIED CONDITIONAL OUTCOMES/:/DIVERGENT CONDITIONAL OUTCOMES/);
+   if(['finance','engineering'].includes(domain)){
+    await p.locator('#review-semantic-retain').click();await p.locator('#review-public-'+domain+'-revised').click();await state('sample_ready');
+    await p.locator('#review-correspondence').check();await p.locator('#review-semantic-run').click();await state('semantic_ready');
+    assert.match(await p.locator('#review-studio-state').innerText(),/DIVERGENT CONDITIONAL OUTCOMES/);
+   }
+   assert.deepEqual(faults,[]);assert.deepEqual(outside,[]);await p.close();
+  }
+  console.log('PASS: public finance, engineering, general research and medical literature run through actual unified local reviewed workspace; metric/observation revisions preserve divergence, no external contact.');
   const offlinePage=await browser.newPage({viewport:{width:360,height:800},acceptDownloads:true}),offlineErrors=[],offlineExternal=[];
   offlinePage.on('pageerror',e=>offlineErrors.push(e.message));offlinePage.on('request',r=>{if(new URL(r.url()).origin!==origin)offlineExternal.push(r.url());});
   await offlinePage.goto(origin);await offlinePage.locator('.offline-verifier > summary').click();

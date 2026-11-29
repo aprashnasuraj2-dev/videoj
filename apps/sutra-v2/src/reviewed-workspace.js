@@ -1,3 +1,4 @@
+import {guidedPublicResearchCase} from '../../../packages/sutra-knowledge/examples/public-research-journeys.mjs';
 import {reviewedOperationState} from './reviewed-operation-state.js';
 import {installPortableHistoryPanel} from './portable-history-panel.js';
 import {installObservationPanel} from './observation-panel.js';
@@ -74,7 +75,7 @@ function markHistorySaveUnknown(attempted){
  durableHistoryStatus('unknown','Save outcome unknown: the host may have published the attempted digest. Verify this digest or a separately retained current digest using Read before another write. Local history was not replaced.');
 }
 const tableFields=['table-text','table-source','table-lineage','table-inspect','table-row','table-column','table-id','table-kind','table-unit','table-scope','table-dim-l','table-dim-m','table-dim-t','table-add','table-stage','table-clear'];
-const controls=['question','source-id','lineage','source-text','source-add','source-pick','select-text','binding-id','kind','unit','scope','dim-l','dim-m','dim-t','binding-add','seal','left','right','op','generate','proposal','run','export','export-pin','reset','batch-add','batch-run','batch-export','batch-clear','candidate-id','source-revise-pick','source-revise-text','source-revise','expression','expression-generate','sample-finance','sample-finance-corrected','sample-engineering','sample-engineering-corrected','sample-statistics','sample-statistics-corrected','sample-two-groups','sample-two-groups-corrected'];
+const controls=['question','source-id','lineage','source-text','source-add','source-pick','select-text','binding-id','kind','unit','scope','dim-l','dim-m','dim-t','binding-add','seal','left','right','op','generate','proposal','run','export','export-pin','reset','batch-add','batch-run','batch-export','batch-clear','candidate-id','source-revise-pick','source-revise-text','source-revise','expression','expression-generate','sample-finance','sample-finance-corrected','sample-engineering','sample-engineering-corrected','sample-statistics','sample-statistics-corrected','sample-two-groups','sample-two-groups-corrected','public-finance','public-finance-revised','public-engineering','public-engineering-revised','public-general_research','public-medical_research'];
 function status(state,message){by('status').dataset.state=state;by('status').textContent=message;}
 function control(){
  draftCheckpointControl();sessionCheckpointControl();
@@ -472,17 +473,18 @@ async function work(fn){
  try{await fn(ticket);}catch(e){if(ticket===epoch){const result=reviewedOperationState(e);status(result.state,result.message);}}
  finally{busy=false;control();}
 }
-async function loadGuidedCase(domain,corrected,ticket){
- const c=await guidedLivingCase(domain,corrected);if(ticket!==epoch)return;
+async function loadGuidedCase(domain,corrected,ticket,publicCase=false){
+ const c=await (publicCase?guidedPublicResearchCase(domain,corrected):guidedLivingCase(domain,corrected));if(ticket!==epoch)return;
  const d=structuredClone(c.draft);sources=d.sources;bindings=d.bindings;by('question').value=d.question;
- invalidate('Synthetic example loaded; selections are predefined, not independently reviewed.');refresh();
+ invalidate((publicCase?'Public historical':'Synthetic')+' example loaded; selections are predefined, not independently reviewed.');refresh();
  sealed={contractText:c.contractText,pin:c.pin};stagedProposals=structuredClone(c.proposals);
- annotations=new Map(c.candidates.map(a=>[a.id,{meaning:a.meaning,binding:a.binding,facets:{}}]));
+ annotations=new Map(c.candidates.map(a=>[a.id,{meaning:a.meaning,binding:a.binding,facets:{},...(a.generatedFacets?{generatedFacets:a.generatedFacets}:{})}]));
  by('pin').textContent=c.pin;by('contract').textContent=c.contractText;
- by('sample-description').textContent=c.title+' · '+(corrected?c.change:'Baseline version. Retain it before loading the corrected example.')+' '+c.qualification;
- renderBatch();status('sample_ready','Synthetic example staged and sealed. Evaluate meanings to inspect conditional results.');
+ by('sample-description').textContent=c.title+' · '+(corrected?c.change:'Baseline version. Retain it before loading the revised example.')+' '+c.qualification+(publicCase?' Sources: '+c.sourceManifest.map(x=>x.id+': '+(x.url??'declared assumption')+' · '+x.locator).join(' | '):'');
+ renderBatch();status('sample_ready',(publicCase?'Public historical':'Synthetic')+' example staged and sealed. Evaluate meanings to inspect conditional results.');
 }
 for(const domain of ['finance','engineering','statistics','two-groups'])for(const corrected of [false,true])by('sample-'+domain+(corrected?'-corrected':'')).onclick=()=>work(ticket=>loadGuidedCase(domain,corrected,ticket));
+for(const domain of ['finance','engineering','general_research','medical_research']){by('public-'+domain).onclick=()=>work(ticket=>loadGuidedCase(domain,false,ticket,true));if(['finance','engineering'].includes(domain))by('public-'+domain+'-revised').onclick=()=>work(ticket=>loadGuidedCase(domain,true,ticket,true));}
 by('question').addEventListener('input',()=>invalidate('Question changed. Re-seal before evaluating a proposal.'));
 by('source-add').onclick=()=>work(async ticket=>{
  const offer=researchSourceHandoff.read(),row={id:by('source-id').value,lineage:by('lineage').value,text:by('source-text').value};

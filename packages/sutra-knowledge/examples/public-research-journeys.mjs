@@ -30,6 +30,49 @@ const medical={
  candidates:[{id:'overall_view',meaning:'Overall reported adjusted interval is below the neutral value',expression:'[ou]<[on]',facet:'population',refs:['ou','on']},{id:'subgroup_view',meaning:'No respiratory support subgroup reported interval is below the neutral value',expression:'[su]<[sn]',facet:'population',refs:['su','sn']}],
  withdrawal:'subgroup',expected:['CONDITIONALLY_SATISFIED','CONDITIONALLY_REFUTED']
 };
+
+// Public documents are normalized numerical transcriptions; no publisher authentication
+// or full-document extraction is inferred. "Revised" changes the question's metric
+// or observation condition, not the issuer's historical filings.
+const finance=(revised=false)=>({
+ domain:'finance',question:'Did the reported financial performance increase from FY2023 to FY2024?',
+ sources:[
+ card('sales','apple_issuer','FY2025 Form 10-K comparative figures, USD million; FY2023 net sales: 383285; FY2024 net sales: 391035;','https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm','Consolidated statements of operations, FY2023 and FY2024 comparative columns'),
+ card('income','apple_issuer','FY2024 Form 10-K, USD million; FY2023 operating income: 114301; FY2024 operating income: 123216; FY2023 net income: 96995; FY2024 net income: 93736;','https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm','Consolidated statements of operations, printed page 29')],
+ bindings:[bind('s23','sales','383285',type('apple_net_sales','currency_amount','USD_million')),bind('s24','sales','391035',type('apple_net_sales','currency_amount','USD_million')),bind('i23','income',revised?'96995':'114301',type(revised?'apple_net_income':'apple_operating_income','currency_amount','USD_million')),bind('i24','income',revised?'93736':'123216',type(revised?'apple_net_income':'apple_operating_income','currency_amount','USD_million'))],
+ candidates:[{id:'sales_view',meaning:'Reported consolidated net sales increased',expression:'[s24]>[s23]',facet:'definition',refs:['s23','s24']},{id:'income_view',meaning:revised?'Reported consolidated net income increased':'Reported consolidated operating income increased',expression:'[i24]>[i23]',facet:'definition',refs:['i23','i24']}],
+ withdrawal:'income',expected:['CONDITIONALLY_SATISFIED',revised?'CONDITIONALLY_REFUTED':'CONDITIONALLY_SATISFIED'],
+ title:'Apple historical financial reporting',change:'Change income definition from operating income to net income; no restatement of issuer data.'
+});
+const engineering=(revised=false)=>({
+ domain:'engineering',question:'Did US utility-scale battery power capacity additions in calendar 2024 exceed the hypothetical 12 GW threshold?',
+ sources:[
+ card('planned','eia_generator_inventory','June 2024 preliminary inventory: full-year battery additions conditional on all planned projects: 15 GW;','https://www.eia.gov/todayinenergy/detail.php?id=62864','Plans for changes in capacity; June 2024 inventory'),
+ card('observed','eia_generator_inventory','January 2025 preliminary inventory: reported new battery storage capacity in 2024: 10.4 GW;','https://www.eia.gov/todayinenergy/detail.php?id=64705','Reported calendar 2024 additions, not energy capacity or accredited firm capacity'),
+ card('threshold','analyst_assumption','Hypothetical comparison threshold: 12 GW; ',null,'Analyst assumption, not a standard or certification requirement')],
+ bindings:[bind('plan','planned','15',type('us_battery_2024','capacity','GW')),...(revised?[bind('observ','observed','10.4',type('us_battery_2024','capacity','GW'))]:[]),bind('limit','threshold','12',type('us_battery_2024','capacity','GW'))],
+ candidates:[{id:'plan_view',meaning:'Conditional full-year plan exceeds threshold',expression:'[plan]>[limit]',facet:'condition',refs:['plan','limit']},{id:'observed_view',meaning:revised?'Reported full-year additions exceed threshold':'Planning proxy exceeds threshold (not yet observed)',expression:revised?'[observ]>[limit]':'[plan]>[limit]',facet:'condition',refs:revised?['observ','limit']:['plan','limit']}],
+ withdrawal:'observed',expected:['CONDITIONALLY_SATISFIED',revised?'CONDITIONALLY_REFUTED':'CONDITIONALLY_SATISFIED'],
+ title:'US utility-scale battery additions',change:'Replace planning proxy with later preliminary reported additions; GW power, not GWh energy.'
+});
+function specFor(domain,revised=false){
+ if(domain==='finance')return finance(revised);
+ if(domain==='engineering')return engineering(revised);
+ if(domain==='general_research')return {...general,title:'US population scope',change:'Review resident versus apportionment definitions.'};
+ if(domain==='medical_research')return {...medical,title:'Historical randomized-trial literature',change:'Review overall versus subgroup reported intervals; no clinical guidance.'};
+ throw Error('PUBLIC_JOURNEY_DOMAIN');
+}
+export async function guidedPublicResearchCase(domain,revised=false){
+ const spec=specFor(domain,revised),sources=spec.sources.map(({id,lineage,text})=>({id,lineage,text})),bindings=spec.bindings.map(({id,sourceId,token,type})=>({id,sourceId,type,...span(sources.find(s=>s.id===sourceId),token)}));
+ const draft={version:1,question:spec.question,sources,bindings},{contractText,pin}=await sealReviewedDraft(JSON.stringify(draft)),proposals=[],candidates=[];
+ for(const c of spec.candidates){
+  const compiled=await compileReviewedExpression(contractText,pin,c.expression);proposals.push({id:c.id,proposalText:compiled.proposalText});
+  const generatedFacets={definition:{statement:c.meaning,references:c.refs.map(id=>({kind:'binding',id}))},[c.facet]:{statement:c.meaning,references:c.refs.map(id=>({kind:'binding',id}))}};
+  candidates.push({id:c.id,meaning:c.meaning,binding:c.refs[0],formula:c.expression,generatedFacets});
+ }
+ return {domain,revised,draft,contractText,pin,proposals,candidates,title:spec.title,change:spec.change,expected:spec.expected,sourceManifest:spec.sources.map(({id,url,locator,text})=>({id,url,locator,text})),qualification:'Public historical numeric transcriptions; not full documents or independently qualified review. Predefined selections, no investment, engineering or clinical authority.'};
+}
+
 function span(source,token){
  // Match complete number tokens, not prefixes of other decimal values.
  const escaped=token.split('.').join('\\.');
@@ -50,7 +93,7 @@ async function create(spec){
  return sealInvestigationVersion({previousDigest:null,contractText,contractPin:pin,batchText,annotationText,annotationPin:await casePin(annotationText)});
 }
 export async function runPublicResearchJourney(domain){
- const spec=domain==='general_research'?general:domain==='medical_research'?medical:null;if(!spec)throw Error('PUBLIC_JOURNEY_DOMAIN');
+ const spec=specFor(domain,['finance','engineering'].includes(domain));
  const initial=await create(spec),wire=JSON.parse(initial.versionText),contract=JSON.parse(wire.contractText);
  const reviewText=JSON.stringify({version:1,domain,objective:spec.question,contractPin:wire.contractPin,asOf:'2026-11-29T00:00:00.000Z',maxAgeDays:365,reviews:contract.sources.map(s=>({sourceId:s.id,review:{sourceDigest:s.digest}}))});
  const sourceReview=await reviewSpecialistContract({contractText:wire.contractText,contractPin:wire.contractPin,reviewText,reviewPin:await casePin(reviewText)});
