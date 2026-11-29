@@ -3,6 +3,7 @@ import {updateMaster} from './master.js';
 import {openWorkspaceCheckpoint,exportWorkspaceCheckpoint} from '../../../packages/sutra-knowledge/workspace-checkpoint.js';
 import {createHistoryHostClient} from './history-host.js';
 import {installReviewedMergePanel} from './reviewed-merge-panel.js';
+import {exportStreamingReviewEvidence} from '../../../packages/sutra-knowledge/streaming-review-evidence.js';
 import {openDraftCheckpoint,exportDraftCheckpoint} from '../../../packages/sutra-knowledge/draft-checkpoint.js';
 import {admitLocalBindingConfig,recoverLocalBindingPlan,verifyLocalBindingTransfer,LOCAL_BINDING_VERSION} from '../../../packages/sutra-knowledge/local-binding-config.js';
 import {previewBindingSuggestions,applyReviewedBindingSuggestions} from '../../../packages/sutra-knowledge/binding-suggestions.js';
@@ -56,7 +57,10 @@ const activeQuestionSides=()=>questionMode()?questionSides:questionSides.slice(0
 let tablePreview=null,tableSelections=[],history=null,acquisitionCurrent=null,intervalCurrent=null,binomialCurrent=null,fisherCurrent=null;
 const historyHost=createHistoryHostClient();
 let historyComparison=null,mergeControl=()=>{};
-let streamingCurrent=null,streamingController=null;
+let streamingCurrent=null,streamingController=null,streamReviewCurrent=null;
+const streamReviewSection=document.createElement('div'),streamReviewText=document.createElement('pre');streamReviewText.id='review-stream-review-result';streamReviewText.setAttribute('role','status');
+for(const [id,label] of [['run','Link witnesses to declared ambiguity review'],['export','Export witness review evidence'],['export-pin','Export separate review digest']]){const button=document.createElement('button');button.type='button';button.id='review-stream-review-'+id;button.textContent=label;button.disabled=true;streamReviewSection.append(button);}
+streamReviewSection.append(streamReviewText);by('stream-result').after(streamReviewSection);
 let acquisitionTrace=null;
 const STREAM_LIMIT=4096,STREAM_CHUNKS=64;
 let historySaveUncertain=false,inspectedDurableHistory=null,previousLocalHistory=null,historyAdoptionPending=false,adoptedHistoryPin=null,historySaveController=null;
@@ -911,7 +915,8 @@ by('batch-run').onclick=()=>work(async ticket=>{
 by('batch-export').onclick=()=>{if(batchCurrent&&!busy)download(batchCurrent,'sutra-reviewed-order-contrast.json','application/json');};
 function clearAcquisition(){acquisitionCurrent=null;acquisitionTrace=null;renderAcquisitionTrace();by('acquisition-result').textContent='';for(const id of ['acquisition-snapshot-pin','acquisition-version-pin','acquisition-grid-pin','acquisition-policy-pin'])by(id).textContent='';}
 function clearProbe(){probeCurrent=null;by('probe-summary').textContent='';by('probe-cards').replaceChildren();by('probe-result').textContent='';by('probe-disclosure').textContent='No probe report available.';by('probe-snapshot-pin').textContent='';by('probe-plan-pin').textContent='';}
-function clearStreaming(){streamingController?.abort();streamingCurrent=null;by('stream-result').textContent='';by('stream-domain-pin').textContent='';by('stream-chunks-pin').textContent='';}
+function clearStreamReview(){streamReviewCurrent=null;streamReviewText.textContent='';}
+function clearStreaming(){streamingController?.abort();streamingCurrent=null;clearStreamReview();by('stream-result').textContent='';by('stream-domain-pin').textContent='';by('stream-chunks-pin').textContent='';}
 function clearGrid(){clearStreaming();clearProbe();clearAcquisition();gridCurrent=null;by('world-result').textContent='';by('world-plan-pin').textContent='';by('world-snapshot-pin').textContent='';}
 function clearBranch(){branchCurrent=null;by('branch-result').textContent='';}
 function invalidateSemantic(){
@@ -946,6 +951,7 @@ function semanticControl(){
  by('stream-chunk-size').disabled=busy||!semanticCurrent;by('stream-reset').disabled=busy||!streamingCurrent;
  by('stream-cancel').disabled=!streamingController||streamingController.signal.aborted;
  by('stream-export').disabled=busy||!streamingCurrent;by('stream-export-pin').disabled=busy||!streamingCurrent;
+ by('stream-review-run').disabled=busy||!streamingCurrent;for(const id of ['stream-review-export','stream-review-export-pin'])by(id).disabled=busy||!streamReviewCurrent;
  for(const id of ['acquisition-mistake','acquisition-abstain','acquisition-source-cost','acquisition-read-cost','acquisition-exposure','acquisition-budget','acquisition-failure','acquisition-run'])by(id).disabled=busy||!gridCurrent;
  by('acquisition-export').disabled=busy||!acquisitionCurrent;by('acquisition-export-pin').disabled=busy||!acquisitionCurrent;
  acquisitionTraceControl();
@@ -1243,7 +1249,7 @@ by('stream-run').onclick=()=>work(async ticket=>{
   const text=JSON.stringify({schema:'sutra-streaming-review/v1',versionText:c.versionText,versionPin:c.digest,domainText,domainPin,chunksText,chunksPin});
   const pin=await casePin(text);
   if(controller.signal.aborted||ticket!==epoch||c!==semanticCurrent||streamingCurrent!==previous)return;
-  streamingCurrent={versionPin:c.digest,domainPin,chunks,result,text,pin};
+  clearStreamReview();streamingCurrent={versionPin:c.digest,domainPin,chunks,result,text,pin};
   by('stream-domain-pin').textContent=domainPin;by('stream-chunks-pin').textContent=chunksPin;
   by('stream-result').textContent=[result.coverage.evaluatedAssignments+' / '+result.coverage.totalAssignments+' assignments evaluated'+(result.coverage.complete?' · domain exhausted':' · incomplete search'),
    ...result.pairCoverage.map(p=>p.left+' / '+p.right+' · '+p.status.replaceAll('_',' ')+' · '+p.decisive+' decisive, '+p.unresolved+' unresolved'),
@@ -1256,6 +1262,19 @@ by('stream-run').onclick=()=>work(async ticket=>{
 });
 by('stream-export').onclick=()=>{if(streamingCurrent&&!busy)download(streamingCurrent.text,'sutra-streaming-review.json','application/json');};
 by('stream-export-pin').onclick=()=>{if(streamingCurrent&&!busy)download(streamingCurrent.pin+'\n','sutra-streaming-review.sha256','text/plain');};
+by('stream-review-run').onclick=()=>work(async ticket=>{
+ const s=streamingCurrent;if(!s)return;clearStreamReview();const wire=JSON.parse(s.text);
+ const e=await exportStreamingReviewEvidence({streamText:s.text,streamPin:s.pin,versionPin:s.versionPin,domainPin:s.domainPin,chunksPin:wire.chunksPin});
+ if(ticket!==epoch||s!==streamingCurrent)return;
+ streamReviewCurrent=e;const r=e.result;
+ streamReviewText.textContent=[r.counts.linkedWitnessPairs+' / '+r.counts.witnessedPairs+' witnessed pairs linked to declared distinctions',
+ ...r.pairs.map(p=>p.left+' / '+p.right+' · '+p.reviewStatus.replaceAll('_',' ')),
+ ...r.pairs.flatMap(p=>p.distinctions.map(d=>d.facet+': '+d.leftStatement+' / '+d.rightStatement)),
+ r.counts.declaredDistinctionItems+' structural review items; human time and error not measured.',r.qualification].join('\n');
+ status('stream_review_ready','Witnesses linked to existing declared distinctions; no candidate or source changed.');
+});
+by('stream-review-export').onclick=()=>{if(streamReviewCurrent&&!busy)download(streamReviewCurrent.bundleText,'sutra-stream-review-evidence.json','application/json');};
+by('stream-review-export-pin').onclick=()=>{if(streamReviewCurrent&&!busy)download(streamReviewCurrent.bundlePin+'\n','sutra-stream-review-evidence.sha256','text/plain');};
 by('world-run').onclick=()=>work(async ticket=>{
  const c=semanticCurrent;if(!c)return;clearGrid();semanticControl();
  const axes=selectedWorldAxes();

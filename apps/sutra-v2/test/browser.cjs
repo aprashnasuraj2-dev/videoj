@@ -914,6 +914,14 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   await reviewPage.locator('#review-stream-panel details > summary').click();
   for(const id of ['domain','chunks'])fs.writeFileSync(path.join(output,'living-streaming-'+id+'.sha256'),(await reviewPage.locator('#review-stream-'+id+'-pin').textContent())+'\n');
   fs.writeFileSync(path.join(output,'living-streaming-version.sha256'),streamVersion+'\n');
+  await reviewPage.locator('#review-stream-review-run').click();await reviewState('stream_review_ready');
+  assert.match(await reviewPage.locator('#review-stream-review-result').innerText(),/witnessed pairs linked to declared distinctions/);
+  const reviewEvidence=reviewPage.waitForEvent('download');await reviewPage.locator('#review-stream-review-export').click();
+  const reviewEvidenceBytes=fs.readFileSync(await (await reviewEvidence).path()),reviewEvidenceRecord=JSON.parse(reviewEvidenceBytes);
+  assert.equal(reviewEvidenceRecord.result.decisionAuthority,'NONE');assert.equal(reviewEvidenceRecord.result.humanElapsedReviewTime,'NOT_MEASURED');assert.equal(reviewEvidenceRecord.versionPin,streamVersion);
+  fs.writeFileSync(path.join(output,'living-stream-review-evidence.json'),reviewEvidenceBytes);
+  const reviewEvidencePin=reviewPage.waitForEvent('download');await reviewPage.locator('#review-stream-review-export-pin').click();
+  fs.copyFileSync(await (await reviewEvidencePin).path(),path.join(output,'living-stream-review-evidence.sha256'));
   assert.equal(await reviewPage.locator('#review-semantic-pin').innerText(),streamVersion);
   await reviewPage.locator('#review-probe-panel > summary').click();
   await reviewPage.locator('#review-probe-budget').selectOption('1');await reviewPage.locator('#review-probe-run').click();await reviewState('probe_ready');
@@ -928,7 +936,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   fs.writeFileSync(path.join(output,'living-probe-suite.json'),probeBytes);fs.writeFileSync(path.join(output,'living-probe-suite.sha256'),probePin+'\n');fs.writeFileSync(path.join(output,'living-probe-plan.sha256'),probePlan+'\n');
   await reviewPage.locator('#review-probe-budget').selectOption('2');assert.equal(await reviewPage.locator('#review-probe-export').isDisabled(),true);
   await reviewPage.locator('#review-probe-run').click();await reviewState('probe_ready');
-  await reviewFill('world-values-2','41/4, 25/2, 0');assert.equal(await reviewPage.locator('#review-stream-export').isDisabled(),true);assert.equal(await reviewPage.locator('#review-world-export').isDisabled(),true);assert.equal(await reviewPage.locator('#review-probe-export').isDisabled(),true);
+  await reviewFill('world-values-2','41/4, 25/2, 0');assert.equal(await reviewPage.locator('#review-stream-review-export').isDisabled(),true);assert.equal(await reviewPage.locator('#review-stream-export').isDisabled(),true);assert.equal(await reviewPage.locator('#review-world-export').isDisabled(),true);assert.equal(await reviewPage.locator('#review-probe-export').isDisabled(),true);
   }
   const livingPin=await reviewPage.locator('#review-semantic-pin').innerText();assert.match(livingPin,/^sha256:[a-f0-9]{64}$/);
   const livingDownload=reviewPage.waitForEvent('download');await reviewPage.locator('#review-semantic-export').click();

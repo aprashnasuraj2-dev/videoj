@@ -474,6 +474,10 @@ jobs:
         run: |
           python3 packages/sutra-knowledge/reference/test_streaming_counterfactual.py apps/sutra-v2/test-output > apps/sutra-v2/test-output/living-streaming-reference.txt
           cat apps/sutra-v2/test-output/living-streaming-reference.txt
+      - name: Independently replay actual browser witness-to-ambiguity review evidence
+        run: |
+          python3 packages/sutra-knowledge/reference/verify_streaming_review_evidence.py apps/sutra-v2/test-output > apps/sutra-v2/test-output/stream-review-evidence-reference.txt
+          cat apps/sutra-v2/test-output/stream-review-evidence-reference.txt
       - name: Independently replay actual browser semantic probe suite
         run: |
           python3 packages/sutra-knowledge/reference/test_semantic_probe_suite.py apps/sutra-v2/test-output apps/sutra-v2/test-output/sutra-proof-verifier.pyz > apps/sutra-v2/test-output/living-probe-reference.txt

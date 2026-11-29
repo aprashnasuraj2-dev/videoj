@@ -11,6 +11,7 @@ import {compileReviewedExpression} from '../reviewed-expression.js';
 import {sealInvestigationVersion} from '../investigation-revision.js';
 import {FACETS} from '../semantic-investigation.js';
 import {searchSemanticCounterfactualChunk,mergeSemanticCounterfactualChunks} from '../streaming-counterfactual-search.js';
+import {exportStreamingReviewEvidence} from '../streaming-review-evidence.js';
 
 const ratio={kind:'ratio',unit:'one',scope:'declared_synthetic',dimension:[0,0,0]};
 const metre={kind:'length',unit:'m',scope:'declared_synthetic',dimension:[1,0,0]};
@@ -48,7 +49,7 @@ async function fixture(c){
 }
 
 test('material year sign denominator population aggregation unit and causal probes independently replay',async()=>{
- const reports=[];
+ const reports=[],reviewReports=[];
  for(const c of cases){
   const v=await fixture(c);
   const byId=new Map(v.report.investigation.candidates.map(x=>[x.id,x]));
@@ -72,7 +73,17 @@ test('material year sign denominator population aggregation unit and causal prob
   const chunksText=JSON.stringify([first,second]),chunksPin=await casePin(chunksText);
   const envelope={schema:'sutra-streaming-review/v1',...input,chunksText,chunksPin};
   const wire=JSON.stringify(envelope);
-  reports.push({wire,pin:await casePin(wire),versionPin:v.digest,domainPin,chunksPin,expected:'VERIFIED'});
+  const streamPin=await casePin(wire);
+  reports.push({wire,pin:streamPin,versionPin:v.digest,domainPin,chunksPin,expected:'VERIFIED'});
+  const review=await exportStreamingReviewEvidence({streamText:wire,streamPin,versionPin:v.digest,domainPin,chunksPin});
+  assert.equal(review.result.counts.witnessedPairs,1,c.id);
+  assert.equal(review.result.counts.linkedWitnessPairs,1,c.id);
+  assert.deepEqual(review.result.pairs[0].distinctions.map(d=>d.facet),[c.facet],c.id);
+  assert.equal(review.result.humanElapsedReviewTime,'NOT_MEASURED');assert.equal(review.result.decisionAuthority,'NONE');
+  reviewReports.push({id:c.id,wire:review.bundleText,pin:review.bundlePin,streamPin,versionPin:v.digest,domainPin,chunksPin,counts:review.result.counts,expected:'VERIFIED'});
+  const altered=JSON.parse(review.bundleText);altered.result.counts.linkedWitnessPairs=0;
+  const changed=JSON.stringify(altered);
+  reviewReports.push({id:c.id,wire:changed,pin:await casePin(changed),streamPin,versionPin:v.digest,domainPin,chunksPin,expected:'REFUSED'});
   const bad=structuredClone(envelope),rows=JSON.parse(bad.chunksText);
   rows[1].witnesses[0].leftState=c.right;
   bad.chunksText=JSON.stringify(rows);bad.chunksPin=await casePin(bad.chunksText);
@@ -82,4 +93,8 @@ test('material year sign denominator population aggregation unit and causal prob
  const python='import json,sys\nfrom verify_streaming_counterfactual import verify\nrows=json.load(sys.stdin)\nactual=[verify(x["wire"].encode(),x["pin"],x["versionPin"],x["domainPin"],x["chunksPin"])["status"] for x in rows]\nprint(json.dumps(actual))\nsys.exit(0 if actual==[x["expected"] for x in rows] else 1)';
  const p=spawnSync('python3',['-c',python],{cwd:fileURLToPath(new URL('../reference/',import.meta.url)),input:JSON.stringify(reports),encoding:'utf8',timeout:30000,maxBuffer:1048576});
  assert.equal(p.status,0,p.stderr||p.stdout||String(p.error));
+ const reviewPython="import json,sys\\nfrom verify_streaming_review_evidence import verify\\nrows=json.load(sys.stdin)\\nactual=[verify(x[\"wire\"].encode(),x[\"pin\"],x[\"streamPin\"],x[\"versionPin\"],x[\"domainPin\"],x[\"chunksPin\"])[\"status\"] for x in rows]\\nprint(json.dumps(actual))\\nsys.exit(0 if actual==[x[\"expected\"] for x in rows] else 1)";
+ const checked=spawnSync('python3',['-c',reviewPython],{cwd:fileURLToPath(new URL('../reference/',import.meta.url)),input:JSON.stringify(reviewReports),encoding:'utf8',timeout:30000,maxBuffer:1048576});
+ assert.equal(checked.status,0,checked.stderr||checked.stdout||String(checked.error));
+ console.log('SUTRA_MATERIAL_REVIEW_BENCHMARK '+JSON.stringify({schema:'sutra-material-review-benchmark/v1',cases:reviewReports.filter(x=>x.expected==='VERIFIED').map(({id,pin,streamPin,versionPin,counts})=>({id,pin,streamPin,versionPin,counts})),humanTime:'NOT_MEASURED',humanError:'NOT_MEASURED'}));
 });
