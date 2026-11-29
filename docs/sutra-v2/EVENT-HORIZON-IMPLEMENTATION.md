@@ -108,3 +108,27 @@ Next: verify actual CI; expand legacy inventory, active-run selection semantics,
 
 - Domain/guided proof revision 29ea07315ebbd93c1623c941bc46dd7c1748f05e passed all 16 workflows. Workspace runs 46170661371 and 46170733607 completed successfully. First-fold revision 893ba84f63f244ef9c97f666c15a43af89c6c334 passed Node, canonical build, adaptive Chromium, independent replay and research-revision steps; full job pending at observation. Real screenshot artifacts 15273513204, 15273672281, 15273796643 inspected. Cloudflare ingress failures on 16788a6c and 893ba84f remain separately visible (first failure in local Workerd quota/lease test); no core or production changes attempted.
 - 91/100 gates now carry scoped implementation observations, including the FAILED CLS target; zero formal acceptance. This is evidence coverage, not a 90% completed product. Nine or more remaining items may need public HTTPS, human reviewers, physical devices, dynamic recovery or security acceptance. No scope reduction, paid calls, deployment, or merging. Latest startup-fix executable head 677c9551bc875c481bf00c808cc53b798c5a889e needs its own fresh CI and performance results.
+
+
+## Formal A/B engineering acceptance — 2026-11-29
+
+Exact executable source `71ab53b634ced6ac09398fd0c0f96b3dc642108f` passed 16/16 PR workflows. Workspace/browser run 46253334492 / job 141316298321 passed the dedicated 24-gate Event Horizon acceptance suite before the canonical build and then completed the full Chromium path: local OCR with mobile/offline/cancellation/replacement, adaptive and explicit legacy workspace, recovery and independent replay, research bridge, browser-owned retrieval, signed observation admission, disagreement/revision/proof, document/peer isolation, portable-history replay, independent conformance, keyboard/reflow/reduced-motion and cold desktop/mobile measurements.
+
+Accepted engineering gates: EH-A01–EH-A12 and EH-B01–EH-B12. The machine register and human-readable overlay now report 24 accepted and 76 remaining.
+
+Key closure mechanics added at this checkpoint:
+- closed capability descriptors with typed input/output ports, execution kind, constraints, publisher claims and allowed tools;
+- run/definition/instance/invocation identity separation and collision/rebinding refusal;
+- evidence-bearing objective requirement projection with manual admission and untrusted proposal status;
+- deterministic-first routing and explicit unsupported/clarification refusal;
+- capability compatibility checks across I/O, units, tools and runtime availability;
+- feasible composition alternatives with distinct tool-only, specialist, multi-workflow and peer-augmented topology;
+- structural feasibility estimates with capability coverage, agent/depth/model/tool/context/deadline limits and explicitly unknown cost/latency unless assumptions are supplied;
+- explicit smallest-feasible selection with caller-verified independent-evidence requirement rather than URL/model-count inference;
+- non-dispatching composition draft editing, exact plan pinning and a non-authoritative handoff into the existing admitted design contract;
+- exact runtime-profile preservation at handoff and unchanged execution ceilings;
+- 24 held-out deterministic fixture cases across direct, one-agent, multi-agent, insufficient-capability and denial families.
+
+Counterexample retained as acceptance evidence: a ten-definition model graph is authorable/renderable, but its 19-call structural lower bound exceeds the existing eight-model-call ceiling and is refused. Renderer/editor capacity is not system execution authority.
+
+No deployment, merge, paid model request, release approval, human usability certification, factual-validity claim or runtime-bound increase is implied by these 24 gate closures.
