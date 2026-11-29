@@ -30,7 +30,7 @@ export function createAutonomousResearchPanel(root,{getModels,openConnections,on
  const result=E('div',undefined,'orb-list');result.id='orb-autonomous-result';
  const controls=E('div',undefined,'orb-controls');controls.append(autoResearch,browserPrepare,manual,prepare,evidencePrepare,peerPrepare,connect,start,cancel,download,receiptDownload);browserPrepare.classList.add('orb-primary');
  const persistence=E('p','Session only: browser runs and local research reports are not durably hosted. Refresh does not restore a run; export reviewed results before leaving. A local host may still finish an interrupted request. No automatic resume or replay.','orb-muted');persistence.id='orb-autonomous-persistence';
- const objectiveField=E('div',undefined,'orb-field');
+ const objectiveField=E('div',undefined,'orb-field orb-ocr-host');
  const objectiveLabel=E('label','What would you like to investigate?');objectiveLabel.htmlFor=objective.id;
  const ocr=mountObjectiveOCR({objective,ingestSource:ingestLocalOCR});
  objectiveField.append(objectiveLabel,objective,ocr.element);

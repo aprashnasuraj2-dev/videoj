@@ -73,7 +73,7 @@ async function sourceId(file,text){
 export function mountObjectiveOCR({objective,ingestSource}={}){
  if(!objective||typeof ingestSource!=='function')throw Error('OCR_HOST');
  const details=E('details');details.className='orb-ocr';
- const heading=E('summary','Add image or screenshot · automatic local reading');
+ const heading=E('summary','Image OCR');heading.setAttribute('aria-label','Add an image or screenshot for automatic local OCR');
  const introduction=E('p','Drop or select an image. The local OCR engine loads on demand and automatically gives its unverified text to the investigation and agent workspace. Nothing is sent to a model, peer or server by OCR.');
  introduction.className='orb-muted';
  const input=E('input');input.id='orb-ocr-file';input.type='file';input.accept='image/png,image/jpeg,image/webp';input.setAttribute('aria-label','Choose local image for OCR');
@@ -188,6 +188,10 @@ export function mountObjectiveOCR({objective,ingestSource}={}){
    message('Image read automatically and OCR source '+id+' added to the investigation · '+
      Math.round(result.confidence*100)+'% OCR engine confidence (not evidence truth). No model, peer or server contacted.','completed');
   }catch(error){
+   // Only expose internal error diagnostics during loopback development tests;
+   // never forward OCR bytes or exception details to remote telemetry.
+   if(location.hostname==='127.0.0.1'||location.hostname==='localhost')
+    console.error('OCR_LOCAL_DIAGNOSTIC',error?.name??'Error',String(error?.message??error).slice(0,300));
    if(token===epoch&&!closed)message('OCR did not complete ('+(typeof error?.message==='string'&&/^OCR_[A-Z_]+$/.test(error.message)?error.message:'engine/model unavailable')+'). The existing text and evidence workflow is unchanged.','failed');
   }finally{
    ownedBitmap?.close?.();if(created)await created.destroy().catch(()=>{});

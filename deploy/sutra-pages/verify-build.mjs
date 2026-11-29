@@ -12,7 +12,7 @@ const digest=b=>createHash('sha256').update(b).digest('hex');
 const OCR_PREFIX='ocr-assets/v1/';
 const OCR_FILES=Object.freeze([
  ['worker.min.js','tesseract.js/dist/worker.min.js'],
- ...['tesseract-core','tesseract-core-simd','tesseract-core-lstm','tesseract-core-simd-lstm'].flatMap(n=>['.wasm','.wasm.js'].map(ext=>['core/'+n+ext,'tesseract.js-core/'+n+ext])),
+ ...['tesseract-core-lstm','tesseract-core-simd-lstm'].flatMap(n=>['.wasm','.wasm.js'].map(ext=>['core/'+n+ext,'tesseract.js-core/'+n+ext])),
  ['lang/eng.traineddata.gz','@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz']
 ].map(([file,dependency])=>({file:OCR_PREFIX+file,dependency})));
 const OCR_NAMES=new Set(OCR_FILES.map(x=>x.file));

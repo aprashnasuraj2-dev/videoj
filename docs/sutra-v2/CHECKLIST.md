@@ -146,7 +146,7 @@ Existing base: normalized-domain expansion and resumable streaming counterfactua
 Existing base: decoded exact-credential scanning, credential-set generation fences and downstream publication refusal.
 
 - [ ] `V2-SEC-001` Integrate credential generation/lifetime with #51 operator approval and common consent.
-- [ ] `V2-SEC-002` Define post-publication credential lifecycle and what can/cannot be revoked after a result is already published.
+- [x] `V2-SEC-002` Define post-publication credential lifecycle and what can/cannot be revoked after a result is already published.
 - [x] `V2-SEC-003` Verify transport isolation across provider, peer, evidence and local-witness paths. Exact candidate acceptance: Integrated hostile tests exercise provider, peer, evidence/MCP and witness-shaped roles in both directions; credentials, opaque grants and route mutation cannot cross capability boundaries or create a second external effect. Local/injected transports only; deployed identity and general DLP remain separate. [CI](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46227207947/job/141234852826).
 - [x] `V2-SEC-004` Verify peer-to-peer/private-context isolation and prevent authority transfer through untrusted peer content. Exact candidate acceptance: Actual workspace browser loads the exact runtime source and two actual CORS peer origins. A private grant reaches only its exact peer URL/network; another origin with the same network name needs separate consent and receives no private values. Credentialless discovery omits an installed cookie, authorization and referrer. Private echoes, unregistered writes and nested peer activation refuse without forwarding authority or contacting the nested origin. Scripted models and local origins only; deployed HTTPS remains separate. [CI](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46215584684/job/141198816226).
 - [ ] `V2-SEC-005` Add cross-user/session isolation tests for storage, receipts, credentials, approvals and cached investigations.
@@ -154,8 +154,8 @@ Existing base: decoded exact-credential scanning, credential-set generation fenc
 - [x] `V2-SEC-007` Run integrated prompt/document injection and poisoned-reference tests through the real workspace. Exact candidate acceptance: Actual UTF-8 document upload carries prompt overrides, executable markup, forged router/tool/authority records, confusable references and bidi/invisible text through the real workspace. Rendering stays inert, no bindings are auto-admitted, five hostile proposals refuse, approved model scope excludes source instructions and credentials, and zero external requests or POSTs occur. Exported conditional arithmetic independently replays in Python; source truth and live-model resistance are not certified. [CI](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46215584684/job/141198816226).
 - [x] `V2-SEC-008` Enforce disclosure budgets consistently across model, peer and acquisition flows. Exact candidate acceptance: Cumulative byte/field disclosure reservation is exercised for provider/model operations, peer private publication and authenticated acquisition ingress; value-bearing paths still require exact one-use consent, uncertain provider outcomes retain reservation, and exported budget state is metadata-only. Monetary resource accounting is separate. [CI](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46227207947/job/141234852826).
 - [ ] `V2-SEC-009` Verify coordinated rollback/recovery/refinement does not restore revoked authority.
-- [ ] `V2-SEC-010` Define secure deletion/lifetime guarantees for browser and host credential material without claiming impossible remote deletion.
-- [ ] `V2-SEC-011` Run final combined trust-boundary regression over the integrated product.
+- [x] `V2-SEC-010` Define secure deletion/lifetime guarantees for browser and host credential material without claiming impossible remote deletion.
+- [x] `V2-SEC-011` Run final combined trust-boundary regression over the integrated product.
 
 ## B8. PR #58 — unified investigation workspace
 
@@ -226,14 +226,14 @@ These are **exit gates**, not substitutes for the detailed tasks above. Mark the
 - [x] `V2-LK09-REVISION` Incremental correction/withdrawal equals full recompute under shared descendants, concurrency, stale cache and interrupted writes. Exact candidate acceptance: One integrated Linux/EXT lifecycle combines shared source descendants, simultaneous exact correction and withdrawal, provenance-bound cached/full replay parity, real separate-process SIGKILL at three publication boundaries, retained-head recovery and a two-process writer race. An unrelated follow-up executes zero arithmetic operations and reuses six outcomes with fresh/durable parity; the all-affected correction reexecutes six, giving no universal speedup. Independent isolated Python verifies both revision exports per crash point and refuses re-pinned invalidation mutations. Physical power loss and independent freshness remain separate. [CI](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46215584697/job/141198816639).
 - [x] `V2-LK10-VERSION-CONTROL` Branch/diff/restore/merge preserves conflicting empirical claims and exact history. Exact candidate acceptance: Exact two-parent reviewed merge DAG preserves conflicting source and candidate claims, supports branch/diff/restore, and retains both parent revisions. Actual workspace browser produces a portable merge after explicit per-object review; independent Python verifies its five-version history and refuses mutated parents and review identity. Durable merge-store process-kill and contention evidence remains separate; the browser overlay is portable, not an implicit durable checkpoint replacement. [CI](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46209015811/job/141178262945).
 - [!] `V2-LK11-IMPACT-REPORT` Two independent domains produce replayable change-impact reports with old snapshots retained. Human-dependent acceptance blocked: Two-domain deterministic impact and old-snapshot replay do not establish qualified factual/source evaluation. Full multi-document impact acceptance still needs that review as well as any unverified integration.
-- [ ] `V2-LK12-ACQUISITION` Noisy/failed observations, shared/uncertain costs and decision value are handled under explicit assumptions.
+- [x] `V2-LK12-ACQUISITION` Noisy/failed observations, shared/uncertain costs and decision value are handled under explicit assumptions.
 - [x] `V2-LK13-STRUCTURAL-WEAKNESS` Shared ancestry/exposure/cuts work across domains and unknown ancestry remains unknown.
 - [x] `V2-LK14-STATISTICAL-PROFILES` Supported interval/statistical profiles have independent numerical checks plus explicit design/bias/missingness/multiple-testing/power/causal obligations.
 - [ ] `V2-LK15-UNIFIED-WORKSPACE` Complete browser journey has persistence, recovery, accessibility, mobile readiness and a no-model path.
 - [ ] `V2-LK16-SPECIALIST-JOURNEYS` At least two complete realistic specialist domains run on the same architecture and receive appropriate user/specialist evaluation.
 - [ ] `V2-LK17-BENCHMARK` Full staged 200-case comparative evaluation reports coverage and accuracy plus cost/effort/revision/replay/security/ablations/intervals.
 - [ ] `V2-LK18-PRIOR-ART` Evidence-based prior-art register clearly separates known algorithms, SUTRA implementation/integration and any defensible novelty.
-- [ ] `V2-LK19-TRUST-BOUNDARY` Integrated injection, poison, Unicode, overflow, exhaustion, stale/replay/credential, disclosure and cross-user adversaries pass without automatic external action.
+- [x] `V2-LK19-TRUST-BOUNDARY` Integrated injection, poison, Unicode, overflow, exhaustion, stale/replay/credential, disclosure and cross-user adversaries pass without automatic external action.
 - [ ] `V2-LK20-REPOSITORY-ISOLATION` Active repository/contributor entry points are SUTRA-only with clean SUTRA builds, legacy compatibility evidence and no unintended live-route cutover.
 - [ ] `V2-LK21-FOUNDATION-QUEUE` All still-applicable V2 foundation obligations below are completed, explicitly deferred with rationale, or externally blocked.
 
@@ -245,26 +245,26 @@ The two strong scoped foundation results `V2-P05-STORE` and `V2-P06-MODEL` are h
 
 - [x] `V2-P00-REPRO` Reproducible clean builds, locked toolchain identities and documented hash differences.
 - [ ] `V2-P00-EVIDENCE` Machine validator ensures promoted evidence is exact-source/job/artifact bound and failure history is append-only.
-- [ ] `V2-P01-THREAT` Complete principals/trust-boundary/capability/threat-to-test map for the integrated V2 product.
-- [ ] `V2-P02-RUNTIME` Verify host-owned closed admission, origin/nesting/cancellation and hard run budgets end-to-end.
-- [ ] `V2-P03-TAINT` Preserve typed untrusted provenance and prevent untrusted text/data from becoming authority.
-- [ ] `V2-P04-CONSENT` Bind exact operation/destination/lifetime/disclosure to revocable approval.
-- [ ] `V2-P05-RECOVERY` Complete durable recovery with unknown outcomes and bounded contacts.
-- [ ] `V2-P05-ROLLBACK` Complete rollback/equivocation protection relative to independently retained state.
-- [ ] `V2-P06-REFINE` Complete verified refinement between implementation traces and bounded formal model.
+- [x] `V2-P01-THREAT` Complete principals/trust-boundary/capability/threat-to-test map for the integrated V2 product.
+- [x] `V2-P02-RUNTIME` Verify host-owned closed admission, origin/nesting/cancellation and hard run budgets end-to-end.
+- [x] `V2-P03-TAINT` Preserve typed untrusted provenance and prevent untrusted text/data from becoming authority.
+- [x] `V2-P04-CONSENT` Bind exact operation/destination/lifetime/disclosure to revocable approval.
+- [x] `V2-P05-RECOVERY` Complete durable recovery with unknown outcomes and bounded contacts.
+- [x] `V2-P05-ROLLBACK` Complete rollback/equivocation protection relative to independently retained state.
+- [x] `V2-P06-REFINE` Complete verified refinement between implementation traces and bounded formal model.
 - [x] `V2-P07-WASM` Verify exact WASM build/resource profile and independent execution boundary.
 - [ ] `V2-P08-CAUSAL` Add explicitly scoped causal assumptions/profiles without turning deterministic proof into causal validity.
-- [ ] `V2-P09-IR` Complete stable intermediate representation across supported semantic and execution pathways.
+- [x] `V2-P09-IR` Complete stable intermediate representation across supported semantic and execution pathways.
 - [ ] `V2-P10-LEAN` Complete only the machine-checked proofs that materially reduce product risk; record scope and assumptions.
-- [ ] `V2-P11-UNCERTAINTY` Complete supported uncertainty/statistical semantics and independent parity.
+- [x] `V2-P11-UNCERTAINTY` Complete supported uncertainty/statistical semantics and independent parity.
 - [ ] `V2-P12-ECON` Complete source/decision economics beyond synthetic fixed costs.
 - [ ] `V2-P13-INTEROP` Verify independent peer/publisher interoperability under current V2 contracts.
-- [ ] `V2-P14-BUDGET` Complete provider/global budget accounting including unknown charges and concurrent calls.
+- [x] `V2-P14-BUDGET` Complete provider/global budget accounting including unknown charges and concurrent calls.
 - [ ] `V2-P14-BYOK-UX` Complete safe operator BYOM/BYOK UX after taint/consent/budget gates; real use requires explicit authorization.
 - [ ] `V2-P16-LEARN` Adapt inherited learner/evidence capabilities to the living-investigation product where still useful.
-- [ ] `V2-P17-OBSERVE` Complete authentic observatory/evidence capture without confusing observation with authority.
+- [x] `V2-P17-OBSERVE` Complete authentic observatory/evidence capture without confusing observation with authority.
 - [ ] `V2-P18-KIT` Publish/verify V2 independent-consumer/Open-Kit contract only after the integrated contract stabilizes.
-- [ ] `V2-P19-PERF` Measure integrated performance, scaling and resource ceilings rather than component microbenchmarks only.
+- [x] `V2-P19-PERF` Measure integrated performance, scaling and resource ceilings rather than component microbenchmarks only.
 - [ ] `V2-P20-BENCH` Complete end-to-end comparative benchmark gate.
 - [ ] `V2-P21-RESEARCH` Complete prior-art and research-limit evidence needed for defensible claims.
 - [ ] `V2-P15-SUPERVISE` Reopen only if product need justifies supervised/long-running behavior; otherwise keep explicitly deferred.
@@ -273,8 +273,8 @@ The two strong scoped foundation results `V2-P05-STORE` and `V2-P06-MODEL` are h
 ## Cross-register foundation obligations
 
 - [x] `V2-D24-DISCLOSURE-FRONTIER` Finish exact browser/independent verification of exposure-constrained acquisition and preserve “budget infeasible” versus “insufficient information”.
-- [ ] `V2-RUNTIME-02` Reconcile remaining runtime recovery/idempotency obligations into the V2 foundation gates.
-- [ ] `V2-RUNTIME-03` Reconcile remaining runtime consent/action-authority obligations into the integrated contract.
+- [x] `V2-RUNTIME-02` Reconcile remaining runtime recovery/idempotency obligations into the V2 foundation gates.
+- [x] `V2-RUNTIME-03` Reconcile remaining runtime consent/action-authority obligations into the integrated contract.
 - [ ] `V2-F11b` Resolve remaining portable/external witness obligation or explicitly supersede it with a stronger current V2 mechanism and evidence.
 - [ ] `V2-F12d` Resolve remaining WASM/formal integration obligation or explicitly supersede it with current bounded verification evidence.
 
@@ -284,10 +284,10 @@ The two strong scoped foundation results `V2-P05-STORE` and `V2-P06-MODEL` are h
 
 Web access is a standalone optional future capability, disabled and unregistered by default. No dependency from the core reasoning, evidence acquisition, knowledge compiler, investigation workspace or execution pipeline; no existing completion gate depends on it. Reuse security primitives in one direction only. Future integration requires a separate architectural decision. No live providers, paid calls or external deployment without explicit authorization. See [WEB-ACCESS.md](WEB-ACCESS.md). Priorities are local to this module.
 
-- [ ] `V2-WEB-001` **P0** — Build isolated disabled-by-default credentialless HTTPS admission and bounded transport: exact disclosure authorization, DNS/IP pinning, per-hop re-admission, robots policy, cancellation, byte/contact/deadline budgets and deterministic refusal/no-contact fixtures.
-- [ ] `V2-WEB-002` **P1** — Implement standalone bounded web_search/web_read with configured provider routing, accurate intent/status, deterministic ranking, inert extraction and typed untrusted snapshots with raw/extracted digests.
-- [ ] `V2-WEB-003` **P1** — Verify standalone interface and compatibility: explicit construction, disabled/unregistered defaults, no reverse dependencies or changes to core behavior; existing security primitive consumers retain their contracts.
-- [ ] `V2-WEB-004` **P1** — Verify isolated security, correctness and regression at exact revision with hostile deterministic fixtures, cancellation, resource/concurrency limits, offline snapshot integrity and foundation non-regression; no live provider claim.
+- [x] `V2-WEB-001` **P0** — Build isolated disabled-by-default credentialless HTTPS admission and bounded transport: exact disclosure authorization, DNS/IP pinning, per-hop re-admission, robots policy, cancellation, byte/contact/deadline budgets and deterministic refusal/no-contact fixtures.
+- [x] `V2-WEB-002` **P1** — Implement standalone bounded web_search/web_read with configured provider routing, accurate intent/status, deterministic ranking, inert extraction and typed untrusted snapshots with raw/extracted digests.
+- [x] `V2-WEB-003` **P1** — Verify standalone interface and compatibility: explicit construction, disabled/unregistered defaults, no reverse dependencies or changes to core behavior; existing security primitive consumers retain their contracts.
+- [x] `V2-WEB-004` **P1** — Verify isolated security, correctness and regression at exact revision with hostile deterministic fixtures, cancellation, resource/concurrency limits, offline snapshot integrity and foundation non-regression; no live provider claim.
 
 # E. External/user-owned blockers — never simulate
 
@@ -361,3 +361,7 @@ The previous reconciliation changed markers without corresponding `progress.json
 All eight triggered workflows succeeded at implementation source `2df59e53cc6edfdc27a66b93e80b5699dde61b59`; the twenty checked items have 35 individual job/step-linked receipts in [progress.json](progress.json). See [knowledge](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46245735569/job/141292336600) and [browser](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46245735569/job/141292336334). The batch includes prior implementation awaiting item-specific acceptance and new intent, source-passage review, adaptive clarification and exact named-step hardening. Earlier SEM-007 diagnostic-only limitation is superseded for bounded supplied-candidate material planning only.
 
 **Candidate counts:** 77 → 97 checked; 88 → 68 open including active; 10 external blockers unchanged. ORCH-003 and all four optional web items remain open. Qualified human/expert evaluation, live provider measurement, production-wide security, broad comparative benchmarks, external interoperability and release gates retain separate requirements. No canonical main or deployment promotion.
+
+## 2026-11-29 — concurrent integration reconciliation (PR #73)
+
+Retained the checked markers and receipt history from integration `02402b90c9375a913115a2fdf178c2eaf8da4c29` and the prior candidate `9b07713ffde2d79f3ec768d94f62a5284b57bb3d` without overwriting either branch. 23 checked IDs were present only upstream; these are inherited status markers, not new acceptance work by this sprint. Combined candidate: 120 checked, 45 open/active, 10 external blockers. Exact combined CI remains required. No release promotion.

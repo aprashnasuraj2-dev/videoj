@@ -59,7 +59,7 @@ test('static distribution carries exact root and bundled-runtime license notices
 test('lazy local OCR assets are pinned to installed npm packages with self-only egress',async()=>{
  const assets=resolve(app,'dist/ocr-assets/v1'),installed=resolve(app,'node_modules');
  const files=[['worker.min.js','tesseract.js/dist/worker.min.js'],
-  ...['tesseract-core.wasm','tesseract-core.wasm.js','tesseract-core-simd.wasm','tesseract-core-simd.wasm.js','tesseract-core-lstm.wasm','tesseract-core-lstm.wasm.js','tesseract-core-simd-lstm.wasm','tesseract-core-simd-lstm.wasm.js'].map(name=>['core/'+name,'tesseract.js-core/'+name]),
+  ...['tesseract-core-lstm.wasm','tesseract-core-lstm.wasm.js','tesseract-core-simd-lstm.wasm','tesseract-core-simd-lstm.wasm.js'].map(name=>['core/'+name,'tesseract.js-core/'+name]),
   ['lang/eng.traineddata.gz','@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz']];
  for(const [relative,npmRelative] of files)assert.equal(sha(await readFile(resolve(assets,relative))),sha(await readFile(resolve(installed,npmRelative))),relative);
  const headers=await readFile(resolve(app,'dist/_headers'),'utf8');

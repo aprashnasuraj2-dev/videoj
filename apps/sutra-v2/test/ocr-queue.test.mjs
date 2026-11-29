@@ -6,13 +6,14 @@ import {validateOCRImage,reviewedOCRText} from '../src/ocr/objective-attachment.
 const oldCanvas=globalThis.OffscreenCanvas;
 class FakeCanvas{
  constructor(w,h){this.width=w;this.height=h;}
- getContext(){return {drawImage(){},getImageData:(x,y,w,h)=>({width:w,height:h,data:new Uint8ClampedArray(w*h*4)})};}
+ getContext(){return {drawImage(){}};}
+ async convertToBlob(){return new Blob([new Uint8Array([137,80,78,71])],{type:'image/png'});}
 }
 const source=(w=600,h=400)=>({width:w,height:h,closed:false,close(){this.closed=true;}});
 const region=(w=600,h=400)=>new OCRRegion({id:'sample',pageIndex:0,x:0,y:0,width:w,height:h,priority:0});
 const backend=text=>{let loads=0,calls=0,terminated=0;return {
  get loads(){return loads;},get calls(){return calls;},get terminated(){return terminated;},
- factory:async()=>{loads++;return {recognize:async()=>{calls++;return {data:{text,confidence:88,words:[{text,confidence:88,bbox:{x0:0,y0:0,x1:20,y1:10}}]}};},terminate:async()=>{terminated++;}};}
+ factory:async()=>{loads++;return {recognize:async image=>{calls++;assert.equal(typeof image.convertToBlob,'function','Tesseract browser adapter requires a canvas, not ImageData');return {data:{text,confidence:88,words:[{text,confidence:88,bbox:{x0:0,y0:0,x1:20,y1:10}}]}};},terminate:async()=>{terminated++;}};}
 };};
 test('user-chosen image stays local and recognition is loaded only on demand',async()=>{
  globalThis.OffscreenCanvas=FakeCanvas;

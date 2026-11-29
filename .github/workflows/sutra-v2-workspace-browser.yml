@@ -40,6 +40,15 @@ jobs:
       - run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
       - name: Verify real lazy local OCR image to reviewed question and evidence in Chromium
         run: node apps/sutra-v2/test/ocr-browser.cjs
+      - name: Verify mobile emulation, offline OCR asset reuse, cancellation and image replacement
+        run: node apps/sutra-v2/test/ocr-offline-mobile.cjs
+      - name: Preserve mobile and offline OCR acceptance record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-ocr-mobile-offline
+          path: apps/sutra-v2/test-output/ocr-mobile-offline.json
+          if-no-files-found: warn
       - name: Verify adaptive workspace and explicit legacy mode
         run: node apps/sutra-v2/test/event-horizon-browser.cjs
       - name: Preserve adaptive workspace screenshots

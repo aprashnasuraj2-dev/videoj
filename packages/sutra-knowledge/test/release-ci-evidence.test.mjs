@@ -23,3 +23,10 @@ test('npm locks have fixed registry integrity and declared license, not vulnerab
 });
 
 test('browser matrix and engineering baseline jobs must actually execute, not just freshness gates',()=>{for(const [wf,job] of [['Validate SUTRA browser compatibility matrix','browser (chromium)'],['Validate SUTRA browser compatibility matrix','browser (firefox)'],['Validate SUTRA browser compatibility matrix','browser (webkit)'],['Validate SUTRA engineering evaluation','baseline']]){const runs=good(),row=runs.find(r=>r.name===wf);row.jobs.find(j=>j.name===job).conclusion='skipped';assert.equal(validateReleaseCi(head,runs).eligible,false);assert.ok(validateReleaseCi(head,runs).failures.some(x=>x.workflow===wf&&x.job===job));}});
+
+test('exact published BSD-2-Clause metadata is admitted but unreviewed licenses are refused',()=>{
+ const lock={lockfileVersion:3,packages:{'':{},'node_modules/example':{version:'1.2.3',license:'BSD-2-Clause',resolved:'https://registry.npmjs.org/example/-/example-1.2.3.tgz',integrity:'sha512-'+('A'.repeat(86))+'=='}}};
+ assert.deepEqual(inspectNpmLock(lock).issues,[]);
+ lock.packages['node_modules/example'].license='Unknown-Nonreviewed';
+ assert.deepEqual(inspectNpmLock(lock).issues.map(x=>x.reason),['LICENSE_REVIEW']);
+});
