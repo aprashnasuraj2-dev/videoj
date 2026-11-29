@@ -253,3 +253,11 @@ test('Event Horizon migration inventory is exact-mapped without waiving adjacent
  assert.ok(r.requiredWorkflows.includes('Validate SUTRA knowledge kernel'));
  assert.deepEqual(classifyChangedFiles(['docs/sutra-v2/event-horizon-migration-inventory-unreviewed.json'],map).unmapped,['docs/sutra-v2/event-horizon-migration-inventory-unreviewed.json']);
 });
+
+
+test('evidence receipt ledger tools explicitly require knowledge verification',()=>{
+ const r=classifyChangedFiles(["docs/sutra-v2/tools/evidence-delta.mjs","docs/sutra-v2/tools/evidence-delta.test.mjs","docs/sutra-v2/tools/verify-evidence-delta-ci.mjs"],map);assert.deepEqual(r.unmapped,[]);assert.deepEqual(r.affectedSuites,['v2-knowledge-verification']);assert.ok(r.requiredWorkflows.includes('Validate SUTRA knowledge kernel'));
+ assert.deepEqual(classifyChangedFiles(['docs/sutra-v2/tools/unreviewed-ledger.mjs'],map).unmapped,['docs/sutra-v2/tools/unreviewed-ledger.mjs']);
+});
+
+test('retained OCR package metadata requires exact kernel verification',()=>{const r=classifyChangedFiles(['docs/sutra-v2/evaluation/ocr-npm-metadata.json'],map);assert.deepEqual(r.unmapped,[]);assert.ok(r.requiredWorkflows.includes('Validate SUTRA knowledge kernel'));});
