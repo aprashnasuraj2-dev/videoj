@@ -115,6 +115,7 @@ jobs:
           SUTRA_TEMPORAL_CORPUS_REPORT: sutra-temporal-corpus-execution.json
         run: |
           node --test \
+            packages/sutra-knowledge/test/knowledge-object-graph.test.mjs \
             packages/sutra-knowledge/test/semantic-context-analyzer.test.mjs \
             packages/sutra-knowledge/test/semantic-question-engine.test.mjs \
             packages/sutra-knowledge/test/controlled-intent-roundtrip.test.mjs \
