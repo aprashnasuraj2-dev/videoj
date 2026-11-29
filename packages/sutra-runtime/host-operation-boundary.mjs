@@ -38,9 +38,9 @@ export function createHostOperationBoundary({authenticator,session,authority,ope
   return c;
  }
  return Object.freeze({
-  async perform({investigationId,operationId,adapterId,contact,inspector,signal}={},effect){
-   if(typeof effect!=='function')fail('EFFECT');
-   const id=identity({investigationId,operationId,adapterId}),c=await current(),binding=witnessedIntentPin(contact);
+  async perform({investigationId,operationId,adapterId,intent,intentKind='contact',inspector,signal}={},effect){
+   if(typeof effect!=='function'||!['contact','disclosure'].includes(intentKind))fail('EFFECT');
+   const id=identity({investigationId,operationId,adapterId}),c=await current(),binding=witnessedIntentPin(intent,intentKind);
    const now=clock();if(!Number.isSafeInteger(now)||now<0||c.expiresAt<=now)fail('SESSION_EXPIRED');
    let authorityCapability,operationCapability,contacted=false,completed=false;
    try{authorityCapability=await authority.issue({purpose,binding,expiresAt:Math.min(c.expiresAt,now+maxCapabilityMs)});}
@@ -52,12 +52,12 @@ export function createHostOperationBoundary({authenticator,session,authority,ope
     });
     if(!operationCapability)fail('DUPLICATE_OPERATION');
     emit('reserved',id);
-    const guarded=bindWitnessedConsent({authority,capability:authorityCapability,inspector,purpose,binding});
-    return await guarded.perform(contact,async(intent,activeSignal)=>{
+    const guarded=bindWitnessedConsent({authority,capability:authorityCapability,inspector,purpose,binding,intentKind});
+    return await guarded.perform(intent,async(approvedIntent,activeSignal)=>{
      const again=await current();if(!same(c,again))fail('SESSION_CHANGED');
      await operationAuthority.begin(operationCapability);contacted=true;emit('dispatching',id);
      let value;
-     try{value=await effect(intent,activeSignal);}
+     try{value=await effect(approvedIntent,activeSignal);}
      catch(error){try{await operationAuthority.unknown(operationCapability);emit('unknown',id);}catch{}throw error;}
      const completionPin=pin(JSON.stringify(['sutra-observed-operation-completion/v1',id.operationId,binding,id.adapterId]));
      await operationAuthority.settle(operationCapability,completionPin);completed=true;emit('settled',id);return value;
