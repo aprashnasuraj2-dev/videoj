@@ -80,7 +80,20 @@
       "read_workspace",
       "review_living_version",
       "propose_question_revision",
-      "get_sutra_capabilities"
+      "get_sutra_capabilities",
+      "list_knowledge_links",
+      "inspect_knowledge_link"
     ]
+  },
+  "knowledge": {
+    "profile": "sutra-knowledge-link/v1",
+    "index": "/.well-known/sutra-knowledge.json",
+    "operations": [
+      "replay",
+      "challenge",
+      "fork",
+      "propose_revision"
+    ],
+    "authority": "NONE"
   }
 }
