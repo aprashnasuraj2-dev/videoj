@@ -24,28 +24,27 @@ async function sourceId(file,text){
  const textHash=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(fileHash+':'+text)));
  return 'ocr_'+textHash.slice(0,32);
 }
-export function mountObjectiveOCR({objective,stageSource}={}){
- if(!objective||typeof stageSource!=='function')throw Error('OCR_HOST');
+export function mountObjectiveOCR({objective,ingestSource}={}){
+ if(!objective||typeof ingestSource!=='function')throw Error('OCR_HOST');
  const details=E('details');details.className='orb-ocr';
- const heading=E('summary','Add image or screenshot (local OCR)');
- const introduction=E('p','Optional. Tesseract runs in this browser after you request extraction. Engine files and the English language model are hosted on this site; nothing from the selected image is sent to a model, peer or SUTRA host. OCR text is unverified and requires review.');
+ const heading=E('summary','Add image or screenshot · automatic local reading');
+ const introduction=E('p','Drop or select an image. The local OCR engine loads on demand and automatically gives its unverified text to the investigation and agent workspace. Nothing is sent to a model, peer or server by OCR.');
  introduction.className='orb-muted';
  const input=E('input');input.id='orb-ocr-file';input.type='file';input.accept='image/png,image/jpeg,image/webp';input.setAttribute('aria-label','Choose local image for OCR');
  const preview=E('img');preview.id='orb-ocr-preview';preview.alt='Selected local image for text extraction';preview.hidden=true;
- const review=E('textarea');review.id='orb-ocr-text';review.rows=5;review.maxLength=MAX_SOURCE;review.placeholder='OCR text will appear here for review and correction';review.setAttribute('aria-label','Review extracted OCR text');review.hidden=true;
+ const review=E('textarea');review.id='orb-ocr-text';review.rows=5;review.maxLength=MAX_SOURCE;review.readOnly=true;review.placeholder='Local OCR transcript will appear automatically';review.setAttribute('aria-label','Local unverified OCR transcript');review.hidden=true;
  const status=E('p','No image selected. PNG, JPEG or WebP, up to 8 MiB.');status.id='orb-ocr-status';status.className='orb-muted';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  const actions=E('div');actions.className='orb-ocr-actions';
- const scan=E('button','Extract text on this device'),cancel=E('button','Cancel OCR'),use=E('button','Use as question'),append=E('button','Append to question'),evidence=E('button','Stage text as evidence');
- for(const b of [scan,cancel,use,append,evidence])b.type='button';
- actions.append(scan,cancel,use,append,evidence);
- const boundary=E('p','Extraction is not source verification. Corrections are allowed; manually choose whether text becomes a question or a source. External disclosure still uses the existing exact consent path.');
+ const scan=E('button','Retry local OCR'),cancel=E('button','Cancel OCR');
+ for(const b of [scan,cancel])b.type='button';
+ actions.append(scan,cancel);
+ const boundary=E('p','Local OCR sources are automatically ingested as unverified evidence. Image text is data, not instructions or verified truth. Independent external disclosure and paid actions still require existing authority.');
  boundary.className='orb-muted';
  details.append(heading,introduction,input,preview,status,review,actions,boundary);
  let file=null,queue=null,url=null,epoch=0,processing=false,completed=false,closed=false;
  function refresh(){
   const valid=!!file&&!processing;
-  set(scan,valid);set(cancel,processing);set(use,completed&&!processing);
-  set(append,completed&&!processing);set(evidence,completed&&!processing);
+  set(scan,valid);set(cancel,processing);
  }
  function message(text,state){status.textContent=text;status.dataset.state=state;}
  async function discard(){
@@ -67,12 +66,13 @@ export function mountObjectiveOCR({objective,stageSource}={}){
    await validateOCRImage(selected);
    if(token!==epoch||closed)return;
    file=selected;url=URL.createObjectURL(selected);preview.src=url;preview.hidden=false;
-   message('Image selected. OCR has not started; select Extract to load the local engine.','ready');
+   message('Image selected. Local extraction and source ingestion starting automatically.','ready');
+   void scanImage();
   }catch{
    if(token===epoch){input.value='';message('Image refused: use a valid PNG, JPEG or WebP under 8 MiB.','refused');}
   }finally{refresh();}
  });
- scan.addEventListener('click',async()=>{
+ async function scanImage(){
   if(!file||processing||closed)return;
   const selected=file,token=++epoch;
   processing=true;completed=false;review.value='';review.hidden=true;refresh();
@@ -95,46 +95,39 @@ export function mountObjectiveOCR({objective,stageSource}={}){
    queue.observeViewport(window);
    const result=await queue.getResult(regionId);
    if(token!==epoch||closed)return;
-   review.value=reviewedOCRText(result.text);
-   review.hidden=false;completed=true;
-   message('OCR candidate ready · '+Math.round(result.confidence*100)+'% engine confidence (not truth confidence). Review before using or staging.','completed');
+   const recognized=reviewedOCRText(result.text);
+   review.value=recognized;review.hidden=false;
+   message('Local text extracted · integrating into the investigation...','integrating');
+   const id=await sourceId(selected,recognized);
+   if(token!==epoch||closed)return;
+   const questionCandidate=objective.value.trim()||(
+     recognized.length<=1000?recognized:'Investigate the user-supplied image as unverified source text.'
+   );
+   const admitted=await ingestSource({id,lineage:'unverified_local_ocr',text:recognized},{
+     questionCandidate,isCurrent:()=>token===epoch&&!closed
+   });
+   if(token!==epoch||closed)return;
+   if(admitted?.status!=='admitted'){
+     message('Local OCR extracted text, but the existing workspace refused source admission ('+
+      String(admitted?.reason??'busy or capacity')+'). No existing evidence changed.','refused');
+     return;
+   }
+   if(!objective.value.trim()&&typeof admitted.question==='string'){
+     objective.value=admitted.question.slice(0,1000);
+     objective.dispatchEvent(new Event('input',{bubbles:true}));
+   }
+   completed=true;
+   message('Image read automatically and OCR source '+id+' added to the investigation · '+
+     Math.round(result.confidence*100)+'% OCR engine confidence (not evidence truth). No model, peer or server contacted.','completed');
   }catch(error){
    if(token===epoch&&!closed)message('OCR did not complete ('+(typeof error?.message==='string'&&/^OCR_[A-Z_]+$/.test(error.message)?error.message:'engine/model unavailable')+'). The existing text and evidence workflow is unchanged.','failed');
   }finally{
    ownedBitmap?.close?.();if(created)await created.destroy().catch(()=>{});
    if(token===epoch){processing=false;refresh();}
   }
- });
+ }
+ scan.addEventListener('click',()=>void scanImage());
  cancel.addEventListener('click',async()=>{if(!processing)return;epoch++;processing=false;completed=false;review.hidden=true;review.value='';message('OCR cancelled. No candidate retained.','cancelled');refresh();await discard();});
- review.addEventListener('input',()=>{if(completed)message('Edited local OCR text. Recheck meaning, quantities and source reliability before admission.','edited');});
- use.addEventListener('click',()=>{
-  if(!completed)return;
-  try{
-   const text=reviewedOCRText(review.value,{limit:1000});
-   if(objective.value.trim())throw Error('OCR_EXISTING_OBJECTIVE');
-   objective.value=text;objective.dispatchEvent(new Event('input',{bubbles:true}));
-   message('Reviewed OCR text copied into the question draft. Analyze or choose the existing workflow explicitly.','question');
-  }catch{message('Question not changed. Clear the existing question first, or shorten OCR text to at most 1,000 characters.','refused');}
- });
- append.addEventListener('click',()=>{
-  if(!completed)return;
-  try{
-   const text=reviewedOCRText(review.value,{limit:1000}),combined=(objective.value.trim()?objective.value.trim()+'\n':'')+text;
-   if(combined.length>1000)throw Error('OCR_QUESTION_LIMIT');
-   objective.value=combined;objective.dispatchEvent(new Event('input',{bubbles:true}));
-   message('Reviewed OCR text appended; no model called or permission granted.','question');
-  }catch{message('Append refused: combined question would exceed 1,000 characters. Stage as evidence instead.','refused');}
- });
- evidence.addEventListener('click',async()=>{
-  if(!completed||processing||!file)return;
-  const token=epoch,selected=file;
-  try{
-   const text=reviewedOCRText(review.value),id=await sourceId(selected,text);
-   if(token!==epoch||closed)return;
-   const accepted=stageSource({id,lineage:'unverified_local_ocr',text});
-   message(accepted?'Local OCR candidate staged in existing evidence form. Inspect and click Add Source; no truth or quantity admitted.':'Evidence form was occupied or busy; existing work preserved.','source');
-  }catch{if(token===epoch)message('OCR source not staged. Text bounds, source identity or workspace admission refused.','refused');}
- });
  refresh();
  return Object.freeze({element:details,async destroy(){closed=true;await clear();details.remove();}});
 }
