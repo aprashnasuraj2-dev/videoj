@@ -73,7 +73,7 @@ function endpoint(input,transportClass){
  }else stop('TRANSPORT_CLASS');
  return url.href;
 }
-export function createProtocolWorkspace({connections,adapters=[],exchange,globalLimits,defaultProfileLimits,providerLimits,dispatchGuard,dispatchReconcile,dispatchRelease,leaseTicks,randomBytes,clock,retainResultHistory=false}={}){
+export function createProtocolWorkspace({connections,adapters=[],exchange,globalLimits,defaultProfileLimits,providerLimits,dispatchGuard,dispatchReconcile,dispatchRelease,resourceAuthority,leaseTicks,randomBytes,clock,retainResultHistory=false}={}){
  if(!Array.isArray(connections)||connections.length<1||connections.length>8||!dense(connections)||!Array.isArray(adapters)||adapters.length>8||!dense(adapters)||typeof exchange!=='function'||typeof retainResultHistory!=='boolean')stop('CONFIG');
  const registry=new Map(builtin.map(x=>[x.id,Object.freeze({...x})]));
  for(const a of adapters){
@@ -104,7 +104,7 @@ export function createProtocolWorkspace({connections,adapters=[],exchange,global
   if(history){const capture=wireCaptures.get(operation.retentionId);if(!capture)stop('HISTORY_CAPTURE');workspace.admitOperation(parsed);workspace.admitOperation(raw.bodyText);capture.responseText=raw.bodyText;capture.receipt=wireReceipt;}
   return {actualInputBytes:wireReceipt.inputBytes,actualOutputTokens:decoded.outputTokens,value:{text:decoded.text,wireReceipt}};
  }}));
- const workspace=createProviderWorkspace({catalog:[...map.values()].map(({id,label,models,capabilities})=>({id,label,models,...(capabilities===undefined?{}:{capabilities})})),transports,globalLimits,defaultProfileLimits,providerLimits,dispatchGuard,dispatchReconcile,dispatchRelease,leaseTicks,randomBytes,clock});
+ const workspace=createProviderWorkspace({catalog:[...map.values()].map(({id,label,models,capabilities})=>({id,label,models,...(capabilities===undefined?{}:{capabilities})})),transports,globalLimits,defaultProfileLimits,providerLimits,dispatchGuard,dispatchReconcile,dispatchRelease,resourceAuthority,leaseTicks,randomBytes,clock});
  // Trusted host preflight: encode exactly once without reserving or contacting a provider.
  // The retained request is private, single-use and bound to the current credential generation.
  function prepareRequest(input,{investigationVersion,invocationId}={}){

@@ -83,8 +83,10 @@ function sanitizeProviderValue(value,isSecret,{depth=0,budget={chars:0,nodes:0,f
  return Object.freeze(out);
 }
 
-export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimits,providerLimits=[],dispatchGuard,dispatchReconcile,dispatchRelease,leaseTicks=45000,randomBytes,transports=[],clock=()=>Math.floor(globalThis.performance?.now()??Date.now())}={}){
+export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimits,providerLimits=[],dispatchGuard,dispatchReconcile,dispatchRelease,resourceAuthority,leaseTicks=45000,randomBytes,transports=[],clock=()=>Math.floor(globalThis.performance?.now()??Date.now())}={}){
  if(dispatchGuard!==undefined&&typeof dispatchGuard!=='function'||dispatchReconcile!==undefined&&(typeof dispatchReconcile!=='function'||!dispatchGuard)||dispatchRelease!==undefined&&(typeof dispatchRelease!=='function'||!dispatchGuard))stop('CONFIG');
+ const resourceMethods=['reserve','markUnknown','settle','releaseBeforeEffect'];
+ if(resourceAuthority!==undefined){const d=resourceAuthority&&typeof resourceAuthority==='object'?Object.getOwnPropertyDescriptors(resourceAuthority):null;if(!d||resourceMethods.some(k=>typeof d[k]?.value!=='function'))stop('CONFIG');}
  const normalizedCatalog=normalizeCapabilityCatalog(catalog);
  const vault=createEphemeralCredentialVault({catalog:normalizedCatalog.map(x=>x.vault),randomBytes});
  const capabilitiesByProvider=new Map(normalizedCatalog.map(x=>[x.vault.id,x.declared]));
@@ -199,7 +201,7 @@ export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimi
   async execute(input={}, {signal,investigationVersion,invocationId,assertDispatchCurrent=()=>{}}={}){
    if(signal?.aborted)stop('CANCELLED');
    if(typeof assertDispatchCurrent!=='function')stop('REQUEST');
-   if(dispatchGuard&&(investigationVersion===undefined||invocationId===undefined))stop('INVOCATION');
+   if((dispatchGuard||resourceAuthority)&&(investigationVersion===undefined||invocationId===undefined))stop('INVOCATION');
    assertDispatchCurrent();
    if(!closed(input,['handle','model','inputBytes','maxOutputTokens','operation']))stop('REQUEST');
    const {handle,model,inputBytes,maxOutputTokens,operation}=input;
@@ -212,13 +214,18 @@ export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimi
    let lease;
    try{lease=ledger.reserve({profileId:profile.profileId,inputBytes,maxOutputTokens,now:readClock(),investigationVersion,invocationId});}
    catch(error){if(error instanceof BudgetLedgerError)stop(['PROFILE_DISABLED','DUPLICATE_DISPATCH','INVOCATION'].includes(error.code)?error.code:'BUDGET');throw error;}
-   let contacted=false,guardClaimed=false;
+   let contacted=false,guardClaimed=false,sharedLease=null;
    const checkDispatch=()=>{
     if(signal?.aborted)stop('CANCELLED');
     if(observedProfileSet!==profileSetToken)stop('PROFILE_SET_CHANGED');
     assertDispatchCurrent();vault.describe(handle);
    };
    try{
+    if(resourceAuthority){
+     if(typeof invocationId!=='string'||!/^call_[a-f0-9]{32}$/.test(invocationId))stop('INVOCATION');
+     try{sharedLease=resourceAuthority.reserve({providerId:profile.providerId,investigationId:investigationVersion,operationId:'op_'+invocationId.slice(5),inputBytes,maxOutputTokens});}
+     catch(e){if(e?.code==='QUOTA')stop('BUDGET');if(e?.code==='OUTCOME_UNKNOWN')stop('OUTCOME_UNKNOWN');if(e?.code==='DUPLICATE_OPERATION')stop('DUPLICATE_DISPATCH');stop('RESOURCE_AUTHORITY');}
+    }
     if(dispatchGuard){
      checkDispatch();
      let admitted;
@@ -247,6 +254,7 @@ export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimi
     const value=admitOperation(raw.value);
     try{ledger.settle(lease.leaseId,{actualInputBytes:raw.actualInputBytes,actualOutputTokens:raw.actualOutputTokens,now:readClock()});}
     catch(error){if(error instanceof BudgetLedgerError)stop('USAGE');throw error;}
+    if(sharedLease){try{resourceAuthority.settle(sharedLease.leaseId);}catch{stop('RESOURCE_RECONCILE_UNKNOWN');}}
     if(dispatchReconcile&&guardClaimed){
      try{await raceTransport(()=>dispatchReconcile(Object.freeze({version:investigationVersion,invocationId}),Object.freeze({actualInputBytes:raw.actualInputBytes,actualOutputTokens:raw.actualOutputTokens})),signal);}
      catch{stop('DISPATCH_RECONCILE_UNKNOWN');}
@@ -255,6 +263,7 @@ export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimi
     return Object.freeze({profile,model,lease:ledger.inspectLease(lease.leaseId),value});
    }catch(error){
     try{let now;try{now=readClock();}catch{now=lastTick;}if(contacted)ledger.markUnknown(lease.leaseId,{now});else ledger.abandonKnown(lease.leaseId,{now});}catch{}
+    if(sharedLease){try{if(contacted)resourceAuthority.markUnknown(sharedLease.leaseId);else resourceAuthority.releaseBeforeEffect(sharedLease.leaseId);}catch{}}
     // Only the local host knows whether it entered the actual transport
     // callback. Release the durable active slot after an acknowledged claim
     // only when that callback never began. Do not refund the reservation.
