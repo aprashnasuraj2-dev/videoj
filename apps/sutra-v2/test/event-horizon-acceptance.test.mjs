@@ -5,7 +5,7 @@ import {
  CAPABILITY_SCHEMA,capabilityDescriptors,admitCapabilityDescriptor,admitParticipantIdentity,createIdentityRegistry,
  projectObjectiveRequirements,confirmObjectiveRequirements,deterministicFirstRoute,admitCapabilityRequirement,matchCapabilityRequirement,
  generateCompositionAlternatives,DEFAULT_EXECUTION_LIMITS,estimateComposition,selectComposition,createCompositionDraft,editCompositionDraft,
- sealCompositionPlan,verifyCompositionPlan,executionEligibility,compositionEvaluationCorpus,evaluateCompositionCorpus
+ sealCompositionPlan,verifyCompositionPlan,compileCompositionHandoff,executionEligibility,compositionEvaluationCorpus,evaluateCompositionCorpus
 } from '../src/event-horizon/composition-contract.js';
 import {projectTaskRun,createResearchProjection,emptyGraph,localToolGraph} from '../src/event-horizon/projection.js';
 import {createExecutionJournal,createExecutionEmitter} from '../../../packages/sutra-runtime/execution-events.js';
@@ -216,7 +216,11 @@ test('EH-B10 exact plan handoff pins objective/version/routes/disclosure/limits 
  const definition=composeProfile('single',1),draft=createCompositionDraft({definition,requirements:['candidate_plan'],assignments:[{capabilityId:'candidate_plan',definitionId:'specialist'}]});
  const sealed=await sealCompositionPlan({draft,objective:'bounded',version:pin('a'),routes:['route_a'],limits:DEFAULT_EXECUTION_LIMITS,disclosure:['Objective only']});
  assert.equal(await verifyCompositionPlan(sealed),true);
+ const handoff=await compileCompositionHandoff(sealed);
+ assert.equal(handoff.schema,'sutra-composition-handoff/v1');assert.equal(handoff.dispatchable,false);assert.equal(handoff.authority,'NONE');
+ assert.equal(handoff.compositionPlanPin,sealed.planPin);assert.deepEqual(handoff.prepare.definition,definition);assert.equal(handoff.prepare.objective,'bounded');assert.equal(Object.hasOwn(handoff,'run'),false);
  const changed=structuredClone(sealed);changed.preview.objective='mutated';assert.equal(await verifyCompositionPlan(changed),false);
+ await assert.rejects(compileCompositionHandoff(changed),e=>e.code==='COMPOSITION_PLAN_PIN');
  assert.equal(sealed.preview.authority,'NONE');
 });
 
