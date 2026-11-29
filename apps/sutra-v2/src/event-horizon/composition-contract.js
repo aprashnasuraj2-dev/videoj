@@ -124,7 +124,7 @@ export function generateCompositionAlternatives(requirements,{allowModel=true,al
  const boundaries={allowModel,allowHost,allowPeer};
  const alternatives=base.alternatives.filter(a=>a.workflows.every(w=>workflowFeasible(w,boundaries))).map((a,index)=>{
   const deterministic=a.workflows.every(w=>w.kind==='deterministic');
-  const topology=deterministic?'tool-only':a.workflows.length===1?'specialist':a.externalPeer?'peer-augmented':'multi-workflow';
+  const topology=deterministic?'tool-only':a.externalPeer?'peer-augmented':a.workflows.length===1?'specialist':'multi-workflow';
   return freeze({...a,rank:index+1,topology,dispatchable:false});
  });
  return freeze({...base,alternatives,qualification:base.qualification+' Alternatives are drafts only and never dispatch.'});
