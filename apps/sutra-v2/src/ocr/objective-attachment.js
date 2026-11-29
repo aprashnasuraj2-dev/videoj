@@ -73,7 +73,7 @@ async function sourceId(file,text){
 export function mountObjectiveOCR({objective,ingestSource}={}){
  if(!objective||typeof ingestSource!=='function')throw Error('OCR_HOST');
  const details=E('details');details.className='orb-ocr';
- const heading=E('summary','Image OCR');heading.setAttribute('aria-label','Add an image or screenshot for automatic local OCR');
+ const heading=E('summary','Image');heading.setAttribute('aria-label','Add an image or screenshot for automatic local OCR');
  const introduction=E('p','Drop or select an image. The local OCR engine loads on demand and automatically gives its unverified text to the investigation and agent workspace. Nothing is sent to a model, peer or server by OCR.');
  introduction.className='orb-muted';
  const input=E('input');input.id='orb-ocr-file';input.type='file';input.accept='image/png,image/jpeg,image/webp';input.setAttribute('aria-label','Choose local image for OCR');
