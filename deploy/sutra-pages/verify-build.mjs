@@ -68,7 +68,7 @@ function exactInventory(files,fixed,caller){
   assert.ok(sourceAssets.some(p=>p.endsWith('.js')),'Missing generated application JS asset');
   assert.deepEqual([...assets].sort(),[...sourceAssets].sort(),'Generated runtime asset inventory drift');
  }else assert.equal(assets.length,0);
- assert.deepEqual([...files].sort(),[...fixed,...sourceAssets].sort(),'Unexpected or missing static artifact');
+ assert.deepEqual([...files].sort(),[...fixed,...(caller?sourceAssets:[])].sort(),'Unexpected or missing static artifact');
 }
 exactInventory(dst,callerFixed,true);exactInventory(peer,guideFixed,false);
 const licenseSources=[["LICENSE.txt","LICENSE"],["NOTICE.txt","NOTICE"],["nsdeploy-LICENSE.txt","packages/sutra-runtime/vendor/nsdeploy/LICENSE.txt"],["nsdeploy-NOTICE.txt","packages/sutra-runtime/vendor/nsdeploy/NOTICE.md"]];
