@@ -2,7 +2,7 @@ import {createExecutionJournal} from '../../sutra-runtime/execution-events.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createProtocolWorkspace} from '../protocol-workspace.js';
-import {createDisclosureConsentInspector} from '../../sutra-consent/index.js';
+import {createDisclosureConsentInspector,createDisclosureBudget} from '../../sutra-consent/index.js';
 import {createAuthorityLifecycle} from '../../sutra-consent/authority-lifecycle.js';
 import {prepareAuthorizedProviderTask,capacitySlots,rankProviderRoutes,runAuthorizedProviderGraph} from '../authorized-routing.js';
 const pin='sha256:'+'a'.repeat(64);
@@ -165,4 +165,15 @@ test('durable authority generation prevents stale or rollback-restored provider 
  const q=await prepareAuthorizedProviderTask(f.config),fresh=restarted.issue({purpose:'provider_dispatch',binding:q.planPin,expiresAt:200});
  const out=await q.execute({approvedPlanPin:q.planPin,consentInspector:createDisclosureConsentInspector({decide:()=> 'allow'}),assertCurrent:()=>restarted.assertCurrent(fresh,{purpose:'provider_dispatch',binding:q.planPin})});
  assert.equal(out.status,'completed');assert.deepEqual(f.seen,['local']);
+});
+
+test('provider disclosure budget charges repeated exact values and blocks recipient fallback before transport',async()=>{
+ const f=fixture(undefined,limits),bytes=new TextEncoder().encode('bounded question').length;
+ const maxClassBytes={metadata:bytes,source_text:bytes,raw_binding:bytes,derived_result:bytes,private_field:bytes};
+ const budget=createDisclosureBudget({maxBytes:bytes,maxFields:1,perRecipientBytes:bytes,perRecipientFields:1,maxClassBytes});
+ const inspector=createDisclosureConsentInspector({decide:()=> 'allow',budget,exposureClass:'raw_binding'});
+ const first=await prepareAuthorizedProviderTask(f.config);assert.equal((await first.execute({approvedPlanPin:first.planPin,consentInspector:inspector})).status,'completed');
+ const second=await prepareAuthorizedProviderTask(f.config);
+ await assert.rejects(second.execute({approvedPlanPin:second.planPin,consentInspector:inspector}),e=>e.code==='EXHAUSTED');
+ assert.deepEqual(f.seen,['local']);assert.deepEqual(budget.snapshot().used,{bytes,fields:1});
 });

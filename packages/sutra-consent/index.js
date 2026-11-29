@@ -222,9 +222,12 @@ export function normalizeDisclosureIntent(input){
   }
   return Object.freeze({operation:input.operation,destination,purpose,disclosure:Object.freeze([...disclosure]),planPin:input.planPin,...(preview?{preview}:{})});
 }
-export function createDisclosureConsentInspector({decide,onEvent,now=()=>new Date().toISOString()}={}){
+export function createDisclosureConsentInspector({decide,onEvent,now=()=>new Date().toISOString(),budget,exposureClass='metadata'}={}){
   if(typeof decide!=='function')fail('DECISION_HANDLER','A user decision handler is required.');
   if(typeof now!=='function')fail('CLOCK','Clock must be callable.');
+  if(budget!==undefined&&typeof budget?.reserve!=='function')fail('DISCLOSURE_BUDGET','Disclosure budget must expose a reserve operation.');
+  if(budget!==undefined&&!['metadata','source_text','raw_binding','derived_result','private_field'].includes(exposureClass))fail('DISCLOSURE_BUDGET','Disclosure class is unsupported.');
+  const charge=intent=>{if(!budget)return null;if(!intent.preview)fail('DISCLOSURE_ACCOUNTING_REQUIRED','Exact disclosed values are required for cumulative byte accounting.');const bytes=Object.values(intent.preview).reduce((n,value)=>n+new TextEncoder().encode(value).length,0);return budget.reserve({recipient:intent.destination,bytes,fields:intent.disclosure.length,exposureClass});};
   let controller=new AbortController();const events=[];
   const copy=event=>Object.freeze({...event,disclosure:Object.freeze([...event.disclosure])});
   const record=(intent,type,extra={},observe)=>{
@@ -252,6 +255,7 @@ export function createDisclosureConsentInspector({decide,onEvent,now=()=>new Dat
   async function perform(input,effect,{signal,onEvent:observe}={}){
     if(typeof effect!=='function')fail('CONTACT_EFFECT','Approved disclosure operation must be callable.');
     const active=combine(controller.signal,signal),approval=await authorize(input,{signal:active,onEvent:observe});check(active);
+    charge(approval.intent);check(active);
     let value;
     try{value=await raceAbort(()=>effect(approval.intent,active),active);check(active);}
     catch(error){record(approval.intent,'outcome',{status:'failed',scope:'once'},observe);throw error;}
@@ -268,3 +272,5 @@ export function createDisclosureConsentInspector({decide,onEvent,now=()=>new Dat
 }
 
 export {createAuthorityLifecycle,AuthorityLifecycleError,AUTHORITY_STATE_VERSION} from './authority-lifecycle.js';
+
+export {createDisclosureBudget,DisclosureBudgetError,DISCLOSURE_CLASSES} from './disclosure-budget.js';

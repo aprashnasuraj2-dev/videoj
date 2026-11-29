@@ -35,6 +35,7 @@ export async function prepareAuthorizedProviderTask({workspace,routes,capability
  const eligible=rankProviderRoutes(captured,capability,localFirst);
  if(!eligible.length)routeFail('CAPABILITY');
  const payload=workspace.admitOperation(operation);
+ const disclosurePreview=disclosure.every(k=>Object.hasOwn(payload,k)&&typeof payload[k]==='string'&&payload[k].trim()&&payload[k].length<=240&&!/[\u0000-\u001f\u007f]/.test(payload[k]))?Object.freeze(Object.fromEntries(disclosure.map(k=>[k,payload[k]]))):undefined;
  const investigationBudget=workspace.ensureInvestigation(version,investigationLimits).limits;
  const invocation=invocationId===undefined?'call_'+crypto.randomUUID().replaceAll('-',''):invocationId;
  if(typeof invocation!=='string'||!invocationPattern.test(invocation))routeFail('INVOCATION');
@@ -73,7 +74,7 @@ export async function prepareAuthorizedProviderTask({workspace,routes,capability
   const skipped=(route,reason)=>{decisions.push(Object.freeze({routeId:route.id,decision:reason}));note(route,reason==='PROFILE_DISABLED'?'skip-profile':'skip-budget');};
   for(const route of eligible){
    assertLive();if(workspace.hasDispatched(version,invocation))routeFail('DUPLICATE_DISPATCH');const before=availability(route);if(before!=='CAPACITY_HINT'){skipped(route,before);continue;}
-   const intent={operation:'model_inference',destination:wires.get(route.id).destination,purpose:'Execute the exact reviewed provider task for this selected recipient.',disclosure:[...plan.disclosure],planPin};
+   const intent={operation:'model_inference',destination:wires.get(route.id).destination,purpose:'Execute the exact reviewed provider task for this selected recipient.',disclosure:[...plan.disclosure],planPin,...(disclosurePreview?{preview:disclosurePreview}:{})};
    // A denial, revoked grant, unknown provider outcome or dispatch failure is terminal.
    note(route,'consent-requested');let stage='consent';
    let outcome;
