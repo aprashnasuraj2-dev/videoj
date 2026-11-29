@@ -217,20 +217,20 @@ test('cross-profile exact credential canaries and array accessors refuse before 
 
 
 test('removing another credential during a dispatch cannot weaken the result canary boundary',async()=>{
- let release,contacts=0;const wait=new Promise(r=>{release=r;});
- const w=make(undefined,async()=>{contacts++;await wait;return {actualInputBytes:1,actualOutputTokens:1,value:{text:'late '+alpha}};});
+ let release,entered,contacts=0;const wait=new Promise(r=>{release=r;}),started=new Promise(r=>{entered=r;});
+ const w=make(undefined,async()=>{contacts++;entered();await wait;return {actualInputBytes:1,actualOutputTokens:1,value:{text:'late '+alpha}};});
  const a=w.addProfile({providerId:'provider-a',label:'A',credential:alpha}),b=w.addProfile({providerId:'provider-b',label:'B',credential:beta});
  const pending=w.execute({handle:b.handle,model:'beta-fast',inputBytes:100,maxOutputTokens:20,operation:{q:'test'}});
- assert.equal(contacts,1);w.removeProfile(a.handle);release();
+ await started;assert.equal(contacts,1);w.removeProfile(a.handle);release();
  await assert.rejects(pending,e=>e.code==='PROFILE_SET_CHANGED'&&!e.message.includes(alpha));
  assert.equal(w.budgetSnapshot().global.used.unknown,1);assert.equal(w.list().length,1);assert.equal(contacts,1);
 });
 test('enrollment during dispatch invalidates publication even with harmless response',async()=>{
- let release;const wait=new Promise(r=>{release=r;});
- const w=make(async()=>{await wait;return {actualInputBytes:1,actualOutputTokens:1,value:'safe'};});
+ let release,entered;const wait=new Promise(r=>{release=r;}),started=new Promise(r=>{entered=r;});
+ const w=make(async()=>{entered();await wait;return {actualInputBytes:1,actualOutputTokens:1,value:'safe'};});
  const a=w.addProfile({providerId:'provider-a',label:'A',credential:alpha});
  const pending=w.execute({handle:a.handle,model:'alpha-small',inputBytes:100,maxOutputTokens:20,operation:{q:'test'}});
- const added=w.addProfile({providerId:'provider-b',label:'B',credential:beta});release();
+ await started;const added=w.addProfile({providerId:'provider-b',label:'B',credential:beta});release();
  await assert.rejects(pending,e=>e.code==='PROFILE_SET_CHANGED');assert.equal(w.budgetSnapshot().global.used.unknown,1);
  // Unknown reservation retains its concurrency slot; no retry bypass.
  await assert.rejects(w.execute({handle:a.handle,model:'alpha-small',inputBytes:10,maxOutputTokens:5,operation:{q:'new'}}),e=>e.code==='BUDGET');
@@ -338,13 +338,13 @@ test('oversized capability maps refuse before enumerating property descriptors',
 });
 
 test('provider failure after logical expiry stays visible as unknown without refund or secret exposure',async()=>{
- let tick=0,rejectTransport,contacts=0;
- const pending=new Promise((_,reject)=>{rejectTransport=reject;});
- const w=createProviderWorkspace({catalog,globalLimits,defaultProfileLimits:limits,leaseTicks:10,randomBytes,clock:()=>tick,transports:[{providerId:'provider-a',send:async()=>{contacts++;return pending;}}]});
+ let tick=0,rejectTransport,entered,contacts=0;
+ const pending=new Promise((_,reject)=>{rejectTransport=reject;}),started=new Promise(r=>{entered=r;});
+ const w=createProviderWorkspace({catalog,globalLimits,defaultProfileLimits:limits,leaseTicks:10,randomBytes,clock:()=>tick,transports:[{providerId:'provider-a',send:async()=>{contacts++;entered();return pending;}}]});
  const a=w.addProfile({providerId:'provider-a',label:'A',credential:'DELAYED_FAILURE_PRIVATE_CANARY'});
  const run=w.execute({handle:a.handle,model:'alpha-small',inputBytes:100,maxOutputTokens:50,operation:{q:'safe'}});
  const observed=assert.rejects(run,e=>e.code==='PROVIDER_UNKNOWN');
- assert.equal(contacts,1);
+ await started;assert.equal(contacts,1);
  tick=10;
  w.dispatchCapacity();
  assert.equal(w.budgetSnapshot().outcomes['lease-expired'],1);
@@ -361,13 +361,13 @@ test('provider failure after logical expiry stays visible as unknown without ref
 });
 
 test('revocation while provider response is pending fences late publication even without abort signal',async()=>{
- let revoked=false,release,contacts=0;const pending=new Promise(resolve=>{release=resolve;});
- const w=make(async()=>{contacts++;return pending;});
+ let revoked=false,release,entered,contacts=0;const pending=new Promise(resolve=>{release=resolve;}),started=new Promise(r=>{entered=r;});
+ const w=make(async()=>{contacts++;entered();return pending;});
  const a=w.addProfile({providerId:'provider-a',label:'Work',credential:alpha});
  const input={handle:a.handle,model:'alpha-small',inputBytes:100,maxOutputTokens:50,operation:{q:'safe'}};
  const run=w.execute(input,{assertDispatchCurrent:()=>{if(revoked)throw Error('STALE');}});
  const refused=assert.rejects(run,e=>e.code==='PROVIDER_UNKNOWN');
- assert.equal(contacts,1);revoked=true;release({actualInputBytes:10,actualOutputTokens:5,value:{text:'late'}});
+ await started;assert.equal(contacts,1);revoked=true;release({actualInputBytes:10,actualOutputTokens:5,value:{text:'late'}});
  await refused;assert.equal(w.budgetSnapshot().global.used.unknown,1);
  await assert.rejects(w.execute(input,{assertDispatchCurrent:()=>{throw Error('STALE');}}),/STALE/);
  assert.equal(contacts,1);

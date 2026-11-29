@@ -173,7 +173,8 @@
         "apps/sutra/vite.runtime.config.js",
         "packages/sutra-content-profile/",
         "apps/sutra/public/content/",
-        "apps/sutra/public/transcripts/"
+        "apps/sutra/public/transcripts/",
+        "tools/sutra-knowledge-publisher/"
       ],
       "requiredWorkflows": [
         "Validate SUTRA publisher starter",
@@ -195,7 +196,8 @@
         "services/sutra-api/",
         "deploy/sutra-pages/",
         "apps/sutra/public/_headers",
-        "apps/sutra/public/_routes"
+        "apps/sutra/public/_routes",
+        "tools/sutra-knowledge-publisher/"
       ],
       "requiredWorkflows": [
         "Validate SUTRA learner shell",
@@ -347,7 +349,8 @@
         "packages/sutra-content-profile/",
         "packages/sutra-source-tools/",
         "apps/sutra/public/content/",
-        "apps/sutra/public/transcripts/"
+        "apps/sutra/public/transcripts/",
+        "tools/sutra-knowledge-publisher/"
       ],
       "exact": [
         "packages/sutra-consent/strict-json.js",

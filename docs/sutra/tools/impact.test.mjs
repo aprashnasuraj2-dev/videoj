@@ -261,3 +261,10 @@ test('evidence receipt ledger tools explicitly require knowledge verification',(
 });
 
 test('retained OCR package metadata requires exact kernel verification',()=>{const r=classifyChangedFiles(['docs/sutra-v2/evaluation/ocr-npm-metadata.json'],map);assert.deepEqual(r.unmapped,[]);assert.ok(r.requiredWorkflows.includes('Validate SUTRA knowledge kernel'));});
+
+test('Corrigible Knowledge publisher tooling is mapped to publication, security and v2 knowledge verification',()=>{
+ const r=classifyChangedFiles(['tools/sutra-knowledge-publisher/check.mjs','tools/sutra-knowledge-publisher/check.test.mjs'],map);
+ assert.deepEqual(r.unmapped,[]);
+ for(const id of ['publication-integrity','security-boundary','v2-knowledge-verification'])assert.ok(r.affectedSuites.includes(id),id);
+ for(const workflow of ['Validate SUTRA publisher starter','Validate SUTRA Open Kit candidate','Validate SUTRA Cloudflare ingress','Validate SUTRA knowledge kernel'])assert.ok(r.requiredWorkflows.includes(workflow),workflow);
+});
