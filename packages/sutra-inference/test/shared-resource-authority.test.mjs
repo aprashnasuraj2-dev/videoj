@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {createSharedResourceAuthority} from './shared-resource-authority.js';
+import {createSharedResourceAuthority} from '../shared-resource-authority.js';
 const pin=c=>'sha256:'+c.repeat(64),op=c=>'op_'+c.repeat(32);
 const limits=(r,c,b,t,a)=>({maxReservations:r,maxCostMicros:c,maxInputBytes:b,maxOutputTokens:t,maxConcurrent:a});
 let tick=0,seed=1;
