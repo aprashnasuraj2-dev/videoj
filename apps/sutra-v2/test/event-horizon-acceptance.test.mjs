@@ -221,6 +221,8 @@ test('EH-B10 exact plan handoff pins objective/version/routes/disclosure/limits 
  assert.equal(handoff.compositionPlanPin,sealed.planPin);assert.deepEqual(handoff.prepare.definition,definition);assert.equal(handoff.prepare.objective,'bounded');assert.equal(Object.hasOwn(handoff,'run'),false);
  const changed=structuredClone(sealed);changed.preview.objective='mutated';assert.equal(await verifyCompositionPlan(changed),false);
  await assert.rejects(compileCompositionHandoff(changed),e=>e.code==='COMPOSITION_PLAN_PIN');
+ const looser=await sealCompositionPlan({draft,objective:'bounded',version:pin('a'),routes:['route_a'],limits:{...DEFAULT_EXECUTION_LIMITS,maxModelCalls:9},disclosure:['Objective only']});
+ await assert.rejects(compileCompositionHandoff(looser),e=>e.code==='COMPOSITION_RUNTIME_PROFILE');
  assert.equal(sealed.preview.authority,'NONE');
 });
 
