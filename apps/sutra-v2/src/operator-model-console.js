@@ -92,7 +92,7 @@ by('operator-run').addEventListener('click',()=>work(async ticket=>{
  const result=await approval.execute({consentInspector,approvedPlanPin:pin,assertCurrent:()=>{if(ticket!==epoch)throw Error('OPERATOR_STALE_INVESTIGATION');}});
  if(ticket!==epoch)return;preview=null;pendingApprovedPin=null;by('operator-approve').checked=false;by('operator-approve').disabled=true;by('operator-run').disabled=true;
  const consentEvents=consentInspector.exportEvents().slice(-3);
- by('operator-result').textContent='Conditional result: '+(result.candidates[0]?.target.status??'NO_ADMITTED_PROPOSAL')+' · contract '+result.contractDigest+' · local scripted calls '+calls.length+' · common consent '+(consentEvents.some(x=>x.type==='decision'&&x.decision==='allow')?'once':'missing')+' · authority '+result.decisionAuthority;
+ by('operator-result').textContent='Conditional result: '+(result.candidates[0]?.target.status??'NO_ADMITTED_PROPOSAL')+' · termination '+result.termination+' · phases '+result.rounds.flatMap(r=>r.agents.map(a=>a.status+(a.reason?' '+a.reason:''))).join(', ')+' · contract '+result.contractDigest+' · local scripted calls '+calls.length+' · common consent '+(consentEvents.some(x=>x.type==='decision'&&x.decision==='allow')?'once':'missing')+' · authority '+result.decisionAuthority;
  state('consumed','Common one-shot disclosure consent and model approval consumed. Create a new preview before any further run.');controls();
 }));
 syncModel();controls();
