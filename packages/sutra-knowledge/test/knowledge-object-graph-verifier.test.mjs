@@ -20,7 +20,7 @@ test('independent Python verifier reconstructs typed graph invalidation exactly'
 });
 test('independent verifier rejects executable cycles, kind forgery and version drift',()=>{
  const graph=fixture();
- const cycle=structuredClone(graph);cycle.edges.push({dependent:'qty',dependency:'rev',relation:'derives_from',executable:true,authority:'attacker'});let r=run(cycle);assert.equal(r.status,2);assert.match(r.stderr,/CYCLE/);
+ const cycle=structuredClone(graph),baseRevision=cycle.nodes.find(x=>x.id==='rev');cycle.nodes.push({...baseRevision,id:'rev2',contentDigest:pin('8')});cycle.edges.push({dependent:'rev',dependency:'rev2',relation:'revises',executable:true,authority:'attacker'},{dependent:'rev2',dependency:'rev',relation:'revises',executable:true,authority:'attacker'});let r=run(cycle);assert.equal(r.status,2);assert.match(r.stderr,/CYCLE/);
  const kind=structuredClone(graph);kind.nodes[0].kind='execution_authority';r=run(kind);assert.equal(r.status,2);assert.match(r.stderr,/NODE/);
  const drift=structuredClone(graph);drift.nodes[0].versionDigest=pin('e');r=run(drift);assert.equal(r.status,2);assert.match(r.stderr,/NODE/);
 });
