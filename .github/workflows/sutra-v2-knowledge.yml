@@ -53,7 +53,9 @@ jobs:
         with:
           node-version: 24
       - name: Acceptance hardening regressions
-        run: node --test packages/sutra-knowledge/test/clarification-plan.test.mjs packages/sutra-knowledge/test/specialist-extract-review.test.mjs packages/sutra-knowledge/test/empirical-profile.test.mjs packages/sutra-knowledge/test/release-evidence-promotion.test.mjs packages/sutra-knowledge/test/paired-benchmark.test.mjs packages/sutra-knowledge/test/specialist-nl-pilot.test.mjs packages/sutra-knowledge/test/acceptance-pathways-and-review.test.mjs packages/sutra-knowledge/test/acceptance-corpus-economics-learner.test.mjs tools/sutra-evaluation/reproducible-build.test.mjs packages/sutra-knowledge/test/public-research-journeys.test.mjs packages/sutra-knowledge/test/statistical-power.test.mjs docs/sutra-v2/tools/evidence-delta.test.mjs
+        run: node --test packages/sutra-knowledge/test/clarification-plan.test.mjs packages/sutra-knowledge/test/specialist-extract-review.test.mjs packages/sutra-knowledge/test/empirical-profile.test.mjs packages/sutra-knowledge/test/release-evidence-promotion.test.mjs packages/sutra-knowledge/test/paired-benchmark.test.mjs packages/sutra-knowledge/test/specialist-nl-pilot.test.mjs packages/sutra-knowledge/test/acceptance-pathways-and-review.test.mjs packages/sutra-knowledge/test/acceptance-corpus-economics-learner.test.mjs tools/sutra-evaluation/reproducible-build.test.mjs packages/sutra-knowledge/test/public-research-journeys.test.mjs packages/sutra-knowledge/test/statistical-power.test.mjs docs/sutra-v2/tools/evidence-delta.test.mjs packages/sutra-knowledge/test/matched-direct-comparison.test.mjs
+      - name: Execute matched independent arithmetic baseline
+        run: node packages/sutra-knowledge/evaluation/matched-direct-comparison.mjs > "$RUNNER_TEMP/sutra-matched-direct-comparison.json"
       - name: Audit sole V2 execution queue
         if: always()
         run: node --test docs/sutra-v2/tools/checklist.test.mjs
@@ -76,6 +78,7 @@ jobs:
           path: |
             ${{ runner.temp }}/sutra-evidence-delta.json
             ${{ runner.temp }}/sutra-power-profile.json
+            ${{ runner.temp }}/sutra-matched-direct-comparison.json
           if-no-files-found: warn
       - name: Validate executable SUTRA v2 threat model coverage
         run: node docs/sutra/tools/threat-model-check.mjs
