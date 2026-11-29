@@ -189,8 +189,10 @@ test('EH-B07 feasibility estimator states units and unknown cost/latency; respec
  const e=estimateComposition({definition,workflowIds:['browser_plan'],objective:'bounded objective'});
  assert.equal(e.estimatedCostMicros,null);assert.equal(e.estimatedLatencyMs,null);assert.equal(e.units.estimatedCostMicros,'micros');assert.equal(e.modelCallLowerBound,11);
  assert.equal(e.feasible,false);assert.ok(e.reasons.includes('model_call_limit'));
- const measured=estimateComposition({definition:composeProfile('single',1),workflowIds:['browser_plan'],objective:'x',assumptions:{perModelCallLatencyMs:500,perModelCallCostMicros:20}});
- assert.equal(measured.estimatedLatencyMs,500);assert.equal(measured.estimatedCostMicros,20);
+ const measured=estimateComposition({definition:composeProfile('single',1),workflowIds:['browser_plan'],requirements:['candidate_plan'],objective:'x',assumptions:{perModelCallLatencyMs:500,perModelCallCostMicros:20}});
+ assert.equal(measured.estimatedLatencyMs,500);assert.equal(measured.estimatedCostMicros,20);assert.deepEqual(measured.missingCapabilities,[]);
+ const gap=estimateComposition({workflowIds:['browser_plan'],requirements:['public_sources'],objective:'x'});
+ assert.equal(gap.feasible,false);assert.deepEqual(gap.missingCapabilities,['public_sources']);assert.ok(gap.reasons.includes('capability_gap'));
 });
 
 test('EH-B08 explicit selection policy rejects cheaper candidate when caller-verified independent evidence is required',()=>{
