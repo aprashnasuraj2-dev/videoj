@@ -3,8 +3,9 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
 const assertions={passed:0,failed:0};const assert=new Proxy(strictAssert,{get(target,key){const fn=target[key];return typeof fn==='function'?(...args)=>{try{const result=fn(...args);assertions.passed++;return result;}catch(e){assertions.failed++;throw e;}}:fn;}});
 const root=path.resolve(__dirname,'../..'),vendor=path.join(root,'packages/sutra-runtime/vendor/nsdeploy');
 const pin=JSON.parse(fs.readFileSync(path.join(vendor,'UPSTREAM.json')));
-const publicDir=path.join(root,'apps/sutra-peer/public/agents');
+const publicDir=path.join(root,'apps/sutra-peer/public/agents'),peerPublic=path.join(root,'apps/sutra-peer/public');
 const files=Object.fromEntries(['agent-manifest.json','checklist.network.json'].map(name=>[name,fs.readFileSync(path.join(publicDir,name))]));
+const knowledgeFiles=Object.fromEntries(['/.well-known/sutra-knowledge.json','/knowledge/route-capacity.knowledge.json','/knowledge/route-capacity.investigation.json','/knowledge/route-capacity.source.json'].map(name=>[name,fs.readFileSync(path.join(peerPublic,name.slice(1)))]));
 let publicationHeaders=null;
 const referencePin={repository:'https://github.com/cognizant-ai-lab/nsdeploy',commit:'486ecf26aa8775963f9b765f894734bef1ac9817',path:'examples/link_demo_airline.hocon',gitBlob:'a1cd47664c809060473bde16d7f0496f8feb19cc',license:'Apache-2.0',modifications:'none'},reference=fs.readFileSync(path.join(__dirname,'reference/link_demo_airline.hocon'));
 const gitBlob=createHash('sha1').update('blob '+reference.length+'\0').update(reference).digest('hex');assert.equal(gitBlob,referencePin.gitBlob);
@@ -16,12 +17,14 @@ const close=s=>new Promise(r=>{s.closeAllConnections();s.close(r);});
 (async()=>{
  const publisher=await open((req,res)=>{
   requests.push({path:req.url,method:req.method,cookie:req.headers.cookie,auth:req.headers.authorization,referer:req.headers.referer});allRequests.push({phase,path:req.url,method:req.method,hasCookie:!!req.headers.cookie,hasAuthorization:!!req.headers.authorization,hasReferrer:!!req.headers.referer});
-  const name=req.url.slice('/agents/'.length);let value=files[name];
-  if(req.method!=='GET'||!req.url.startsWith('/agents/')||!Object.hasOwn(files,name)||mode==='missing'&&name==='checklist.network.json'){res.writeHead(404);res.end();return;}
-  if(name==='agent-manifest.json'&&mode==='duplicate'){const m=JSON.parse(value);m.networks.push(m.networks[0]);value=JSON.stringify(m);}
-  if(name==='checklist.network.json'&&mode==='hint'){const g=JSON.parse(value);g.llm_config={model_name:'publisher-unapproved-model'};value=JSON.stringify(g);}
-  if(name==='checklist.network.json'&&mode==='external'){const g=JSON.parse(value);g.tools[0].tools.push('https://blocked.invalid/agents/other');value=JSON.stringify(g);}
-  res.writeHead(200,{'Content-Type':'application/json',...(mode==='no-cors'?{}:publicationHeaders?publicationHeaders[name]:{'Access-Control-Allow-Origin':'*'}),'Cache-Control':'no-store'});res.end(value);
+  const knowledge=Object.hasOwn(knowledgeFiles,req.url),name=req.url.slice('/agents/'.length);let value=knowledge?knowledgeFiles[req.url]:files[name];
+  const agent=req.url.startsWith('/agents/')&&Object.hasOwn(files,name);
+  if(req.method!=='GET'||!knowledge&&!agent||mode==='missing'&&name==='checklist.network.json'){res.writeHead(404);res.end();return;}
+  if(agent&&name==='agent-manifest.json'&&mode==='duplicate'){const m=JSON.parse(value);m.networks.push(m.networks[0]);value=JSON.stringify(m);}
+  if(agent&&name==='checklist.network.json'&&mode==='hint'){const g=JSON.parse(value);g.llm_config={model_name:'publisher-unapproved-model'};value=JSON.stringify(g);}
+  if(agent&&name==='checklist.network.json'&&mode==='external'){const g=JSON.parse(value);g.tools[0].tools.push('https://blocked.invalid/agents/other');value=JSON.stringify(g);}
+  const cors=publicationHeaders&&agent?publicationHeaders[name]:{'Access-Control-Allow-Origin':'*'};
+  res.writeHead(200,{'Content-Type':'application/json',...(mode==='no-cors'?{}:cors),'Cache-Control':'no-store'});res.end(value);
  });
  const consumer=await open((req,res)=>{
   let data,type='text/javascript';
@@ -53,6 +56,24 @@ const close=s=>new Promise(r=>{s.closeAllConnections();s.close(r);});
   phase='missing_cors';mode='no-cors';requests.length=0;await run.click();await allow.click();await status('ARTIFACT_UNAVAILABLE');assert.equal(requests.length,1);assert.equal(await page.locator('#output').textContent(),'');scenarios.push({id:phase,status:'passed'});
   phase='external_capability';mode='external';await run.click();await allow.click();await allow.click();await status('GRAPH_PROFILE');assert.equal(await page.locator('#output').textContent(),'');scenarios.push({id:phase,status:'passed'});
   phase='caller_model_binding';mode='hint';await run.click();await allow.click();await allow.click();await status('Completed');assert.deepEqual(JSON.parse(await page.locator('#output').textContent()).models,Array(3).fill('consumer-owned-fixture'));scenarios.push({id:phase,status:'passed'});
+  phase='peer_knowledge_publication';mode='normal';requests.length=0;
+  const knowledgeResult=await page.evaluate(async origin=>{
+   const get=async path=>{const response=await fetch(origin+path,{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});if(!response.ok||response.headers.get('access-control-allow-origin')!=='*')throw Error('KNOWLEDGE_FETCH');return {text:await response.text(),path};};
+   const sha=async text=>'sha256:'+Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))),b=>b.toString(16).padStart(2,'0')).join('');
+   const indexRaw=await get('/.well-known/sutra-knowledge.json'),index=JSON.parse(indexRaw.text);
+   if(index.profile!=='sutra-knowledge-index/v1'||index.links.length!==1)throw Error('KNOWLEDGE_INDEX');
+   const descriptorRaw=await get(index.links[0].href),descriptor=JSON.parse(descriptorRaw.text);
+   if(descriptor.profile!=='sutra-knowledge-link/v1'||descriptor.id!==index.links[0].id||JSON.stringify(descriptor.operations)!=='["fork"]')throw Error('KNOWLEDGE_DESCRIPTOR');
+   const base=new URL(index.links[0].href,origin);
+   const investigationUrl=new URL(descriptor.investigation.url,base),sourceUrl=new URL(descriptor.dependsOn[0].url,base);
+   if(investigationUrl.origin!==origin||sourceUrl.origin!==origin)throw Error('KNOWLEDGE_ORIGIN');
+   const investigation=await get(investigationUrl.pathname),source=await get(sourceUrl.pathname);
+   if(await sha(investigation.text)!==descriptor.investigation.digest||await sha(source.text)!==descriptor.dependsOn[0].digest)throw Error('KNOWLEDGE_PIN');
+   return {profile:index.profile,id:descriptor.id,operations:descriptor.operations,investigationDigest:descriptor.investigation.digest,sourceDigest:descriptor.dependsOn[0].digest};
+  },publisher.origin);
+  assert.equal(knowledgeResult.profile,'sutra-knowledge-index/v1');assert.equal(knowledgeResult.id,'peer_route_capacity');assert.deepEqual(knowledgeResult.operations,['fork']);
+  assert.deepEqual(requests.map(r=>r.path),['/.well-known/sutra-knowledge.json','/knowledge/route-capacity.knowledge.json','/knowledge/route-capacity.investigation.json','/knowledge/route-capacity.source.json']);
+  assert.ok(requests.every(r=>r.method==='GET'&&!r.cookie&&!r.auth&&!r.referer));scenarios.push({id:phase,status:'passed',...knowledgeResult});
   if(v2){phase='sutra_v2_publication';
    const dist=path.join(root,'apps/sutra-v2/dist');for(const name of Object.keys(files))delete files[name];for(const name of ['agent-manifest.json','investigation.network.json'])files[name]=fs.readFileSync(path.join(dist,'agents',name));const v2GraphText=files['investigation.network.json'].toString('utf8');assert.doesNotMatch(v2GraphText,/sutra|aafnaipatro|videoj|event[ _-]?horizon/i);assert.equal(createHash('sha256').update(fs.readFileSync(path.join(__dirname,'consumer.js'))).digest('hex'),consumerScriptSha);interoperability.push({graph:'investigation.network.json',sourceRepository:'aprashnasuraj2-dev/videoj',sourceRevision:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),sha256:createHash('sha256').update(files['investigation.network.json']).digest('hex'),authorshipBasis:'repository V2 publication, distinct from upstream nsDeploy example',neutralNameCheck:'passed',consumerScriptSha});assert.equal(interoperability.length,2);assert.notEqual(interoperability[0].sourceRepository,interoperability[1].sourceRepository);
    const headers=fs.readFileSync(path.join(dist,'_headers'),'utf8');publicationHeaders={};for(const name of Object.keys(files)){const block=headers.split(/\r?\n\r?\n/).find(x=>x.startsWith('/agents/'+name+'\n'));assert.ok(block);assert.match(block,/^  Access-Control-Allow-Origin: \*$/m);publicationHeaders[name]={'Access-Control-Allow-Origin':'*'};}
