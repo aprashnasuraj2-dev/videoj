@@ -8,6 +8,10 @@ import {replaySourceBoundAcquisitionPath} from './acquisition-path.js';
 import {pinConsentInspector} from '../sutra-consent/index.js';
 import {readBoundedObservationResponse,isFullJson} from '../sutra-runtime/bounded-response.js';
 const MAX_RECEIPT_BYTES=131072;
+// Process-local verification brand. Imported JSON must be verified again;
+// a caller cannot manufacture host-observed endpoint provenance by copying a receipt.
+const verifiedObservations=new WeakSet();
+function markVerified(value){const frozen=Object.freeze(value);verifiedObservations.add(frozen);return frozen;}
 const VERSION='sutra-authenticated-observation/v1',BODY='sutra-authenticated-observation-body/v1',ID=/^[A-Za-z][A-Za-z0-9_-]{0,63}$/,PIN=/^sha256:[a-f0-9]{64}$/;
 const fail=c=>{throw TypeError('AUTH_ACQUISITION_'+c);};
 const keys=(x,k)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===k.length&&k.every(y=>Object.hasOwn(x,y));
@@ -20,7 +24,10 @@ function keyMap(trustedKeys){if(!Array.isArray(trustedKeys)||!trustedKeys.length
 // Distinct keys, endpoints and bytes never establish independent origin.
 export function observationAncestry(verified){
  if(!Array.isArray(verified)||verified.length>6)fail('ANCESTRY_LIMIT');
- const observations=verified.map((v,i)=>Object.freeze({index:i,actionId:v.body.actionId,sourceId:v.body.sourceId,sourcePin:v.body.sourcePin,signerKeyPin:v.signerKeyPin,receiptPin:v.receiptPin,contactEndpoint:v.contactEndpoint??null}));
+ // Array.from checks sparse slots as well; never let an unverified row enter the report.
+ const rows=Array.from(verified);
+ if(rows.some(v=>!verifiedObservations.has(v)))fail('ANCESTRY_UNVERIFIED');
+ const observations=rows.map((v,i)=>Object.freeze({index:i,actionId:v.body.actionId,sourceId:v.body.sourceId,sourcePin:v.body.sourcePin,signerKeyPin:v.signerKeyPin,receiptPin:v.receiptPin,contactEndpoint:v.contactEndpoint??null}));
  const pairs=[];
  for(let i=0;i<observations.length;i++)for(let j=i+1;j<observations.length;j++){
   const a=observations[i],b=observations[j],overlap=[];
@@ -43,7 +50,7 @@ export async function verifyAuthenticatedObservation({receiptText,receiptPin,tru
  if(expectedActionId!==null&&b.actionId!==expectedActionId)fail('ACTION');
  if(expectedSourceId!==null&&b.sourceId!==expectedSourceId)fail('SOURCE');
  const signerKeyPin='sha256:'+createHash('sha256').update(km.get(r.keyId).export({format:'der',type:'spki'})).digest('hex');
- return Object.freeze({keyId:r.keyId,signerKeyPin,body:Object.freeze(b),receiptText,receiptPin,authentication:expectedChallenge===null?'ED25519_SIGNER_VERIFIED':'ED25519_SIGNER_AND_CHALLENGE_VERIFIED',decisionAuthority:'NONE',qualification:'Signer identity and exact challenged bytes verified under caller-pinned public key. Measurement accuracy, independence, calibration, applicability and truth are not established.'});
+ return markVerified({keyId:r.keyId,signerKeyPin,body:Object.freeze(b),receiptText,receiptPin,authentication:expectedChallenge===null?'ED25519_SIGNER_VERIFIED':'ED25519_SIGNER_AND_CHALLENGE_VERIFIED',decisionAuthority:'NONE',qualification:'Signer identity and exact challenged bytes verified under caller-pinned public key. Measurement accuracy, independence, calibration, applicability and truth are not established.'});
 }
 // The host owns egress and signer enrollment. Remote HTTPS requires an
 // explicitly injected, independently egress-screened transport; the native
@@ -74,13 +81,13 @@ export function createAuthenticatedObservationClient({trustedKeys,fetchImpl,rand
    }catch{fail(active.aborted?'CANCELLED':'TRANSPORT');}
    const receiptText=new TextDecoder('utf-8',{fatal:true}).decode(raw),receiptPin=await casePin(receiptText);
    const verified=await verifyAuthenticatedObservation({receiptText,receiptPin,trustedKeys:keys,expectedChallenge:challenge,expectedActionId:actionId,expectedSourceId:sourceId});
-   if(active.aborted)fail('CANCELLED');return Object.freeze({...verified,contactEndpoint:u.href});
+   if(active.aborted)fail('CANCELLED');return markVerified({...verified,contactEndpoint:u.href});
   },{signal});
  }});
 }
 export async function replayAuthenticatedAcquisitionPath(input={}){
  const {authenticatedReceiptsText,authenticatedReceiptsPin,trustedKeys}=input;
- if(typeof authenticatedReceiptsText!=='string'||await casePin(authenticatedReceiptsText)!==authenticatedReceiptsPin)fail('BUNDLE_PIN');
+ if(typeof authenticatedReceiptsText!=='string'||authenticatedReceiptsText.length>262144||Buffer.byteLength(authenticatedReceiptsText,'utf8')>262144||typeof authenticatedReceiptsPin!=='string'||!PIN.test(authenticatedReceiptsPin)||await casePin(authenticatedReceiptsText)!==authenticatedReceiptsPin)fail('BUNDLE_PIN');
  const x=parseUniqueJson(authenticatedReceiptsText,{maxChars:262144,maxDepth:8});
  if(!keys(x,['version','tracePin','receipts'])||x.version!==1||x.tracePin!==input.tracePin||!Array.isArray(x.receipts)||x.receipts.length>6)fail('BUNDLE');
  const verified=[],challenges=new Set();for(const row of x.receipts){if(!keys(row,['receiptText','receiptPin']))fail('BUNDLE');const v=await verifyAuthenticatedObservation({receiptText:row.receiptText,receiptPin:row.receiptPin,trustedKeys});if(challenges.has(v.body.challenge))fail('CHALLENGE_REUSE');challenges.add(v.body.challenge);verified.push(v);}

@@ -102,3 +102,23 @@ test('signed ancestry identifies same public key under different aliases, duplic
  const distinct=await verifyAuthenticatedObservation({receiptText,receiptPin:await casePin(receiptText),trustedKeys});
  const p=observationAncestry([imported,distinct]);assert.deepEqual(p.pairs[0].overlap,[]);assert.equal(p.pairs[0].independence,'NOT_ESTABLISHED');assert.equal(p.independentEvidenceCount,null);
 });
+
+test('ancestry rejects copied, fabricated and sparse rows; reverified imports do not inherit endpoint claims',async t=>{
+ const k=generateKeyPairSync('ed25519'),url=await server(t,k),trustedKeys=[{keyId:'sensor_a',publicKey:pem(k.publicKey,'spki')}];
+ const r=await createAuthenticatedObservationClient({trustedKeys,consentInspector:consent()}).collect({endpointUrl:url,actionId:'read',sourceId:'source'});
+ assert.equal(observationAncestry([r]).observations[0].contactEndpoint,url);
+ for(const row of [{...r},{...r,contactEndpoint:'https://fake.example/observe'},JSON.parse(JSON.stringify(r)),null,{}]){
+  assert.throws(()=>observationAncestry([row]),/ANCESTRY_UNVERIFIED/);
+ }
+ assert.throws(()=>observationAncestry(Array(1)),/ANCESTRY_UNVERIFIED/);
+ assert.throws(()=>observationAncestry(Array(7).fill(r)),/ANCESTRY_LIMIT/);
+ const imported=await verifyAuthenticatedObservation({receiptText:r.receiptText,receiptPin:r.receiptPin,trustedKeys});
+ assert.equal(observationAncestry([imported]).observations[0].contactEndpoint,null);
+ assert.throws(()=>observationAncestry([{...imported,contactEndpoint:url}]),/ANCESTRY_UNVERIFIED/);
+ assert.deepEqual(observationAncestry([]).pairs,[]);
+});
+test('authenticated replay refuses oversized ASCII and multibyte bundles even with recomputed pins',async()=>{
+ for(const authenticatedReceiptsText of ['x'.repeat(262145),'é'.repeat(131073)]){
+  await assert.rejects(replayAuthenticatedAcquisitionPath({authenticatedReceiptsText,authenticatedReceiptsPin:await casePin(authenticatedReceiptsText)}),/BUNDLE_PIN/);
+ }
+});
