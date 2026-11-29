@@ -30,11 +30,11 @@ async function applyQuestion(question){
  input.value=question;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus({preventScroll:true});
  return {status:'APPLIED_TO_EDITABLE_DRAFT',field:'review-question',questionLength:question.length,authority:'HUMAN_CONFIRMED_LOCAL'};
 }
-globalThis.__SUTRA_AGENT_ACTIONS__=Object.freeze({
+Object.defineProperty(globalThis,'__SUTRA_AGENT_ACTIONS__',{value:Object.freeze({
  readWorkspace:()=>structuredClone(readState()),
  reviewLivingVersion,
  applyQuestion
-});
+}),writable:false,configurable:false,enumerable:false});
 function proposal(p){currentProposal=p;by('bac-proposal').hidden=false;by('bac-proposal-json').textContent=JSON.stringify(p,null,2);}
 function invalidate(){prepared=null;by('bac-run').disabled=true;by('bac-preview').textContent='—';if(!running)status('idle','Configuration changed. Prepare a fresh exact run.');}
 for(const id of ['bac-provider','bac-base','bac-model','bac-objective','bac-peer'])by(id).addEventListener('input',invalidate);

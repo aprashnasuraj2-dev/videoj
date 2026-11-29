@@ -26,7 +26,7 @@ function canonicalFixtureModel(){
     if(!completed.has('coordinator'))return call(['coordinator'],'Coordinate all completed specialist findings.');
     return {content:'Canonical fixture complete. Website state is observed data; deterministic review and model inference remain distinct.',toolCalls:[]};
    }
-   if(names.includes('website_read_workspace')&&!toolMessages.some(m=>m.name==='mcp_website_read_workspace'))return call(['website_read_workspace']);
+   if(names.includes('website_read_workspace')&&!toolMessages.some(m=>m.name==='website_read_workspace'))return call(['website_read_workspace']);
    return {content:'Specialist fixture result. No empirical truth claim.',toolCalls:[]};
   }
  };

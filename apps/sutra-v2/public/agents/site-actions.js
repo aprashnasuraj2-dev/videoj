@@ -4,7 +4,7 @@ const empty={type:'object',properties:{},additionalProperties:false};
 const question={type:'object',properties:{question:{type:'string',minLength:1,maxLength:2000}},required:['question'],additionalProperties:false};
 const hook=()=>{const value=globalThis.__SUTRA_AGENT_ACTIONS__;if(!value)throw new Error('SUTRA page actions are not ready.');return value;};
 const publicCapabilities=async()=>{
- const response=await fetch('./agent-manifest.json',{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
+ const response=await fetch(new URL('./agent-manifest.json',import.meta.url),{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
  if(!response.ok)throw new Error('Public SUTRA manifest is unavailable.');
  const manifest=await response.json();
  return {brand:String(manifest.brand||'SUTRA'),networks:(manifest.networks||[]).map(x=>String(x.name)).slice(0,16),runtime:String(manifest.deployment?.runtime||'/runtime.js'),directByok:manifest.deployment?.direct_byok===true,publicMcpFacade:manifest.deployment?.public_mcp_facade===true,authority:'NONE'};

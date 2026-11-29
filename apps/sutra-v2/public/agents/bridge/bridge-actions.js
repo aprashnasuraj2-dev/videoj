@@ -2,7 +2,7 @@
 // Visitor workspace state, evidence, question drafts and writes never cross this bridge.
 const empty={type:'object',properties:{},additionalProperties:false};
 async function readPublicCapabilities(){
- const response=await fetch('../agent-manifest.json',{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
+ const response=await fetch(new URL('../agent-manifest.json',import.meta.url),{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
  if(!response.ok)throw new Error('Public SUTRA manifest is unavailable.');
  const manifest=await response.json();
  return {brand:String(manifest.brand||'SUTRA'),networks:(manifest.networks||[]).map(x=>String(x.name)).slice(0,16),runtime:String(manifest.deployment?.runtime||'/runtime.js'),directByok:manifest.deployment?.direct_byok===true,publicMcpFacade:manifest.deployment?.public_mcp_facade===true,authority:'NONE'};
