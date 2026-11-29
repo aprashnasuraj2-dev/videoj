@@ -807,10 +807,26 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   assert.deepEqual(economicsErrors,[]);assert.deepEqual(economicsExternal,[]);await economicsPage.close();
   const reviewPage=await browser.newPage({viewport:{width:360,height:800},acceptDownloads:true}),reviewErrors=[],reviewExternal=[];
   reviewPage.on('pageerror',e=>reviewErrors.push(e.message));reviewPage.on('request',r=>{if(new URL(r.url()).origin!==origin)reviewExternal.push(r.url());});
-  await reviewPage.goto(origin);await reviewPage.locator('#reviewed-workspace > summary').click();
+  // The entire manual investigation below starts from the actual objective
+  // surface after a failed publisher route and then runs with every network
+  // endpoint unavailable. No hidden model fallback or research contact.
+  const routeRequests=[],offlineRequests=[];
+  await reviewPage.route('**/api/**',r=>{routeRequests.push({url:r.request().url(),method:r.request().method()});return r.fulfill({status:503,contentType:'application/json',body:'{"error":"HOST_UNAVAILABLE"}'});});
+  await reviewPage.goto(origin);
+  await reviewPage.locator('#orb-autonomous-objective').fill('Is site A higher than site B?');
+  await reviewPage.locator('#orb-autonomous-browser-prepare').click();
+  await reviewPage.waitForFunction(()=>document.querySelector('#orb-autonomous-status').dataset.state==='refused'&&!document.querySelector('#orb-autonomous-manual').disabled);
+  assert.match(await reviewPage.locator('#orb-autonomous-status').innerText(),/No provider request made/);
+  assert.ok(routeRequests.every(r=>r.method==='GET'));
+  await reviewPage.unroute('**/api/**');
+  await reviewPage.context().setOffline(true);
+  reviewPage.on('request',r=>offlineRequests.push(r.url()));
+  await reviewPage.locator('#orb-autonomous-manual').click();
+  assert.equal(await reviewPage.locator('#review-question').inputValue(),'Is site A higher than site B?');
+  assert.equal(await reviewPage.locator('#reviewed-workspace').getAttribute('open'),'');
   const reviewFill=(id,value)=>reviewPage.locator('#review-'+id).fill(value);
   const reviewState=s=>reviewPage.waitForFunction(state=>document.querySelector('#review-status').dataset.state===state&&!document.querySelector('#review-reset').disabled,s);
-  await reviewFill('question','Is site A higher than site B?');
+  assert.equal(await reviewPage.locator('#review-status').getAttribute('data-state'),'draft');
   async function stageReviewSource(id,lineage,value){
    await reviewFill('source-id',id);await reviewFill('lineage',lineage);await reviewFill('source-text',value);await reviewPage.locator('#review-source-add').click();await reviewState('draft');
    assert.equal(await reviewPage.locator('#review-source-pick').inputValue(),id);
@@ -1001,7 +1017,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   assert.match(qualifiers,/time: Review measurement period · SOURCE_LINKED_DECLARATION/);
   assert.match(qualifiers,/negation: Not lower · UNSUPPORTED_DECLARATION/);
   assert.match(qualifiers,/entailment and method UNVERIFIED/);await saveRoundtrip('after');
-  const livingLayout=await reviewPage.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.right>innerWidth+1;}).slice(0,20).map(e=>({tag:e.tagName,id:e.id,className:typeof e.className==='string'?e.className:'',right:e.getBoundingClientRect().right,width:e.getBoundingClientRect().width}))}));assert.ok(livingLayout.scrollWidth<=livingLayout.width,JSON.stringify(livingLayout));assert.deepEqual(reviewErrors,[]);assert.deepEqual(reviewExternal,[]);await reviewPage.close();
+  const livingLayout=await reviewPage.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.right>innerWidth+1;}).slice(0,20).map(e=>({tag:e.tagName,id:e.id,className:typeof e.className==='string'?e.className:'',right:e.getBoundingClientRect().right,width:e.getBoundingClientRect().width}))}));assert.ok(livingLayout.scrollWidth<=livingLayout.width,JSON.stringify(livingLayout));assert.deepEqual(reviewErrors,[]);assert.deepEqual(reviewExternal,[]);assert.deepEqual(offlineRequests,[]);console.log('PASS: objective-first manual evidence, interpretation, challenge, revision and export under complete network outage; zero network requests after offline transition.');await reviewPage.close();
   // Exact model suggestion review from a clean page: no external requests.
   {
    const sp=await browser.newPage({viewport:{width:360,height:800},acceptDownloads:true}),errs=[],requests=[];
