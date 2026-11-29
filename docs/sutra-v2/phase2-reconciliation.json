@@ -11,14 +11,14 @@
     "workspaceRun": 46171194990
   },
   "tranche": {
-    "id": "phase2-adversarial-hardening-2026-11-29",
-    "parent": "a30e37e81a7bc2eb6b8cdf487c4ba327b9674961",
-    "qualification": "20 separately tracked implementation/regression targets across five code commits; no acceptance-state promotion. Native inference/runtime/knowledge regression steps succeeded at the final code head; complete workflow status is independently tracked and must not be inherited by later heads.",
+    "id": "phase2-witness-recovery-transport-2026-11-29",
+    "parent": "19056f83bd3d7625b0cd24471ac77e6dc76e1884",
+    "qualification": "Twenty bounded engineering targets (E21–E40) across five code/CI commits; no roadmap acceptance promotion, release, deployment, or production migration. CI evidence is exact-revision only.",
     "changedFiles": [
       "docs/sutra-v2/phase2-reconciliation.json",
-      "docs/sutra-v2/phase2-task-ledger-2026-11-29-hardening.md"
+      "docs/sutra-v2/phase2-task-ledger-2026-11-29-witness-recovery.md"
     ],
-    "ci": "eab73d39fe6f7009da3d6407ad07c1f13604351c: 16/16 successful, 0 pending, 0 failed; 1157ed9b1fabec1ad2ccf7f00e25ebb200781849: 16/16 successful, 0 pending, 0 failed; bb65973d538b895d9ef8fb80d16575610193edde: 16/16 successful, 0 pending, 0 failed; 9d0f3219cb80252a037943981a2954e68b605cb4: 15/16 successful, 1 pending, 0 failed; a30e37e81a7bc2eb6b8cdf487c4ba327b9674961: 15/16 successful, 1 pending, 0 failed"
+    "ci": "e78240041f258ae2d7e07a60d59251e2d9c09b8b: 16/16 successful, 0 pending, 0 failed; 17662c324ae8ac0d6a3559ccd6139d0738037ae6: 16/16 successful, 0 pending, 0 failed; 1f2f47f1530e2205e6bc4096a6702d68d8a667e3: 16/16 successful, 0 pending, 0 failed; 229c609aa37d7220bb567b1839d33b4eab42890c: 16/16 successful, 0 pending, 0 failed; 19056f83bd3d7625b0cd24471ac77e6dc76e1884: 14/16 successful, 2 pending, 0 failed"
   },
   "items": [
     {
@@ -750,14 +750,18 @@
         "packages/sutra-consent/authority-lifecycle.js",
         "packages/sutra-consent/test/authority-lifecycle.test.mjs",
         "packages/sutra-inference/credential-vault.js",
-        "packages/sutra-inference/test/credential-vault.test.mjs"
+        "packages/sutra-inference/test/credential-vault.test.mjs",
+        "packages/sutra-knowledge/witnessed-authority.js",
+        "packages/sutra-knowledge/history-witness-client.js",
+        "packages/sutra-knowledge/test/history-witness-client.test.mjs"
       ],
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514444/job/141082568593",
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
-        "docs/sutra-v2/phase2-task-ledger-2026-11-29-hardening.md"
+        "docs/sutra-v2/phase2-task-ledger-2026-11-29-hardening.md",
+        "docs/sutra-v2/phase2-task-ledger-2026-11-29-witness-recovery.md"
       ],
-      "missingAcceptance": "Bounded capability retention, monotonic expiry, reentrancy-safe generation and credential allocation, and a delayed provider publication fence are implemented. Durable metadata-only generation across all host paths and independently witnessed revocation across restart remain."
+      "missingAcceptance": "An opt-in Node host boundary verifies independently signed principal-generation views on cold start and before/after effects, blocks stale/ambiguous authority, and binds normalized exact consent intent. All production host paths must still use the boundary; witness key/state protection and atomic dispatch versus revocation across independent domains remain."
     },
     {
       "id": "V2-SEC-002",
@@ -821,14 +825,18 @@
         "packages/sutra-runtime/execution-recovery.js",
         "packages/sutra-runtime/investigation-tasks.js",
         "packages/sutra-knowledge/investigation-role-review.js",
-        "packages/sutra-knowledge/test/role-recovery.test.mjs"
+        "packages/sutra-knowledge/test/role-recovery.test.mjs",
+        "packages/sutra-research/storage/postgres-recovery-schema.sql",
+        "packages/sutra-research/storage/postgres-recovery-store.mjs",
+        "packages/sutra-research/test/cross-principal.integration.mjs"
       ],
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514581/job/141082569074",
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
-        "docs/sutra-v2/phase2-task-ledger-2026-11-29-hardening.md"
+        "docs/sutra-v2/phase2-task-ledger-2026-11-29-hardening.md",
+        "docs/sutra-v2/phase2-task-ledger-2026-11-29-witness-recovery.md"
       ],
-      "missingAcceptance": "Principal-scoped recovery v2 requires the authenticated host principal at admission and consumption, rejecting cross-principal and legacy downgrade attempts. Actual trusted host assignment, durable authenticated ownership across storage/receipts/profile metadata/caches and integrated cross-tenant replay remain."
+      "missingAcceptance": "PostgreSQL encrypted scoped recovery is implemented and tested under cooperating trusted server instances with one-use row claims. Authenticated host identity integration, key lifecycle, wider receipt/profile/cache ownership, and database rollback defense remain."
     },
     {
       "id": "V2-SEC-006",
@@ -901,12 +909,15 @@
       "reconciliation": "partial; implementation candidate",
       "implementation": [
         "packages/sutra-knowledge/test/history-witness-client.test.mjs",
-        "packages/sutra-knowledge/test/role-recovery.test.mjs"
+        "packages/sutra-knowledge/test/role-recovery.test.mjs",
+        "packages/sutra-knowledge/witnessed-authority.js",
+        "packages/sutra-research/storage/postgres-recovery-store.mjs"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "docs/sutra-v2/phase2-task-ledger-2026-11-29-witness-recovery.md"
       ],
-      "missingAcceptance": "Coordinated storage/witness/credential rollback against real combined authority and external retained state."
+      "missingAcceptance": "Real loopback independent witness tests cover stale anchor cold restart, cross-host rotation, ambiguous acknowledgement, and revoked late publication. Encrypted recovery storage is separately integrated in PostgreSQL. One combined rollback trace over actual persistent recovery and independently retained witness, plus every credential/approval path, remains."
     },
     {
       "id": "V2-SEC-010",
@@ -1002,13 +1013,18 @@
         "packages/sutra-runtime/outcome-state.js",
         "packages/sutra-runtime/test/outcome-state.test.mjs",
         "apps/sutra-v2/src/event-horizon/projection.js",
-        "apps/sutra-v2/test/event-horizon.test.mjs"
+        "apps/sutra-v2/test/event-horizon.test.mjs",
+        "packages/sutra-runtime/remote-outcome-fence.js",
+        "packages/sutra-runtime/external-mcp.js",
+        "packages/sutra-runtime/source-mcp.js",
+        "packages/sutra-runtime/test/bounded-response.test.mjs"
       ],
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
-        "docs/sutra-v2/phase2-task-ledger-2026-11-29-hardening.md"
+        "docs/sutra-v2/phase2-task-ledger-2026-11-29-hardening.md",
+        "docs/sutra-v2/phase2-task-ledger-2026-11-29-witness-recovery.md"
       ],
-      "missingAcceptance": "Outcome classification preserves unresolved dispatch even when a local task completes, and Event Horizon correlates responses by route or consultation slot/round/plan. Unified provider/research/MCP/source/recovery status and accessible end-to-end no-fallback acceptance remain."
+      "missingAcceptance": "Bounded MCP/source RPC contact ledgers preserve unknown outcomes and block later contact through the same client; explicit capacity refusals remain observed. Unifying all host paths and durable operation identities with accessible Event Horizon recovery and no-fallback acceptance remains."
     },
     {
       "id": "V2-UX-009",
@@ -2443,6 +2459,16 @@
         "docs/sutra-v2/phase2-task-ledger-2026-11-29-hardening.md"
       ],
       "ci": "eab73d39fe6f7009da3d6407ad07c1f13604351c: 16/16 successful, 0 pending, 0 failed; 1157ed9b1fabec1ad2ccf7f00e25ebb200781849: 16/16 successful, 0 pending, 0 failed; bb65973d538b895d9ef8fb80d16575610193edde: 16/16 successful, 0 pending, 0 failed; 9d0f3219cb80252a037943981a2954e68b605cb4: 15/16 successful, 1 pending, 0 failed; a30e37e81a7bc2eb6b8cdf487c4ba327b9674961: 15/16 successful, 1 pending, 0 failed"
+    },
+    {
+      "id": "phase2-witness-recovery-transport-2026-11-29",
+      "parent": "19056f83bd3d7625b0cd24471ac77e6dc76e1884",
+      "qualification": "Twenty bounded engineering targets (E21–E40) across five code/CI commits; no roadmap acceptance promotion, release, deployment, or production migration. CI evidence is exact-revision only.",
+      "changedFiles": [
+        "docs/sutra-v2/phase2-reconciliation.json",
+        "docs/sutra-v2/phase2-task-ledger-2026-11-29-witness-recovery.md"
+      ],
+      "ci": "e78240041f258ae2d7e07a60d59251e2d9c09b8b: 16/16 successful, 0 pending, 0 failed; 17662c324ae8ac0d6a3559ccd6139d0738037ae6: 16/16 successful, 0 pending, 0 failed; 1f2f47f1530e2205e6bc4096a6702d68d8a667e3: 16/16 successful, 0 pending, 0 failed; 229c609aa37d7220bb567b1839d33b4eab42890c: 16/16 successful, 0 pending, 0 failed; 19056f83bd3d7625b0cd24471ac77e6dc76e1884: 14/16 successful, 2 pending, 0 failed"
     }
   ],
   "targetAudit": {
@@ -3233,7 +3259,7 @@
         "id": "V2-SEC-001",
         "reviewState": "SCOPED_EVIDENCE_RECONCILED",
         "observation": "Actual operator-browser credential lifecycle passes; stale generation and revocation block provider dispatch.",
-        "missingAcceptance": "Bounded capability retention, monotonic expiry, reentrancy-safe generation and credential allocation, and a delayed provider publication fence are implemented. Durable metadata-only generation across all host paths and independently witnessed revocation across restart remain.",
+        "missingAcceptance": "An opt-in Node host boundary verifies independently signed principal-generation views on cold start and before/after effects, blocks stale/ambiguous authority, and binds normalized exact consent intent. All production host paths must still use the boundary; witness key/state protection and atomic dispatch versus revocation across independent domains remain.",
         "evidence": [
           {
             "job": "operator",
@@ -3249,7 +3275,7 @@
           }
         ],
         "changedInSession": [],
-        "residualScope": "Bounded capability retention, monotonic expiry, reentrancy-safe generation and credential allocation, and a delayed provider publication fence are implemented. Durable metadata-only generation across all host paths and independently witnessed revocation across restart remain."
+        "residualScope": "An opt-in Node host boundary verifies independently signed principal-generation views on cold start and before/after effects, blocks stale/ambiguous authority, and binds normalized exact consent intent. All production host paths must still use the boundary; witness key/state protection and atomic dispatch versus revocation across independent domains remain."
       },
       {
         "id": "V2-SEC-003",
@@ -3312,7 +3338,7 @@
         "id": "V2-SEC-005",
         "reviewState": "SCOPED_EVIDENCE_RECONCILED",
         "observation": "Database namespace/profile alias isolation, peer origin grants and private retained history sessions verified separately.",
-        "missingAcceptance": "Principal-scoped recovery v2 requires the authenticated host principal at admission and consumption, rejecting cross-principal and legacy downgrade attempts. Actual trusted host assignment, durable authenticated ownership across storage/receipts/profile metadata/caches and integrated cross-tenant replay remain.",
+        "missingAcceptance": "PostgreSQL encrypted scoped recovery is implemented and tested under cooperating trusted server instances with one-use row claims. Authenticated host identity integration, key lifecycle, wider receipt/profile/cache ownership, and database rollback defense remain.",
         "evidence": [
           {
             "job": "postgres",
@@ -3328,7 +3354,7 @@
           }
         ],
         "changedInSession": [],
-        "residualScope": "Principal-scoped recovery v2 requires the authenticated host principal at admission and consumption, rejecting cross-principal and legacy downgrade attempts. Actual trusted host assignment, durable authenticated ownership across storage/receipts/profile metadata/caches and integrated cross-tenant replay remain."
+        "residualScope": "PostgreSQL encrypted scoped recovery is implemented and tested under cooperating trusted server instances with one-use row claims. Authenticated host identity integration, key lifecycle, wider receipt/profile/cache ownership, and database rollback defense remain."
       },
       {
         "id": "V2-SEC-006",
@@ -3417,7 +3443,7 @@
         "id": "V2-SEC-009",
         "reviewState": "SCOPED_EVIDENCE_RECONCILED",
         "observation": "Fresh witness detects rollback, bounded lost-response recovery and deterministic task recovery reject stale/cancelled runs.",
-        "missingAcceptance": "Coordinated storage/witness/credential rollback against real combined authority and external retained state.",
+        "missingAcceptance": "Real loopback independent witness tests cover stale anchor cold restart, cross-host rotation, ambiguous acknowledgement, and revoked late publication. Encrypted recovery storage is separately integrated in PostgreSQL. One combined rollback trace over actual persistent recovery and independently retained witness, plus every credential/approval path, remains.",
         "evidence": [
           {
             "job": "knowledge",
@@ -3432,7 +3458,8 @@
             "anchor": "cancelled or stale runs cannot become recovery artifacts"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [],
+        "residualScope": "Real loopback independent witness tests cover stale anchor cold restart, cross-host rotation, ambiguous acknowledgement, and revoked late publication. Encrypted recovery storage is separately integrated in PostgreSQL. One combined rollback trace over actual persistent recovery and independently retained witness, plus every credential/approval path, remains."
       },
       {
         "id": "V2-UX-004",
@@ -3541,7 +3568,7 @@
         "id": "V2-UX-008",
         "reviewState": "SCOPED_EVIDENCE_RECONCILED",
         "observation": "Host history client distinguishes definite refusal and unknown writes; deterministic recovery excludes cancellation/staleness.",
-        "missingAcceptance": "Outcome classification preserves unresolved dispatch even when a local task completes, and Event Horizon correlates responses by route or consultation slot/round/plan. Unified provider/research/MCP/source/recovery status and accessible end-to-end no-fallback acceptance remain.",
+        "missingAcceptance": "Bounded MCP/source RPC contact ledgers preserve unknown outcomes and block later contact through the same client; explicit capacity refusals remain observed. Unifying all host paths and durable operation identities with accessible Event Horizon recovery and no-fallback acceptance remains.",
         "evidence": [
           {
             "job": "knowledge",
@@ -3559,7 +3586,7 @@
         "changedInSession": [
           "d8b501b85e68eabafe5cef6cbd928ef8dcdb1d10"
         ],
-        "residualScope": "Outcome classification preserves unresolved dispatch even when a local task completes, and Event Horizon correlates responses by route or consultation slot/round/plan. Unified provider/research/MCP/source/recovery status and accessible end-to-end no-fallback acceptance remain."
+        "residualScope": "Bounded MCP/source RPC contact ledgers preserve unknown outcomes and block later contact through the same client; explicit capacity refusals remain observed. Unifying all host paths and durable operation identities with accessible Event Horizon recovery and no-fallback acceptance remains."
       },
       {
         "id": "V2-UX-009",
@@ -4759,22 +4786,22 @@
       },
       {
         "id": "V2-SEC-001",
-        "rootCause": "Bounded capability retention, monotonic expiry, reentrancy-safe generation and credential allocation, and a delayed provider publication fence are implemented. Durable metadata-only generation across all host paths and independently witnessed revocation across restart remain.",
+        "rootCause": "An opt-in Node host boundary verifies independently signed principal-generation views on cold start and before/after effects, blocks stale/ambiguous authority, and binds normalized exact consent intent. All production host paths must still use the boundary; witness key/state protection and atomic dispatch versus revocation across independent domains remain.",
         "required": "Bind every host generation and consent capability to durable metadata-only authority that survives cold restart and local checkpoint rollback without ever serializing secrets."
       },
       {
         "id": "V2-SEC-005",
-        "rootCause": "Principal-scoped recovery v2 requires the authenticated host principal at admission and consumption, rejecting cross-principal and legacy downgrade attempts. Actual trusted host assignment, durable authenticated ownership across storage/receipts/profile metadata/caches and integrated cross-tenant replay remain.",
+        "rootCause": "PostgreSQL encrypted scoped recovery is implemented and tested under cooperating trusted server instances with one-use row claims. Authenticated host identity integration, key lifecycle, wider receipt/profile/cache ownership, and database rollback defense remain.",
         "required": "Add host-authenticated principal/session ownership to recovery, receipts/profile metadata and remaining caches, then run cross-tenant replay attacks over all artifact classes."
       },
       {
         "id": "V2-SEC-009",
-        "rootCause": "Restored knowledge is separated from execution authority and fresh consent is required after restore, but the full authorize→revoke→advance independent witness→restore old local checkpoint→reuse approval attack is not yet one combined trace.",
+        "rootCause": "Real loopback independent witness tests cover stale anchor cold restart, cross-host rotation, ambiguous acknowledgement, and revoked late publication. Encrypted recovery storage is separately integrated in PostgreSQL. One combined rollback trace over actual persistent recovery and independently retained witness, plus every credential/approval path, remains.",
         "required": "Integrate storage recovery, durable generation/revocation and an independently retained witness/freshness value so local rollback cannot resurrect external-effect authority."
       },
       {
         "id": "V2-UX-008",
-        "rootCause": "Outcome classification preserves unresolved dispatch even when a local task completes, and Event Horizon correlates responses by route or consultation slot/round/plan. Unified provider/research/MCP/source/recovery status and accessible end-to-end no-fallback acceptance remain.",
+        "rootCause": "Bounded MCP/source RPC contact ledgers preserve unknown outcomes and block later contact through the same client; explicit capacity refusals remain observed. Unifying all host paths and durable operation identities with accessible Event Horizon recovery and no-fallback acceptance remains.",
         "required": "Run one common-status integration across all host adapters, including accessible cancellation/recovery presentation and explicit no-retry/no-fallback behavior after unknown remote outcomes."
       }
     ]
