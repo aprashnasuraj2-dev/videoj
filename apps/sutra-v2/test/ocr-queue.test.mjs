@@ -23,7 +23,7 @@ test('user-chosen image stays local and recognition is loaded only on demand',as
   assert.equal(mock.loads,0);assert.equal(q.getStats().completed,0);
   const [first,same]=await Promise.all([q.getResult('sample'),q.getResult('sample')]);
   assert.equal(first.text,'Local report: 2.5 kN');assert.equal(same.text,first.text);
-  assert.equal(first.confidence,.88);assert.equal(first.qualification,'UNVERIFIED_LOCAL_OCR_NOT_SOURCE_TRUTH');
+  assert.ok(Math.abs(first.confidence-.88)<1e-12);assert.equal(first.qualification,'UNVERIFIED_LOCAL_OCR_NOT_SOURCE_TRUTH');
   assert.equal(mock.loads,1);assert.equal(mock.calls,1);assert.equal(events.length,1);
   const cached=await q.getResult('sample');assert.equal(cached.fromCache,true);assert.equal(mock.calls,1);
  }finally{await q.destroy();assert.equal(bitmap.closed,true);globalThis.OffscreenCanvas=oldCanvas;}
