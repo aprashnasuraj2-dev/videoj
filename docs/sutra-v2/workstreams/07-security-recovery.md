@@ -39,3 +39,17 @@ Replace ambiguous JSON resume parsing with a 32 MiB / bounded-depth / bounded-no
 ## Phase 2 — Workerd receipt invariant correction
 
 Exact runs 46189326065 (job 141116292652) and 46189435841 (job 141116625231) failed the workflow's incorrect `freshStopProbeContacts===0` assertion. Both real Workerd batches admitted 2/20 under the single concurrent-slot cap and the test intentionally used one distinct fresh client to fill the 3/day ceiling; final probe was 429 with zero contacts. Replace the inline assertion with a tested exact-revision validator requiring initial contacts plus distinct capacity-filling contacts equal the declared cap, all other statuses consistent, and zero post-exhaustion contacts. No production quota, transport, or policy changed; retain both failures. Exact CI pending.
+
+### Bounded credential canary representations (Phase 2)
+The ephemeral model credential vault checks exact text, UTF-8 hex (uniform
+lower/upper case), standard Base64 (padded/unpadded), unpadded Base64url and
+one-pass contiguous valid percent escapes. The provider admission boundary also
+scans the concatenation of bounded string values in traversal order, before
+dispatch and before publishing decoded provider results. It may conservatively
+refuse unrelated adjacent values that happen to form an enrolled credential.
+The existing generation fence rejects publication after credential-set changes.
+Derived forms are held only with the live ephemeral profile and cleared on
+removal; JavaScript cannot guarantee memory erasure. This is not DLP: arbitrary
+encodings, mixed-case hex, reordered fragments, cross-request fragments, hidden
+channels, transformed/encrypted content, and data outside these checked model
+boundaries are not certified. No claim about provider-side retention or deletion.

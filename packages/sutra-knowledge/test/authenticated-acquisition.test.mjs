@@ -111,6 +111,10 @@ test('ancestry rejects copied, fabricated and sparse rows; reverified imports do
   assert.throws(()=>observationAncestry([row]),/ANCESTRY_UNVERIFIED/);
  }
  assert.throws(()=>observationAncestry(Array(1)),/ANCESTRY_UNVERIFIED/);
+ let ran=0;const accessor=[r];Object.defineProperty(accessor,'0',{enumerable:true,get(){ran++;return r;}});
+ assert.throws(()=>observationAncestry(accessor),/ANCESTRY_UNVERIFIED/);assert.equal(ran,0);
+ const iterator=[r];iterator[Symbol.iterator]=function*(){ran++;yield r;};
+ assert.throws(()=>observationAncestry(iterator),/ANCESTRY_UNVERIFIED/);assert.equal(ran,0);
  assert.throws(()=>observationAncestry(Array(7).fill(r)),/ANCESTRY_LIMIT/);
  const imported=await verifyAuthenticatedObservation({receiptText:r.receiptText,receiptPin:r.receiptPin,trustedKeys});
  assert.equal(observationAncestry([imported]).observations[0].contactEndpoint,null);

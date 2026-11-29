@@ -25,8 +25,13 @@ function keyMap(trustedKeys){if(!Array.isArray(trustedKeys)||!trustedKeys.length
 export function observationAncestry(verified){
  if(!Array.isArray(verified)||verified.length>6)fail('ANCESTRY_LIMIT');
  // Array.from checks sparse slots as well; never let an unverified row enter the report.
- const rows=Array.from(verified);
- if(rows.some(v=>!verifiedObservations.has(v)))fail('ANCESTRY_UNVERIFIED');
+ if(Object.getPrototypeOf(verified)!==Array.prototype||Reflect.ownKeys(verified).length!==verified.length+1)fail('ANCESTRY_UNVERIFIED');
+ const rows=[];
+ for(let i=0;i<verified.length;i++){
+  const d=Object.getOwnPropertyDescriptor(verified,String(i));
+  if(!d?.enumerable||!Object.hasOwn(d,'value')||!verifiedObservations.has(d.value))fail('ANCESTRY_UNVERIFIED');
+  rows.push(d.value);
+ }
  const observations=rows.map((v,i)=>Object.freeze({index:i,actionId:v.body.actionId,sourceId:v.body.sourceId,sourcePin:v.body.sourcePin,signerKeyPin:v.signerKeyPin,receiptPin:v.receiptPin,contactEndpoint:v.contactEndpoint??null}));
  const pairs=[];
  for(let i=0;i<observations.length;i++)for(let j=i+1;j<observations.length;j++){
