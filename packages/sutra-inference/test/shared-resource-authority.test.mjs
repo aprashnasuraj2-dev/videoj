@@ -49,3 +49,21 @@ test('snapshot is metadata-only and exposes bounded state/cleanup limits',()=>{
  tick=0;seed=1;const a=make();const x=a.reserve({providerId:'provider-a',investigationId:pin('f'),operationId:op('f'),inputBytes:12,maxOutputTokens:6});a.markUnknown(x.leaseId);const text=JSON.stringify(a.snapshot());
  assert.match(text,/sutra-shared-resource-authority\/v1/);assert.doesNotMatch(text,/credential|disclosedValue|secret/i);assert.equal(a.snapshot().limits.maxOperations,10000);assert.equal(a.snapshot().limits.maxLeases,20000);
 });
+
+test('cleanup cursor preserves expiry order when later leases settle before an earlier active lease',()=>{
+ tick=0;seed=1;const a=make({globalLimits:limits(4,100,1000,100,2),investigationLimits:limits(4,100,1000,100,2),providerPolicies:[{providerId:'provider-a',limits:limits(4,100,1000,100,2),defaultCostMicros:1}]});
+ const first=a.reserve({providerId:'provider-a',investigationId:pin('8'),operationId:op('8'),inputBytes:1,maxOutputTokens:1});
+ const second=a.reserve({providerId:'provider-a',investigationId:pin('8'),operationId:op('9'),inputBytes:1,maxOutputTokens:1});
+ a.settle(second.leaseId);assert.equal(a.snapshot().cleanup.cursor,0);
+ a.settle(first.leaseId);const s=a.snapshot();assert.equal(s.cleanup.cursor,2);assert.equal(s.cleanup.pendingFromCursor,0);assert.equal(s.global.used.active,0);
+});
+test('full 10000-operation bound advances cleanup amortized without retaining a scan frontier',()=>{
+ let counter=1;const randomBytes=n=>{const b=new Uint8Array(n);let v=counter++;for(let i=0;i<6;i++){b[n-1-i]=v&255;v=Math.floor(v/256);}return b;};
+ const total=10000,a=createSharedResourceAuthority({
+  globalLimits:limits(total,total,total,total,1),
+  providerPolicies:[{providerId:'provider-a',limits:limits(total,total,total,total,1),defaultCostMicros:1}],
+  investigationLimits:limits(total,total,total,total,1),operationLimits:limits(1,1,1,1,1),leaseTicks:1000000,randomBytes,clock:()=>0
+ });
+ for(let i=0;i<total;i++){const id='op_'+i.toString(16).padStart(32,'0'),lease=a.reserve({providerId:'provider-a',investigationId:pin('9'),operationId:id,inputBytes:1,maxOutputTokens:1});a.settle(lease.leaseId);}
+ const s=a.snapshot();assert.equal(s.operations.length,total);assert.equal(s.cleanup.queuedLeases,total);assert.equal(s.cleanup.cursor,total);assert.equal(s.cleanup.pendingFromCursor,0);assert.equal(s.cleanup.worstCaseRetainedEntries,20000);assert.equal(s.global.used.reservations,total);
+});

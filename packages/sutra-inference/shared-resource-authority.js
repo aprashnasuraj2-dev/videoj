@@ -47,7 +47,7 @@ export function createSharedResourceAuthority({globalLimits,providerPolicies,inv
   }
   const fill=randomBytes??(n=>{if(!globalThis.crypto?.getRandomValues)fail('RANDOM');const b=new Uint8Array(n);globalThis.crypto.getRandomValues(b);return b;});
   if(typeof fill!=='function')fail('RANDOM');
-  const globalUsed=blank(),investigations=new Map(),operations=new Map(),leases=new Map();let lastNow=-1;
+  const globalUsed=blank(),investigations=new Map(),operations=new Map(),leases=new Map(),expiryQueue=[];let expiryCursor=0,lastNow=-1;
   const readNow=()=>{const n=clock();if(!int(n,0,Number.MAX_SAFE_INTEGER)||n<lastNow)fail('CLOCK');lastNow=n;return n;};
   const operationKey=(investigationId,operationId)=>investigationId+'\0'+operationId;
   const getInvestigation=id=>{
@@ -69,10 +69,18 @@ export function createSharedResourceAuthority({globalLimits,providerPolicies,inv
   const publicLease=lease=>Object.freeze({leaseId:lease.id,providerId:lease.providerId,investigationId:lease.investigationId,operationId:lease.operationId,inputBytes:lease.inputBytes,maxOutputTokens:lease.outputTokens,reservedCostMicros:lease.costMicros,reservedAt:lease.reservedAt,expiresAt:lease.expiresAt,state:lease.state,active:lease.active,unknown:lease.unknown,...(lease.settlement?{actualCostMicros:lease.settlement.actualCostMicros}:{})});
   const leaseId=()=>{for(let i=0;i<4;i++){const b=fill(16);if(!(b instanceof Uint8Array)||b.length!==16)fail('RANDOM');const id='lease_'+hex(b);if(!/^lease_0+$/.test(id)&&!leases.has(id))return id;}fail('RANDOM_COLLISION');};
   const getLease=id=>{if(typeof id!=='string'||!leases.has(id))fail('LEASE');return leases.get(id);};
-  function prune(now=readNow()){
-    if(!int(now,0,Number.MAX_SAFE_INTEGER)||now<lastNow)fail('CLOCK');lastNow=now;let expired=0;
-    for(const lease of leases.values())if(lease.active&&lease.expiresAt<=now){releaseActive(lease);lease.state=lease.unknown?'unknown-expired':'lease-expired';const op=operations.get(operationKey(lease.investigationId,lease.operationId));op.terminalState=lease.state;expired++;}
+  function advanceExpiryCursor(now=null){
+    let expired=0;
+    while(expiryCursor<expiryQueue.length){
+      const lease=expiryQueue[expiryCursor];
+      if(!lease.active){expiryCursor++;continue;}
+      if(now===null||lease.expiresAt>now)break;
+      releaseActive(lease);lease.state=lease.unknown?'unknown-expired':'lease-expired';const op=operations.get(operationKey(lease.investigationId,lease.operationId));op.terminalState=lease.state;expiryCursor++;expired++;
+    }
     return expired;
+  }
+  function prune(now=readNow()){
+    if(!int(now,0,Number.MAX_SAFE_INTEGER)||now<lastNow)fail('CLOCK');lastNow=now;return advanceExpiryCursor(now);
   }
   function reserve(input={}){
     const keys=['providerId','investigationId','operationId','inputBytes','maxOutputTokens',...(Object.hasOwn(input,'estimatedCostMicros')?['estimatedCostMicros']:[])];
@@ -88,7 +96,7 @@ export function createSharedResourceAuthority({globalLimits,providerPolicies,inv
     const rows=scopeRows(provider,investigation,operation);if(rows.some(row=>!canReserve(row,input.inputBytes,input.maxOutputTokens,cost)))fail('QUOTA');
     if(leases.size>=MAX_LEASES)fail('LEASE_LIMIT');
     const lease={id:leaseId(),providerId:input.providerId,investigationId:input.investigationId,operationId:input.operationId,inputBytes:input.inputBytes,outputTokens:input.maxOutputTokens,costMicros:cost,reservedAt:now,expiresAt:now+leaseTicks,state:'active',active:true,unknown:false,settlement:null};
-    leases.set(lease.id,lease);for(const row of rows){const u=row.used;u.reservations++;u.reservedCostMicros+=cost;u.inputBytes+=input.inputBytes;u.outputTokens+=input.maxOutputTokens;u.active++;}
+    leases.set(lease.id,lease);expiryQueue.push(lease);for(const row of rows){const u=row.used;u.reservations++;u.reservedCostMicros+=cost;u.inputBytes+=input.inputBytes;u.outputTokens+=input.maxOutputTokens;u.active++;}
     return publicLease(lease);
   }
   function markUnknown(id){const now=readNow();prune(now);const lease=getLease(id),op=operations.get(operationKey(lease.investigationId,lease.operationId));
@@ -102,12 +110,12 @@ export function createSharedResourceAuthority({globalLimits,providerPolicies,inv
     if(lease.settlement){if(lease.settlement.actualCostMicros!==(known?actualCostMicros:null))fail('SETTLEMENT_CONFLICT');return publicLease(lease);}
     lease.settlement=Object.freeze({actualCostMicros:known?actualCostMicros:null});const delta=known?Math.max(0,actualCostMicros-lease.costMicros):0;
     if(known)for(const u of scopes(lease)){u.actualCostMicros+=actualCostMicros;u.overrunCostMicros+=delta;}
-    releaseActive(lease);lease.state=!known?'settled-cost-unknown':delta?'settled-overrun':'settled';operations.get(operationKey(lease.investigationId,lease.operationId)).terminalState=lease.state;return publicLease(lease);
+    releaseActive(lease);lease.state=!known?'settled-cost-unknown':delta?'settled-overrun':'settled';operations.get(operationKey(lease.investigationId,lease.operationId)).terminalState=lease.state;advanceExpiryCursor();return publicLease(lease);
   }
-  function releaseBeforeEffect(id){const now=readNow();prune(now);const lease=getLease(id);if(lease.settlement)return publicLease(lease);if(lease.unknown)fail('OUTCOME_UNKNOWN');releaseActive(lease);lease.state='refused-before-effect';operations.get(operationKey(lease.investigationId,lease.operationId)).terminalState=lease.state;return publicLease(lease);}
+  function releaseBeforeEffect(id){const now=readNow();prune(now);const lease=getLease(id);if(lease.settlement)return publicLease(lease);if(lease.unknown)fail('OUTCOME_UNKNOWN');releaseActive(lease);lease.state='refused-before-effect';operations.get(operationKey(lease.investigationId,lease.operationId)).terminalState=lease.state;advanceExpiryCursor();return publicLease(lease);}
   function snapshot(){
     const states={active:0,unknown:0,'lease-expired':0,'unknown-expired':0,'refused-before-effect':0,settled:0,'settled-cost-unknown':0,'settled-overrun':0};for(const l of leases.values())states[l.state]=(states[l.state]??0)+1;
-    return Object.freeze({schema:'sutra-shared-resource-authority/v1',qualification:'Operational reservations and estimated monetary cost only. Values disclosed to recipients are outside this authority and require a separate disclosure ledger. Reservations are conservative; unknown or refused outcomes do not refund cumulative quotas.',limits:Object.freeze({global,investigation:investigationPolicy,operation:operationPolicy,maxInvestigations:MAX_INVESTIGATIONS,maxOperations:MAX_OPERATIONS,maxLeases:MAX_LEASES,leaseTicks}),global:Object.freeze({limits:global,used:publicUsed(globalUsed)}),providers:Object.freeze([...providers].map(([providerId,p])=>Object.freeze({providerId,limits:p.limits,defaultCostMicros:p.defaultCostMicros,used:publicUsed(p.used)}))),investigations:Object.freeze([...investigations].map(([investigationId,r])=>Object.freeze({investigationId,limits:r.limits,used:publicUsed(r.used)}))),operations:Object.freeze([...operations.values()].map(r=>Object.freeze({investigationId:r.investigationId,operationId:r.operationId,terminalState:r.terminalState,limits:r.limits,used:publicUsed(r.used)}))),states:Object.freeze(states)});
+    return Object.freeze({schema:'sutra-shared-resource-authority/v1',qualification:'Operational reservations and estimated monetary cost only. Values disclosed to recipients are outside this authority and require a separate disclosure ledger. Reservations are conservative; unknown or refused outcomes do not refund cumulative quotas.',limits:Object.freeze({global,investigation:investigationPolicy,operation:operationPolicy,maxInvestigations:MAX_INVESTIGATIONS,maxOperations:MAX_OPERATIONS,maxLeases:MAX_LEASES,leaseTicks}),cleanup:Object.freeze({strategy:'monotonic-expiry-cursor',queuedLeases:expiryQueue.length,cursor:expiryCursor,pendingFromCursor:expiryQueue.length-expiryCursor,worstCaseRetainedEntries:MAX_LEASES}),global:Object.freeze({limits:global,used:publicUsed(globalUsed)}),providers:Object.freeze([...providers].map(([providerId,p])=>Object.freeze({providerId,limits:p.limits,defaultCostMicros:p.defaultCostMicros,used:publicUsed(p.used)}))),investigations:Object.freeze([...investigations].map(([investigationId,r])=>Object.freeze({investigationId,limits:r.limits,used:publicUsed(r.used)}))),operations:Object.freeze([...operations.values()].map(r=>Object.freeze({investigationId:r.investigationId,operationId:r.operationId,terminalState:r.terminalState,limits:r.limits,used:publicUsed(r.used)}))),states:Object.freeze(states)});
   }
   return Object.freeze({reserve,markUnknown,settle,releaseBeforeEffect,prune,snapshot,inspectLease:id=>publicLease(getLease(id))});
 }
