@@ -810,6 +810,14 @@
       "job": 141198816639,
       "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46215584697/job/141198816639",
       "description": "One integrated Linux/EXT lifecycle combines shared source descendants, simultaneous exact correction and withdrawal, provenance-bound cached/full replay parity, real separate-process SIGKILL at three publication boundaries, retained-head recovery and a two-process writer race. An unrelated follow-up executes zero arithmetic operations and reuses six outcomes with fresh/durable parity; the all-affected correction reexecutes six, giving no universal speedup. Independent isolated Python verifies both revision exports per crash point and refuses re-pinned invalidation mutations. Physical power loss and independent freshness remain separate."
+    },
+    {
+      "id": "V2-UX-009",
+      "sourceRevision": "ed14032f528905d884ff48b7d905408408cb9c57",
+      "run": 46216224276,
+      "job": 141200840684,
+      "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46216224276/job/141200840684",
+      "description": "Actual mobile-width workspace imports, replays, inspects and exactly exports a 32-version / 370,534-byte read-only portable history, exceeding inherited 12-version / 256-KiB history limits. Separate bounded records retain existing per-version and durable-store limits; total archive ceiling is 2 MiB. Wrong pins, malformed topology/count/reachability, over-limit files, stale previews and cancellation refuse without changing the private editable draft. Independent Python reconstructs every version and topology. This expands read-only portability, not durable storage or a single editable version limit."
     }
   ],
   "release": "not_authorized",
@@ -13177,18 +13185,18 @@
     "validationPr": 61,
     "validationMergeAllowed": false,
     "activeTask": "V2-ORCH-003",
-    "remainingTasks": 105,
+    "remainingTasks": 100,
     "activeTasks": 1,
-    "completedSinceReset": 63,
-    "remainingIncludingActive": 106,
-    "externalBlockers": 6,
+    "completedSinceReset": 64,
+    "remainingIncludingActive": 101,
+    "externalBlockers": 10,
     "optionalRemainingTasks": 4,
-    "foundationRemainingIncludingActive": 102,
+    "foundationRemainingIncludingActive": 97,
     "explicitPriorityCounts": {
       "P0": 11,
       "P1": 16,
       "P2": 3,
-      "unclassified": 76
+      "unclassified": 71
     },
     "priorityCountQualification": "Explicit roadmap/checklist priorities only; unclassified checklist tasks use dependency order, no inferred priority labels."
   },
@@ -13753,7 +13761,7 @@
   },
   "phase2CandidateAcceptance": {
     "pr": 66,
-    "sourceRevision": "985a98af5317b14a9c6a5a849d08f2a9784ec829",
+    "sourceRevision": "ed14032f528905d884ff48b7d905408408cb9c57",
     "closed": [
       "V2-ORCH-002",
       "V2-ORCH-004",
@@ -13790,10 +13798,34 @@
       "V2-ORCH-006",
       "V2-SEC-004",
       "V2-SEC-007",
-      "V2-LK09-REVISION"
+      "V2-LK09-REVISION",
+      "V2-UX-009"
     ],
     "scope": "PR candidate only; release/main unchanged",
     "targetCount": 50,
-    "remainingTargets": 14
+    "remainingTargets": 13,
+    "humanDependentTargets": [
+      "V2-VER-004",
+      "V2-CF-007",
+      "V2-UX-010",
+      "V2-LK11-IMPACT-REPORT"
+    ],
+    "engineeringRemainingTargets": [
+      "V2-ORCH-003",
+      "V2-SEC-001",
+      "V2-SEC-003",
+      "V2-SEC-005",
+      "V2-SEC-008",
+      "V2-SEC-009",
+      "V2-UX-007",
+      "V2-UX-008",
+      "V2-LK08-KNOWLEDGE-GRAPH"
+    ],
+    "latestStrictCI": {
+      "sourceRevision": "ed14032f528905d884ff48b7d905408408cb9c57",
+      "workflows": 16,
+      "jobs": 25,
+      "failures": 0
+    }
   }
 }

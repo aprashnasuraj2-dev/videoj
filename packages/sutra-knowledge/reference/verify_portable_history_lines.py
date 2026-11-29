@@ -10,10 +10,12 @@ def verify(data,expected):
  try:
   assert pin(expected) and 0<len(data)<=MAX and 'sha256:'+hashlib.sha256(data).hexdigest()==expected
   text=data.decode('utf-8',errors='strict');assert text.endswith('\n') and '\r' not in text;lines=text[:-1].split('\n');assert 2<=len(lines)<=33 and all(0<len(s.encode())<=262144 for s in lines)
-  h=check_wire(lines[0],4);assert keys(h,('schema','count','root','branches')) and h['schema']=='sutra-portable-history-lines/v1' and type(h['count']) is int and h['count']==len(lines)-1 and 1<=h['count']<=32 and pin(h['root']) and isinstance(h['branches'],list) and 1<=len(h['branches'])<=8
+  assert len(lines[0].encode())<=16384
+  compact=lambda x:json.dumps(x,ensure_ascii=False,separators=(',',':'))
+  h=check_wire(lines[0],4);assert compact(h)==lines[0];assert keys(h,('schema','count','root','branches')) and h['schema']=='sutra-portable-history-lines/v1' and type(h['count']) is int and h['count']==len(lines)-1 and 1<=h['count']<=32 and pin(h['root']) and isinstance(h['branches'],list) and 1<=len(h['branches'])<=8
   known={};root=None;rows=[]
   for line in lines[1:]:
-   v=check_wire(line,4);assert keys(v,('digest','versionText')) and pin(v['digest']) and v['digest'] not in known;r=reconstruct(v['versionText'],v['digest']);parent=r['previousDigest']
+   v=check_wire(line,4);assert compact(v)==line;assert keys(v,('digest','versionText')) and pin(v['digest']) and v['digest'] not in known;r=reconstruct(v['versionText'],v['digest']);parent=r['previousDigest']
    if parent is None:assert root is None;root=v['digest']
    else:assert parent in known
    known[v['digest']]=parent;rows.append(dict(digest=v['digest'],parent=parent,question=r['originalQuestion']['text'],triage=r['triage'],candidates=[dict(id=c['id'],status=c['computation']['status'] if c['computation'] else 'REFUSED') for c in r['candidates']]))

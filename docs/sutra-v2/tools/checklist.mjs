@@ -87,12 +87,16 @@ export function auditPhase2TargetAudit(register,checklist,readSource,progress){
     if(!id(p?.id)||promotions.has(p.id)||!sha(p.sourceRevision)||!sources?.[p.sourceRevision]?.jobs?.some(j=>j.run===p.run&&j.job===p.job&&j.conclusion==='success')||!Number.isSafeInteger(p.run)||p.run<1||!Number.isSafeInteger(p.job)||p.job<1||p.artifact!==`https://github.com/aprashnasuraj2-dev/videoj/actions/runs/${p.run}/job/${p.job}`||typeof p.description!=='string'||p.description.length<40||!a.rows.some(r=>r.id===p.id)||!progress?.verified?.some(e=>e.id===p.id&&e.sourceRevision===p.sourceRevision&&e.artifact===p.artifact))errors.push('Invalid source-bound candidate promotion: '+p?.id);
     else promotions.set(p.id,p);
   }
+  const humanDependentIds=new Set(['V2-VER-004','V2-CF-007','V2-UX-010','V2-LK11-IMPACT-REPORT']);
   const seen=new Set(),groups={ORCH:0,ACQ:0,VER:0,CF:0,SEC:0,UX:0,LK:0};
   for(const row of a.rows){
     const group=typeof row?.id==='string'?row.id.split('-')[1].replace(/^LK\d+$/,'LK'):'';
-    if(!id(row?.id)||seen.has(row.id)||!(promotions.has(row.id)?active.get(row.id)==='x':[' ','~'].includes(active.get(row.id)))||!Object.hasOwn(groups,group)||!register.items.some(x=>x.id===row.id))errors.push('Invalid/duplicate/open target: '+row?.id);
+    const hasBlocker=Object.hasOwn(row??{},'blocker'),b=row?.blocker;
+    const humanBlocked=hasBlocker&&!promotions.has(row.id)&&humanDependentIds.has(row.id)&&b?.kind==='HUMAN_ACCEPTANCE'&&['ownerRole','reason','requiredEvidence'].every(k=>typeof b[k]==='string'&&b[k].length>=40);
+    if(hasBlocker&&!humanBlocked)errors.push('Invalid human acceptance blocker: '+row?.id);
+    if(!id(row?.id)||seen.has(row.id)||!(promotions.has(row.id)?active.get(row.id)==='x':humanBlocked?active.get(row.id)==='!':[' ','~'].includes(active.get(row.id)))||!Object.hasOwn(groups,group)||!register.items.some(x=>x.id===row.id))errors.push('Invalid/duplicate/open target: '+row?.id);
     else{seen.add(row.id);groups[group]++;}
-    if(row?.reviewState!==(promotions.has(row.id)?'CANDIDATE_ACCEPTANCE_VERIFIED':'SCOPED_EVIDENCE_RECONCILED')||typeof row.observation!=='string'||row.observation.length<40||typeof row.missingAcceptance!=='string'||row.missingAcceptance.length<20||!Array.isArray(row.changedInSession)||row.changedInSession.some(x=>!sha(x)))errors.push('Invalid target scope: '+row?.id);
+    if(row?.reviewState!==(promotions.has(row.id)?'CANDIDATE_ACCEPTANCE_VERIFIED':humanBlocked?'HUMAN_ACCEPTANCE_BLOCKED':'SCOPED_EVIDENCE_RECONCILED')||typeof row.observation!=='string'||row.observation.length<40||typeof row.missingAcceptance!=='string'||row.missingAcceptance.length<20||!Array.isArray(row.changedInSession)||row.changedInSession.some(x=>!sha(x)))errors.push('Invalid target scope: '+row?.id);
     if(!Array.isArray(row?.evidence)||!row.evidence.length){errors.push('Missing evidence: '+row?.id);continue;}
     for(const e of row.evidence){
       const j=a.jobs?.[e.job];

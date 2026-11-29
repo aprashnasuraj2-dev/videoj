@@ -521,9 +521,9 @@
     },
     {
       "id": "V2-VER-004",
-      "queueState": "remaining",
+      "queueState": "blocked-human",
       "acceptance": "Add domain-specific independent reference implementations for at least two complete specialist journeys.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "scoped technical evidence retained; genuine human-dependent acceptance blocked",
       "implementation": [
         "packages/sutra-knowledge/test/specialist-revision-journey.test.mjs",
         ".github/workflows/sutra-v2-knowledge.yml"
@@ -532,7 +532,13 @@
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959"
       ],
-      "missingAcceptance": "Full multi-document source extraction, freshness and qualified specialist judgment remain outside numerical replay."
+      "missingAcceptance": "Full multi-document source extraction, freshness and qualified specialist judgment remain outside numerical replay.",
+      "blocker": {
+        "kind": "HUMAN_ACCEPTANCE",
+        "ownerRole": "Independent qualified specialists and consenting domain reviewers",
+        "reason": "The retained numerical oracles do not supply the missing qualified judgment of multi-document source extraction, freshness and specialist applicability. Engineering evidence remains scoped until that acceptance exists.",
+        "requiredEvidence": "Two complete specialist journeys with independently reconstructed extraction/revision evidence and retained qualified source/freshness/applicability review."
+      }
     },
     {
       "id": "V2-VER-005",
@@ -696,9 +702,9 @@
     },
     {
       "id": "V2-CF-007",
-      "queueState": "remaining",
+      "queueState": "blocked-human",
       "acceptance": "Measure whether counterfactual probes reduce human review effort/error on frozen cases.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "scoped technical evidence retained; genuine human-dependent acceptance blocked",
       "implementation": [
         ".github/workflows/sutra-v2-knowledge.yml",
         "packages/sutra-knowledge/test/semantic-review-burden.test.mjs"
@@ -706,7 +712,13 @@
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
       ],
-      "missingAcceptance": "Actual consenting human time/error impact of counterfactual probes is not established."
+      "missingAcceptance": "Actual consenting human time/error impact of counterfactual probes is not established.",
+      "blocker": {
+        "kind": "HUMAN_ACCEPTANCE",
+        "ownerRole": "Independent consenting human reviewers and matched-study adjudicators",
+        "reason": "The acceptance requires actual human time and error impact of counterfactual probes. Synthetic selector counts or AI-generated review times cannot satisfy it.",
+        "requiredEvidence": "Consent, raw matched task timings, user errors, adjudication and uncertainty reporting under the counterfactual-review protocol."
+      }
     },
     {
       "id": "V2-CF-008",
@@ -979,23 +991,28 @@
     },
     {
       "id": "V2-UX-009",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Support larger bounded portable investigations with deterministic refusal when size limits are exceeded.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-knowledge/test/history-scale.test.mjs",
-        "packages/sutra-knowledge/test/investigation-history.test.mjs"
+        "packages/sutra-knowledge/test/investigation-history.test.mjs",
+        "packages/sutra-knowledge/portable-history-lines.js",
+        "apps/sutra-v2/src/portable-history-panel.js",
+        "packages/sutra-knowledge/reference/verify_portable_history_lines.py"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46216224276/job/141200840684"
       ],
-      "missingAcceptance": "Larger portable version envelope and measured resource ceilings beyond current 256 KiB/12-version limit."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Actual mobile-width workspace imports, replays, inspects and exactly exports a 32-version / 370,534-byte read-only portable history, exceeding inherited 12-version / 256-KiB history limits. Separate bounded records retain existing per-version and durable-store limits; total archive ceiling is 2 MiB. Wrong pins, malformed topology/count/reachability, over-limit files, stale previews and cancellation refuse without changing the private editable draft. Independent Python reconstructs every version and topology. This expands read-only portability, not durable storage or a single editable version limit."
     },
     {
       "id": "V2-UX-010",
-      "queueState": "remaining",
+      "queueState": "blocked-human",
       "acceptance": "Make the manual/offline/no-model path a first-class complete journey.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "scoped technical evidence retained; genuine human-dependent acceptance blocked",
       "implementation": [
         ".github/workflows/sutra-v2-workspace-browser.yml",
         ".github/workflows/sutra-v2-knowledge.yml"
@@ -1004,7 +1021,13 @@
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514495/job/141082568659",
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082568959"
       ],
-      "missingAcceptance": "Full objective-first no-route outage acceptance plus human usability evaluation."
+      "missingAcceptance": "Full objective-first no-route outage acceptance plus human usability evaluation.",
+      "blocker": {
+        "kind": "HUMAN_ACCEPTANCE",
+        "ownerRole": "Consenting representative human users and independent usability evaluators",
+        "reason": "The objective-first complete network-outage browser journey is verified under ORCH-008. Its separately required human usability acceptance has no actual consenting participant evidence.",
+        "requiredEvidence": "Retained actual manual/offline task completion, observed usability difficulties and timing from consenting representative users; preserve all failures."
+      }
     },
     {
       "id": "V2-UX-011",
@@ -1383,9 +1406,9 @@
     },
     {
       "id": "V2-LK11-IMPACT-REPORT",
-      "queueState": "remaining",
+      "queueState": "blocked-human",
       "acceptance": "Two independent domains produce replayable change-impact reports with old snapshots retained.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "scoped technical evidence retained; genuine human-dependent acceptance blocked",
       "implementation": [
         "packages/sutra-knowledge/investigation-history.js",
         "packages/sutra-knowledge/durable-investigation-history.mjs",
@@ -1402,7 +1425,13 @@
       "evidence": [
         "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
       ],
-      "missingAcceptance": "Independent two-domain full multi-document impact acceptance with human-qualified source evaluation."
+      "missingAcceptance": "Independent two-domain full multi-document impact acceptance with human-qualified source evaluation.",
+      "blocker": {
+        "kind": "HUMAN_ACCEPTANCE",
+        "ownerRole": "Independent finance and engineering source reviewers with domain competence",
+        "reason": "Two-domain deterministic impact and old-snapshot replay do not establish qualified factual/source evaluation. Full multi-document impact acceptance still needs that review as well as any unverified integration.",
+        "requiredEvidence": "Two complete realistic multi-document impact reports, independently replayable retained old/new snapshots, and qualified review of source facts, freshness and applicability."
+      }
     },
     {
       "id": "V2-LK12-ACQUISITION",
@@ -2359,8 +2388,8 @@
   "targetAudit": {
     "schema": "sutra-phase2-target-audit/v1",
     "baseline": "c5feac5af48b97e420a1cd958ef525c5cabaa3a4",
-    "latestVerifiedSource": "985a98af5317b14a9c6a5a849d08f2a9784ec829",
-    "currentCandidate": "985a98af5317b14a9c6a5a849d08f2a9784ec829",
+    "latestVerifiedSource": "ed14032f528905d884ff48b7d905408408cb9c57",
+    "currentCandidate": "ed14032f528905d884ff48b7d905408408cb9c57",
     "targetCount": 50,
     "canonicalClosures": 0,
     "qualification": "Exact candidate acceptances are individually pinned to completed 16/16 workflow source revisions, not inherited by newer heads; canonical main and release acceptance remain unchanged.",
@@ -2859,7 +2888,7 @@
       },
       {
         "id": "V2-VER-004",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "reviewState": "HUMAN_ACCEPTANCE_BLOCKED",
         "observation": "Finance and engineering revision fixtures use shared reviewed compiler; actual living version/impact replay in Python.",
         "missingAcceptance": "Full multi-document source extraction, freshness and qualified specialist judgment remain outside numerical replay.",
         "evidence": [
@@ -2876,7 +2905,14 @@
             "anchor": "Independently replay public-filing cash-flow investigation"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [],
+        "blocker": {
+          "kind": "HUMAN_ACCEPTANCE",
+          "ownerRole": "Independent qualified specialists and consenting domain reviewers",
+          "reason": "The retained numerical oracles do not supply the missing qualified judgment of multi-document source extraction, freshness and specialist applicability. Engineering evidence remains scoped until that acceptance exists.",
+          "requiredEvidence": "Two complete specialist journeys with independently reconstructed extraction/revision evidence and retained qualified source/freshness/applicability review."
+        },
+        "residualScope": "Blocked acceptance is not a completion or waiver; existing missing engineering/factual obligations remain unchanged."
       },
       {
         "id": "V2-VER-005",
@@ -3081,7 +3117,7 @@
       },
       {
         "id": "V2-CF-007",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "reviewState": "HUMAN_ACCEPTANCE_BLOCKED",
         "observation": "Frozen assumption benchmark and semantic-review burden measure scoped synthetic selector/review outcomes.",
         "missingAcceptance": "Actual consenting human time/error impact of counterfactual probes is not established.",
         "evidence": [
@@ -3098,7 +3134,14 @@
             "anchor": "review burden, unresolved rate and residual semantic error remain separate"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [],
+        "blocker": {
+          "kind": "HUMAN_ACCEPTANCE",
+          "ownerRole": "Independent consenting human reviewers and matched-study adjudicators",
+          "reason": "The acceptance requires actual human time and error impact of counterfactual probes. Synthetic selector counts or AI-generated review times cannot satisfy it.",
+          "requiredEvidence": "Consent, raw matched task timings, user errors, adjudication and uncertainty reporting under the counterfactual-review protocol."
+        },
+        "residualScope": "Blocked acceptance is not a completion or waiver; existing missing engineering/factual obligations remain unchanged."
       },
       {
         "id": "V2-CF-008",
@@ -3447,9 +3490,9 @@
       },
       {
         "id": "V2-UX-009",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "History max versions/branches and byte-limit refusal tested, actual browser export independently replayed.",
-        "missingAcceptance": "Larger portable version envelope and measured resource ceilings beyond current 256 KiB/12-version limit.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "Actual mobile-width workspace imports, replays, inspects and exactly exports a 32-version / 370,534-byte read-only portable history, exceeding inherited 12-version / 256-KiB history limits. Separate bounded records retain existing per-version and durable-store limits; total archive ceiling is 2 MiB. Wrong pins, malformed topology/count/reachability, over-limit files, stale previews and cancellation refuse without changing the private editable draft. Independent Python reconstructs every version and topology. This expands read-only portability, not durable storage or a single editable version limit.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -3464,11 +3507,27 @@
             "anchor": "history host checks byte bounds"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [
+          "ed14032f528905d884ff48b7d905408408cb9c57"
+        ],
+        "residualScope": "Read-only larger archive. Individual editable version/durable store limits and broad release/human acceptance remain unchanged.",
+        "acceptanceEvidence": {
+          "sourceRevision": "ed14032f528905d884ff48b7d905408408cb9c57",
+          "run": 46216224276,
+          "job": 141200840684,
+          "artifactId": 15292051851,
+          "artifactSHA256": "c50725e85a7ca3ebd97c96ed89a60372493f5843b9c81d1fc98b3516b327ae24",
+          "independentlyReplayed": true,
+          "strictCI": {
+            "workflows": 16,
+            "jobs": 25,
+            "failures": 0
+          }
+        }
       },
       {
         "id": "V2-UX-010",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "reviewState": "HUMAN_ACCEPTANCE_BLOCKED",
         "observation": "Manual offline reviewed workspace, history and deterministic recovery run without provider dependency.",
         "missingAcceptance": "Full objective-first no-route outage acceptance plus human usability evaluation.",
         "evidence": [
@@ -3485,7 +3544,14 @@
             "anchor": "Execute integrated keyboard, reflow and reduced-motion accessibility contract"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [],
+        "blocker": {
+          "kind": "HUMAN_ACCEPTANCE",
+          "ownerRole": "Consenting representative human users and independent usability evaluators",
+          "reason": "The objective-first complete network-outage browser journey is verified under ORCH-008. Its separately required human usability acceptance has no actual consenting participant evidence.",
+          "requiredEvidence": "Retained actual manual/offline task completion, observed usability difficulties and timing from consenting representative users; preserve all failures."
+        },
+        "residualScope": "Blocked acceptance is not a completion or waiver; existing missing engineering/factual obligations remain unchanged."
       },
       {
         "id": "V2-LK08-KNOWLEDGE-GRAPH",
@@ -3566,7 +3632,7 @@
       },
       {
         "id": "V2-LK11-IMPACT-REPORT",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
+        "reviewState": "HUMAN_ACCEPTANCE_BLOCKED",
         "observation": "Exact parent-child impact and scoped history reports retain old versions; finance and engineering fixtures share architecture.",
         "missingAcceptance": "Independent two-domain full multi-document impact acceptance with human-qualified source evaluation.",
         "evidence": [
@@ -3583,10 +3649,17 @@
             "anchor": "withdrawal is scoped and unrelated revision performs no new arithmetic"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [],
+        "blocker": {
+          "kind": "HUMAN_ACCEPTANCE",
+          "ownerRole": "Independent finance and engineering source reviewers with domain competence",
+          "reason": "Two-domain deterministic impact and old-snapshot replay do not establish qualified factual/source evaluation. Full multi-document impact acceptance still needs that review as well as any unverified integration.",
+          "requiredEvidence": "Two complete realistic multi-document impact reports, independently replayable retained old/new snapshots, and qualified review of source facts, freshness and applicability."
+        },
+        "residualScope": "Blocked acceptance is not a completion or waiver; existing missing engineering/factual obligations remain unchanged."
       }
     ],
-    "candidateClosures": 36,
+    "candidateClosures": 37,
     "promotions": [
       {
         "id": "V2-ORCH-002",
@@ -3875,6 +3948,14 @@
         "job": 141198816639,
         "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46215584697/job/141198816639",
         "description": "One integrated Linux/EXT lifecycle combines shared source descendants, simultaneous exact correction and withdrawal, provenance-bound cached/full replay parity, real separate-process SIGKILL at three publication boundaries, retained-head recovery and a two-process writer race. An unrelated follow-up executes zero arithmetic operations and reuses six outcomes with fresh/durable parity; the all-affected correction reexecutes six, giving no universal speedup. Independent isolated Python verifies both revision exports per crash point and refuses re-pinned invalidation mutations. Physical power loss and independent freshness remain separate."
+      },
+      {
+        "id": "V2-UX-009",
+        "sourceRevision": "ed14032f528905d884ff48b7d905408408cb9c57",
+        "run": 46216224276,
+        "job": 141200840684,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46216224276/job/141200840684",
+        "description": "Actual mobile-width workspace imports, replays, inspects and exactly exports a 32-version / 370,534-byte read-only portable history, exceeding inherited 12-version / 256-KiB history limits. Separate bounded records retain existing per-version and durable-store limits; total archive ceiling is 2 MiB. Wrong pins, malformed topology/count/reachability, over-limit files, stale previews and cancellation refuse without changing the private editable draft. Independent Python reconstructs every version and topology. This expands read-only portability, not durable storage or a single editable version limit."
       }
     ],
     "acceptanceSources": {
@@ -4367,7 +4448,208 @@
             "conclusion": "success"
           }
         ]
+      },
+      "ed14032f528905d884ff48b7d905408408cb9c57": {
+        "successfulRuns": [
+          46216224045,
+          46216224066,
+          46216224036,
+          46216224151,
+          46216224099,
+          46216224161,
+          46216224038,
+          46216224189,
+          46216224213,
+          46216224048,
+          46216224119,
+          46216224043,
+          46216224266,
+          46216224078,
+          46216224276,
+          46216224203
+        ],
+        "jobs": [
+          {
+            "run": 46216224045,
+            "job": 141200840148,
+            "conclusion": "success"
+          },
+          {
+            "run": 46216224066,
+            "job": 141200840131,
+            "conclusion": "success"
+          },
+          {
+            "run": 46216224036,
+            "job": 141200840038,
+            "conclusion": "success"
+          },
+          {
+            "run": 46216224151,
+            "job": 141200840335,
+            "conclusion": "success"
+          },
+          {
+            "run": 46216224099,
+            "job": 141200840626,
+            "conclusion": "success"
+          },
+          {
+            "run": 46216224161,
+            "job": 141200840221,
+            "conclusion": "success"
+          },
+          {
+            "run": 46216224038,
+            "job": 141200840060,
+            "conclusion": "success"
+          },
+          {
+            "run": 46216224189,
+            "job": 141200840597,
+            "conclusion": "success"
+          },
+          {
+            "run": 46216224213,
+            "job": 141200840437,
+            "conclusion": "success"
+          },
+          {
+            "run": 46216224213,
+            "job": 141200840668,
+            "conclusion": "success"
+          },
+          {
+            "run": 46216224213,
+            "job": 141200840709,
+            "conclusion": "success"
+          },
+          {
+            "run": 46216224048,
+            "job": 141200840274,
+            "conclusion": "success"
+          },
+          {
+            "run": 46216224048,
+            "job": 141200840296,
+            "conclusion": "success"
+          },
+          {
+            "run": 46216224048,
+            "job": 141200919689,
+            "conclusion": "success"
+          },
+          {
+            "run": 46216224119,
+            "job": 141200840153,
+            "conclusion": "success"
+          },
+          {
+            "run": 46216224043,
+            "job": 141200840035,
+            "conclusion": "success"
+          },
+          {
+            "run": 46216224043,
+            "job": 141200893544,
+            "conclusion": "success"
+          },
+          {
+            "run": 46216224043,
+            "job": 141200893548,
+            "conclusion": "success"
+          },
+          {
+            "run": 46216224043,
+            "job": 141200893555,
+            "conclusion": "success"
+          },
+          {
+            "run": 46216224266,
+            "job": 141200841862,
+            "conclusion": "success"
+          },
+          {
+            "run": 46216224078,
+            "job": 141200840009,
+            "conclusion": "success"
+          },
+          {
+            "run": 46216224276,
+            "job": 141200840684,
+            "conclusion": "success"
+          },
+          {
+            "run": 46216224203,
+            "job": 141200840596,
+            "conclusion": "success"
+          },
+          {
+            "run": 46216224203,
+            "job": 141200840838,
+            "conclusion": "success"
+          },
+          {
+            "run": 46216224203,
+            "job": 141200840880,
+            "conclusion": "success"
+          }
+        ]
       }
-    }
+    },
+    "humanDependentTargets": [
+      "V2-VER-004",
+      "V2-CF-007",
+      "V2-UX-010",
+      "V2-LK11-IMPACT-REPORT"
+    ],
+    "blockerPolicy": "Blocked targets retain every acceptance criterion, receive zero closure credit and cannot be relabeled complete without exact-source acceptance. Engineering gaps are not disguised as external blockers.",
+    "remainingEngineeringDependencies": [
+      {
+        "id": "V2-ORCH-003",
+        "rootCause": "Model workspace/PG scopes, research per-plan monetary usage, peer limits and observation attempt limits remain separate authorities.",
+        "required": "One actual shared multi-scope reservation/settlement authority with conservative unknown charges across every transport; do not mix monetary and abstract exposure units."
+      },
+      {
+        "id": "V2-SEC-001",
+        "rootCause": "Browser profile generations and common consent are integrated, but CLI/environment aliases do not yet establish one durable generation/revocation lifecycle across all hosts.",
+        "required": "Host generation-bound approval and cold-restart/rotation/revocation evidence without persisting secrets in exports."
+      },
+      {
+        "id": "V2-SEC-003",
+        "rootCause": "Per-transport controls and real cross-peer tests are verified; combined provider/peer/evidence/witness role isolation remains unverified.",
+        "required": "One integrated adversarial trace proving route/capability swaps cannot move credentials or authority between roles."
+      },
+      {
+        "id": "V2-SEC-005",
+        "rootCause": "The supported local host is a single-operator profile. Scoped tokens and separate database namespaces are not full cross-user authority across every storage/cache/receipt path.",
+        "required": "Integrated principal/session ownership across storage, receipts, credentials, approval and caches, with cross-user attack evidence."
+      },
+      {
+        "id": "V2-SEC-008",
+        "rootCause": "Exact wire bytes, private-field grants and acquisition exposure caps exist separately, without one cumulative disclosure authority.",
+        "required": "Reserve and enforce cumulative disclosed bytes/fields across model, peer and acquisition operations; exact one-use consent remains mandatory."
+      },
+      {
+        "id": "V2-SEC-009",
+        "rootCause": "Store/witness/cancellation recovery is tested in bounded profiles, but combined storage/witness/credential rollback cannot yet prove revoked authority stays revoked.",
+        "required": "Integrated rollback/restart/refinement against independently retained authority state; imported recordings must not regrant dispatch."
+      },
+      {
+        "id": "V2-UX-007",
+        "rootCause": "Objective/manual, research/revision, signed observation, operator approval and export journeys pass, but the full enumerated coherent journey still lacks one integrated acceptance trace.",
+        "required": "One objective-first question-to-evidence-to-interpretation-to-review-to-conclusion-to-challenge-to-revision-to-impact-to-export trace, including current consented receipt handling."
+      },
+      {
+        "id": "V2-UX-008",
+        "rootCause": "History CAS/unknown writes, research disconnects and observation cancellation expose scoped statuses; a common taxonomy and recovery UX across every host flow is not verified.",
+        "required": "Consistent refused/failed/unknown/recoverable semantics and accessible cancellation/recovery across all host adapters, with no automatic retry of uncertain outcomes."
+      },
+      {
+        "id": "V2-LK08-KNOWLEDGE-GRAPH",
+        "rootCause": "The executable graph covers question/evidence/lineage/quantity/candidate dependencies; the full named claim/assumption/hypothesis/definition/observation/decision/plan/proof object model is not yet one admitted graph.",
+        "required": "Full typed versioned provenance and cycle-safe executable edges, integrated in the workspace and independent replay; adding presentation labels alone is insufficient."
+      }
+    ]
   }
 }
