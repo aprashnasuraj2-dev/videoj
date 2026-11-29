@@ -91,13 +91,8 @@ def run(archive,path,profile,outer,pins,expected,reason=None):
                 cpuSeconds=round(usage.ru_utime+usage.ru_stime,6),
                 peakRssKiB=usage.ru_maxrss)
 
-def main():
-    if sys.platform!='linux':raise SystemExit('Linux CI measurement harness required')
-    root,archive=map(lambda x:Path(x).resolve(),sys.argv[1:3])
+def retained_cases(root):
     def retained(stem):return (root/(stem+'.sha256')).read_text('ascii').strip()
-    # These are exact existing browser acceptance fixtures, not regenerated pins.
-    def accepted(profile,stem,extras):
-        return run(archive,root/(stem+'.json'),profile,retained(stem),extras,0)
     cases=[
       ('capsule','capsule-current',{}),
       ('aligned','aligned-current',{'case':retained('aligned-resource-case')}),
@@ -124,6 +119,15 @@ def main():
         cases.append((profile,stem,{'version':retained(stem+'-version'),'plan':retained(stem+'-plan')}))
     recovery=json.loads((root/'living-recovery-input-pins.json').read_text())
     cases.append(('evidence-recovery','living-recovery',{'ancestor':recovery['ancestorDigest'],'revision-plan':recovery['revisionPlanDigest'],'version':recovery['parentDigest'],'plan':recovery['recoveryPlanDigest'],'child':retained('living-recovery-child')}))
+    return cases
+
+def main():
+    if sys.platform!='linux':raise SystemExit('Linux CI measurement harness required')
+    root,archive=map(lambda x:Path(x).resolve(),sys.argv[1:3])
+    def retained(stem):return (root/(stem+'.sha256')).read_text('ascii').strip()
+    def accepted(profile,stem,extras):
+        return run(archive,root/(stem+'.json'),profile,retained(stem),extras,0)
+    cases=retained_cases(root)
     observed=[dict(accepted(profile,stem,pins),fixture=stem) for profile,stem,pins in cases]
     with tempfile.TemporaryDirectory() as tmp:
         path=Path(tmp)/'oversize.json'
