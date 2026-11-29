@@ -57,7 +57,8 @@ export function createProviderBudgetLedger({global,profiles,providers=[],leaseTi
   const bytes=new Uint8Array(length);globalThis.crypto.getRandomValues(bytes);return bytes;
  });
  if(typeof fill!=='function')stop('RANDOM');
- const used=blank(),leases=new Map(),invocations=new Set();let lastNow=-1;
+ const used=blank(),leases=new Map(),invocations=new Set();let lastNow=-1,mutating=false;
+ const exclusive=fn=>(...args)=>{if(mutating)stop('REENTRANT');mutating=true;try{return fn(...args);}finally{mutating=false;}};
  const invocationKey=(version,id)=>{
   if(typeof version!=='string'||!investigationMap.has(version)||typeof id!=='string'||!invocationPattern.test(id))stop('INVOCATION');
   return version+'/'+id;
@@ -103,7 +104,7 @@ export function createProviderBudgetLedger({global,profiles,providers=[],leaseTi
  const canReserve=(bucket,limit,inputBytes,outputTokens)=>bucket.calls<limit.maxCalls&&
   bucket.inputBytes+inputBytes<=limit.maxInputBytes&&bucket.outputTokens+outputTokens<=limit.maxOutputTokens&&bucket.active<limit.maxConcurrent;
 
- return Object.freeze({
+ const api={
   registerProfile(input){
    const entry=profileEntry(input,'PROFILE');
    profileMap.set(input.profileId,entry);
@@ -196,5 +197,7 @@ export function createProviderBudgetLedger({global,profiles,providers=[],leaseTi
    });
   },
   inspectLease(id){return publicLease(getLease(id));}
- });
+ };
+ for(const key of ['registerProfile','disableProfile','ensureInvestigation','reserve','markUnknown','settle','abandonKnown','prune'])api[key]=exclusive(api[key]);
+ return Object.freeze(api);
 }

@@ -31,7 +31,7 @@ function limits(value,parent=null,{operation=false}={}){
   if(parent&&fields.some(k=>out[k]>parent[k]))fail('LIMITS');
   return Object.freeze(out);
 }
-const blank=()=>({reservations:0,reservedCostMicros:0,overrunCostMicros:0n,actualCostMicros:0n,inputBytes:0,outputTokens:0,active:0,unknownActive:0});
+const blank=()=>({reservations:0,reservedCostMicros:0,overrunCostMicros:0n,actualCostMicros:0n,unknownInvoiceCount:0,inputBytes:0,outputTokens:0,active:0,unknownActive:0});
 const usedCost=u=>BigInt(u.reservedCostMicros)+u.overrunCostMicros;
 // Exact internal accounting; numeric compatibility fields saturate only beyond safe integer range.
 const publicUsed=u=>{const cap=BigInt(Number.MAX_SAFE_INTEGER),committed=usedCost(u),safe=n=>Number(n>cap?cap:n);return Object.freeze({...u,actualCostMicros:safe(u.actualCostMicros),overrunCostMicros:safe(u.overrunCostMicros),committedCostMicros:safe(committed),...(committed>cap||u.actualCostMicros>cap?{costOverflow:true,exactCostMicros:Object.freeze({actual:u.actualCostMicros.toString(),overrun:u.overrunCostMicros.toString(),committed:committed.toString()})}:{})});};
@@ -116,13 +116,24 @@ export function createSharedResourceAuthority({globalLimits,providerPolicies,inv
     const known=actualCostMicros!==undefined;
     if(lease.settlement){if(lease.settlement.actualCostMicros!==(known?actualCostMicros:null))fail('SETTLEMENT_CONFLICT');return publicLease(lease);}
     lease.settlement=Object.freeze({actualCostMicros:known?actualCostMicros:null});const delta=known?Math.max(0,actualCostMicros-lease.costMicros):0;
-    if(known)for(const u of scopes(lease)){u.actualCostMicros+=BigInt(actualCostMicros);u.overrunCostMicros+=BigInt(delta);}
+    for(const u of scopes(lease)){if(known){u.actualCostMicros+=BigInt(actualCostMicros);u.overrunCostMicros+=BigInt(delta);}else u.unknownInvoiceCount++;}
     releaseActive(lease);lease.state=!known?'settled-cost-unknown':delta?'settled-overrun':'settled';operations.get(operationKey(lease.investigationId,lease.operationId)).terminalState=lease.state;advanceExpiryCursor();return publicLease(lease);
+  }
+  // Trusted host may reconcile a later observed invoice without resubmitting the operation.
+  // This is separate from ordinary settlement, which remains strictly idempotent.
+  function reconcileInvoice(id,usage){
+    if(!closed(usage,['actualCostMicros'])||!int(usage.actualCostMicros,0,MAX_COST))fail('USAGE');
+    const now=readNow();prune(now);const lease=getLease(id),actual=usage.actualCostMicros;
+    if(!lease.settlement)fail('INVOICE_NOT_SETTLED');
+    if(lease.settlement.actualCostMicros!==null){if(lease.settlement.actualCostMicros!==actual)fail('SETTLEMENT_CONFLICT');return publicLease(lease);}
+    const delta=Math.max(0,actual-lease.costMicros);
+    for(const u of scopes(lease)){u.unknownInvoiceCount--;u.actualCostMicros+=BigInt(actual);u.overrunCostMicros+=BigInt(delta);}
+    lease.settlement=Object.freeze({actualCostMicros:actual});lease.state=delta?'settled-overrun':'settled';operations.get(operationKey(lease.investigationId,lease.operationId)).terminalState=lease.state;return publicLease(lease);
   }
   function releaseBeforeEffect(id){const now=readNow();prune(now);const lease=getLease(id);if(lease.settlement)return publicLease(lease);if(lease.unknown)fail('OUTCOME_UNKNOWN');releaseActive(lease);lease.state='refused-before-effect';operations.get(operationKey(lease.investigationId,lease.operationId)).terminalState=lease.state;advanceExpiryCursor();return publicLease(lease);}
   function snapshot(){
     const states={active:0,unknown:0,'lease-expired':0,'unknown-expired':0,'refused-before-effect':0,settled:0,'settled-cost-unknown':0,'settled-overrun':0};for(const l of leases.values())states[l.state]=(states[l.state]??0)+1;
     return Object.freeze({schema:'sutra-shared-resource-authority/v1',qualification:'Operational reservations and estimated monetary cost only. Values disclosed to recipients are outside this authority and require a separate disclosure ledger. Reservations are conservative; unknown or refused outcomes do not refund cumulative quotas.',limits:Object.freeze({global,investigation:investigationPolicy,operation:operationPolicy,maxInvestigations:MAX_INVESTIGATIONS,maxOperations:MAX_OPERATIONS,maxLeases:MAX_LEASES,leaseTicks}),cleanup:Object.freeze({strategy:'monotonic-expiry-cursor',queuedLeases:expiryQueue.length,cursor:expiryCursor,pendingFromCursor:expiryQueue.length-expiryCursor,worstCaseRetainedEntries:MAX_LEASES}),global:Object.freeze({limits:global,used:publicUsed(globalUsed)}),providers:Object.freeze([...providers].map(([providerId,p])=>Object.freeze({providerId,limits:p.limits,defaultCostMicros:p.defaultCostMicros,used:publicUsed(p.used)}))),investigations:Object.freeze([...investigations].map(([investigationId,r])=>Object.freeze({investigationId,limits:r.limits,used:publicUsed(r.used)}))),operations:Object.freeze([...operations.values()].map(r=>Object.freeze({investigationId:r.investigationId,operationId:r.operationId,terminalState:r.terminalState,limits:r.limits,used:publicUsed(r.used)}))),states:Object.freeze(states)});
   }
-  return Object.freeze({reserve:exclusive(reserve),assertActive:exclusive(assertActive),markUnknown:exclusive(markUnknown),settle:exclusive(settle),releaseBeforeEffect:exclusive(releaseBeforeEffect),prune:exclusive(prune),snapshot,inspectLease:id=>publicLease(getLease(id))});
+  return Object.freeze({reserve:exclusive(reserve),assertActive:exclusive(assertActive),markUnknown:exclusive(markUnknown),settle:exclusive(settle),reconcileInvoice:exclusive(reconcileInvoice),releaseBeforeEffect:exclusive(releaseBeforeEffect),prune:exclusive(prune),snapshot,inspectLease:id=>publicLease(getLease(id))});
 }

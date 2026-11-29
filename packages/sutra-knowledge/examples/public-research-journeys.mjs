@@ -47,8 +47,8 @@ const finance=(revised=false)=>({
 const engineering=(revised=false)=>({
  domain:'engineering',question:'Did US utility-scale battery power capacity additions in calendar 2024 exceed the hypothetical 12 GW threshold?',
  sources:[
- card('planned','eia_generator_inventory','June 2024 preliminary inventory: full-year battery additions conditional on all planned projects: 15 GW;','https://www.eia.gov/todayinenergy/detail.php?id=62864','Plans for changes in capacity; June 2024 inventory'),
- card('observed','eia_generator_inventory','January 2025 preliminary inventory: reported new battery storage capacity in 2024: 10.4 GW;','https://www.eia.gov/todayinenergy/detail.php?id=64705','Reported calendar 2024 additions, not energy capacity or accredited firm capacity'),
+ card('planned','eia_generator_inventory','January 2024 article: planned full-year battery additions: 15 GW;','https://www.eia.gov/todayinenergy/detail.php?id=61202','2024-01-09 Today in Energy; planned additions'),
+ card('observed','eia_generator_inventory','March 2025 article: reported new battery storage capacity in 2024: 10.4 GW;','https://www.eia.gov/todayinenergy/detail.php?id=64705','2025-03-12 Today in Energy; reported calendar 2024 additions, not energy capacity or accredited firm capacity'),
  card('threshold','analyst_assumption','Hypothetical comparison threshold: 12 GW; ',null,'Analyst assumption, not a standard or certification requirement')],
  bindings:[bind('plan','planned','15',type('us_battery_2024','capacity','GW')),...(revised?[bind('observ','observed','10.4',type('us_battery_2024','capacity','GW'))]:[]),bind('limit','threshold','12',type('us_battery_2024','capacity','GW'))],
  candidates:[{id:'plan_view',meaning:'Conditional full-year plan exceeds threshold',expression:'[plan]>[limit]',facet:'condition',refs:['plan','limit']},{id:'observed_view',meaning:revised?'Reported full-year additions exceed threshold':'Planning proxy exceeds threshold (not yet observed)',expression:revised?'[observ]>[limit]':'[plan]>[limit]',facet:'condition',refs:revised?['observ','limit']:['plan','limit']}],
