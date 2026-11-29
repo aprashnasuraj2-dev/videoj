@@ -167,6 +167,18 @@ test('durable authority generation prevents stale or rollback-restored provider 
  assert.equal(out.status,'completed');assert.deepEqual(f.seen,['local']);
 });
 
+test('serialized historical provider receipt is evidence only and cannot become dispatch authority after restart',async()=>{
+ const f=fixture(undefined,limits),p=await prepareAuthorizedProviderTask(f.config);let now=100;
+ const authority=createAuthorityLifecycle({now:()=>now}),grant=authority.issue({purpose:'provider_dispatch',binding:p.planPin,expiresAt:200});
+ const first=await p.execute({approvedPlanPin:p.planPin,consentInspector:createDisclosureConsentInspector({decide:()=> 'allow'}),assertCurrent:()=>authority.assertCurrent(grant,{purpose:'provider_dispatch',binding:p.planPin})});
+ const historicalReceipt=JSON.parse(JSON.stringify(first.result.wireReceipt));assert.equal(historicalReceipt.authority,'NONE');
+ const retained=authority.snapshot(),restarted=createAuthorityLifecycle({persisted:retained,minimumGeneration:retained.generation,now:()=>now});
+ assert.throws(()=>restarted.assertCurrent(historicalReceipt,{purpose:'provider_dispatch',binding:p.planPin}),e=>e.code==='CAPABILITY');
+ const q=await prepareAuthorizedProviderTask(f.config);
+ await assert.rejects(q.execute({approvedPlanPin:q.planPin,consentInspector:createDisclosureConsentInspector({decide:()=> 'allow'}),assertCurrent:()=>restarted.assertCurrent(historicalReceipt,{purpose:'provider_dispatch',binding:q.planPin})}),e=>e.code==='CAPABILITY');
+ assert.deepEqual(f.seen,['local'],'historical receipt must refuse before a second provider effect');
+});
+
 test('provider disclosure budget charges repeated exact values and blocks recipient fallback before transport',async()=>{
  const f=fixture(undefined,limits),bytes=new TextEncoder().encode('bounded question').length;
  const maxClassBytes={metadata:bytes,source_text:bytes,raw_binding:bytes,derived_result:bytes,private_field:bytes};
