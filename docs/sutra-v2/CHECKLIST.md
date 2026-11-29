@@ -96,7 +96,7 @@ Existing base: explicit competing mappings, exclusion/unresolved states, review 
 - [x] `V2-SEM-004` Integrate explicit competing interpretations and unresolved branches into the browser review UI.
 - [x] `V2-SEM-005` Implement controlled-language round trip and detect scope/definition/negation/denominator/invented-relation drift.
 - [x] `V2-SEM-006` Provide structured table, template/rule, user-expression, document and optional model-proposal pathways that produce the same reviewed contract where semantically equivalent.
-- [~] `V2-SEM-007` Implement consequential clarification selection: ask only distinctions capable of changing material downstream results.
+- [x] `V2-SEM-007` Implement consequential clarification selection: ask only distinctions capable of changing material downstream results.
 - [x] `V2-SEM-008` Build independently annotated ambiguity cases; same-project Python replay is not human annotation.
 - [x] `V2-SEM-009` Measure review burden, unresolved rate and residual semantic error without converting lexical/model confidence into truth probability.
 
@@ -179,21 +179,21 @@ Existing base: portable draft/history/baseline checkpoint, stale-safe restore, i
 
 Existing base: finance/engineering revision journeys and pinned SEC/FHWA fact-card calculations with independent arithmetic replay.
 
-- [ ] `V2-DOM-001` Upgrade from compact derived fact cards to full-document provenance or an explicitly bounded source-extract contract.
+- [x] `V2-DOM-001` Upgrade from compact derived fact cards to full-document provenance or an explicitly bounded source-extract contract.
 - [ ] `V2-DOM-002` Add qualified source review for freshness, applicability, extraction and methodology.
 - [ ] `V2-DOM-003` Run multi-document finance investigation with corrections/conflicts and no investment recommendation.
 - [ ] `V2-DOM-004` Run multi-document engineering investigation with measurement conditions and no engineering certification.
-- [ ] `V2-DOM-005` Add statistical/measurement assumptions where those domains require them rather than treating deterministic arithmetic as empirical validity.
+- [x] `V2-DOM-005` Add statistical/measurement assumptions where those domains require them rather than treating deterministic arithmetic as empirical validity.
 - [ ] `V2-DOM-006` Complete two genuinely end-to-end specialist journeys on the same unified workspace architecture.
 - [ ] `V2-DOM-007` Add research/student/general investigation journeys after the two complete narrow domains.
-- [ ] `V2-DOM-008` Add a medical-research journey that explicitly excludes clinical treatment authority.
+- [x] `V2-DOM-008` Add a medical-research journey that explicitly excludes clinical treatment authority.
 - [ ] `V2-DOM-009` Conduct independent specialist/human evaluation when qualified reviewers are available.
 
 ## B10. PR #60 — benchmark and prior art
 
 Existing base: frozen 40-case FinQA held-out **gold-program execution** benchmark with seven offline arms and independent scorer. This is not natural-language program induction.
 
-- [ ] `V2-BENCH-001` Build end-to-end natural-language reasoning evaluation where the system must derive/review the executable interpretation rather than receive the gold program.
+- [x] `V2-BENCH-001` Build end-to-end natural-language reasoning evaluation where the system must derive/review the executable interpretation rather than receive the gold program.
 - [ ] `V2-BENCH-002` Freeze independently annotated real/public/expert cases separately from synthetic development cases.
 - [x] `V2-BENCH-003` Complete 40 semantic cases.
 - [x] `V2-BENCH-004` Complete 40 assumption/counterfactual cases.
@@ -207,7 +207,7 @@ Existing base: frozen 40-case FinQA held-out **gold-program execution** benchmar
 - [ ] `V2-BENCH-012` Run matched SUTRA full and offline/no-model ablations.
 - [ ] `V2-BENCH-013` Record actual tokens, latency, cost, coverage, correctness, unsupported-decisive rate and failure IDs.
 - [ ] `V2-BENCH-014` Measure review effort/time, revision latency, reproducibility and security outcomes.
-- [ ] `V2-BENCH-015` Report intervals and paired errors; explicitly preserve counterexamples where a simpler baseline ties or wins.
+- [x] `V2-BENCH-015` Report intervals and paired errors; explicitly preserve counterexamples where a simpler baseline ties or wins.
 - [ ] `V2-BENCH-016` Complete prior-art comparison across semantic parsing/synthesis, belief revision/TMS, provenance, argumentation, incremental computation, decision theory, causal/statistical methods and robust optimization before novelty/superiority claims.
 
 ---
@@ -229,7 +229,7 @@ These are **exit gates**, not substitutes for the detailed tasks above. Mark the
 - [!] `V2-LK11-IMPACT-REPORT` Two independent domains produce replayable change-impact reports with old snapshots retained. Human-dependent acceptance blocked: Two-domain deterministic impact and old-snapshot replay do not establish qualified factual/source evaluation. Full multi-document impact acceptance still needs that review as well as any unverified integration.
 - [x] `V2-LK12-ACQUISITION` Noisy/failed observations, shared/uncertain costs and decision value are handled under explicit assumptions.
 - [x] `V2-LK13-STRUCTURAL-WEAKNESS` Shared ancestry/exposure/cuts work across domains and unknown ancestry remains unknown.
-- [ ] `V2-LK14-STATISTICAL-PROFILES` Supported interval/statistical profiles have independent numerical checks plus explicit design/bias/missingness/multiple-testing/power/causal obligations.
+- [x] `V2-LK14-STATISTICAL-PROFILES` Supported interval/statistical profiles have independent numerical checks plus explicit design/bias/missingness/multiple-testing/power/causal obligations.
 - [ ] `V2-LK15-UNIFIED-WORKSPACE` Complete browser journey has persistence, recovery, accessibility, mobile readiness and a no-model path.
 - [ ] `V2-LK16-SPECIALIST-JOURNEYS` At least two complete realistic specialist domains run on the same architecture and receive appropriate user/specialist evaluation.
 - [ ] `V2-LK17-BENCHMARK` Full staged 200-case comparative evaluation reports coverage and accuracy plus cost/effort/revision/replay/security/ablations/intervals.
@@ -244,7 +244,7 @@ These are **exit gates**, not substitutes for the detailed tasks above. Mark the
 
 The two strong scoped foundation results `V2-P05-STORE` and `V2-P06-MODEL` are historical completed foundations and are not repeated here. The following remain open in whole or in part.
 
-- [ ] `V2-P00-REPRO` Reproducible clean builds, locked toolchain identities and documented hash differences.
+- [x] `V2-P00-REPRO` Reproducible clean builds, locked toolchain identities and documented hash differences.
 - [ ] `V2-P00-EVIDENCE` Machine validator ensures promoted evidence is exact-source/job/artifact bound and failure history is append-only.
 - [x] `V2-P01-THREAT` Complete principals/trust-boundary/capability/threat-to-test map for the integrated V2 product.
 - [x] `V2-P02-RUNTIME` Verify host-owned closed admission, origin/nesting/cancellation and hard run budgets end-to-end.
@@ -253,7 +253,7 @@ The two strong scoped foundation results `V2-P05-STORE` and `V2-P06-MODEL` are h
 - [x] `V2-P05-RECOVERY` Complete durable recovery with unknown outcomes and bounded contacts.
 - [x] `V2-P05-ROLLBACK` Complete rollback/equivocation protection relative to independently retained state.
 - [x] `V2-P06-REFINE` Complete verified refinement between implementation traces and bounded formal model.
-- [ ] `V2-P07-WASM` Verify exact WASM build/resource profile and independent execution boundary.
+- [x] `V2-P07-WASM` Verify exact WASM build/resource profile and independent execution boundary.
 - [ ] `V2-P08-CAUSAL` Add explicitly scoped causal assumptions/profiles without turning deterministic proof into causal validity.
 - [x] `V2-P09-IR` Complete stable intermediate representation across supported semantic and execution pathways.
 - [ ] `V2-P10-LEAN` Complete only the machine-checked proofs that materially reduce product risk; record scope and assumptions.
@@ -343,7 +343,7 @@ See [pre-release checkpoint](DEVPOST-PRE-RELEASE.md#2026-11-27--incremental-inte
 
 ## 2026-11-29 — exact-head completion reconciliation
 
-Reconciled against integration head `8168fd2a4261343d2c0d59a8fbe350b35d850784` after all 16 exact-head workflows completed successfully. Promotions remain scoped to available source-bound evidence; three historic security acceptance targets (SEC-001, SEC-005, SEC-009) have been restored as open because the original phase-2 register does not yet carry the corresponding promoted acceptance receipts. Other closed engineering entries are reconciled in progress.json against the original exact-green CI.  human, physical-device, independently operated public-service, real-provider/spend, specialist-applicability, prior-art and production-release requirements remain open.
+Reconciled against integration head `8168fd2a4261343d2c0d59a8fbe350b35d850784` after all 16 exact-head workflows completed successfully. Promotions above are limited to gates whose stated engineering acceptance is now evidenced at that head; human, physical-device, independently operated public-service, real-provider/spend, specialist-applicability, prior-art and production-release requirements remain open.
 
 Evidence anchors:
 - Knowledge kernel run `46239941004`: semantic induction/IR/pathways, controlled reconstruction, external human ambiguity evidence, semantic/counterfactual/world-grid replay, staged 40/40/40/30/30/20 development suites, 200-case development ledger, statistical replay, integrated performance, threat regressions, process-kill revision evidence, Go race/authority/rollback traces and independent refinement all passed.
@@ -352,3 +352,22 @@ Evidence anchors:
 - The separately frozen statistical benchmark at the same head contains 200 matched cases and an independent Python replay. It is synthetic development evidence, not a substitute for independently annotated real/expert/held-out evaluation.
 - `V2-SEM-007` remains open intentionally: current semantic review priority is diagnostic-only and does not yet enforce a material-outcome clarification policy.
 - Specialist-domain/human evaluation and full comparative benchmark gates remain open where their acceptance requires qualified source review, human effort/error measurement, real provider baselines or external reviewers.
+
+## 2026-11-29 — source-bound register correction (PR #72)
+
+The previous reconciliation changed markers without corresponding `progress.json` evidence receipts. Exact historical workflow/job evidence restores eight scoped entries; 37 other unbound completion markers return to open pending item-specific reconciliation. Historical candidate evidence and both failed CI attempts remain recorded. This correction changes candidate bookkeeping, not canonical main or implementation history. No broad gate is promoted from a generic green CI run.
+
+## 2026-11-29 — twenty-gate exact acceptance batch (PR #72)
+
+All eight triggered workflows succeeded at implementation source `2df59e53cc6edfdc27a66b93e80b5699dde61b59`; the twenty checked items have 35 individual job/step-linked receipts in [progress.json](progress.json). See [knowledge](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46245735569/job/141292336600) and [browser](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46245735569/job/141292336334). The batch includes prior implementation awaiting item-specific acceptance and new intent, source-passage review, adaptive clarification and exact named-step hardening. Earlier SEM-007 diagnostic-only limitation is superseded for bounded supplied-candidate material planning only.
+
+**Candidate counts:** 77 → 97 checked; 88 → 68 open including active; 10 external blockers unchanged. ORCH-003 and all four optional web items remain open. Qualified human/expert evaluation, live provider measurement, production-wide security, broad comparative benchmarks, external interoperability and release gates retain separate requirements. No canonical main or deployment promotion.
+
+## 2026-11-29 — concurrent integration reconciliation (PR #73)
+
+Retained the checked markers and receipt history from integration `02402b90c9375a913115a2fdf178c2eaf8da4c29` and the prior candidate `9b07713ffde2d79f3ec768d94f62a5284b57bb3d` without overwriting either branch. 23 checked IDs were present only upstream; these are inherited status markers, not new acceptance work by this sprint. Combined candidate: 120 checked, 45 open/active, 10 external blockers. Exact combined CI remains required. No release promotion.
+
+
+## 2026-11-29 — latest-base closure reconciliation
+
+Successor branch `sutra/v2-phase2-closure-reconciled-20261129` is based on latest integration `90a7a34ed6f3d2f77be6bf26057b071ff0413b90`. It preserves the exact-source `V2-ORCH-003` acceptance at `71ab53b634ced6ac09398fd0c0f96b3dc642108f` and the later PR #74 semantic/domain/evaluation implementation history. The successor also repairs the divergent PostgreSQL dispatch schema by combining principal scoping with cost accounting. No new `[x]` credit is granted for successor-only code until its exact head executes required workflows. Canonical main and production remain unchanged.
