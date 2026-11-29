@@ -374,3 +374,14 @@ test('revocation while provider response is pending fences late publication even
 });
 
 test('already published results remain historical data after local credential removal; no new dispatch is authorized',async()=>{let contacts=0;const w=make(async()=>{contacts++;return {actualInputBytes:5,actualOutputTokens:2,value:{text:'published observation'}};});const a=w.addProfile({providerId:'provider-a',label:'Work',credential:alpha}),input={handle:a.handle,model:'alpha-small',inputBytes:10,maxOutputTokens:10,operation:{q:'public'}};const result=await w.execute(input),before=JSON.stringify(result);w.removeProfile(a.handle);assert.equal(JSON.stringify(result),before);assert.equal(result.value.text,'published observation');assert.equal(before.includes(alpha),false);await assert.rejects(w.execute(input));assert.equal(contacts,1);assert.equal(w.budgetSnapshot().global.used.calls,1);assert.equal(w.budgetSnapshot().global.used.actualOutputTokens,2);});
+
+
+test('host dispatch hook runs once immediately before credential transport and can refuse with zero contact',async()=>{
+ let contacts=0,hooks=0;
+ const w=make(async()=>{contacts++;return {actualInputBytes:1,actualOutputTokens:1,value:'ok'};});
+ const a=w.addProfile({providerId:'provider-a',label:'Work',credential:alpha}),req={handle:a.handle,model:'alpha-small',inputBytes:10,maxOutputTokens:10,operation:{q:'x'}};
+ await assert.rejects(w.execute(req,{beforeDispatch:async()=>{hooks++;throw Error('host fence');}}),e=>e.code==='DISPATCH_REFUSED');
+ assert.equal(hooks,1);assert.equal(contacts,0);
+ const result=await w.execute(req,{beforeDispatch:async()=>{hooks++;}});
+ assert.equal(result.value,'ok');assert.equal(hooks,2);assert.equal(contacts,1);
+});
