@@ -39,7 +39,9 @@ test('recovery checkpoints do not restore session consent for new external conta
  // A restart can recover deterministic knowledge, but the old session-scoped
  // consent cache is process-local and is not reconstructed from the checkpoint.
  const recovered=await prepareTaskRecovery({text:checkpoint.text,expectedPin:checkpoint.pin,expectedVersion:version,recoveryProfile:profile});
- assert.equal(recovered.artifacts.length,1);
+ assert.deepEqual(Object.keys(recovered),['kind'],'recovery handle exposes no restored values');
+ const resumed=await runTaskGraph({tasks,handlers,runId:'consent_restart',version,executionOrigin:'deterministic',recovery:recovered,recoveryProfile:profile,sealArtifact:sealRoleArtifact});
+ assert.equal(resumed.status,'completed');assert.equal(resumed.artifacts.length,2);assert.equal(resumed.artifacts[1].value.value,2);
  let deniedEffects=0,deniedDecisions=0;
  const restartedDenied=createConsentInspector({decide:()=>{deniedDecisions++;return {decision:'deny',scope:'once'};}});
  await assert.rejects(restartedDenied.perform(oldContact,async()=>{deniedEffects++;}),e=>e.code==='CONSENT_DENIED');
