@@ -123,9 +123,9 @@
     },
     {
       "id": "V2-ORCH-006",
-      "queueState": "remaining",
+      "queueState": "candidate-complete",
       "acceptance": "Add provider-result provenance sufficient to prove model replacement never rewrites already-pinned historical evidence.",
-      "reconciliation": "partial; implementation candidate",
+      "reconciliation": "exact implementation acceptance verified; PR candidate only",
       "implementation": [
         "packages/sutra-inference/budget-ledger.js",
         "packages/sutra-inference/provider-workspace.js",
@@ -133,12 +133,16 @@
         "packages/sutra-inference/authorized-routing.js",
         "packages/sutra-knowledge/investigation-role-review.js",
         "packages/sutra-inference/test/authorized-routing.test.mjs",
-        "packages/sutra-knowledge/test/model-substitution.test.mjs"
+        "packages/sutra-knowledge/test/model-substitution.test.mjs",
+        "packages/sutra-inference/result-history.js",
+        "packages/sutra-inference/verify-result-history.py"
       ],
       "evidence": [
-        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174"
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46178514567/job/141082569174",
+        "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46214699013/job/141196008270"
       ],
-      "missingAcceptance": "Full history of provider-origin artifacts under provider rotation, with independent receipt reconstruction."
+      "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
+      "qualification": "Explicit optional protocol-result retention seals exact request/response bytes, decoded proposals, route/model/profile and investigation/invocation identity into an immutable linked history. Actual TCP OpenAI-compatible to Ollama replacement preserves old source evidence and receipt prefixes; stale plans cannot contact a replacement. Independent Python reconstructs wire digests/usage and refuses six repinned or fully rehashed history changes against a retained prior pin. Concurrency/capacity and secret-metadata controls pass; host identity is not authenticated and replay grants no authority."
     },
     {
       "id": "V2-ORCH-007",
@@ -2349,8 +2353,8 @@
   "targetAudit": {
     "schema": "sutra-phase2-target-audit/v1",
     "baseline": "c5feac5af48b97e420a1cd958ef525c5cabaa3a4",
-    "latestVerifiedSource": "8e553d6c6c2c846425015644468333562caac2f1",
-    "currentCandidate": "8e553d6c6c2c846425015644468333562caac2f1",
+    "latestVerifiedSource": "da117d1d48924a220cc190abc40040ec813695db",
+    "currentCandidate": "da117d1d48924a220cc190abc40040ec813695db",
     "targetCount": 50,
     "canonicalClosures": 0,
     "qualification": "Exact candidate acceptances are individually pinned to completed 16/16 workflow source revisions, not inherited by newer heads; canonical main and release acceptance remain unchanged.",
@@ -2482,9 +2486,9 @@
       },
       {
         "id": "V2-ORCH-006",
-        "reviewState": "SCOPED_EVIDENCE_RECONCILED",
-        "observation": "Wire receipt binds exact endpoint/request/response digests and model replacement preserves evidence identity.",
-        "missingAcceptance": "Full history of provider-origin artifacts under provider rotation, with independent receipt reconstruction.",
+        "reviewState": "CANDIDATE_ACCEPTANCE_VERIFIED",
+        "observation": "Explicit optional protocol-result retention seals exact request/response bytes, decoded proposals, route/model/profile and investigation/invocation identity into an immutable linked history. Actual TCP OpenAI-compatible to Ollama replacement preserves old source evidence and receipt prefixes; stale plans cannot contact a replacement. Independent Python reconstructs wire digests/usage and refuses six repinned or fully rehashed history changes against a retained prior pin. Concurrency/capacity and secret-metadata controls pass; host identity is not authenticated and replay grants no authority.",
+        "missingAcceptance": "None within this checklist item's bounded acceptance; wider obligations remain explicitly separate.",
         "evidence": [
           {
             "job": "knowledge",
@@ -2499,7 +2503,18 @@
             "anchor": "substitution can change conditional result but not evidence identity"
           }
         ],
-        "changedInSession": []
+        "changedInSession": [
+          "da117d1d48924a220cc190abc40040ec813695db"
+        ],
+        "acceptanceEvidence": {
+          "sourceRevision": "da117d1d48924a220cc190abc40040ec813695db",
+          "run": 46214699013,
+          "job": 141196008270,
+          "artifactId": 15291281855,
+          "artifactSHA256": "a876ac9e1bd71af7d020386b657278afd51610fb19f7d8d44f6aed2a79727154",
+          "independentlyReplayed": true,
+          "path": "packages/sutra-inference/test/result-history.test.mjs"
+        }
       },
       {
         "id": "V2-ORCH-008",
@@ -3535,7 +3550,7 @@
         "changedInSession": []
       }
     ],
-    "candidateClosures": 32,
+    "candidateClosures": 33,
     "promotions": [
       {
         "id": "V2-ORCH-002",
@@ -3792,6 +3807,14 @@
         "job": 141193900797,
         "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46214033859/job/141193900797",
         "description": "Actual mobile-width Chromium workspace integrates acquisition planning, exact contact/disclosure preview, explicit one-use consent, browser-verified signed receipt, explicit path admission and separately pinned export. Cancellation after contact discards late data; hypothetical revision invalidates prior grants and exports. No observation endpoint or key is supplied by the browser and no empirical or external decision authority is granted."
+      },
+      {
+        "id": "V2-ORCH-006",
+        "sourceRevision": "da117d1d48924a220cc190abc40040ec813695db",
+        "run": 46214699013,
+        "job": 141196008270,
+        "artifact": "https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46214699013/job/141196008270",
+        "description": "Explicit optional protocol-result retention seals exact request/response bytes, decoded proposals, route/model/profile and investigation/invocation identity into an immutable linked history. Actual TCP OpenAI-compatible to Ollama replacement preserves old source evidence and receipt prefixes; stale plans cannot contact a replacement. Independent Python reconstructs wire digests/usage and refuses six repinned or fully rehashed history changes against a retained prior pin. Concurrency/capacity and secret-metadata controls pass; host identity is not authenticated and replay grants no authority."
       }
     ],
     "acceptanceSources": {
@@ -4202,6 +4225,43 @@
           {
             "run": 46214033678,
             "job": 141193900399,
+            "conclusion": "success"
+          }
+        ]
+      },
+      "da117d1d48924a220cc190abc40040ec813695db": {
+        "successfulRuns": [
+          46214699169,
+          46214699199,
+          46214699015,
+          46214699195,
+          46214699027,
+          46214699085,
+          46214699096,
+          46214699036,
+          46214699095,
+          46214699194,
+          46214699183,
+          46214699006,
+          46214699209,
+          46214699054,
+          46214699129,
+          46214699013
+        ],
+        "jobs": [
+          {
+            "run": 46214699013,
+            "job": 141196007767,
+            "conclusion": "success"
+          },
+          {
+            "run": 46214699013,
+            "job": 141196007904,
+            "conclusion": "success"
+          },
+          {
+            "run": 46214699013,
+            "job": 141196008270,
             "conclusion": "success"
           }
         ]
