@@ -285,3 +285,5 @@ test('invocation reservations are single-use across profiles, expiry and unknown
  assert.equal(ledger.hasDispatched(v,id),true);assert.equal(ledger.hasDispatched(w,id),false);
  assert.equal(reserve(b,w,5).state,'active');assert.equal(ledger.snapshot().global.used.calls,2);
 });
+
+test('reentrant entropy cannot oversubscribe a one-slot global budget or mutate profile policy',()=>{const id='a'.repeat(32),req={profileId:id,inputBytes:10,maxOutputTokens:10,now:0};let ledger,entered=0;ledger=make([id],{global:{maxCalls:1,maxInputBytes:100,maxOutputTokens:100,maxConcurrent:1},profiles:[{profileId:id,limits:{maxCalls:1,maxInputBytes:100,maxOutputTokens:100,maxConcurrent:1}}],randomBytes:n=>{entered++;assert.throws(()=>ledger.reserve(req),e=>e.code==='REENTRANT');assert.throws(()=>ledger.disableProfile(id),e=>e.code==='REENTRANT');return new Uint8Array(n).fill(1);}});ledger.reserve(req);assert.equal(entered,1);assert.equal(ledger.snapshot().global.used.active,1);assert.equal(ledger.snapshot().global.used.calls,1);});

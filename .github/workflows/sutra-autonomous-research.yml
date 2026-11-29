@@ -50,8 +50,76 @@ jobs:
           node --test packages/sutra-research/test/postgres.integration.mjs packages/sutra-research/test/postgres-provider.integration.mjs
           node --test packages/sutra-research/test/cross-principal.integration.mjs
           node --test packages/sutra-research/test/postgres-operation.integration.mjs
+          node --test packages/sutra-research/test/phase2-boundary.integration.mjs
         env:
           SUTRA_TEST_POSTGRES: postgresql://sutra_ci:sutra_ci_fixture@127.0.0.1:5432/sutra_ci
+  obscura-production:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify exact candidate and pinned Obscura source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          test "$(git -C third_party/obscura rev-parse HEAD)" = "efe1c95962b33935fe9c53851566211074efe147"
+          git -C third_party/obscura status --porcelain=v1
+          test -z "$(git -C third_party/obscura status --porcelain=v1)"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install namespace and build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bubblewrap iproute2 iptables time openssl build-essential pkg-config
+          rustc --version
+          cargo --version
+          bwrap --version
+          ip -Version
+          iptables --version
+      - name: Build pinned Rust Obscura binary
+        working-directory: third_party/obscura
+        run: cargo build --release -p obscura-cli --bin obscura
+      - name: Pin runtime binary and create runner-local TLS fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin="$PWD/third_party/obscura/target/release/obscura"
+          test -x "$bin"
+          sha="$(sha256sum "$bin" | awk '{print $1}')"
+          openssl req -x509 -newkey rsa:2048 -nodes             -keyout "$RUNNER_TEMP/obscura-fixture-key.pem"             -out "$RUNNER_TEMP/obscura-fixture-cert.pem" -days 1             -subj "/CN=fixture.public.org"             -addext "subjectAltName=DNS:fixture.public.org"             -addext "basicConstraints=critical,CA:TRUE"
+          echo "SUTRA_OBSCURA_BINARY=$bin" >> "$GITHUB_ENV"
+          echo "SUTRA_OBSCURA_BINARY_SHA=$sha" >> "$GITHUB_ENV"
+          echo "SUTRA_OBSCURA_CERT=$RUNNER_TEMP/obscura-fixture-cert.pem" >> "$GITHUB_ENV"
+          echo "SUTRA_OBSCURA_KEY=$RUNNER_TEMP/obscura-fixture-key.pem" >> "$GITHUB_ENV"
+          printf '%s  %s\n' "$sha" "$bin" > "$RUNNER_TEMP/obscura-binary.sha256"
+      - name: Create local-only public-address fixture alias
+        run: |
+          sudo ip addr add 8.8.8.8/32 dev lo
+          echo "8.8.8.8 fixture.public.org" | sudo tee -a /etc/hosts
+      - name: Execute actual Rust renderer through namespace, firewall and metering proxy
+        run: |
+          sudo --preserve-env=SUTRA_OBSCURA_BINARY,SUTRA_OBSCURA_BINARY_SHA,SUTRA_OBSCURA_CERT,SUTRA_OBSCURA_KEY             "$(command -v node)" --test packages/sutra-research/test/obscura-production.integration.mjs | tee "$RUNNER_TEMP/obscura-production.tap"
+      - name: Preserve Obscura production-isolation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-obscura-production-${{ github.event.pull_request.head.sha }}
+          path: |
+            ${{ runner.temp }}/obscura-production.tap
+            ${{ runner.temp }}/obscura-binary.sha256
+          if-no-files-found: error
+      - name: Remove local fixture alias
+        if: always()
+        shell: bash
+        run: |
+          sudo ip addr del 8.8.8.8/32 dev lo 2>/dev/null || true
+          sudo sed -i '/8\.8\.8\.8 fixture\.public\.org/d' /etc/hosts
+
   pdf-sandbox:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -68,12 +136,15 @@ jobs:
           node-version: '22'
       - run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends bubblewrap poppler-utils poppler-data apparmor-profiles
+          sudo apt-get install -y --no-install-recommends bubblewrap poppler-utils poppler-data tesseract-ocr tesseract-ocr-eng apparmor-profiles
           uname -r
-          dpkg-query -W bubblewrap poppler-utils poppler-data apparmor-profiles
+          dpkg-query -W bubblewrap poppler-utils poppler-data tesseract-ocr tesseract-ocr-eng apparmor-profiles
           bwrap --version
           bwrap --help | grep -- --disable-userns
           pdftotext -v
+          pdftocairo -v
+          tesseract --version
+          tesseract --list-langs | grep -Fx eng
       - name: Enable only the distribution's restricted Bubblewrap AppArmor profile
         shell: bash
         run: |

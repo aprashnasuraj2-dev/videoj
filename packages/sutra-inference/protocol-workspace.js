@@ -129,14 +129,14 @@ export function createProtocolWorkspace({connections,adapters=[],exchange,global
    const metadata=workspace.admitOperation({endpoint:c.endpoint,protocol:c.protocol,model,requestDigest:await wireDigest(wireText),inputBytes});
    fence();return metadata;
   };
-  return Object.freeze({inputBytes,...(investigationVersion!==undefined?{describeWire}:{}),async execute({signal,assertDispatchCurrent}={}){
+  return Object.freeze({inputBytes,...(investigationVersion!==undefined?{describeWire}:{}),async execute({signal,assertDispatchCurrent,beforeDispatch}={}){
    if(signal?.aborted)stop('CANCELLED');
    if(consumed)stop('CONSUMED');
    fence();consumed=true;
    const reservation=history?.reserve(),retentionId=history?crypto.randomUUID():null,capture={};
    if(history)wireCaptures.set(retentionId,capture);
    try{
-   const result=await workspace.execute({handle,model,inputBytes,maxOutputTokens,operation:{wireText,outputCap:maxOutputTokens,...(history?{retentionId}:{})}},{signal,investigationVersion,invocationId,assertDispatchCurrent});
+   const result=await workspace.execute({handle,model,inputBytes,maxOutputTokens,operation:{wireText,outputCap:maxOutputTokens,...(history?{retentionId}:{})}},{signal,investigationVersion,invocationId,assertDispatchCurrent,beforeDispatch});
    if(signal?.aborted)stop('CANCELLED');fence();
    const {text,wireReceipt}=result.value;
    if(!wireReceipt||wireReceipt.providerId!==profile.providerId||wireReceipt.endpoint!==c.endpoint||wireReceipt.protocol!==c.protocol||wireReceipt.model!==model||wireReceipt.inputBytes!==inputBytes)stop('WIRE_RECEIPT');

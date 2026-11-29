@@ -105,3 +105,14 @@ test('kernel flock is explicit fresh-directory profile, never implicit legacy mi
  await assert.rejects(openLocalHistoryStore(dir,{lockMode:'kernel-flock'}),/HISTORY_STORE_FLOCK_MARKER/);
  await assert.rejects(createFlockedHistoryStore(dir),e=>e.code==='EEXIST');assert.equal((await legacy.read(a.root.digest)).digest,a.root.digest);
 });
+
+
+test('principal-owned durable history refuses wrong or omitted principal before exposing cached investigation bytes',async t=>{
+ const {dir,a}=await setup(t),storeDir=join(dir,'principal-owned'),alice='sha256:'+'1'.repeat(64),bob='sha256:'+'2'.repeat(64);
+ const owned=await createFlockedHistoryStore(storeDir,{principalPin:alice});await owned.initialize(a.root.historyText,a.root.digest);
+ assert.equal((await owned.read(a.root.digest)).digest,a.root.digest);
+ const reopened=await openLocalHistoryStore(storeDir,{lockMode:'kernel-flock',principalPin:alice});assert.equal((await reopened.read(a.root.digest)).digest,a.root.digest);
+ await assert.rejects(openLocalHistoryStore(storeDir,{lockMode:'kernel-flock',principalPin:bob}),/HISTORY_STORE_PRINCIPAL/);
+ await assert.rejects(openLocalHistoryStore(storeDir,{lockMode:'kernel-flock'}),/HISTORY_STORE_PRINCIPAL_REQUIRED/);
+ assert.equal(await readFile(join(storeDir,'OWNER.pin'),'utf8'),'sutra-history-owner/v1\n'+alice+'\n');
+});

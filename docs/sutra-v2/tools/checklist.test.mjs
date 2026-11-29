@@ -34,3 +34,8 @@ test('human-dependent targets can be explicitly blocked without acceptance credi
  assert.deepEqual(auditPhase2TargetAudit(register,blocked,source,progress),[]);assert.equal(register.targetAudit.candidateClosures,targetFixture().targetAudit.candidateClosures);
  for(const mutate of [r=>r.targetAudit.rows.find(x=>x.id==='V2-CF-007').blocker.reason='missing',r=>{const x=r.targetAudit.rows.find(x=>x.id==='V2-ORCH-003');x.blocker=row.blocker;x.reviewState='HUMAN_ACCEPTANCE_BLOCKED';},r=>r.targetAudit.rows.find(x=>x.id==='V2-CF-007').reviewState='CANDIDATE_ACCEPTANCE_VERIFIED']){const r=structuredClone(register);mutate(r);assert.ok(auditPhase2TargetAudit(r,blocked,source,progress).length);}
 });
+
+test('twenty-gate candidate batch is atomic, exact-source and named-step bound',()=>{
+ const f=fixture(),b=f[1].acceptanceBatch20261129;assert.equal(b.gateCount,20);assert.equal(new Set(b.closureIds).size,20);assert.deepEqual(auditChecklist(...f).errors,[]);
+ for(const mutate of [g=>g[1].acceptanceBatch20261129.closureIds.pop(),g=>g[1].acceptanceBatch20261129.workflowRuns[0].conclusion='failure',g=>g[1].verified.find(r=>r.acceptanceBatch===b.id).verificationSteps=[],g=>g[1].verified.find(r=>r.acceptanceBatch===b.id).sourceRevision='0'.repeat(40),g=>g[1].acceptanceBatch20261129.after.completed--]){const g=fixture();mutate(g);assert.ok(auditChecklist(...g).errors.some(e=>/batch/i.test(e)));}
+});

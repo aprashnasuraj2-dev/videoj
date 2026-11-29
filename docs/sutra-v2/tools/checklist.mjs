@@ -59,6 +59,18 @@ export function auditChecklist(checklist, progress, roadmap, legacy) {
   const lk=(roadmap.productGates??[]).filter(t=>t.id.startsWith('V2-LK'));
   if(lk.length!==21||lk.some(t=>!tasks.has(t.id)))errors.push('Living Knowledge acceptance register mismatch');
   if(progress.reuseFirstReconciliation?.historicalOnly!==true||roadmap.reuseFirstReconciliation?.historicalOnly!==true)errors.push('Historical queue not explicitly retired');
+  const batch=progress.acceptanceBatch20261129;
+  if(batch){
+    const ids=batch.closureIds, receipts=(progress.verified??[]).filter(r=>r.acceptanceBatch===batch.id);
+    const sha=s=>typeof s==='string'&&/^[a-f0-9]{40}$/.test(s);
+    const pos=n=>Number.isSafeInteger(n)&&n>0;
+    if(batch.schema!=='sutra-candidate-acceptance-batch/v1'||batch.id!=='acceptance-20-20261129'||batch.pr!==72||batch.gateCount!==20||!sha(batch.verifiedSource)||!sha(batch.baselineSource)||!Array.isArray(ids)||ids.length!==20||new Set(ids).size!==20||ids.some(id=>tasks.get(id)!=='x'))errors.push('Invalid twenty-gate acceptance batch');
+    const runs=Array.isArray(batch.workflowRuns)?batch.workflowRuns:[];
+    if(runs.length!==8||new Set(runs.map(w=>w?.id)).size!==8||runs.some(w=>!pos(w?.id)||w.conclusion!=='success'||typeof w.name!=='string'))errors.push('Invalid batch workflow receipts');
+    if(!batch.before||!batch.after||batch.after.completed-batch.before.completed!==20||batch.before.openIncludingActive-batch.after.openIncludingActive!==20||batch.before.externalBlockers!==batch.after.externalBlockers)errors.push('Invalid batch count delta');
+    const runIds=new Set(runs.map(w=>w?.id));
+    if(batch.receiptCount!==receipts.length||new Set(receipts.map(r=>r.id)).size!==20||!Array.isArray(ids)||receipts.some(r=>!ids.includes(r.id)||r.sourceRevision!==batch.verifiedSource||!runIds.has(r.run)||!pos(r.job)||r.artifact!==('https://github.com/aprashnasuraj2-dev/videoj/actions/runs/'+r.run+'/job/'+r.job)||typeof r.description!=='string'||r.description.length<30||!Array.isArray(r.verificationSteps)||!r.verificationSteps.length||new Set(r.verificationSteps).size!==r.verificationSteps.length||r.verificationSteps.some(s=>typeof s!=='string'||!s.trim())))errors.push('Unbound twenty-gate batch acceptance receipt');
+  }
   return {counts,activeTask:active.activeTask,errors};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){

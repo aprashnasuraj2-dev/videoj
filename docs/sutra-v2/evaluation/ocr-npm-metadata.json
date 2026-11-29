@@ -1,0 +1,138 @@
+{
+  "schema": "sutra-npm-lock-license-observation/v1",
+  "sourceRevision": "fd064fdabb36f4dabc7ff41afcb13111019f2387",
+  "run": 46249931771,
+  "job": 141305640535,
+  "artifactId": 15305721325,
+  "artifactDigest": "sha256:e4de9100ae8cc9107030429f012fef76beb421c8a1bc27a7c6bea1519debb4f5",
+  "originalLockSha256": "0037b9d056525392e1171dba2f88db42e9db14300bfaee6e2f5186120493e500",
+  "observations": [
+    {
+      "path": "node_modules/bmp-js",
+      "name": "bmp-js",
+      "version": "0.1.0",
+      "integrity": "sha512-vHdS19CnY3hwiNdkaqk93DvjVLfbEcI8mys4UjuWrlX1haDmroo8o4xCzh4wD6DGV6HxRCyauwhHRqMTfERtjw==",
+      "tarball": "https://registry.npmjs.org/bmp-js/-/bmp-js-0.1.0.tgz",
+      "license": "MIT",
+      "state": "EXACT_REGISTRY_DECLARATION"
+    },
+    {
+      "path": "node_modules/idb-keyval",
+      "name": "idb-keyval",
+      "version": "6.2.1",
+      "integrity": "sha512-8Sb3veuYCyrZL+VBt9LJfZjLUPWVvqn8tG28VqYNFCo43KHcKuq+b4EiXGeuaLAQWL2YmyDgMp2aSpH9JHsEQg==",
+      "tarball": "https://registry.npmjs.org/idb-keyval/-/idb-keyval-6.2.1.tgz",
+      "license": "Apache-2.0",
+      "state": "EXACT_REGISTRY_DECLARATION"
+    },
+    {
+      "path": "node_modules/is-electron",
+      "name": "is-electron",
+      "version": "2.2.2",
+      "integrity": "sha512-FO/Rhvz5tuw4MCWkpMzHFKWD2LsfHzIb7i6MdPYZ/KW7AlxawyLkqdy+jPZP1WubqEADE3O4FUENlJHDfQASRg==",
+      "tarball": "https://registry.npmjs.org/is-electron/-/is-electron-2.2.2.tgz",
+      "license": "MIT",
+      "state": "EXACT_REGISTRY_DECLARATION"
+    },
+    {
+      "path": "node_modules/is-url",
+      "name": "is-url",
+      "version": "1.2.4",
+      "integrity": "sha512-ITvGim8FhRiYe4IQ5uHSkj7pVaPDrCTkNd3yq3cV7iZAcJdHTUMPMEHcqSOy9xZ9qFenQCvi+2wjH9a1nXqHww==",
+      "tarball": "https://registry.npmjs.org/is-url/-/is-url-1.2.4.tgz",
+      "license": "MIT",
+      "state": "EXACT_REGISTRY_DECLARATION"
+    },
+    {
+      "path": "node_modules/node-fetch",
+      "name": "node-fetch",
+      "version": "2.7.0",
+      "integrity": "sha512-c4FRfUm/dbcWZ7U+1Wq0AwCyFL+3nt2bEw05wfxSz+DWpWsitgmSgYmy2dQdWyKC1694ELPqMs/YzUSNozLt8A==",
+      "tarball": "https://registry.npmjs.org/node-fetch/-/node-fetch-2.7.0.tgz",
+      "license": "MIT",
+      "state": "EXACT_REGISTRY_DECLARATION"
+    },
+    {
+      "path": "node_modules/opencollective-postinstall",
+      "name": "opencollective-postinstall",
+      "version": "2.0.3",
+      "integrity": "sha512-8AV/sCtuzUeTo8gQK5qDZzARrulB3egtLzFgteqB2tcT4Mw7B8Kt7JcDHmltjz6FOAHsvTevk70gZEbhM4ZS9Q==",
+      "tarball": "https://registry.npmjs.org/opencollective-postinstall/-/opencollective-postinstall-2.0.3.tgz",
+      "license": "MIT",
+      "state": "EXACT_REGISTRY_DECLARATION"
+    },
+    {
+      "path": "node_modules/regenerator-runtime",
+      "name": "regenerator-runtime",
+      "version": "0.13.11",
+      "integrity": "sha512-kY1AZVr2Ra+t+piVaJ4gxaFaReZVH40AKNo7UCX6W+dEwBo/2oZJzqfuN1qLq1oL45o56cPaTXELwrTh8Fpggg==",
+      "tarball": "https://registry.npmjs.org/regenerator-runtime/-/regenerator-runtime-0.13.11.tgz",
+      "license": "MIT",
+      "state": "EXACT_REGISTRY_DECLARATION"
+    },
+    {
+      "path": "node_modules/tesseract.js",
+      "name": "tesseract.js",
+      "version": "5.1.1",
+      "integrity": "sha512-lzVl/Ar3P3zhpUT31NjqeCo1f+D5+YfpZ5J62eo2S14QNVOmHBTtbchHm/YAbOOOzCegFnKf4B3Qih9LuldcYQ==",
+      "tarball": "https://registry.npmjs.org/tesseract.js/-/tesseract.js-5.1.1.tgz",
+      "license": "Apache-2.0",
+      "state": "EXACT_REGISTRY_DECLARATION"
+    },
+    {
+      "path": "node_modules/tesseract.js-core",
+      "name": "tesseract.js-core",
+      "version": "5.1.1",
+      "integrity": "sha512-KX3bYSU5iGcO1XJa+QGPbi+Zjo2qq6eBhNjSGR5E5q0JtzkoipJKOUQD7ph8kFyteCEfEQ0maWLu8MCXtvX5uQ==",
+      "tarball": "https://registry.npmjs.org/tesseract.js-core/-/tesseract.js-core-5.1.1.tgz",
+      "license": "Apache-2.0",
+      "state": "EXACT_REGISTRY_DECLARATION"
+    },
+    {
+      "path": "node_modules/tr46",
+      "name": "tr46",
+      "version": "0.0.3",
+      "integrity": "sha512-N3WMsuqV66lT30CrXNbEjx4GEwlow3v6rr4mCcv6prnfwhS01rkgyFdjPNBYd9br7LpXV1+Emh01fHnq2Gdgrw==",
+      "tarball": "https://registry.npmjs.org/tr46/-/tr46-0.0.3.tgz",
+      "license": "MIT",
+      "state": "EXACT_REGISTRY_DECLARATION"
+    },
+    {
+      "path": "node_modules/wasm-feature-detect",
+      "name": "wasm-feature-detect",
+      "version": "1.8.0",
+      "integrity": "sha512-zksaLKM2fVlnB5jQQDqKXXwYHLQUVH9es+5TOOHwGOVJOCeRBCiPjwSg+3tN2AdTCzjgli4jijCH290kXb/zWQ==",
+      "tarball": "https://registry.npmjs.org/wasm-feature-detect/-/wasm-feature-detect-1.8.0.tgz",
+      "license": "Apache-2.0",
+      "state": "EXACT_REGISTRY_DECLARATION"
+    },
+    {
+      "path": "node_modules/webidl-conversions",
+      "name": "webidl-conversions",
+      "version": "3.0.1",
+      "integrity": "sha512-2JAn3z8AR6rjK8Sm8orRC0h/bcl/DqL7tRPdGZ4I1CjdF+EaMLmYxBHyXuKL849eucPFhvBoxMsflfOb8kxaeQ==",
+      "tarball": "https://registry.npmjs.org/webidl-conversions/-/webidl-conversions-3.0.1.tgz",
+      "license": "BSD-2-Clause",
+      "state": "EXACT_REGISTRY_DECLARATION"
+    },
+    {
+      "path": "node_modules/whatwg-url",
+      "name": "whatwg-url",
+      "version": "5.0.0",
+      "integrity": "sha512-saE57nupxk6v3HY35+jzBwYa0rKSy0XR8JSxZPwgLr7ys0IBzhGviA1/TUGJLmSVqs8pb9AnvICXEuOHLprYTw==",
+      "tarball": "https://registry.npmjs.org/whatwg-url/-/whatwg-url-5.0.0.tgz",
+      "license": "MIT",
+      "state": "EXACT_REGISTRY_DECLARATION"
+    },
+    {
+      "path": "node_modules/zlibjs",
+      "name": "zlibjs",
+      "version": "0.3.1",
+      "integrity": "sha512-+J9RrgTKOmlxFSDHo0pI1xM6BLVUv+o0ZT9ANtCxGkjIVCCUdx9alUF8Gm+dGLKbkkkidWIHFDZHDMpfITt4+w==",
+      "tarball": "https://registry.npmjs.org/zlibjs/-/zlibjs-0.3.1.tgz",
+      "license": "MIT",
+      "state": "EXACT_REGISTRY_DECLARATION"
+    }
+  ],
+  "qualification": "Downloaded ZIP bytes independently matched GitHub artifact SHA-256; exact-version registry name, integrity and tarball matched each original lock entry. BSD-2-Clause is an approved permissive declaration, not a license text/redistribution review. The original audit job failed because its allowlist omitted BSD-2-Clause; not promoted as a success."
+}

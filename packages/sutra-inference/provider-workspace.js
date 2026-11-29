@@ -198,9 +198,9 @@ export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimi
   // A host-held fence spans downstream decoding and asynchronous computation.
   // It captures only an opaque generation, never a credential or handle.
   capturePublicationFence(){const observed=profileSetToken;return ()=>{if(observed!==profileSetToken)stop('PROFILE_SET_CHANGED');};},
-  async execute(input={}, {signal,investigationVersion,invocationId,assertDispatchCurrent=()=>{}}={}){
+  async execute(input={}, {signal,investigationVersion,invocationId,assertDispatchCurrent=()=>{},beforeDispatch=async()=>{}}={}){
    if(signal?.aborted)stop('CANCELLED');
-   if(typeof assertDispatchCurrent!=='function')stop('REQUEST');
+   if(typeof assertDispatchCurrent!=='function'||typeof beforeDispatch!=='function')stop('REQUEST');
    if((dispatchGuard||resourceAuthority)&&(investigationVersion===undefined||invocationId===undefined))stop('INVOCATION');
    assertDispatchCurrent();
    if(!closed(input,['handle','model','inputBytes','maxOutputTokens','operation']))stop('REQUEST');
@@ -241,10 +241,10 @@ export function createProviderWorkspace({catalog,globalLimits,defaultProfileLimi
      ledger.prune(readClock());
      if(ledger.inspectLease(lease.leaseId).state!=='active')stop('LEASE_EXPIRED');
      if(sharedLease){try{resourceAuthority.assertActive(sharedLease.leaseId);}catch{stop('RESOURCE_LEASE_INACTIVE');}}
-     return vault.use(handle,profile.providerId,(secret,meta)=>{
-      contacted=true;
+     return vault.use(handle,profile.providerId,(secret,meta)=>Promise.resolve().then(()=>beforeDispatch()).then(()=>{
+      checkDispatch();contacted=true;
       return transport(Object.freeze({providerId:meta.providerId,model,credential:secret,leaseId:lease.leaseId,operation:checkedOperation}),{signal});
-     });
+     }));
     },signal);
     if(signal?.aborted)stop('CANCELLED');
     // A removed profile may not publish a late result. No asynchronous gap

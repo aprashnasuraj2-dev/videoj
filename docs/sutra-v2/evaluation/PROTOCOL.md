@@ -35,3 +35,14 @@ V2-121 exact browser job 139572311602 failed at browser.cjs:718: digest read fro
 ## V2-125 — Grounded change workflow and verified 40-case development result
 
 V2-123 exact 977ece7: all nine returned PR workflows green, knowledge 139574926959 and browser 139574927193. Frozen 40/40 matched precommitted expectations; 181 evaluated worlds, 410 executed candidate cells, 28 unresolved cells, 6 no-discovered-pair cases. Equal-grid/equal-budget comparison: prefix 13/42 discovered pairs, 57 review items; single-coordinate greedy 30/42, 26; unrestricted greedy and exact both 40/42, 36 items, 50 changed bindings, zero greedy counterexamples. No advantage over strong greedy in this set; no human-time/semantic-truth/held-out claim. Actual focused-probe browser download independently replayed and tamper-tested. Extend existing mapping panel (not a new parallel workflow): explicit direct/change grammar, exact three selections, conditional expressions shown, preserve blocked alternatives, clear stale previews upon mode/contract/mapping changes. Browser synthetic Unicode two-threshold journey and independent downloaded verifier plus mutations. V2-124 exact CI pending at observation; new candidate CI pending.
+
+
+## Phase 2 release crosswalk (PR #74)
+
+The release evaluator has a strict structural profile in `packages/sutra-knowledge/benchmark-reproducibility.js`. A structurally complete run must contain exactly 200 cases in the staged 40 semantic / 40 assumption / 40 revision / 30 ancestry / 30 acquisition / 20 replay split and exactly seven arms: LLM-only, LLM+search/execution, LLM+solver, multi-agent critique, domain software, SUTRA with the matched model, and SUTRA offline.
+
+Every arm must contain every case exactly once, preserve abstention/error outcomes, include a failure ID for errors, and report calls, input/output tokens, elapsed milliseconds, cost micros and review milliseconds per case. The crosswalk reports coverage, all-case/answered accuracy, unsupported decisive conclusions, failures, total declared resource use and paired correct/incorrect cells against SUTRA matched-model. It does not pool unlike resource units into one score.
+
+The live-model arms require `live_metered` evidence; scripted substitutes are explicitly reported as a gap. Domain software and SUTRA offline require measured offline execution. The case manifest separately records development versus held-out split, synthetic/public/expert provenance and developer/independent/expert annotation class. A developer-only 200-case ledger therefore remains `EVIDENCE_INCOMPLETE` even when every structural check passes.
+
+Passing this crosswalk is not proof that an annotation is independent, a provider invoice is authentic, a reviewer time is human-measured, a split was frozen before experimentation, or a sample supports population inference. Those remain external evidence obligations.

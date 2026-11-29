@@ -87,3 +87,17 @@ test('SIGKILL after durable dispatch retains unresolved outcome and blocks repla
  assert.equal(await a.reserve(id),null);
  await assert.rejects(a.reserve(f.request(51)),{code:'QUOTA_OR_POLICY'});
 });
+
+
+test('explicit unknown transition is immediate, sticky and later exactly settleable',async()=>{
+ const f=await fixture(),a=f.open(),id=f.request(60),cap=await a.reserve(id);
+ assert.equal((await a.begin(cap)).state,'dispatching');
+ assert.equal((await a.unknown(cap)).state,'unknown');
+ assert.equal((await a.unknown(cap)).state,'unknown');
+ assert.equal((await a.status(id.operationId)).state,'unknown');
+ assert.equal(await f.open().reserve(id),null,'same operation identity cannot be re-admitted');
+ await assert.rejects(f.open().reserve(f.request(61)),{code:'QUOTA_OR_POLICY'});
+ assert.equal((await a.settle(cap,pin(7))).state,'settled');
+ assert.equal((await a.settle(cap,pin(7))).outcomePin,pin(7));
+ assert.ok(await f.open().reserve(f.request(61)),'settlement releases active capacity but never refunds used calls');
+});

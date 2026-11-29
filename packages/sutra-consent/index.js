@@ -35,7 +35,7 @@ function raceAbort(work,signal){
   return Promise.race([pending,aborted]).finally(()=>signal.removeEventListener('abort',stop));
 }
 const cancelBody=body=>{try{void Promise.resolve(body?.cancel()).catch(()=>{});}catch{}};
-const contactKinds=new Set(['peer_manifest','peer_graph','mcp_discovery','mcp_call']);
+const contactKinds=new Set(['peer_manifest','peer_graph','mcp_discovery','mcp_call','source_read']);
 const labelPattern=/^[A-Za-z][A-Za-z0-9 _-]{0,79}$/;
 const networkPattern=/^[A-Za-z][A-Za-z0-9_]{0,59}$/;
 const publicText=(value,where,max)=>{

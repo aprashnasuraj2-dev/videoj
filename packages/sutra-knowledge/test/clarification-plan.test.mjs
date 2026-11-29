@@ -1,4 +1,4 @@
-import {previewClarificationAnswers} from '../clarification-preview.js';
+import {previewClarificationAnswers,nextMaterialClarifications} from '../clarification-preview.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {casePin} from '../pinned-investigation.js';
@@ -73,4 +73,11 @@ test('an omitted qualifier remains unresolved and a forged answer or stale plan 
  await assert.rejects(preview(w,r,[{facet:q.facet,statement:'unlisted'}]),/CLARIFICATION_ANSWER/);
  await assert.rejects(preview(w,r,[{facet:q.facet,statement:q.answers[0].statement},{facet:q.facet,statement:q.answers[0].statement}]),/CLARIFICATION_ANSWER/);
  await assert.rejects(preview(w,r,[],x=>({...x,planDigest:'sha256:'+'0'.repeat(64)})),/CLARIFICATION_PLAN_PIN/);
+});
+
+test('adaptive clarification refuses to recommend questions about already excluded alternatives',async()=>{
+ const v=await livingFixture('finance',{revised:true}),r=await plan(v,{maxQuestions:3,maxScenarios:1}),q=r.questions[0];
+ const call=async answers=>{const wire=JSON.stringify({version:1,versionDigest:v.digest,planDigest:await casePin(JSON.stringify(r)),budget:r.budget,answers});return nextMaterialClarifications(v.versionText,v.digest,wire,await casePin(wire));};
+ const initial=await call([]);assert.equal(initial.nextQuestions.length,1);assert.equal(initial.remainingMaterialPairs.length,1);
+ const after=await call([{facet:q.facet,statement:q.answers[0].statement}]);assert.equal(after.nextQuestions.length,0);assert.equal(after.remainingMaterialPairs.length,0);assert.equal(after.decisionAuthority,'NONE');assert.equal((await plan(v,{maxQuestions:3,maxScenarios:1})).materialPairs.length,1);
 });

@@ -160,7 +160,9 @@ export async function runAutonomousResearch({authorization,providers,readDocumen
     if(!d||d.url!==item.url||typeof d.text!=='string'||d.textDigest!==digest(d.text)||!Array.isArray(d.links)||d.links.length>40)fail('DOCUMENT');
     const text=d.text.slice(0,100000);
     const pageMap=d.pageMap?.filter(p=>p.startOffset<text.length).map(p=>({...p,endOffset:Math.min(p.endOffset,text.length)}));
-    return {...d,text,textDigest:digest(text),extractionTruncated:text.length!==d.text.length,...(pageMap?{pageMap}:{})};
+    const spans=d.spans?.filter(s=>s.endOffset<=text.length);
+    const retainedPages=pageMap?new Set(pageMap.map(p=>p.page)):null,tables=d.tables?.filter(t=>retainedPages?.has(t.page));
+    return {...d,text,textDigest:digest(text),extractionTruncated:text.length!==d.text.length,...(pageMap?{pageMap}:{}),...(spans?{spans}:{}),...(tables?{tables}:{})};
    });
    if(doc&&!content.has(doc.rawDigest)&&!content.has(doc.textDigest)){
     content.add(doc.rawDigest);content.add(doc.textDigest);
