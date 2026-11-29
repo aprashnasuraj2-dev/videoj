@@ -9,14 +9,15 @@ const bad=code=>{throw new SourceMcpError(code??'SOURCE_CAPABILITY');};
 export function admitSourceConfig(input){
  let config;try{config=snapshotContactConfig(input,['origin','sources','fetchImpl','signal','onReceipt','maxReceipts'],'SOURCE_CONFIG');}catch{bad('SOURCE_CONFIG');}
  const {origin,sources,fetchImpl=fetch,signal,onReceipt,maxReceipts=20}=config;
- if(typeof origin!=='string'||!origin||origin.length>2048||/[\u0000-\u0020\u007f]/.test(origin)||typeof fetchImpl!=='function'||onReceipt!==undefined&&typeof onReceipt!=='function'||!Number.isInteger(maxReceipts)||maxReceipts<1||maxReceipts>20)bad('SOURCE_CONFIG');
+ if(typeof origin!=='string'||!origin||origin.length>2048||/[\u0000-\u0020\u007f]/.test(origin)||typeof fetchImpl!=='function'||typeof beforeDispatch!=='function'||onReceipt!==undefined&&typeof onReceipt!=='function'||!Number.isInteger(maxReceipts)||maxReceipts<1||maxReceipts>20)bad('SOURCE_CONFIG');
  let base;try{base=new URL(origin);}catch{bad('SOURCE_CONFIG');}
  if(base.origin!==origin||base.protocol!=='https:'&&!(base.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(base.hostname)))bad('SOURCE_CONFIG');
- return Object.freeze({origin,sources,fetchImpl,signal,onReceipt,maxReceipts});
+ return Object.freeze({origin,sources,fetchImpl,signal,onReceipt,maxReceipts,beforeDispatch});
 }
 export function createSourceMcp(input={}){
- const {origin,sources,fetchImpl,signal,onReceipt,maxReceipts}=admitSourceConfig(input);
- const local=createSourceTools(sources),definitions=local.list(),seenReceiptKeys=new Set();let sequence=0,initialized=false,initialization=null,calls=0;
+ const {origin,sources,fetchImpl,signal,onReceipt,maxReceipts,beforeDispatch}=admitSourceConfig(input);
+ const local=createSourceTools(sources),definitions=local.list(),seenReceiptKeys=new Set();let sequence=0,initialized=false,initialization=null,calls=0,dispatchStarted=false;
+  const beginDispatch=async()=>{if(dispatchStarted)return;await beforeDispatch();dispatchStarted=true;};
  const fence=createRemoteOutcomeFence({maxAttempts:12});
  const checkCancelled=()=>{if(signal?.aborted)bad('SOURCE_CANCELLED');};
  const checkOutcome=()=>{try{fence.check();}catch{bad('SOURCE_OUTCOME_UNKNOWN');}};
@@ -26,7 +27,7 @@ export function createSourceMcp(input={}){
   signal?.addEventListener('abort',cancel,{once:true});if(signal?.aborted)cancel();
   const timer=setTimeout(cancel,5000),id=++sequence,attempt=fence.begin();let status='failed';
   try{
-   const {bytes}=await readBoundedResponse({url:`${origin}/api/source-tools`,fetchImpl:(...args)=>{attempt.dispatch();return fetchImpl(...args);},signal:controller.signal,maxBytes:notification?0:32768,init:{
+   const {bytes}=await readBoundedResponse({url:`${origin}/api/source-tools`,fetchImpl:async(...args)=>{await beginDispatch();attempt.dispatch();return fetchImpl(...args);},signal:controller.signal,maxBytes:notification?0:32768,init:{
     method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json, text/event-stream','MCP-Protocol-Version':'2025-06-18'},
     body:JSON.stringify({jsonrpc:'2.0',...(notification?{}:{id}),method,params})
    },inspect:response=>{
