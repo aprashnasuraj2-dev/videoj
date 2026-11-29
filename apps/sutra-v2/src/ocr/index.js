@@ -86,7 +86,9 @@ export class ImageTiler{
   canvas.width=tile.width;canvas.height=tile.height;
   const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)STOP('CANVAS_UNAVAILABLE');
   ctx.drawImage(source,tile.x,tile.y,tile.width,tile.height,0,0,tile.width,tile.height);
-  return ctx.getImageData(0,0,tile.width,tile.height);
+  // Tesseract.js v5 expects an image Blob/canvas, not raw RGBA ImageData.
+  // The library encodes this bounded tile as PNG before worker recognition.
+  return canvas;
  }
 }
 export class OCREngine{
