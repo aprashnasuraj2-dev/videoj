@@ -3,7 +3,7 @@ import {assertV2StaticHeaders,guideCandidateHeaders,rootStaticPolicy,V2_STATIC_C
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
-import {readFile,access,readdir} from 'node:fs/promises';
+import {readFile,access,readdir,stat} from 'node:fs/promises';
 import {dirname,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const here=dirname(fileURLToPath(import.meta.url)),app=resolve(here,'..');
@@ -98,4 +98,29 @@ test('action bridge is the only intentionally framable SUTRA surface',async()=>{
 test('reference-compatible question action is proposal-only and never calls the page mutator directly',async()=>{
  const source=await readFile(resolve(app,'dist/agents/site-actions.js'),'utf8');
  assert.match(source,/proposeQuestion/);assert.doesNotMatch(source,/hook\(\)\.applyQuestion/);
+});
+
+// The standalone Git-connected Pages build is not the private ingress dist.
+// Enforce the free-plan asset envelope on the actual output, including dotfiles.
+test('standalone Pages artifact fits free-plan limits and excludes build secret canaries',async()=>{
+ const root=resolve(app,'dist'),files=[];
+ async function walk(dir){
+  for(const entry of await readdir(dir,{withFileTypes:true})){
+   const path=resolve(dir,entry.name);
+   if(entry.isDirectory())await walk(path);
+   else if(entry.isFile())files.push(path);
+   else assert.fail('Unexpected non-regular artifact: '+path);
+  }
+ }
+ await walk(root);
+ assert.ok(files.length>0&&files.length<=20000,'Pages Free maximum: 20,000 files');
+ let totalBytes=0,maxBytes=0;
+ for(const file of files){
+  const {size}=await stat(file);
+  assert.ok(size<=25*1024*1024,'Pages maximum 25 MiB per asset: '+file);
+  totalBytes+=size;maxBytes=Math.max(maxBytes,size);
+  const bytes=await readFile(file);
+  assert.equal(bytes.includes(Buffer.from('SUTRA_BUILD_SECRET_CANARY_')),false,'Synthetic build-secret canary present in '+file);
+ }
+ console.log(JSON.stringify({standalonePages:{fileCount:files.length,totalBytes,maxFileBytes:maxBytes}}));
 });
