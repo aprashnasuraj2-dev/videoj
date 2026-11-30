@@ -383,7 +383,9 @@
         "docs/sutra-v2/tools/evidence-delta.mjs",
         "docs/sutra-v2/tools/evidence-delta.test.mjs",
         "docs/sutra-v2/tools/verify-evidence-delta-ci.mjs",
-        "docs/sutra-v2/evaluation/ocr-npm-metadata.json"
+        "docs/sutra-v2/evaluation/ocr-npm-metadata.json",
+        "docs/sutra-v2/agentic-web-upstream.json",
+        "docs/sutra-v2/master-reconciliation.json"
       ],
       "requiredWorkflows": [
         "Validate SUTRA knowledge kernel"
