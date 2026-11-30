@@ -158,14 +158,23 @@ async function fixedFetch(id,query,c,{signal,fetchImpl=fetch}={}){
  finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);}
 }
 function requestInput(input,available,{browserEnabled=false}={}){
- if(!EXACT(input,['operation','resource','backend','render'])||typeof input.resource!=='string'||input.resource.length>2048)fail('WEB_CAPABILITY');
+ if(!input||typeof input!=='object'||Array.isArray(input)||typeof input.resource!=='string'||input.resource.length>2048||
+   !['operation','resource','backend','render'].every(k=>Object.hasOwn(input,k))||Object.keys(input).some(k=>!['operation','resource','backend','render','discovery'].includes(k)))fail('WEB_CAPABILITY');
  if(input.operation==='search'){
-  if(input.render!==false||!['auto',...available].includes(input.backend)||input.resource.length>1000)fail('WEB_CAPABILITY');
-  validateDiscoveryQuery(input.resource);return Object.freeze({...input});
+  if(input.discovery!==undefined||input.render!==false||!['auto',...available].includes(input.backend)||input.resource.length>1000)fail('WEB_CAPABILITY');
+  validateDiscoveryQuery(input.resource);return Object.freeze({operation:'search',resource:input.resource,backend:input.backend,render:false});
  }
  if(input.operation==='fetch'){
   if(!browserEnabled||input.backend!==null||input.render!==true)fail('WEB_CAPABILITY');
-  return Object.freeze({...input,resource:admitBrowserRunUrl(input.resource)});
+  const resource=admitBrowserRunUrl(input.resource);let discovery;
+  if(input.discovery!==undefined){
+   const d=input.discovery;
+   if(!EXACT(d,['provider','query','candidateUrl'])||!DISCOVERY_BACKENDS.includes(d.provider)||typeof d.query!=='string'||typeof d.candidateUrl!=='string')fail('WEB_CAPABILITY');
+   validateDiscoveryQuery(d.query);const candidateUrl=admitBrowserRunUrl(d.candidateUrl);
+   if(candidateUrl!==resource)fail('WEB_CAPABILITY');
+   discovery=Object.freeze({provider:d.provider,query:d.query,candidateUrl});
+  }
+  return Object.freeze({operation:'fetch',resource,backend:null,render:true,...(discovery?{discovery}:{})});
  }
  fail('WEB_CAPABILITY');
 }
@@ -253,10 +262,14 @@ async function executeSearch(request,env,{signal,fetchImpl=fetch}={}){
 }
 async function executeFetch(input,env,{signal,browserRetriever=retrieveWithBrowserRun}={}){
  const d=await browserRetriever(input.resource,{binding:env.SUTRA_BROWSER,signal});
+ const discovery=input.discovery??null;
  const document=Object.freeze({
-  id:'document_1',url:d.requestedUrl,finalUrl:d.finalUrl,mediaType:d.mediaType,text:d.text,textDigest:d.textDigest,links:d.links,metadata:d.metadata,
+  id:'source_1',url:d.requestedUrl,finalUrl:d.finalUrl,retrievedUrl:d.finalUrl,mediaType:d.mediaType,text:d.text,textDigest:d.textDigest,
+  fullTextDigest:d.textTruncated?null:d.textDigest,rawDigest:d.rawDigest,rawDigestKind:d.rawDigestKind,extractionTruncated:d.textTruncated,
+  verificationStatus:'unverified_public_extraction',links:d.links,metadata:d.metadata,
   parser:'browser-run-readable/v1',retrievedAt:d.retrievalTimestamp,retrievalMode:d.retrievalMode,rendered:true,sourceBytes:d.sourceBytes,
   extractedTextDigest:d.extractedTextDigest,evidenceStatus:d.evidenceStatus,
+  discoveryProvider:discovery?.provider??null,discoveryQuery:discovery?.query??null,candidateUrl:discovery?.candidateUrl??d.requestedUrl,
   render:Object.freeze({status:'rendered_unverified',engine:'cloudflare_browser_run',secondNavigation:false,subresourceBytesMetered:d.browserSubresourceBytesMeasured,
    requests:d.requests,blockedRequests:d.blockedRequests,egressPolicy:d.egressPolicy,textTruncated:d.textTruncated})
  });
