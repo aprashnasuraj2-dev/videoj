@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {readFile,access,readdir,stat} from 'node:fs/promises';
 import {dirname,resolve} from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 import {assertNoSecret} from '../../../deploy/sutra-pages/candidate-fingerprint.mjs';
 const here=dirname(fileURLToPath(import.meta.url)),app=resolve(here,'..');
 const sha=b=>createHash('sha256').update(b).digest('hex');
@@ -183,7 +183,9 @@ test('public cross-site knowledge tools stay read-only, deterministic and backed
  const manifest=JSON.parse(await readFile(resolve(app,'dist/agents/agent-manifest.json'),'utf8'));
  const bridge=await readFile(resolve(app,'dist/agents/bridge/bridge-actions.js'),'utf8');
  const shared=await readFile(resolve(app,'dist/agents/knowledge-actions.js'),'utf8');
- const runtime=await readFile(resolve(app,'dist/knowledge-runtime.js'),'utf8');
+ const runtimePath=resolve(app,'dist/knowledge-runtime.js'),runtime=await readFile(runtimePath,'utf8');
+ const runtimeApi=await import(pathToFileURL(runtimePath).href);
+ assert.equal(typeof runtimeApi.admitKnowledgeLinkText,'function');assert.equal(typeof runtimeApi.challengePortableKnowledge,'function');assert.equal(typeof runtimeApi.previewPortableRevision,'function');assert.equal(typeof runtimeApi.parseUniqueJson,'function');
  for(const name of ['challenge_knowledge_link','preview_knowledge_revision']){
   assert.ok(manifest.actions.agentTools.includes(name));assert.match(bridge,new RegExp("name:'"+name+"'"));
  }
