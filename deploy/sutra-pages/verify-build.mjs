@@ -115,7 +115,12 @@ for(const token of ['-----BEGIN PRIVATE KEY-----','sk-'+'a'.repeat(32),'gsk_'+'a
 }
 for(const [dir,files] of [[candidate,dst],[guide,peer]])for(const path of files)assertNoSecret(await read(dir,path),path);
 assert.match((await read(guide,'index.html')).toString(),/Engineering fixture\./);
-assert.equal((await json(guide,'peer.config.json')).production_status,'candidate_unverified_not_deployed');
+const peerConfig=await json(guide,'peer.config.json');
+assert.equal(peerConfig.production_status,'public_https_browser_verified');
+assert.equal(peerConfig.production_origin,GUIDE_ORIGIN);
+assert.equal(peerConfig.caller_production_origin,'https://sutra-c70.pages.dev');
+assert.match(peerConfig.production_evidence,/Cloudflare Browser Run/);
+assert.equal(peerConfig.ownership,'same_project_owner_not_independent_adoption');
 console.log('PASS: closed public file inventory, bounded file/byte count, nine redacted credential-canary controls, and explicit fixture qualification.');
 const callerManifest=await json(candidate,'agents/agent-manifest.json'),guideManifest=await json(guide,'agents/agent-manifest.json');
 requirePublication(dst,callerManifest,callerNetworks,index,true);
