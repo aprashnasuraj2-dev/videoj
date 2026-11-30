@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {runInNewContext} from 'node:vm';
 import {admitBrowserRunUrl,browserRunConfigured,retrieveWithBrowserRun,BROWSER_RUN_LIMITS} from '../browser-run-retrieval.js';
 
 function binding(result,{status=200}={}){
@@ -30,7 +31,7 @@ test('retrieval acquires exact-host guardrail, runs fixed Playwright extraction,
  const b=binding(ok),out=await retrieveWithBrowserRun('https://www.example.org/article?id=7',{binding:b});
  assert.deepEqual(b.calls.acquire,[{keepAlive:BROWSER_RUN_LIMITS.keepAliveMs,guardrails:{allowedDomains:['www.example.org']},targets:true}]);
  assert.equal(b.calls.script.length,1);assert.equal(b.calls.script[0].options.sessionId,'browser-session-1');assert.equal(b.calls.script[0].options.library,'playwright');
- assert.match(b.calls.script[0].code,/page\.route/);assert.match(b.calls.script[0].code,/download\.cancel/);assert.match(b.calls.script[0].code,/domcontentloaded/);
+ assert.match(b.calls.script[0].code,/context\.route\(/);assert.match(b.calls.script[0].code,/context\.routeWebSocket/);assert.match(b.calls.script[0].code,/download\.cancel/);assert.match(b.calls.script[0].code,/domcontentloaded/);
  assert.deepEqual(b.calls.close,['browser-session-1']);
  assert.equal(out.requestedUrl,'https://www.example.org/article?id=7');assert.equal(out.finalUrl,ok.finalUrl);assert.equal(out.retrievalMode,'cloudflare_browser_run');
  assert.equal(out.rendered,true);assert.equal(out.evidenceStatus,'RETRIEVED_UNVERIFIED');assert.equal(out.authority,'NONE');assert.match(out.extractedTextDigest,/^sha256:[a-f0-9]{64}$/);
@@ -54,4 +55,59 @@ test('HTTP/oversized observed network result is never converted into evidence',a
  await assert.rejects(retrieveWithBrowserRun('https://www.example.org/article',{binding:badStatus}),e=>e.code==='BROWSER_HTTP');
  const tooLarge=binding({...ok,observedNetworkBytes:BROWSER_RUN_LIMITS.maxObservedNetworkBytes+1});
  await assert.rejects(retrieveWithBrowserRun('https://www.example.org/article',{binding:tooLarge}),e=>e.code==='BROWSER_NETWORK_LIMIT');
+});
+
+test('fixed rendered script refuses non-read methods, cross-origin traffic, credentials and sockets in a dedicated context',async()=>{
+ const b=binding(ok);
+ await retrieveWithBrowserRun('https://www.example.org/article?id=7',{binding:b});
+ const run=runInNewContext('('+b.calls.script[0].code+')',{URL});
+ const target='https://www.example.org/article?id=7',allowed=[],denied=[];
+ let routeHandler,socketHandler,requestHandler,contextOptions,closed=false,socketClosed=false;
+ const fakeRequest=(url,method='GET',type='document',headers={},redirected=false)=>({
+  url:()=>url,method:()=>method,resourceType:()=>type,allHeaders:async()=>headers,redirectedFrom:()=>redirected?{}:null
+ });
+ const requests=[
+  fakeRequest(target),fakeRequest('https://www.example.org/site.js','GET','script'),
+  fakeRequest('https://www.example.org/style.css','GET','stylesheet'),
+  fakeRequest('https://www.example.org/write','POST','fetch'),
+  fakeRequest('https://other.example.org/script.js','GET','script'),
+  fakeRequest('https://www.example.org:8443/data','GET','xhr'),
+  fakeRequest('http://www.example.org/','GET','document'),
+  fakeRequest('https://www.example.org/data','GET','xhr',{authorization:'Bearer synthetic'}),
+  fakeRequest('https://www.example.org/data','GET','xhr',{cookie:'session=synthetic'}),
+  fakeRequest('https://www.example.org/image.png','GET','image'),
+  fakeRequest('https://www.example.org/events','GET','eventsource')
+ ];
+ const page={
+  setDefaultNavigationTimeout(){},setDefaultTimeout(){},on(){},
+  async goto(){
+   for(const req of requests)await routeHandler({request:()=>req,abort:async()=>denied.push(req.url()),continue:async()=>allowed.push(req.url())});
+   await socketHandler({close:async()=>{socketClosed=true;}});
+   requestHandler(fakeRequest('http://www.example.org/','GET','document',{},true));
+   return {status:()=>200};
+  },
+  async evaluate(){return {...ok};}
+ };
+ const context={
+  on(event,fn){if(event==='request')requestHandler=fn;},
+  async routeWebSocket(_pattern,fn){socketHandler=fn;},
+  async route(_pattern,fn){routeHandler=fn;},
+  async newPage(){return page;},
+  async close(){closed=true;}
+ };
+ const result=await run({browser:{async newContext(options){contextOptions=options;return context;}}});
+ assert.equal(contextOptions.serviceWorkers,'block');assert.equal(contextOptions.acceptDownloads,false);
+ assert.deepEqual(allowed,[target,'https://www.example.org/site.js','https://www.example.org/style.css']);
+ assert.equal(denied.length,8);assert.equal(result.requests,11);assert.equal(result.blockedRequests,8);
+ assert.equal(result.redirectScopeViolation,true);assert.equal(socketClosed,true);assert.equal(closed,true);
+ const redirected=binding({...ok,redirectScopeViolation:true});
+ await assert.rejects(retrieveWithBrowserRun(target,{binding:redirected}),e=>e.code==='BROWSER_REDIRECT_SCOPE');
+});
+
+test('rendered retrieval rejects over-limit request counts and nonterminal redirects',async()=>{
+ for(const result of [{...ok,requests:BROWSER_RUN_LIMITS.maxRequests+1},{...ok,status:302}]){
+  const b=binding(result);
+  await assert.rejects(retrieveWithBrowserRun('https://www.example.org/article',{binding:b}),e=>['BROWSER_OUTPUT','BROWSER_HTTP'].includes(e.code));
+  assert.deepEqual(b.calls.close,['browser-session-1']);
+ }
 });
