@@ -72,6 +72,11 @@ export function mountPivotHome(root){
  }
  const atlas=E('button','Open Agent Atlas','pivot-dev-button');atlas.type='button';atlas.addEventListener('click',()=>{if(!openView(root,'atlas','eh-atlas'))status.textContent='Agent Atlas is not available in this build.';});
  links.append(atlas);developer.append(devCopy,links);
- section.append(grid,developer,status);mast.after(section);
+ // Keep the real objective and primary actions ahead of the capability directory.
+ // The directory remains available in every workspace mode.
+ section.append(grid,developer,status);root.append(section);
+ const shortcut=E('a','Capabilities & developers','pivot-directory-link');shortcut.href='#pivot-capabilities';
+ shortcut.addEventListener('click',event=>{event.preventDefault();focusTarget(section);});
+ root.querySelector('.orb-entry-actions')?.append(shortcut);
  return true;
 }

@@ -301,3 +301,10 @@ test('blocked V3 qualification receipt is explicitly mapped without granting rel
  assert.ok(r.requiredWorkflows.includes('Validate SUTRA knowledge kernel'));assert.deepEqual(r.invalidatedMetrics,[]);
  assert.deepEqual(classifyChangedFiles(['docs/sutra-v2/evidence/V3-TIER-A-QUALIFICATION-unreviewed.json'],map).unmapped,['docs/sutra-v2/evidence/V3-TIER-A-QUALIFICATION-unreviewed.json']);
 });
+
+
+test('pivot checklist validator is explicitly mapped without exempting adjacent tools',()=>{
+ const r=classifyChangedFiles(['docs/sutra-v2/tools/pivot-checklist.mjs'],map);
+ assert.deepEqual(r.unmapped,[]);assert.ok(r.requiredWorkflows.includes('Validate SUTRA knowledge kernel'));
+ assert.deepEqual(classifyChangedFiles(['docs/sutra-v2/tools/pivot-unreviewed.mjs'],map).unmapped,['docs/sutra-v2/tools/pivot-unreviewed.mjs']);
+});

@@ -16,7 +16,9 @@ test('reviewed needs dynamically compose the smallest bounded specialist team',(
  assert.deepEqual(plan.team.map(x=>x.id),['causal','critic','evidence','lead','synth']);
  assert.equal(plan.team.some(x=>x.id==='numbers'),false);
  assert.equal(plan.decisionAuthority,'NONE');
- assert.deepEqual(plan.tasks.find(x=>x.id==='challenge').dependsOn.sort(),plan.tasks.filter(x=>x.kind==='specialist_analysis').map(x=>x.id).sort());
+ const dependencies=plan.tasks.find(x=>x.id==='challenge').dependsOn;
+ assert.ok(Object.isFrozen(dependencies),'challenge dependency contract must remain immutable');
+ assert.deepEqual([...dependencies].sort(),plan.tasks.filter(x=>x.kind==='specialist_analysis').map(x=>x.id).sort());
  assert.ok(plan.tasks.find(x=>x.id==='synthesis').dependsOn.includes('challenge'));
 });
 

@@ -36,3 +36,22 @@
 @media(max-width:850px){#sutra-orbit .pivot-mast{grid-template-columns:minmax(0,1fr) minmax(0,.85fr);gap:12px}#sutra-orbit .pivot-capability-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){#sutra-orbit .pivot-mast{grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "map" "prefs";padding:20px 15px;gap:12px}#sutra-orbit .pivot-mast #orb-title{max-width:18ch}#sutra-orbit .pivot-orbit-map{max-width:300px}#sutra-orbit .pivot-developer{grid-template-columns:minmax(0,1fr)}#sutra-orbit .pivot-capability-grid{gap:7px}#sutra-orbit .pivot-capability{padding:10px;min-height:135px}}
 @media(max-width:360px){#sutra-orbit .pivot-capability-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Preserve the established first-fold objective contract. The capability directory
+   follows the interactive workspace; the decorative map must not push it down. */
+#sutra-orbit[data-mode=universe] .pivot-mast{grid-template-columns:minmax(0,1fr) minmax(0,160px);grid-template-areas:"copy map" "copy prefs";padding:12px 16px;gap:3px 18px}
+#sutra-orbit[data-mode=universe] .pivot-mast #orb-title{max-width:none;font-size:clamp(1.45rem,2.5vw,2.15rem);line-height:1.08}
+#sutra-orbit[data-mode=universe] .pivot-orbit-map{max-width:155px}
+#sutra-orbit[data-mode=universe] .pivot-mast .pivot-identity{font-size:.73rem;margin:5px 0}
+#sutra-orbit[data-mode=universe] .pivot-mast .orb-entry-actions{margin-top:4px;gap:5px}
+#sutra-orbit[data-mode=universe] .pivot-mast #orb-explore{padding:8px 12px;min-height:44px}
+#sutra-orbit .pivot-directory-link{font-size:.78rem;color:#b9dcff;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:760px){
+ #sutra-orbit[data-mode=universe] .pivot-mast{display:block;padding:8px 10px}
+ #sutra-orbit[data-mode=universe] .pivot-orbit-map{display:none}
+ #sutra-orbit[data-mode=universe] .pivot-mast #orb-title{font-size:clamp(1.45rem,5.9vw,1.85rem)!important;max-width:none;line-height:1.08}
+ #sutra-orbit[data-mode=universe] .pivot-mast .pivot-identity{font-size:.7rem;margin:3px 0;line-height:1.25}
+ #sutra-orbit[data-mode=universe] .pivot-mast .orb-top-actions{margin-top:3px;justify-content:flex-start}
+ #sutra-orbit[data-mode=universe] .pivot-mast .pivot-directory-link{display:none}
+ #sutra-orbit[data-mode=universe] .pivot-mast .orb-kicker{font-size:.62rem!important;letter-spacing:.06em}
+}

@@ -34,7 +34,9 @@ test('portable fork seals a distinct exact-parent child and replays without chan
  const child=await replayPortableKnowledge(fork.artifact),original=await replayPortableKnowledge(parent);
  assert.equal(child.previousDigest,base.digest);
  assert.deepEqual(child.candidates,original.candidates);
- assert.equal(child.triage,original.triage);
+ // Independently replayed wire data must be structurally equal, not the same JS reference.
+ assert.notEqual(child.triage,original.triage);
+ assert.deepEqual(child.triage,original.triage);
  assert.equal(fork.decisionAuthority,'NONE');
  await assert.rejects(()=>forkPortableKnowledge({...parent,versionDigest:'sha256:'+'0'.repeat(64)}),/PORTABLE_KNOWLEDGE_PIN/);
  await assert.rejects(()=>forkPortableKnowledge({...parent,profile:'sutra-portable-investigation/v1'}),/PORTABLE_KNOWLEDGE_IDENTITY/);
