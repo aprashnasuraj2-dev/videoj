@@ -37,14 +37,14 @@ Evidence classes: `UNIT` · `INTEGRATION` · `LOCAL_BROWSER` · `FIXTURE` · `LI
 - [~] **INC-012** Reuse task DAG, cancellation, concurrency and resource ceilings; do not increase limits to create a larger visual cast.
 - [~] **INC-013** Reuse six specialist roles as optional functional roles; do not force all six into every objective.
 - [~] **INC-014** Recover high-value Phase-2 code from closed PR #75 by dependency group, not by bulk merge. PR #75 is 15 commits ahead and 229 behind current main.
-- [ ] **INC-015** PR #75 salvage group A: `external-network-explorer.js` + tests; reconcile against current runtime and security policy.
-- [ ] **INC-016** PR #75 salvage group B: `host-operation-boundary.mjs` + authority/recovery tests.
-- [ ] **INC-017** PR #75 salvage group C: `resource-governance.mjs` + tests and current budget ledger.
-- [ ] **INC-018** PR #75 salvage group D: Obscura production/egress integration and public research journey work; verify real availability before exposing.
-- [ ] **INC-019** PR #75 salvage group E: PDF intelligence/sandbox work; preserve truthful host/browser labels.
+- [~] **INC-015** Current main already contains an evolved `external-network-explorer.js`; reconcile its delta against PR #75, retain the stronger current implementation and reverify tests. Historical salvage group A: `external-network-explorer.js` + tests; reconcile against current runtime and security policy.
+- [~] **INC-016** Current main already contains byte-identical PR #75 host-operation-boundary work; reverify under V3. Historical salvage group B: `host-operation-boundary.mjs` + authority/recovery tests.
+- [~] **INC-017** Current main already contains byte-identical PR #75 resource-governance work; reverify under V3. Historical salvage group C: `resource-governance.mjs` + tests and current budget ledger.
+- [~] **INC-018** Current main already contains byte-identical PR #75 Obscura production work; public availability remains unverified. Historical salvage group D: Obscura production/egress integration and public research journey work; verify real availability before exposing.
+- [~] **INC-019** Current main already contains byte-identical PR #75 PDF intelligence work; browser/public processing boundary remains to verify. Historical salvage group E: PDF intelligence/sandbox work; preserve truthful host/browser labels.
 - [ ] **INC-020** PR #75 salvage group F: provider/credential/shared-resource hardening; rebase tests on current main.
 - [ ] **INC-021** PR #75 salvage group G: research recovery/PostgreSQL authority changes; inspect schema conflicts before adoption.
-- [ ] **INC-022** PR #75 salvage group H: evaluation/reproducible-build/evidence-delta tooling.
+- [~] **INC-022** Current main already contains the PR #75 reproducible-build/evaluation tooling; run it at V3 exact head. Historical salvage group H: evaluation/reproducible-build/evidence-delta tooling.
 - [ ] **INC-023** Audit PRs #48/#49/#63/#65/#67/#71 for unique work not already present in current main or PR #75.
 - [ ] **INC-024** Produce a machine-readable V3 incorporation ledger with source branch/commit, destination path, decision, test and limitation.
 
@@ -93,8 +93,8 @@ Official sources: Devpost rules and `cognizant-ai-labs/agentic-web`. Rules verif
 ## 4. Deployment provenance and build identity
 
 - [~] **PROV-001** Existing build creates deterministic release inventory with byte hashes and license metadata; retain and extend it.
-- [ ] **PROV-002** Generate public `build-info.json` with source commit, release ID, build timestamp, runtime version and enabled capability classes; never include secrets.
-- [ ] **PROV-003** Add an unobtrusive in-product build-information surface that reads `build-info.json`.
+- [~] **PROV-002** Generate public `build-info.json` with source commit, release ID, build timestamp, runtime version and enabled capability classes; never include secrets.
+- [~] **PROV-003** Add an unobtrusive in-product build-information surface that reads `build-info.json`.
 - [ ] **PROV-004** Build info must identify capability state, not merely list compiled modules: live, deterministic, replay, rehearsal or unavailable.
 - [ ] **PROV-005** Confirm exact public deployment commit against current main/integration branch and generated bundle.
 - [ ] **PROV-006** Version public assets and deliberately invalidate caches on release.
