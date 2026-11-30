@@ -16,7 +16,7 @@ test('missing wrong network or shadowed binding fails before contact',()=>{
   [l=>{l.networks.linked_learner={guide_peer_extra:target};},'LINKS_UNRESOLVED'],
   [l=>{l.networks.other=l.networks.linked_learner;delete l.networks.linked_learner;},'LINKS_UNRESOLVED'],
   [l=>{l.networks.linked_learner.evidence=target;},'LINKS_COLLISION'],
-  [l=>{l.networks.linked_learner.unused=target;},'LINKS_UNUSED'],
+  [l=>{l.networks.linked_learner.unused=target;},'LINKS_SCHEMA'],
   [l=>{l.version=2;},'LINKS_SCHEMA'],
   [l=>{l.networks.linked_learner.guide_peer=target+'?secret=x';},'PEER_URL'],
   [l=>{l.networks.linked_learner.guide_peer='http://public.example/agents/checklist';},'PEER_URL'],
@@ -60,7 +60,7 @@ test('caller-scoped binding is separate, cannot change network identity, shadow 
   [x=>x.networks.linked_learner.guide_peer='https://alternate.example/agents/wrong','LINKS_TARGET'],
   [x=>x.networks.other={}, 'LINKS_SCHEMA'],
   [x=>x.networks.linked_learner.evidence=target,'LINKS_COLLISION'],
-  [x=>x.networks.linked_learner.unused=target,'LINKS_UNUSED'],
+  [x=>x.networks.linked_learner.unused=target,'LINKS_SCHEMA'],
   [x=>x.networks.linked_learner.guide_peer='https://user:secret@alternate.example/agents/checklist','PEER_URL']
  ]){const x=structuredClone(caller);mutate(x);assert.throws(()=>resolveSymbolicPeerLinks(g,published,'linked_learner',x),e=>e.code===code);}
  let accessorCalls=0;const hostile=structuredClone(caller);Object.defineProperty(hostile.networks.linked_learner,'guide_peer',{enumerable:true,get(){accessorCalls++;return target;}});
