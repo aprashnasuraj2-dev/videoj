@@ -82,10 +82,11 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
  browserSync();
  function sync(){
   const fetchMode=mode.value==='fetch',hostReady=hostAvailable===true,browserRun=cap?.jsRendering==='browser_run_guarded',renderAvailable=['local_experimental','browser_run_guarded'].includes(cap?.jsRendering);
+  const staticAvailable=cap?.staticHttp&&cap.staticHttp!=='unavailable'&&cap.staticHttp!=='fixed_provider_https_only',renderRequired=fetchMode&&browserRun&&!staticAvailable;
   backend.parentElement.hidden=fetchMode;renderField.hidden=!fetchMode||!renderAvailable;
-  if(fetchMode&&browserRun)render.checked=true;
-  prepare.disabled=!hostReady||busy||running||!resource.value.trim();auto.disabled=prepare.disabled||(fetchMode&&browserRun);start.disabled=!hostReady||busy||running||!preview||!approve.checked;cancel.disabled=!running;
-  download.disabled=!report;mode.disabled=!hostReady||busy||running;resource.disabled=!hostReady||busy||running;backend.disabled=!hostReady||busy||running;render.disabled=!hostReady||busy||running||browserRun;approve.disabled=!hostReady||busy||running||!preview;
+  if(renderRequired)render.checked=true;
+  prepare.disabled=!hostReady||busy||running||!resource.value.trim();auto.disabled=prepare.disabled||fetchMode;start.disabled=!hostReady||busy||running||!preview||!approve.checked;cancel.disabled=!running;
+  download.disabled=!report;mode.disabled=!hostReady||busy||running;resource.disabled=!hostReady||busy||running;backend.disabled=!hostReady||busy||running;render.disabled=!hostReady||busy||running||renderRequired;approve.disabled=!hostReady||busy||running||!preview;
  }
  function reset({keepDiscovery=false}={}){
   if(running||busy)return;
@@ -110,7 +111,11 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
    hostAvailable=allowedOps.has(mode.value);backend.replaceChildren();
    for(const id of discovered.searchBackends??[]){const option=E('option',id);option.value=id;backend.append(option);}
    resource.placeholder=mode.value==='search'?'Search terms for public sources':'https://example.org/public-report';
-   const retrieval=allowedOps.has('fetch')&&discovered.jsRendering==='browser_run_guarded'?' Guarded rendered exact-URL retrieval is available after explicit request review.':'';
+   const retrieval=allowedOps.has('fetch')
+    ?(discovered.staticHttp==='worker_public_fetch_guarded'
+      ?' Bounded exact public-URL retrieval is available after explicit review.'+(discovered.jsRendering==='browser_run_guarded'?' Rendered Browser Run is available as an optional fallback.':'')
+      :discovered.jsRendering==='browser_run_guarded'?' Guarded rendered exact-URL retrieval is available after explicit request review.':'')
+    :'';
    status.textContent=(discovered.generalWeb===false
     ?'Host research service available with fixed public/scholarly discovery providers. Broad general-web search is not configured on this deployment.'
     :discovered.searchBackends?.length?'Host research service available. Configured search providers: '+discovered.searchBackends.join(', ')+'.':'Host research service available; no search provider is configured.')+retrieval;
@@ -168,7 +173,9 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
     retrieve.onclick=()=>{
      if(busy||running)return;
      selectedDiscovery=Object.freeze({provider:row.provider,query:r.request.resource,candidateUrl:row.url});
-     mode.value='fetch';resource.value=row.url;if(cap?.jsRendering==='browser_run_guarded')render.checked=true;
+     mode.value='fetch';resource.value=row.url;
+     if(cap?.jsRendering==='browser_run_guarded'&&!(cap?.staticHttp&&cap.staticHttp!=='unavailable'&&cap.staticHttp!=='fixed_provider_https_only'))render.checked=true;
+     else render.checked=false;
      reset({keepDiscovery:true});sync();prepare.click();
     };
     entry.append(retrieve);
