@@ -42,6 +42,8 @@ jobs:
         run: node apps/sutra-v2/test/browser-public-web.cjs
       - name: Verify cross-site public knowledge challenge and revision operations in Chromium
         run: node apps/sutra-v2/test/public-knowledge-actions.cjs
+      - name: Verify fresh manifest and graph consent in browser agent UI
+        run: node apps/sutra-v2/test/peer-consent-browser.cjs
       - name: Verify real lazy local OCR image to reviewed question and evidence in Chromium
         run: node apps/sutra-v2/test/ocr-browser.cjs
       - name: Verify mobile emulation, offline OCR asset reuse, cancellation and image replacement
