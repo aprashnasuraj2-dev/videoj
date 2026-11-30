@@ -1,5 +1,5 @@
 # SUTRA v2 release architecture and trust boundaries
-Status: accepted engineering design for PR #66; **not** release or deployment authorization. Reviewed baseline 55ca53b0e3137db5241d0b2ec68c1e6bf1a3cf5a (2026-11-28). Implementation may advance; revalidate affected boundaries against the exact deployed revision.
+Status: active release architecture for PR #76 candidate (2026-11-30). Repository tests establish candidate behavior only; deployment, public cross-site execution and provider-specific evidence must still be tied to the exact released revision.
 
 ## Current integration contract (2026-11-30; PR #76 candidate)
 
