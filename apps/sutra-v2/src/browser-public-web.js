@@ -52,9 +52,16 @@ export async function acquireBrowserPublicUrl(raw,{fetchImpl=fetch,signal}={}){
 }
 const wikiApi='https://en.wikipedia.org/w/api.php';
 function wikiArticle(title){return 'https://en.wikipedia.org/wiki/'+encodeURIComponent(title.replaceAll(' ','_'));}
+function wikiSearchUrl(query){if(typeof query!=='string'||!query.trim()||query.length>300)fail('BROWSER_WEB_QUERY');const u=new URL(wikiApi);for(const [k,v] of Object.entries({origin:'*',action:'query',list:'search',srsearch:query.trim(),srlimit:'5',format:'json',formatversion:'2'}))u.searchParams.set(k,v);return u;}
+function wikiReadUrl(source){if(!source||source.provider!=='wikipedia'||!Number.isSafeInteger(source.pageId)||typeof source.url!=='string'||admitPublicWebUrl(source.url)!==source.url)fail('BROWSER_WEB_SOURCE');const u=new URL(wikiApi);for(const [k,v] of Object.entries({origin:'*',action:'query',prop:'extracts|info',pageids:String(source.pageId),explaintext:'1',inprop:'url',format:'json',formatversion:'2'}))u.searchParams.set(k,v);return u;}
+export function previewBrowserWebContact({operation,resource,source}={}){
+ if(operation==='fetch'){const url=admitPublicWebUrl(resource);if(!url||url!==resource)fail('BROWSER_WEB_URL');return Object.freeze({operation,destination:new URL(url).origin,resource:url,disclosure:'One credentialless GET for the exact URL; browser CORS must allow it.'});}
+ if(operation==='search'){const u=wikiSearchUrl(resource);return Object.freeze({operation,destination:u.origin,resource:u.href,disclosure:'Search query is sent to the English Wikipedia Action API. Coverage is encyclopedia-only, not general web.'});}
+ if(operation==='read'){const u=wikiReadUrl(source);return Object.freeze({operation,destination:u.origin,resource:u.href,disclosure:'Previously discovered Wikipedia page ID is sent to the Action API for a plaintext extract.'});}
+ fail('BROWSER_WEB_OPERATION');
+}
 export async function searchBrowserWikipedia(query,{fetchImpl=fetch,signal}={}){
- if(typeof query!=='string'||!query.trim()||query.length>300)fail('BROWSER_WEB_QUERY');
- const u=new URL(wikiApi);for(const [k,v] of Object.entries({origin:'*',action:'query',list:'search',srsearch:query.trim(),srlimit:'5',format:'json',formatversion:'2'}))u.searchParams.set(k,v);
+ const u=wikiSearchUrl(query);
  const {response,bytes}=await get(u.href,{fetchImpl,signal,maxBytes:131072});if(typeOf(response)!=='json')fail('BROWSER_WEB_CONTENT_TYPE');
  let data;try{data=JSON.parse(decode(bytes));}catch{fail('BROWSER_WEB_JSON');}
  if(!Array.isArray(data?.query?.search))fail('BROWSER_WEB_RESPONSE');
@@ -65,8 +72,7 @@ export async function searchBrowserWikipedia(query,{fetchImpl=fetch,signal}={}){
  return Object.freeze({schema:'sutra-browser-discovery/v1',operation:'search',coverage:'Wikipedia English encyclopedia only; not general web search.',provider:'wikipedia',query:query.trim(),apiDigest:await hash(bytes),results,truthStatus:'unverified',qualification:'Search results are discovery leads only and are not admitted evidence.'});
 }
 export async function readBrowserWikipedia(source,{fetchImpl=fetch,signal}={}){
- if(!source||source.provider!=='wikipedia'||!Number.isSafeInteger(source.pageId)||typeof source.url!=='string'||admitPublicWebUrl(source.url)!==source.url)fail('BROWSER_WEB_SOURCE');
- const u=new URL(wikiApi);for(const [k,v] of Object.entries({origin:'*',action:'query',prop:'extracts|info',pageids:String(source.pageId),explaintext:'1',inprop:'url',format:'json',formatversion:'2'}))u.searchParams.set(k,v);
+ const u=wikiReadUrl(source);
  const {response,bytes}=await get(u.href,{fetchImpl,signal,maxBytes:MAX_BYTES});if(typeOf(response)!=='json')fail('BROWSER_WEB_CONTENT_TYPE');
  let data;try{data=JSON.parse(decode(bytes));}catch{fail('BROWSER_WEB_JSON');}
  const page=data?.query?.pages?.[0];if(!page||page.missing||page.pageid!==source.pageId||typeof page.extract!=='string')fail('BROWSER_WEB_RESPONSE');
