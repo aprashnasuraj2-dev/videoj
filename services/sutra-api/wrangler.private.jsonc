@@ -24,7 +24,7 @@
     "SUTRA_MAX_DAILY_RESEARCH_SEARCHES": "200",
     "SUTRA_MAX_CLIENT_RESEARCH_SEARCHES": "20",
     "SUTRA_MAX_CONCURRENT_RESEARCH": "2",
-    "SUTRA_RESEARCH_BACKENDS": "crossref,europepmc"
+    "SUTRA_RESEARCH_BACKENDS": "crossref"
   },
   "durable_objects": {
     "bindings": [

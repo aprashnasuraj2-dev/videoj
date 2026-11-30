@@ -43,10 +43,10 @@ test('research is disabled unless secret, client HMAC, quota limits and Durable 
 });
 
 test('deployment backend allowlist advertises only explicitly admitted healthy routes',async()=>{
- const admitted={...env,SUTRA_RESEARCH_BACKENDS:'crossref,europepmc'};
- assert.deepEqual(configuredResearchBackends(admitted),['crossref','europepmc']);
+ const admitted={...env,SUTRA_RESEARCH_BACKENDS:'crossref'};
+ assert.deepEqual(configuredResearchBackends(admitted),['crossref']);
  const cap=await researchCapabilities(admitted,origin);
- assert.deepEqual(cap.searchBackends,['auto','crossref','europepmc']);assert.equal(cap.generalWeb,false);
+ assert.deepEqual(cap.searchBackends,['auto','crossref']);assert.equal(cap.generalWeb,false);
  for(const bad of ['',',crossref','crossref,','crossref,crossref','unknown',' crossref','crossref ']){
   assert.throws(()=>configuredResearchBackends({...env,SUTRA_RESEARCH_BACKENDS:bad}),e=>e.code==='RESEARCH_CONFIG',bad);
  }

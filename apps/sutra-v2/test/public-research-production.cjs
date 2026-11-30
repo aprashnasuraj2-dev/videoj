@@ -56,10 +56,11 @@ const outFile=process.env.SUTRA_PUBLIC_RESEARCH_EVIDENCE||path.resolve(__dirname
   assert.deepEqual(cap.researchBudget,{dailySessions:200,perClientDailySessions:20,maxConcurrentSessions:2,maxProviderFanout:3});
   assert.ok(!cap.searchBackends.includes('brave'));assert.ok(!cap.searchBackends.includes('tavily'));
 
-  assert.deepEqual(cap.searchBackends,['auto','crossref','europepmc'],'production must advertise only public-verified backends');
+  assert.deepEqual(cap.searchBackends,['auto','crossref'],'production must advertise only the release-qualified backend');
   assert.equal(cap.searchBackends.includes('wikipedia'),false);
   assert.equal(cap.searchBackends.includes('semanticscholar'),false);
   assert.equal(cap.searchBackends.includes('openalex'),false);
+  assert.equal(cap.searchBackends.includes('europepmc'),false);
 
   await page.locator('#orb-direct-web-backend').selectOption('auto');
   await page.locator('#orb-direct-web-resource').fill('machine learning');
@@ -70,13 +71,12 @@ const outFile=process.env.SUTRA_PUBLIC_RESEARCH_EVIDENCE||path.resolve(__dirname
   assert.ok(runEvent?.body?.report,'terminal research report missing');
   const report=runEvent.body.report;
   assert.equal(runEvent.body.state,'closed');assert.equal(report.operation,'search');assert.equal(report.authority,'NONE');
-  assert.deepEqual(report.searchedBackends,['crossref','europepmc']);assert.equal(report.usage.searches,2);
-  assert.deepEqual(report.providerFailures,[],'public-verified auto providers must both complete');
+  assert.deepEqual(report.searchedBackends,['crossref']);assert.equal(report.usage.searches,1);
+  assert.deepEqual(report.providerFailures,[],'release-qualified Crossref route must complete');
   assert.ok(report.metrics.actualNetworkBytes>0,'provider response bytes were not measured');
   assert.ok(Array.isArray(report.results)&&report.results.length>0,'auto discovery returned no rows');
   assert.ok(report.results.some(row=>row.provider==='crossref'),'auto result lacks Crossref evidence');
-  assert.ok(report.results.some(row=>row.provider==='europepmc'),'auto result lacks Europe PMC evidence');
-  for(const row of report.results){assert.ok(['crossref','europepmc'].includes(row.provider));assert.match(row.url,/^https:\/\//);}
+  for(const row of report.results){assert.equal(row.provider,'crossref');assert.match(row.url,/^https:\/\//);}
   assert.equal(apiRequests.some(x=>x.authorization),false,'browser sent Authorization to same-origin research ingress');
 
   const wrongSession=await page.evaluate(async()=>{
@@ -115,7 +115,7 @@ const outFile=process.env.SUTRA_PUBLIC_RESEARCH_EVIDENCE||path.resolve(__dirname
     qualification:report.qualification,
     results:report.results.map(({url,title,provider,rank,sourceFamily,publisher,publicationYear,doi})=>({url,title,provider,rank,sourceFamily,publisher,publicationYear,doi}))
    },
-   providerPolicy:{enabled:['crossref','europepmc'],disabledAfterPublicDiagnostic:['wikipedia','semanticscholar','openalex','arxiv']},
+   providerPolicy:{enabled:['crossref'],disabledAfterPublicDiagnostic:['europepmc','wikipedia','semanticscholar','openalex','arxiv']},
    negativeControls:{wrongSession,unsupportedFetch},
    browser:{apiRequests,consoleErrors,resultContainsDiscoveryOnly:/Search results — discovery only/.test(resultText)},
    authority:'NONE',
