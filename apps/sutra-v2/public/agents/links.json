@@ -1,7 +1,11 @@
 {
   "version": 1,
   "networks": {
-    "peer_investigation": {},
-    "sutra": {}
+    "peer_investigation": {
+      "guide_peer": "https://sutra-guide.aafnaipatro.com/agents/checklist"
+    },
+    "sutra": {
+      "guide_peer": "https://sutra-guide.aafnaipatro.com/agents/checklist"
+    }
   }
 }
