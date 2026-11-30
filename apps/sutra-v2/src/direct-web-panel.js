@@ -249,13 +249,27 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
   finally{if(ticket===epoch){busy=false;sync();}}
  };
  start.onclick=async()=>{
-  if(start.disabled||!preview)return;const ticket=epoch,p=preview;busy=true;approve.checked=false;sync();
+  if(start.disabled||!preview)return;const ticket=epoch,p=preview,wasStaticFetch=p.request?.operation==='fetch'&&p.request.render===false;busy=true;approve.checked=false;sync();
   try{
    if(Date.now()>=p.expiresAt)throw Error('APPROVAL_EXPIRED');
    const started=await call('start',{data:{planPin:p.planPin,requestPin:p.requestPin,approvalId:p.approvalId,approvePublicContact:true,approveEstimatedCost:true}});
    if(ticket!==epoch)return;
    preview=null;acceptStarted(started,ticket,'Approved public web operation started.');
-  }catch(e){if(ticket===epoch){preview=null;status.textContent='Web start refused or status unknown: '+reason(e);}}
+  }catch(e){
+   if(ticket===epoch){
+    const code=reason(e);preview=null;
+    if(wasStaticFetch&&cap?.jsRendering==='browser_run_guarded'&&/^STATIC_/.test(code)){
+     status.textContent='Static retrieval failed: '+code+'. The source is not evidence. Rendered retrieval requires a separate review and approval.';
+     output.replaceChildren(E('p','Static retrieval failed; the discovery candidate remains visible in lineage but no source text was admitted.','orb-muted'));
+     const fallback=button('orb-direct-web-render-fallback','Review rendered fallback');
+     fallback.onclick=()=>{
+      if(busy||running)return;
+      render.checked=true;plan.hidden=true;plan.replaceChildren();approve.checked=false;sync();prepare.click();
+     };
+     output.append(fallback);
+    }else status.textContent='Web start refused or status unknown: '+code;
+   }
+  }
   finally{if(ticket===epoch){busy=false;sync();}}
  };
  cancel.onclick=async()=>{
