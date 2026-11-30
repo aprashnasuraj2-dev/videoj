@@ -144,6 +144,11 @@ import './browser-agent-console.js';
 
 import './semantic-intake.js';
 
+// Preserve the dedicated first-minute debugger route even as new public
+// knowledge surfaces are added ahead of it in the default document flow.
+// Query selection changes presentation only; it grants no capability.
+if(new URL(location.href).searchParams.get('surface')==='debugger')document.getElementById('knowledge-web')?.setAttribute('hidden','');
+
 // The static HTML includes legacy tools used by the controllers. Reveal the
 // initialized surface atomically so the legacy debugger cannot flash before
 // the objective-first shell mounts. If initialization throws, the loading
