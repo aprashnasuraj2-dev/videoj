@@ -92,7 +92,7 @@ test('linked publication contains exact aliases and no peer-owned inference rout
  const links=JSON.parse(fs.readFileSync(path.join(app,'public/agents/links.json')));
  const linked=JSON.parse(fs.readFileSync(path.join(app,'public/agents/linked_learner.network.json')));
  const result=resolveSymbolicPeerLinks(linked,links,'linked_learner');
- assert.deepEqual(result.tools[0].tools,['https://sutra-guide.aafnaipatro.com/agents/checklist']);
+ assert.deepEqual(result.tools[0].tools,['https://sutra-guide-hul.pages.dev/agents/checklist']);
  assert.throws(()=>compileNetwork(linked,{name:'linked_learner'}),e=>e.code==='REFERENCE');
  assert.throws(()=>compileNetwork(result,{name:'linked_learner'}),e=>e.code==='REFERENCE');
  compileNetwork(result,{name:'linked_learner',allowPeers:true});

@@ -1,5 +1,7 @@
 # Dependency-aware engineering roadmap — V2-203
 
+> **HISTORICAL ENGINEERING MAP.** Current product sequencing is governed by [MASTER-CHECKLIST.md](MASTER-CHECKLIST.md); use this file for architectural/history context only.
+
 > **Execution-queue note (2026-11-26):** This roadmap remains the broad gate/dependency register, but task selection is controlled by [`CHECKLIST.md`](CHECKLIST.md). The 379 former SUTRA1 pending tasks are retired and must not be used as a continuation queue.
 
 **Event Horizon frontend enhancement (2026-11-28):** [Detailed scoped register](EVENT-HORIZON.md) · [Machine-readable mirror](event-horizon-register.json). Dependency-driven incremental enhancement of inherited runtime, proof and interface; existing broad gate IDs and status retained. This roadmap remains a broad dependency register, not a second execution queue.

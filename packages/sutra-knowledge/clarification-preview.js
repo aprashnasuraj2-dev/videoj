@@ -36,3 +36,16 @@ export async function previewClarificationAnswers(versionText,versionPin,respons
   remainingCandidateIds:remaining.map(c=>c.id),unansweredQuestions:plan.questions.filter(q=>!answers.has(q.facet)).map(q=>q.facet),
   originalTriage:replay.investigation.triage.state,decisionAuthority:'NONE',qualification:'Compatibility is exact matching of supplied declarations, not semantic or source validity. All candidates, including conflicting and refused branches, remain in the original version. Unknown declarations do not become contradictions. No adoption or change to the investigation.'});
 }
+
+// Adaptive presentation is separate from the historical v1 preview wire.
+// Only still-compatible material pairs can justify another question. Unknown
+// declarations remain compatible and no answer grants adoption authority.
+export async function nextMaterialClarifications(versionText,versionPin,responseText,responsePin){
+ const preview=await previewClarificationAnswers(versionText,versionPin,responseText,responsePin),r=parse(responseText,6),plan=await planInvestigationClarifications(versionText,versionPin,r.budget),remaining=new Set(preview.remainingCandidateIds),answered=new Set(r.answers.map(a=>a.facet));
+ const classes=new Set(plan.reviewClasses.filter(c=>c.candidateIds.some(id=>remaining.has(id))).map(c=>c.id));
+ const material=plan.materialPairs.filter(p=>classes.has(p.left)&&classes.has(p.right));
+ const materialKeys=new Set(material.map(p=>p.key));
+ const next=plan.questions.filter(q=>!answered.has(q.facet)&&q.covers.some(k=>materialKeys.has(k))).map(q=>({facet:q.facet,question:q.question,covers:q.covers.filter(k=>materialKeys.has(k)),answers:q.answers.map(a=>({statement:a.statement,candidateIds:a.alternatives.flatMap(x=>x.candidateIds).filter(id=>remaining.has(id))})).filter(a=>a.candidateIds.length)}));
+ return freeze({schema:'sutra-adaptive-clarification/v1',versionDigest:versionPin,responseDigest:responsePin,nextQuestions:next,remainingMaterialPairs:material,unresolvedCandidateIds:preview.candidates.filter(c=>remaining.has(c.id)&&(!decisiveState(c.conditionalState)||c.unspecified.length)).map(c=>c.id),decisionAuthority:'NONE',qualification:'Only the original bounded plan and still-compatible supplied alternatives are considered. No witness or no next question is not semantic equivalence. All original candidates remain retained.'});
+}
+const decisiveState=s=>s==='CONDITIONALLY_SATISFIED'||s==='CONDITIONALLY_REFUTED';

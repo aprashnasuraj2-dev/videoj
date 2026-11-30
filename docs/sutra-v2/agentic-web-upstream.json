@@ -1,0 +1,45 @@
+{
+  "schema": "sutra-upstream-conformance-pin/v1",
+  "observedAt": "2026-11-30",
+  "upstream": {
+    "repository": "https://github.com/cognizant-ai-labs/agentic-web",
+    "commit": "90d561d6185d3b5625f9d8055da4d259074af745",
+    "specification": {
+      "path": "docs/worldwide_agentic_web_mvp_spec.md",
+      "blobSha": "b72fcdf433e323e30a6052e9e0c0718b835672c1",
+      "profile": "0.3",
+      "dated": "2026-11-18"
+    },
+    "note": "Repository README states challenge accepts MVP Profile 0.2 or 0.3; SUTRA targets the pinned 0.3 document.",
+    "launchWindowPin": {
+      "lastSpecCommitBeforeChallengeStart": "fd872b9221aeb8ff762b75a5badbf84b23c133cc",
+      "committedAt": "2026-11-10T15:50:31Z",
+      "specificationBlobSha": "7a09be795cc3eee47f601f1a6bc7dc26d408f7a9",
+      "comparisonToPinnedCurrent": "519-line documents; observed normative/core requirement set materially unchanged. Differences found were reference-link/wording cleanup and a converter note, not a weaker portability/browser/peer/BYOK model."
+    }
+  },
+  "devpost": {
+    "rules": "https://cognizant-agenticweb.devpost.com/rules",
+    "requiredPublicProject": [
+      "public conforming agent-network JSON",
+      "browser runtime file",
+      "interactive interface"
+    ],
+    "optionalInterface": [
+      "LLM/key configuration as worded in Devpost rules"
+    ],
+    "projectExpectation": "agent network interacts with website and may interact with or be called by other agentic websites",
+    "significantUpdateDisclosureRequired": true,
+    "thirdPartyAuthorizationRequired": true
+  },
+  "localTarget": {
+    "manifest": "/agents/agent-manifest.json",
+    "network": "/agents/sutra.network.json",
+    "runtime": "/runtime.js",
+    "links": "/agents/links.json",
+    "actionBridge": "/agents/bridge/action-bridge.html",
+    "profile": "MVP 0.3 compatible target; local tests remain required and public HTTPS interoperability is a separate release gate."
+  },
+  "authority": "NONE",
+  "qualification": "Pins the observed upstream revision and challenge-rule interpretation. It is not certification by Cognizant, Devpost or an external validator."
+}

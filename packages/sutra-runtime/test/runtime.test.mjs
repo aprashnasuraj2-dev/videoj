@@ -17,7 +17,15 @@ test('wrong explicit front fails closed',()=>assert.throws(()=>compileNetwork(co
 test('overdepth fails before execution',()=>assert.throws(()=>compileNetwork(copy(),{limits:{maxDepth:1}}),e=>e.code==='DEPTH'));
 test('oversized graph rejected',()=>{const g=copy();g.metadata.description='x'.repeat(70000);assert.throws(()=>compileNetwork(g),e=>e.code==='NETWORK_SIZE');});
 test('circular JS data rejected',()=>{const g=copy();g.metadata.self=g;assert.throws(()=>compileNetwork(g),e=>e.code==='NETWORK_DATA');});
-test('limits cannot be widened or made nonfinite',()=>{for(const limits of [{timeoutMs:Infinity},{maxAgents:13},{maxDepth:0},{concurrency:3},{unknown:1}])assert.throws(()=>executionLimits(limits),e=>e.code==='LIMIT_CONFIG');});
+test('peer pin admission accepts raw or portable sha256-prefixed digests but normalizes internally',async()=>{
+ const hex='a'.repeat(64);
+ for(const manifestPin of [hex,'sha256:'+hex])await assert.rejects(
+  runNetwork({definition:copy(),request:'x',model:null,peerRuntime:{inspector:{perform(){throw Error('unexpected contact');}},peerPins:[{peerUrl:'https://peer.example/agents/peer',manifest:manifestPin,definition:hex}]}}),
+  e=>e.code==='MODEL_UNAVAILABLE'
+ );
+});
+
+test('limits use bounded host maxima rather than silently widening the profile',()=>{const raised=executionLimits({maxDepth:4,maxModelCalls:20,maxToolCalls:24});assert.equal(raised.maxDepth,4);assert.equal(raised.maxModelCalls,20);assert.equal(raised.maxToolCalls,24);for(const limits of [{timeoutMs:Infinity},{maxAgents:13},{maxDepth:0},{maxDepth:5},{maxModelCalls:21},{maxToolCalls:25},{concurrency:3},{unknown:1}])assert.throws(()=>executionLimits(limits),e=>e.code==='LIMIT_CONFIG');});
 test('missing adapter never silently falls back to mock',async()=>assert.rejects(run({model:undefined}),e=>e.code==='MODEL_UNAVAILABLE'));
 test('pre-aborted run makes no model calls',async()=>{const controller=new AbortController();controller.abort();let calls=0;await assert.rejects(run({signal:controller.signal,model:{mode:'scripted-test',chat(){calls++;}}}));assert.equal(calls,0);});
 test('timeout terminates a non-cooperating model',async()=>{const start=Date.now();await assert.rejects(run({limits:{timeoutMs:20},model:{mode:'scripted-test',chat:()=>new Promise(()=>{})}}),e=>e.code==='TIMEOUT');assert.ok(Date.now()-start<1000);});
@@ -135,13 +143,14 @@ test('tool namespace collisions are refused before model, discovery or peer cont
  }
 });
 test('adapter cannot weaken canonical tool argument schema by mutating the offered copy',async()=>{
- let calls=0;
+ let calls=0,mutationRejected=false;
  await assert.rejects(run({model:{mode:'scripted-test',async chat({tools}){
   calls++;
-  tools[0].function.parameters.properties.request.type='integer';
-  return {content:'',toolCalls:[{id:'forged',type:'function',function:{name:'evidence',arguments:'{"request":12}'}}]};
+  const offeredName=tools[0].function.name;
+  try{tools[0].function.parameters.properties.request.type='integer';}catch{mutationRejected=true;}
+  return {content:'',toolCalls:[{id:'forged',type:'function',function:{name:offeredName,arguments:'{"request":12}'}}]};
  }}}),e=>e.code==='ARGUMENTS'&&e.diagnostics.completedModelCalls===0);
- assert.equal(calls,1);
+ assert.equal(calls,1);assert.equal(mutationRejected,false,'adapter may mutate only its detached schema copy');
 });
 test('adapter-local history and tool transformations cannot pollute subsequent canonical dispatch',async()=>{
  const base=createScriptedModel();let calls=0;

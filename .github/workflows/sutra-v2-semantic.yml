@@ -97,6 +97,7 @@ jobs:
           cat sutra-semantic-review-burden.json
           node packages/sutra-knowledge/evaluation/semantic-gap-review-plan.mjs > sutra-gap-review-plan.json
           node packages/sutra-knowledge/evaluation/semantic-gap-review-plan.mjs --packet sutra-gap-review-packet.json
+          python3 packages/sutra-knowledge/evaluation/semantic-human-review.py --self-test
           cat sutra-gap-review-plan.json
       - name: Verify external-human and model-authored corpus boundaries
         run: |

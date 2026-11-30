@@ -7,11 +7,11 @@ Independent static package for the SUTRA peer publication surface.
 - Public artifacts: `agents/agent-manifest.json`, `checklist.network.json`, `links.json`.
 - No caller UI imports, private agent server, model credential or executable peer bundle.
 - Current content is an engineering fixture. Actual rights-cleared lesson corpus provenance and factual review are pending.
-- Proposed production origin is configuration only; nothing here proves deployment, HTTPS/CORS behavior or independent adoption.
+- Configured candidate origin is `https://sutra-guide.aafnaipatro.com`, but it is **not deployment evidence**. Release requires retained public HTTPS/CORS observations and actual caller-origin execution. Same-owner hosting does not establish independent adoption.
 
 `npm run build` produces `dist/` with only the static page/config/source assets and public agent files. `npm run preview` serves that build on loopback and adds credentialless CORS only to the three exact published agent artifacts (GET/HEAD and narrow preflight; no write methods or symlink reads) for local cross-origin testing.
 
 The caller and proposed peer production origins are under the same project owner. That disclosure prevents a two-origin test from being misrepresented as independent community adoption.
 
 ## CloudflareB Pages candidate
-The isolated Pages config and built `_headers` apply restrictive browser headers and scope credentialless public CORS to `/agents/*`; the guide has no Functions or Worker binding. The proposed hostname still belongs to the Patro DNS account, and only a later approved Pages domain association/DNS-only CNAME can establish public HTTPS. No domain, public project, or independent adoption is claimed by this configuration.
+The isolated Pages config and built `_headers` apply restrictive browser headers and scope credentialless public CORS to `/agents/*`; the guide has no Functions or Worker binding. The repository config alone never establishes public HTTPS. A Pages project/domain/DNS association may be prepared or changed independently of this source; release evidence must therefore record the exact deployed artifact, HTTPS/CORS observations and caller-origin execution separately. Same-owner deployment is not independent adoption.

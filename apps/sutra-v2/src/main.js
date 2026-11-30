@@ -114,6 +114,8 @@ scopeButton.addEventListener('click',async()=>{
  finally{scopeBusy=false;scopeButton.removeAttribute('aria-busy');}
 });
 
+import './knowledge-web.js';
+
 import './investigation.js';
 
 import './quiz.js';
@@ -141,6 +143,11 @@ import './operator-model-console.js';
 import './browser-agent-console.js';
 
 import './semantic-intake.js';
+
+// Preserve the dedicated first-minute debugger route even as new public
+// knowledge surfaces are added ahead of it in the default document flow.
+// Query selection changes presentation only; it grants no capability.
+if(new URL(location.href).searchParams.get('surface')==='debugger')document.getElementById('knowledge-web')?.setAttribute('hidden','');
 
 // The static HTML includes legacy tools used by the controllers. Reveal the
 // initialized surface atomically so the legacy debugger cannot flash before

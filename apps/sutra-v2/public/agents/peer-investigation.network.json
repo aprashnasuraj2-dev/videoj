@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "description": "Consult the independently published checklist guide for a candidate investigation critique; no private evidence or external factual verification."
+    "description": "Consult the configured checklist-guide candidate for an investigation critique after caller approval. Public HTTPS deployment and independent adoption remain separate release evidence."
   },
   "max_steps": 3,
   "tools": [
@@ -28,5 +28,12 @@
         "guide_peer"
       ]
     }
-  ]
+  ],
+  "link_slots": {
+    "guide_peer": {
+      "callers": [
+        "planner"
+      ]
+    }
+  }
 }

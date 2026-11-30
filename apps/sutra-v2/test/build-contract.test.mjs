@@ -3,9 +3,10 @@ import {assertV2StaticHeaders,guideCandidateHeaders,rootStaticPolicy,V2_STATIC_C
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
-import {readFile,access,readdir} from 'node:fs/promises';
+import {readFile,access,readdir,stat} from 'node:fs/promises';
 import {dirname,resolve} from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import {assertNoSecret} from '../../../deploy/sutra-pages/candidate-fingerprint.mjs';
 const here=dirname(fileURLToPath(import.meta.url)),app=resolve(here,'..');
 const sha=b=>createHash('sha256').update(b).digest('hex');
 test('canonical built entry is SUTRA v2',async()=>{const html=await readFile(resolve(app,'dist/index.html'),'utf8');assert.match(html,/SUTRA/);assert.match(html,/Debugger for conclusions/);assert.match(html,/KNOWLEDGE COMPILER/);});
@@ -34,9 +35,29 @@ test('standalone Python verifier is byte-reproducible, inspectable and bound to 
  assert.equal(checked.status,0,checked.stderr||String(checked.error));assert.match(checked.stdout,/exact source manifest and deterministic rebuild verified/);
 });
 
-test('canonical V2 build publishes a portable six-role graph, action contract and stable runtime entry',async()=>{const {compileNetwork,resolveSymbolicPeerLinks}=await import('../../../packages/sutra-runtime/index.js');const manifest=JSON.parse(await readFile(resolve(app,'dist/agents/agent-manifest.json'),'utf8'));assert.equal(manifest.networks.length,4);const entry=manifest.networks[0];assert.equal(entry.name,'sutra');assert.equal(entry.front_man,'planner');assert.equal(manifest.deployment.direct_byok,true);assert.equal(manifest.actions.bridge,'./bridge/action-bridge.html');const definition=JSON.parse(await readFile(resolve(app,'dist/agents',entry.hocon),'utf8')),links=JSON.parse(await readFile(resolve(app,'dist/agents/links.json'),'utf8'));assert.deepEqual(definition.tools.map(x=>x.name),['planner','researcher','coder','analyst','critic','coordinator']);assert.ok(definition.tools.every(a=>a.tools.every(x=>typeof x==='string')),'Published graph must not depend on SUTRA-local coded tool objects');const resolved=resolveSymbolicPeerLinks(definition,links,'sutra');assert.equal(compileNetwork(resolved,{name:'sutra',frontMan:'planner',allowPeers:true}).frontMan,'planner');for(const rel of ['agent-mcp.json','.well-known/nsdeploy-agent.json','.well-known/nsdeploy.json','site-actions.js','bridge/action-bridge.html','bridge/agent-manifest.json','bridge/bridge-actions.js','bridge/action-bridge.js'])await access(resolve(app,'dist/agents',rel));const runtime=await readFile(resolve(app,'dist/runtime.js'),'utf8');assert.ok(runtime.length>40);assert.match(runtime,/\.\/assets\//);});
+test('canonical V2 build publishes a portable six-role graph, action contract and stable runtime entry',async()=>{const {compileNetwork,resolveSymbolicPeerLinks}=await import('../../../packages/sutra-runtime/index.js');const manifest=JSON.parse(await readFile(resolve(app,'dist/agents/agent-manifest.json'),'utf8'));assert.equal(manifest.networks.length,4);const entry=manifest.networks[0];assert.equal(entry.name,'sutra');assert.equal(entry.front_man,'planner');assert.equal(manifest.deployment.direct_byok,true);assert.equal(manifest.actions.bridge,'./bridge/action-bridge.html');const definition=JSON.parse(await readFile(resolve(app,'dist/agents',entry.hocon),'utf8')),links=JSON.parse(await readFile(resolve(app,'dist/agents/links.json'),'utf8'));assert.deepEqual(definition.tools.map(x=>x.name),['planner','researcher','coder','analyst','critic','coordinator']);assert.ok(definition.tools.every(a=>a.tools.every(x=>typeof x==='string')),'Published graph must not depend on SUTRA-local coded tool objects');const researcher=definition.tools.find(x=>x.name==='researcher');assert.deepEqual(researcher.tools,['guide_peer']);assert.deepEqual(links.networks.sutra,{guide_peer:GUIDE_ORIGIN+'/agents/checklist'});assert.throws(()=>compileNetwork(definition,{name:'sutra',frontMan:'planner',allowPeers:true}),e=>e?.code==='REFERENCE');const resolved=resolveSymbolicPeerLinks(definition,links,'sutra');assert.deepEqual(resolved.tools.find(x=>x.name==='researcher').tools,[GUIDE_ORIGIN+'/agents/checklist']);assert.equal(compileNetwork(resolved,{name:'sutra',frontMan:'planner',allowPeers:true}).frontMan,'planner');for(const rel of ['agent-mcp.json','.well-known/nsdeploy-agent.json','.well-known/nsdeploy.json','site-actions.js','bridge/action-bridge.html','bridge/agent-manifest.json','bridge/bridge-actions.js','bridge/action-bridge.js'])await access(resolve(app,'dist/agents',rel));const runtime=await readFile(resolve(app,'dist/runtime.js'),'utf8');assert.ok(runtime.length>40);assert.match(runtime,/\.\/assets\//);});
 
-test('CORS is limited to public agent artifacts and reusable runtime modules, never private API',async()=>{const headers=await readFile(resolve(app,'dist/_headers'),'utf8');assertV2StaticHeaders(headers);const blocks=new Map(headers.trim().split(/\r?\n\r?\n/).map(block=>{const [path,...lines]=block.split(/\r?\n/);return [path,lines];}));for(const path of ['/agents/agent-manifest.json','/agents/sutra.network.json','/agents/investigation.network.json','/agents/agent-mcp.json','/agents/.well-known/nsdeploy-agent.json','/agents/.well-known/nsdeploy.json','/runtime.js','/assets/*'])assert.ok(blocks.get(path)?.includes('  Access-Control-Allow-Origin: *'),path);for(const changed of [headers.replace('/agents/agent-manifest.json\n  Access-Control-Allow-Origin: *','/api/*\n  Access-Control-Allow-Origin: *'),headers.replace('/agents/investigation.network.json\n  Access-Control-Allow-Origin: *','/agents/*\n  Access-Control-Allow-Origin: *'),headers.replace('Access-Control-Allow-Origin: *','Access-Control-Allow-Credentials: true'),headers.replace('  Access-Control-Allow-Origin: *\n','')])assert.throws(()=>assertV2StaticHeaders(changed));});
+test('CORS is limited to public agent artifacts and reusable runtime modules, never private API',async()=>{const headers=await readFile(resolve(app,'dist/_headers'),'utf8');assertV2StaticHeaders(headers);const blocks=new Map(headers.trim().split(/\r?\n\r?\n/).map(block=>{const [path,...lines]=block.split(/\r?\n/);return [path,lines];}));for(const path of ['/agents/agent-manifest.json','/agents/sutra.network.json','/agents/investigation.network.json','/agents/agent-mcp.json','/agents/.well-known/nsdeploy-agent.json','/agents/.well-known/nsdeploy.json','/.well-known/sutra-knowledge.json','/knowledge/*','/runtime.js','/assets/*'])assert.ok(blocks.get(path)?.includes('  Access-Control-Allow-Origin: *'),path);for(const changed of [headers.replace('/agents/agent-manifest.json\n  Access-Control-Allow-Origin: *','/api/*\n  Access-Control-Allow-Origin: *'),headers.replace('/agents/investigation.network.json\n  Access-Control-Allow-Origin: *','/agents/*\n  Access-Control-Allow-Origin: *'),headers.replace('Access-Control-Allow-Origin: *','Access-Control-Allow-Credentials: true'),headers.replace('  Access-Control-Allow-Origin: *\n','')])assert.throws(()=>assertV2StaticHeaders(changed));});
+
+test('build publishes two portable knowledge links with exact resource pins',async()=>{
+ const {admitKnowledgeLinkText}=await import('../../../packages/sutra-knowledge/knowledge-link.js');
+ const index=JSON.parse(await readFile(resolve(app,'dist/.well-known/sutra-knowledge.json'),'utf8'));
+ assert.equal(index.profile,'sutra-knowledge-index/v1');assert.deepEqual(index.links.map(x=>x.domain).sort(),['engineering','finance']);
+ for(const item of index.links){
+  const linkPath=resolve(app,'dist',item.href.replace(/^\//,'')),raw=await readFile(linkPath,'utf8'),link=admitKnowledgeLinkText(raw);
+  assert.equal(link.id,item.id);
+  const base=dirname(linkPath);
+  const investigation=await readFile(resolve(base,link.investigation.url.replace(/^\.\//,'')));
+  assert.equal('sha256:'+sha(investigation),link.investigation.digest);
+  if(link.revision){
+   const revision=await readFile(resolve(base,link.revision.url.replace(/^\.\//,'')));
+   assert.equal('sha256:'+sha(revision),link.revision.digest);
+  }
+  for(const dep of link.dependsOn){
+   if(dep.url.startsWith('./'))assert.equal('sha256:'+sha(await readFile(resolve(base,dep.url.slice(2)))),dep.digest);
+  }
+ }
+});
 
 test('reviewed graph needs explicit owning-workspace capability',async()=>{const {compileNetwork}=await import('../../../packages/sutra-runtime/index.js');const graph=JSON.parse(await readFile(resolve(app,'dist/agents/reviewed-investigation.network.json'),'utf8'));assert.throws(()=>compileNetwork(graph,{name:'reviewed_investigation',frontMan:'planner'}),/bounded local tool list/);assert.equal(compileNetwork(graph,{name:'reviewed_investigation',frontMan:'planner',allowWorkspaceEvidence:true}).frontMan,'planner');});
 
@@ -78,4 +99,101 @@ test('action bridge is the only intentionally framable SUTRA surface',async()=>{
 test('reference-compatible question action is proposal-only and never calls the page mutator directly',async()=>{
  const source=await readFile(resolve(app,'dist/agents/site-actions.js'),'utf8');
  assert.match(source,/proposeQuestion/);assert.doesNotMatch(source,/hook\(\)\.applyQuestion/);
+});
+
+// The standalone Git-connected Pages build is not the private ingress dist.
+// Enforce the free-plan asset envelope on the actual output, including dotfiles.
+test('standalone Pages artifact fits free-plan limits and excludes build secret canaries',async()=>{
+ const root=resolve(app,'dist'),files=[];
+ async function walk(dir){
+  for(const entry of await readdir(dir,{withFileTypes:true})){
+   const path=resolve(dir,entry.name);
+   if(entry.isDirectory())await walk(path);
+   else if(entry.isFile())files.push(path);
+   else assert.fail('Unexpected non-regular artifact: '+path);
+  }
+ }
+ await walk(root);
+ assert.ok(files.length>0&&files.length<=20000,'Pages Free maximum: 20,000 files');
+ let totalBytes=0,maxBytes=0;
+ for(const file of files){
+  const {size}=await stat(file);
+  assert.ok(size<=25*1024*1024,'Pages maximum 25 MiB per asset: '+file);
+  totalBytes+=size;maxBytes=Math.max(maxBytes,size);
+  const bytes=await readFile(file);
+  assertNoSecret(bytes,file);
+ }
+ console.log(JSON.stringify({standalonePages:{fileCount:files.length,totalBytes,maxFileBytes:maxBytes}}));
+});
+
+
+test('release inventory pins every distributable byte and bundled license declaration',async()=>{
+ const root=resolve(app,'dist'),inventory=JSON.parse(await readFile(resolve(root,'release-inventory.json'),'utf8'));
+ assert.equal(inventory.schema,'sutra-release-inventory/v1');assert.equal(inventory.product,'sutra-v2');assert.equal(inventory.authority,'NONE');
+ assert.match(inventory.packageLockSha256,/^sha256:[a-f0-9]{64}$/);
+ assert.equal(inventory.packageLockSha256,'sha256:'+sha(await readFile(resolve(app,'package-lock.json'))));
+ const actual=[];
+ async function walk(dir){
+  for(const entry of await readdir(dir,{withFileTypes:true})){
+   const file=resolve(dir,entry.name);
+   if(entry.isDirectory())await walk(file);
+   else if(entry.isFile()){
+    const rel=file.slice(root.length+1).split('\\').join('/');
+    if(rel==='release-inventory.json')continue;
+    const bytes=await readFile(file),meta=await stat(file);
+    actual.push({path:rel,bytes:meta.size,sha256:'sha256:'+sha(bytes)});
+   }else assert.fail('Unexpected inventory entry: '+file);
+  }
+ }
+ await walk(root);actual.sort((a,b)=>a.path.localeCompare(b.path));
+ assert.deepEqual(inventory.files,actual);
+ assert.deepEqual(inventory.licenses.slice(0,2).map(x=>x.licenseFile),['LICENSE.txt','nsdeploy-LICENSE.txt']);
+ const ocr=inventory.licenses.find(x=>x.scope==='Local OCR runtime/assets');
+ assert.deepEqual(ocr.packages.map(x=>x.package).sort(),['@tesseract.js-data/eng','tesseract.js','tesseract.js-core'].sort());
+ assert.ok(ocr.packages.every(x=>typeof x.version==='string'&&typeof x.license==='string'&&x.license.length>0));
+ assert.match(inventory.qualification,/Byte inventory/);
+});
+
+
+test('release pins the observed Open Agentic Web MVP 0.3 basis and required public surfaces',async()=>{
+ const pin=JSON.parse(await readFile(resolve(app,'dist/conformance/agentic-web-upstream.json'),'utf8'));
+ assert.equal(pin.schema,'sutra-upstream-conformance-pin/v1');assert.equal(pin.upstream.specification.profile,'0.3');
+ assert.equal(pin.upstream.commit,'90d561d6185d3b5625f9d8055da4d259074af745');assert.equal(pin.upstream.specification.blobSha,'b72fcdf433e323e30a6052e9e0c0718b835672c1');
+ const manifest=JSON.parse(await readFile(resolve(app,'dist/agents/agent-manifest.json'),'utf8'));
+ const network=manifest.networks.find(x=>x.name==='sutra');assert.equal(network.front_man,'planner');assert.equal(network.hocon,'./sutra.network.json');
+ assert.equal(manifest.deployment.self_contained_runtime,true);assert.equal(manifest.deployment.browser_mock,false);assert.equal(manifest.deployment.direct_byok,true);
+ assert.equal(manifest.peer_policy.mode,'closed');assert.ok(manifest.allowed_peers.length>=1);assert.ok(manifest.actions.agentTools.includes('challenge_knowledge_link'));assert.ok(manifest.actions.agentTools.includes('preview_knowledge_revision'));
+ for(const rel of ['runtime.js','knowledge-runtime.js','agents/knowledge-actions.js','agents/links.json','agents/bridge/action-bridge.html'])await access(resolve(app,'dist',rel));
+});
+
+
+test('release carries machine-readable reconciliation with observed public interop and merge still gated',async()=>{
+ const report=JSON.parse(await readFile(resolve(app,'dist/conformance/master-reconciliation.json'),'utf8'));
+ assert.equal(report.schema,'sutra-master-reconciliation/v1');assert.equal(report.target.masterPr,76);
+ assert.deepEqual(report.sources.map(x=>x.pr),[48,49,63,65,67,71,75]);
+ assert.ok(report.sources.every(x=>x.head&&x.changedFiles>0&&x.status==='accounted_exact_head_ci_passed_at_c75a38aa'));
+ const unresolved=new Map(report.unresolved.map(x=>[x.id,x.status]));
+ assert.equal(unresolved.get('PUBLIC_INTEROP'),'resolved_same_owner_public_browser_observed');
+ assert.equal(unresolved.get('BROWSER_PDF'),'not_implemented_on_static_pages');
+ assert.equal(unresolved.get('FINAL_MERGE'),'pending_new_exact_head_ci_after_evidence_commit');
+ assert.equal(report.publicInteropEvidence.result,'completed');
+ assert.equal(report.publicInteropEvidence.peerCredentialHeaders,false);
+ assert.deepEqual(report.publicInteropEvidence.peerAgents,['checklist','source_select']);
+});
+
+
+test('public cross-site knowledge tools stay read-only, deterministic and backed by the stable knowledge runtime',async()=>{
+ const manifest=JSON.parse(await readFile(resolve(app,'dist/agents/agent-manifest.json'),'utf8'));
+ const bridge=await readFile(resolve(app,'dist/agents/bridge/bridge-actions.js'),'utf8');
+ const shared=await readFile(resolve(app,'dist/agents/knowledge-actions.js'),'utf8');
+ const runtimePath=resolve(app,'dist/knowledge-runtime.js'),runtime=await readFile(runtimePath,'utf8');
+ const runtimeApi=await import(pathToFileURL(runtimePath).href);
+ assert.equal(typeof runtimeApi.admitKnowledgeLinkText,'function');assert.equal(typeof runtimeApi.challengePortableKnowledge,'function');assert.equal(typeof runtimeApi.previewPortableRevision,'function');assert.equal(typeof runtimeApi.parseUniqueJson,'function');
+ for(const name of ['challenge_knowledge_link','preview_knowledge_revision']){
+  assert.ok(manifest.actions.agentTools.includes(name));assert.match(bridge,new RegExp("name:'"+name+"'"));
+ }
+ assert.match(bridge,/effect:'read'/);assert.match(bridge,/callerOrigins:\['\*'\]/);
+ assert.match(shared,/challengePortableKnowledge/);assert.match(shared,/previewPortableRevision/);assert.match(shared,/PIN_MISMATCH/);
+ assert.doesNotMatch(shared,/localStorage|sessionStorage|document\.|__SUTRA_AGENT_ACTIONS__/);
+ assert.ok(runtime.length>50);assert.match(runtime,/\.\/assets\/portable-knowledge-operation-[A-Za-z0-9_-]+\.js/);
 });

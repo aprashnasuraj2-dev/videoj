@@ -49,7 +49,75 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   await probe.close();
   const page=await browser.newPage({viewport:{width:360,height:800},acceptDownloads:true}),errors=[],external=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{const u=new URL(r.url());if(u.protocol==='blob:'&&u.origin===origin)return;if(u.origin!==origin||u.protocol!=='http:')external.push(r.url());});
-  await page.goto(origin);await page.locator('#engineering-labs > summary').click();
+  await page.goto(origin);
+  // Corrigible Knowledge Web: bundled portable link, held-out second origin,
+  // consent before contact, exact linked-resource pins and mobile containment.
+  await page.getByRole('button',{name:'Load cash-flow investigation'}).click();
+  await page.waitForFunction(()=>document.querySelector('#knowledge-status').dataset.state==='loaded');
+  assert.match(await page.locator('#knowledge-claim-label').innerText(),/FY2023→FY2024 comparison is conditionally positive/i);
+  assert.equal(await page.locator('.knowledge-evidence-card').count(),2);
+  await page.getByRole('button',{name:'Verify investigation bytes'}).click();
+  await page.waitForFunction(()=>document.querySelector('#knowledge-status').dataset.state==='verified');
+  assert.match(await page.locator('#knowledge-status').innerText(),/byte integrity only/i);
+  await page.getByRole('button',{name:'Replay exact investigation'}).click();
+  await page.waitForFunction(()=>document.querySelector('#knowledge-status').dataset.state==='verified');
+  assert.match(await page.locator('#knowledge-operation-result').innerText(),/sutra-portable-replay\/v1/);
+  await page.getByRole('button',{name:'Find distinguishing observation'}).click();
+  await page.waitForFunction(()=>document.querySelector('#knowledge-status').dataset.state==='challenged');
+  assert.match(await page.locator('#knowledge-operation-result').innerText(),/DISTINGUISHING_SCENARIO_FOUND/);
+  assert.match(await page.locator('#knowledge-next').innerText(),/previously agreeing admitted interpretations diverge/i);
+  await page.getByRole('button',{name:'Preview revision impact'}).click();
+  await page.waitForFunction(()=>document.querySelector('#knowledge-status').dataset.state==='revised');
+  assert.match(await page.locator('#knowledge-operation-result').innerText(),/sutra-portable-revision-preview\/v1/);
+  assert.match(await page.locator('#knowledge-operation-result').innerText(),/DIVERGENT_CONDITIONAL_OUTCOMES/);
+  assert.match(await page.locator('#knowledge-next').innerText(),/require review/i);
+  await page.getByRole('button',{name:'Prepare local fork',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('#knowledge-status').dataset.state==='forked');
+  const forkSummary=JSON.parse(await page.locator('#knowledge-fork-result').textContent());
+  const [forkDownload]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Export local fork'}).click()]);
+  const forkArtifact=JSON.parse(fs.readFileSync(await forkDownload.path(),'utf8'));
+  assert.equal(forkArtifact.versionDigest,forkSummary.childDigest);
+  assert.equal(JSON.parse(forkArtifact.versionText).previousDigest,forkSummary.parentDigest);
+  assert.notEqual(forkSummary.childDigest,forkSummary.parentDigest);
+  const {replayPortableKnowledge}=await import('../../../packages/sutra-knowledge/portable-knowledge-operation.js');
+  assert.equal((await replayPortableKnowledge(forkArtifact)).previousDigest,forkSummary.parentDigest);
+  const peerBeforeKnowledge=peerRequests.length,heldout=peerOrigin+'/knowledge/heldout.knowledge.json';
+  await page.getByLabel('External knowledge-link URL').fill(heldout);
+  await page.getByRole('button',{name:'Inspect external link'}).click();
+  await page.getByRole('dialog',{name:'Approve one public knowledge contact?'}).waitFor();
+  assert.equal(peerRequests.length,peerBeforeKnowledge);
+  await page.getByRole('button',{name:'Deny'}).click();
+  await page.waitForFunction(()=>document.querySelector('#knowledge-status').dataset.state==='refused');
+  assert.equal(peerRequests.length,peerBeforeKnowledge);
+  await page.getByRole('button',{name:'Inspect external link'}).click();
+  await page.getByRole('dialog',{name:'Approve one public knowledge contact?'}).waitFor();
+  await page.getByRole('button',{name:'Allow this GET once'}).click();
+  await page.waitForFunction(()=>document.querySelector('#knowledge-status').dataset.state==='loaded');
+  assert.equal(await page.locator('#knowledge-origin').innerText(),peerOrigin);
+  assert.equal(await page.locator('.knowledge-evidence-card').count(),1);
+  assert.equal(peerRequests.filter(x=>x.path==='/knowledge/heldout.knowledge.json').length,1);
+  assert.equal(await page.getByRole('button',{name:'Find distinguishing observation'}).isDisabled(),true);
+  assert.equal(await page.getByRole('button',{name:'Preview revision impact'}).isDisabled(),true);
+  await page.getByRole('button',{name:'Verify investigation bytes'}).click();
+  await page.getByRole('dialog',{name:'Approve one public knowledge contact?'}).waitFor();
+  await page.getByRole('button',{name:'Allow this GET once'}).click();
+  await page.waitForFunction(()=>document.querySelector('#knowledge-status').dataset.state==='verified');
+  assert.equal(peerRequests.filter(x=>x.path==='/knowledge/heldout.investigation.json').length,1);
+  await page.locator('.knowledge-evidence-card button').click();
+  await page.getByRole('dialog',{name:'Approve one public knowledge contact?'}).waitFor();
+  await page.getByRole('button',{name:'Allow this GET once'}).click();
+  await page.waitForFunction(()=>document.querySelector('.knowledge-evidence-card button').dataset.state==='verified');
+  assert.equal(peerRequests.filter(x=>x.path==='/knowledge/heldout.source.json').length,1);
+  await page.getByRole('button',{name:'Prepare local fork',exact:true}).click();
+  await page.getByRole('dialog',{name:'Approve one public knowledge contact?'}).waitFor();
+  await page.getByRole('button',{name:'Allow this GET once'}).click();
+  await page.waitForFunction(()=>document.querySelector('#knowledge-status').dataset.state==='fork_preview');
+  assert.match(await page.locator('#knowledge-fork-result').textContent(),/heldout_route_capacity/);
+  assert.equal(await page.getByRole('button',{name:'Export local fork'}).isDisabled(),true);
+  assert.deepEqual(external,[heldout,peerOrigin+'/knowledge/heldout.investigation.json',peerOrigin+'/knowledge/heldout.source.json',peerOrigin+'/knowledge/heldout.investigation.json']);
+  external.length=0; // From here, any cross-origin request is unexpected until the next explicit consent flow.
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await page.locator('#engineering-labs > summary').click();
   // Provider-neutral Agent Studio uses real council and verifier, no external model calls.
   await page.getByRole('button',{name:'Run local agent council'}).click();
   assert.equal(await page.locator('#studio-status').getAttribute('data-state'),'refused');
@@ -331,6 +399,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   await page.waitForFunction(()=>document.querySelector('#quiz-status').dataset.state==='planned');
   assert.equal(await page.locator('#quiz-cost').innerText(),'6');
   const peerUrl=page.getByLabel('Observation peer network URL');
+  const peerObservationBase=peerRequests.length;
   async function choose(name,allow){
    await peerUrl.fill(peerOrigin+'/agents/'+name);
    await page.getByRole('button',{name:'Discover observation peer'}).click();
@@ -344,7 +413,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   }
   await choose('group_sizes',false);
   await page.waitForFunction(()=>document.querySelector('#quiz-peer-status').dataset.state==='refused');
-  assert.equal(peerRequests.length,0);
+  assert.equal(peerRequests.length,peerObservationBase);
   await choose('group_sizes',true);
   await page.waitForFunction(()=>document.querySelector('#quiz-peer-status').dataset.state==='improved');
   assert.equal(await page.locator('#quiz-cost').innerText(),'2');assert.equal(await page.locator('#quiz-next').innerText(),'a_beginner_n');
@@ -364,7 +433,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   const quizDownload=page.waitForEvent('download');await page.getByRole('button',{name:'Export subgroup investigation'}).click();
   const quiz=JSON.parse(fs.readFileSync(await (await quizDownload).path(),'utf8'));
   assert.equal(quiz.result.truthStatus,'synthetic_model_only');assert.equal(quiz.result.answer,'not_a_higher');assert.equal(quiz.publishers.length,2);
-  assert.equal(peerRequests.length,6);assert.ok(peerRequests.every(r=>r.method==='GET'&&!r.headers.cookie&&!r.headers.referer&&!r.headers.authorization));
+  assert.equal(peerRequests.length,peerObservationBase+6);assert.ok(peerRequests.every(r=>r.method==='GET'&&!r.headers.cookie&&!r.headers.referer&&!r.headers.authorization));
   assert.ok(external.every(u=>new URL(u).origin===peerOrigin));assert.equal(external.length,6);assert.deepEqual(errors,[]);
   fs.writeFileSync(path.join(output,'quiz-evidence.json'),JSON.stringify(quiz,null,2));
   await page.getByRole('button',{name:'Simulate source withdrawal'}).click();
@@ -385,7 +454,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   assert.equal(await page.locator('#quiz-export').isDisabled(),true);
   await page.getByRole('button',{name:'Read decisive subgroup evidence'}).click();
   await page.waitForFunction(()=>document.querySelector('#quiz-status').dataset.state==='conditional_question_resolved');
-  assert.deepEqual(errors,[]);assert.equal(peerRequests.length,6);
+  assert.deepEqual(errors,[]);assert.equal(peerRequests.length,peerObservationBase+6);
   console.log('PASS: withdrawal restores two indistinguishable worlds, archives historical evidence, restore requires new read.');
   // Refuse the transition if the locally built module cannot load. No JS fallback.
   await page.route('**/support-lattice.wasm',route=>route.abort());
@@ -1141,7 +1210,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
      assert.match(await samplePage.locator('#review-history-result').innerText(),/1 exact version.*1 branch/);
      rootHistoryPin=await samplePage.locator('#review-history-digest').innerText();
      await samplePage.locator('#review-history-durable-panel > summary').click();
-     await samplePage.locator('#review-history-durable-initialize').click();await sampleState('refused');
+     await samplePage.locator('#review-history-durable-initialize').click();await sampleState('unknown');
      const durableStatus=samplePage.locator('#review-history-durable-status'),durablePin=samplePage.locator('#review-history-durable-pin');
      assert.equal(await durableStatus.getAttribute('data-state'),'unknown');assert.match(await durableStatus.innerText(),/Save outcome unknown/);
      assert.equal(await durablePin.inputValue(),rootHistoryPin);assert.equal((await durableHistory.read(rootHistoryPin)).digest,rootHistoryPin);
@@ -1149,7 +1218,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
      assert.equal(initializationWrites,1);assert.equal(appendWrites,0);
      await durablePin.fill('');assert.equal(await samplePage.locator('#review-history-durable-initialize').isDisabled(),true);
      await durablePin.fill('sha256:'+'0'.repeat(64));assert.equal(await samplePage.locator('#review-history-durable-append').isDisabled(),true);
-     await samplePage.locator('#review-history-durable-read').click();await sampleState('refused');assert.equal(await durableStatus.getAttribute('data-state'),'unknown');
+     await samplePage.locator('#review-history-durable-read').click();await sampleState('unknown');assert.equal(await durableStatus.getAttribute('data-state'),'unknown');
      assert.equal(await samplePage.locator('#review-history-durable-append').isDisabled(),true);
      await durablePin.fill(rootHistoryPin);await samplePage.locator('#review-history-durable-read').click();await sampleState('history_durable_ready');
      assert.equal(await durableStatus.getAttribute('data-state'),'ready');assert.match(await durableStatus.innerText(),/In-memory history matches it/);
@@ -1829,6 +1898,25 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   await assumptionPage.locator('.assumption-panel').scrollIntoViewIfNeeded();await assumptionPage.screenshot({path:path.join(output,'assumption-resolved.png'),fullPage:false});
   await assumptionStep('start','SUPPORTED');assert.equal(await assumptionPage.locator('#debug-assumption-limit').inputValue(),'1/1');
   assert.deepEqual(assumptionErrors,[]);assert.deepEqual(assumptionExternal,[]);await assumptionPage.close();
+  // Actual unified workspace, same compiler and no external contact for public domains.
+  for(const domain of ['finance','engineering','general_research','medical_research']){
+   const p=await browser.newPage({viewport:{width:390,height:844},acceptDownloads:true}),faults=[],outside=[];
+   p.on('pageerror',e=>faults.push(e.message));p.on('request',r=>{if(new URL(r.url()).origin!==origin)outside.push(r.url());});
+   await p.goto(origin);await p.locator('#review-open').click();await p.locator('#review-sample-panel > summary').click();
+   const state=x=>p.waitForFunction(s=>document.querySelector('#review-status').dataset.state===s&&!document.querySelector('#review-reset').disabled,x);
+   await p.locator('#review-public-'+domain).click();await state('sample_ready');
+   assert.match(await p.locator('#review-sample-description').innerText(),/Public historical numeric transcriptions/);
+   await p.locator('#review-semantic-run').click();await state('semantic_ready');
+   const initial=await p.locator('#review-studio-state').innerText();
+   assert.match(initial,['finance','engineering'].includes(domain)?/AGREEMENT ON SUPPLIED CONDITIONAL OUTCOMES/:/DIVERGENT CONDITIONAL OUTCOMES/);
+   if(['finance','engineering'].includes(domain)){
+    await p.locator('#review-semantic-retain').click();await p.locator('#review-public-'+domain+'-revised').click();await state('sample_ready');
+    await p.locator('#review-correspondence').check();await p.locator('#review-semantic-run').click();await state('semantic_ready');
+    assert.match(await p.locator('#review-studio-state').innerText(),/DIVERGENT CONDITIONAL OUTCOMES/);
+   }
+   assert.deepEqual(faults,[]);assert.deepEqual(outside,[]);await p.close();
+  }
+  console.log('PASS: public finance, engineering, general research and medical literature run through actual unified local reviewed workspace; metric/observation revisions preserve divergence, no external contact.');
   const offlinePage=await browser.newPage({viewport:{width:360,height:800},acceptDownloads:true}),offlineErrors=[],offlineExternal=[];
   offlinePage.on('pageerror',e=>offlineErrors.push(e.message));offlinePage.on('request',r=>{if(new URL(r.url()).origin!==origin)offlineExternal.push(r.url());});
   await offlinePage.goto(origin);await offlinePage.locator('.offline-verifier > summary').click();
@@ -1850,7 +1938,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   console.log('PASS: 12-action guided challenge from fresh state, all real computations/downloads, keyboard start, first-viewport primary action and zero external requests; automated elapsed '+guideElapsed+' ms.');
   console.log('PASS: conclusion debugger critical and irrelevant withdrawal, ten declared-copy artifacts, conflict, repair and decisive observation; actual state exports.');
   console.log('PASS: actual Rust WASM support lattice, alternate minimum conflicts, copied-source conditional supports, withdrawal removes both, refuted support after fresh read; blocked or digest-mismatched module fails closed.');
-  assert.deepEqual(errors,[]);assert.equal(peerRequests.length,6);
+  assert.deepEqual(errors,[]);assert.equal(peerRequests.length,peerObservationBase+6);
   console.log('PASS: browser conflict, minimum witness, declared lineage withdrawal and restoration, resolved after new observation.');
   await page.screenshot({path:path.join(output,'subgroup-investigation.png'),fullPage:true});
   console.log('PASS: consent-denied zero traffic, actual two-origin data-only scripted adviser, cheaper local policy 6→2, redundant and forged peers, exact standardized reversal, transfer, actual export.');

@@ -178,3 +178,13 @@ test('external MCP admission rejects option accessors and URL normalization befo
  for(const url of [{toString(){touched++;return target;}},'https://read-only.example/m\tcp'])await assert.rejects(run({model,thirdPartyMcp:{...good,url}}),e=>e.code==='MCP_URL');
  assert.equal(touched,0);assert.equal(models,0);assert.equal(contacts,0);assert.equal(decisions,0);
 });
+
+
+test('external MCP host dispatch hook gates first fetch once for the bounded RPC sequence',async()=>{
+ let contacts=0,hooks=0;
+ const {createExternalReadMcp}=await import('../external-mcp.js');
+ const denied=createExternalReadMcp({url:target,inspector:inspector(),beforeDispatch:async()=>{hooks++;throw Error('host fence');},fetchImpl:async()=>{contacts++;throw Error('must not contact');}});
+ await assert.rejects(denied.listTools());assert.equal(hooks,1);assert.equal(contacts,0);
+ const requests=[],allowed=createExternalReadMcp({url:target,inspector:inspector(),beforeDispatch:async()=>{hooks++;},fetchImpl:mockTransport(requests)});
+ await allowed.listTools();assert.equal(hooks,2);assert.deepEqual(requests.map(r=>r.body.method),['initialize','notifications/initialized','tools/list']);
+});

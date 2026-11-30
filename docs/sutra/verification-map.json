@@ -173,7 +173,8 @@
         "apps/sutra/vite.runtime.config.js",
         "packages/sutra-content-profile/",
         "apps/sutra/public/content/",
-        "apps/sutra/public/transcripts/"
+        "apps/sutra/public/transcripts/",
+        "tools/sutra-knowledge-publisher/"
       ],
       "requiredWorkflows": [
         "Validate SUTRA publisher starter",
@@ -195,7 +196,8 @@
         "services/sutra-api/",
         "deploy/sutra-pages/",
         "apps/sutra/public/_headers",
-        "apps/sutra/public/_routes"
+        "apps/sutra/public/_routes",
+        "tools/sutra-knowledge-publisher/"
       ],
       "requiredWorkflows": [
         "Validate SUTRA learner shell",
@@ -347,7 +349,8 @@
         "packages/sutra-content-profile/",
         "packages/sutra-source-tools/",
         "apps/sutra/public/content/",
-        "apps/sutra/public/transcripts/"
+        "apps/sutra/public/transcripts/",
+        "tools/sutra-knowledge-publisher/"
       ],
       "exact": [
         "packages/sutra-consent/strict-json.js",
@@ -376,7 +379,14 @@
         "docs/sutra-v2/evaluation/dependency-inventory-20261128.json",
         "docs/sutra-v2/tools/checklist.mjs",
         "docs/sutra-v2/tools/checklist.test.mjs",
-        "docs/sutra-v2/event-horizon-migration-inventory.json"
+        "docs/sutra-v2/event-horizon-migration-inventory.json",
+        "docs/sutra-v2/tools/evidence-delta.mjs",
+        "docs/sutra-v2/tools/evidence-delta.test.mjs",
+        "docs/sutra-v2/tools/verify-evidence-delta-ci.mjs",
+        "docs/sutra-v2/evaluation/ocr-npm-metadata.json",
+        "docs/sutra-v2/agentic-web-upstream.json",
+        "docs/sutra-v2/master-reconciliation.json",
+        "docs/sutra-v2/evidence/PUBLIC-INTEROP-2026-11-30.json"
       ],
       "requiredWorkflows": [
         "Validate SUTRA knowledge kernel"

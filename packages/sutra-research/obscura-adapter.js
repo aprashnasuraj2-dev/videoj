@@ -89,9 +89,9 @@ export function createObscuraEnhancedReader({authorization,renderer,readDocument
    authorization.assertActive();
    const extracted=extractDocument(Buffer.from(page.html,'utf8'),'text/html',page.url,{allowCrossOriginLinks:true,allowQuery:authorization.plan.scope.allowPublicQueryParameters===true});
    if(extracted.text.length<=result.text.length&&extracted.links.every(link=>result.links.includes(link)))
-    return Object.freeze({...result,render:Object.freeze({status:'no_material_gain',engine:'obscura',durationMs:page.durationMs??null,secondNavigation:true,subresourceBytesMetered:false})});
+    return Object.freeze({...result,render:Object.freeze({status:'no_material_gain',engine:page.engine??'obscura',durationMs:page.durationMs??null,secondNavigation:true,subresourceBytesMetered:page.subresourceBytesMetered===true,...(page.network?{network:page.network}:{}),...(page.resourceMetrics?{resourceMetrics:page.resourceMetrics}:{}),...(page.egressPolicy?{egressPolicy:page.egressPolicy}:{}),...(page.isolation?{isolation:page.isolation}:{})})});
    return Object.freeze({...result,text:extracted.text,textDigest:extracted.textDigest,links:extracted.links,metadata:extracted.metadata,parser:'obscura-dom/v1',
-    render:Object.freeze({status:'rendered_unverified',engine:'obscura',upstreamCommit:page.upstreamCommit,renderedDomDigest:page.renderedDomDigest,staticTextDigest:result.textDigest,binaryAttestation:page.binaryAttestation??'not_verified',durationMs:page.durationMs??null,secondNavigation:true,subresourceBytesMetered:false,retrievedAt:page.retrievedAt})});
+    render:Object.freeze({status:'rendered_unverified',engine:page.engine??'obscura',upstreamCommit:page.upstreamCommit,renderedDomDigest:page.renderedDomDigest,staticTextDigest:result.textDigest,binaryAttestation:page.binaryAttestation??'not_verified',...(page.binaryDigest?{binaryDigest:page.binaryDigest}:{}),durationMs:page.durationMs??null,secondNavigation:true,subresourceBytesMetered:page.subresourceBytesMetered===true,...(page.network?{network:page.network}:{}),...(page.resourceMetrics?{resourceMetrics:page.resourceMetrics}:{}),...(page.egressPolicy?{egressPolicy:page.egressPolicy}:{}),...(page.isolation?{isolation:page.isolation}:{}),retrievedAt:page.retrievedAt})});
   }catch(e){
    if(signal.aborted){throw error('CANCELLED');}
    authorization.assertActive();

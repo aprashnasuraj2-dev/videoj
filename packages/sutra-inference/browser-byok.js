@@ -15,9 +15,9 @@ function endpointFor(baseUrl){
 }
 async function readJson(response,signal,maxBytes=262144){
  if(!response?.body?.getReader)fail('TRANSPORT');
- const reader=response.body.getReader(),chunks=[];let total=0;
- try{for(;;){if(signal.aborted)fail('CANCELLED');const {value,done}=await reader.read();if(done)break;total+=value.byteLength;if(total>maxBytes)fail('RESPONSE');chunks.push(value);}}
- finally{try{await reader.cancel();}catch{}}
+ const reader=response.body.getReader(),chunks=[];let total=0,complete=false;
+ try{for(;;){if(signal.aborted)fail('CANCELLED');const {value,done}=await reader.read();if(done){complete=true;break;}total+=value.byteLength;if(total>maxBytes)fail('RESPONSE');chunks.push(value);}}
+ finally{if(!complete)try{await reader.cancel();}catch{}try{reader.releaseLock();}catch{}}
  const bytes=new Uint8Array(total);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
  let text;try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{fail('RESPONSE');}
  try{return parseUniqueJson(text,{maxChars:maxBytes,maxDepth:32});}catch{fail('RESPONSE');}
@@ -39,11 +39,12 @@ export function createBrowserByokAdapter({baseUrl,model,apiKey='',providerLabel=
   if(signal?.aborted)fail('CANCELLED');const controller=new AbortController(),abort=()=>controller.abort();
   signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();const timer=setTimeout(abort,timeoutMs);
   const body={model,messages,stream:false,...(tools.length?{tools,tool_choice:'auto'}:{})};const headers={'Content-Type':'application/json','Accept':'application/json'};if(secret)headers.Authorization='Bearer '+secret;
+  let completed=false;
   try{
    let response;try{response=await fetchImpl(endpoint,{method:'POST',mode:'cors',credentials:'omit',redirect:'error',cache:'no-store',referrer:'',referrerPolicy:'no-referrer',headers,body:JSON.stringify(body),signal:controller.signal});}catch{fail(controller.signal.aborted?'CANCELLED':'TRANSPORT');}
    if(controller.signal.aborted)fail('CANCELLED');if(response.redirected||response.url&&response.url!==endpoint)fail('TRANSPORT');if(response.status===429)fail('QUOTA');if(response.status===503)fail('UNAVAILABLE');if(!response.ok)fail('REQUEST_REJECTED');if(!/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type')??''))fail('RESPONSE');
-   return admit(await readJson(response,controller.signal));
-  }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);controller.abort();}
+   const result=admit(await readJson(response,controller.signal));completed=true;return result;
+  }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);if(!completed)controller.abort();}
  }});
 }
 export function inspectBrowserModelConfig({baseUrl,model,providerLabel='browser_byok'}={}){

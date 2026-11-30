@@ -19,3 +19,16 @@ The capability/preview discloses the opt-in scope allowJsRendering. Existing req
 The CLI is started fresh per render: cold starts may erase some of Obscura's per-page gains. Comparison of memory/startup/page-load claims must be tested on identical pages, warmed/cold, with CPU/RSS, final DOM quality, blocked cases and network bytes. Do not describe upstream benchmark figures as measured SUTRA improvements.
 
 The adapter records per-render wall time (`durationMs`) for instrumentation, distinguishes no-material-gain pages and refuses to claim that the installed binary matches the pinned source commit (binary attestation is not implemented). Failing dispatch/checkpoint fences propagate without starting a browser; no fail-open fallback on those failures.
+
+
+## Phase 2 production isolation candidate (PR #74, 2026-11-29)
+
+The development renderer above remains intentionally non-production. PR #74 adds a separate production-only boundary in `obscura-production.mjs`; callers must supply an expected SHA-256 for the local `obscura` binary.
+
+The Linux runner creates a fresh network namespace and veth pair per render. It installs no default route and sets namespace OUTPUT policy to DROP. The only allowed TCP destination is a host-side SUTRA CONNECT proxy on the veth address. That proxy accepts only exact pre-reviewed HTTPS hostnames on port 443, resolves once per hostname, rejects private/special or mixed DNS answers through the existing public-address policy, pins one selected address for the render session, refuses unlisted cross-origin redirects/subresources, and meters encrypted bytes in both directions. There is no automatic address fallback.
+
+Inside the namespace the Rust process runs under Bubblewrap with a read-only binary/runtime view, isolated PID/IPC/UTS state, private `/tmp`, no persistent HOME state, private-network override disabled, and `prlimit` ceilings for address space, CPU time, file descriptors and process count. GNU time records user/system CPU and maximum RSS. The research artifact carries the binary digest, isolation mode, egress-policy identifier, proxy counters and resource measurements; the legacy direct-spawn renderer still reports subresource metering as false.
+
+The dedicated `obscura-production` CI job checks the exact upstream submodule commit `efe1c95962b33935fe9c53851566211074efe147`, builds the Rust CLI from that source, hashes the binary, and runs a local-only TLS fixture. A test-only public-address alias is assigned to loopback so public-address admission and TLS hostname checks execute without sending packets to a public site. An intentionally unlisted external script host must be denied.
+
+This is an isolation/resource proof, not source authenticity, renderer correctness for every website, or permission to enable unrestricted production web access.

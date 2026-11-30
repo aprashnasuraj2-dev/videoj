@@ -9,13 +9,24 @@ import {guideCandidateHeaders,assertV2StaticHeaders,rootStaticPolicy,V2_STATIC_C
 const root=dirname(fileURLToPath(import.meta.url)),original=resolve(root,'../../apps/sutra-v2/dist'),candidate=resolve(root,'dist'),guide=resolve(root,'../../apps/sutra-peer/dist');
 const read=(dir,name)=>readFile(resolve(dir,name));
 const digest=b=>createHash('sha256').update(b).digest('hex');
-async function inventory(dir){
- const paths=[];let total=0;
+const OCR_PREFIX='ocr-assets/v1/';
+const OCR_FILES=Object.freeze([
+ ['worker.min.js','tesseract.js/dist/worker.min.js'],
+ ...['tesseract-core-lstm','tesseract-core-simd-lstm'].flatMap(n=>['.wasm','.wasm.js'].map(ext=>['core/'+n+ext,'tesseract.js-core/'+n+ext])),
+ ['lang/eng.traineddata.gz','@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz']
+].map(([file,dependency])=>({file:OCR_PREFIX+file,dependency})));
+const OCR_NAMES=new Set(OCR_FILES.map(x=>x.file));
+async function inventory(dir,allowOcr=false){
+ const paths=[];let total=0,ocrBytes=0,ocrCount=0;
  const base=await lstat(dir);assert.ok(base.isDirectory()&&!base.isSymbolicLink(),'Artifact root must be a real directory');
- async function walk(d){for(const entry of await readdir(d)){const p=resolve(d,entry),s=await lstat(p);if(s.isSymbolicLink())throw Error('Unexpected symbolic link');if(s.isDirectory())await walk(p);else if(s.isFile()){total+=s.size;assert.ok(paths.length<128&&total<=32*1024*1024,'Static artifact size/count bound exceeded');paths.push(relative(dir,p).split(sep).join('/'));}else throw Error('Unexpected build entry');}}
+ async function walk(d){for(const entry of await readdir(d)){const p=resolve(d,entry),stat=await lstat(p);if(stat.isSymbolicLink())throw Error('Unexpected symbolic link');if(stat.isDirectory())await walk(p);else if(stat.isFile()){const name=relative(dir,p).split(sep).join('/');
+  if(name.startsWith(OCR_PREFIX)){assert.ok(allowOcr&&OCR_NAMES.has(name),'Unexpected OCR asset path');ocrBytes+=stat.size;ocrCount++;assert.ok(stat.size>0&&stat.size<=24*1024*1024&&ocrBytes<=80*1024*1024&&ocrCount<=OCR_FILES.length,'OCR artifact size/count bound exceeded');}
+  else {total+=stat.size;assert.ok(total<=32*1024*1024,'Static artifact size/count bound exceeded');}
+  assert.ok(paths.length<160,'Static artifact count bound exceeded');paths.push(name);
+ }else throw Error('Unexpected build entry');}}
  await walk(dir);return paths.sort();
 }
-const src=await inventory(original),dst=await inventory(candidate),peer=await inventory(guide);
+const src=await inventory(original,true),dst=await inventory(candidate,true),peer=await inventory(guide);
 const index=(await read(original,'index.html')).toString();
 const {compileNetwork,resolveSymbolicPeerLinks}=await import('../../packages/sutra-runtime/index.js');
 const {parseUniqueJson}=await import('../../packages/sutra-consent/strict-json.js');
@@ -37,7 +48,8 @@ function requirePublication(files,manifest,expected,html,caller){
   assert.equal(manifest.brand,'SUTRA');
   assert.equal(manifest.peer_policy?.mode,'closed');
   assert.deepEqual(manifest.deployment,{mode:'static',self_contained_runtime:true,browser_mock:false,direct_byok:true,direct_mcp_requires_cors:true,public_mcp_facade:false});
-  assert.deepEqual(manifest.actions,{version:1,module:'./site-actions.js',bridge:'./bridge/action-bridge.html',agentTools:['read_workspace','review_living_version','propose_question_revision','get_sutra_capabilities']});
+  assert.deepEqual(manifest.actions,{version:1,module:'./site-actions.js',bridge:'./bridge/action-bridge.html',agentTools:['read_workspace','review_living_version','propose_question_revision','get_sutra_capabilities','list_knowledge_links','inspect_knowledge_link','challenge_knowledge_link','preview_knowledge_revision']});
+  assert.deepEqual(manifest.knowledge,{profile:'sutra-knowledge-link/v1',index:'/.well-known/sutra-knowledge.json',operations:['replay','challenge','fork','propose_revision'],authority:'NONE'});
   assert.deepEqual(manifest.agent_mcp,{protocol:'nsdeploy-agent-mcp/v1',network:'sutra',front_man:'planner',available:false,reason:manifest.agent_mcp.reason});
   assert.equal(manifest.linking?.protocol,'nsdeploy-link/v1');
  }else{
@@ -57,9 +69,22 @@ function requirePublication(files,manifest,expected,html,caller){
 // Static publication is deliberately closed to an exact inventory plus the
 // exact Vite asset set produced by the source build. Unknown matching JS/CSS
 // cannot ride along merely because it has a plausible hashed asset filename.
-const ocrFixed=['ocr-assets/v1/worker.min.js','ocr-assets/v1/lang/eng.traineddata.gz',...['tesseract-core-lstm.wasm','tesseract-core-lstm.wasm.js','tesseract-core-simd-lstm.wasm','tesseract-core-simd-lstm.wasm.js'].map(name=>'ocr-assets/v1/core/'+name)];
-const callerFixed=['index.html','_headers','_routes.json','runtime.js','agents/agent-manifest.json','agents/links.json','agents/agent-mcp.json','agents/site-actions.js','agents/.well-known/nsdeploy-agent.json','agents/.well-known/nsdeploy.json','agents/bridge/action-bridge.html','agents/bridge/agent-manifest.json','agents/bridge/bridge-actions.js','agents/bridge/action-bridge.js',...callerNetworks.map(n=>'agents/'+n[2].slice(2)),'support-lattice.wasm','sutra-proof-verifier.pyz','sutra-proof-verifier.pyz.sha256','offline.html','orbit-sw.js','orbit.webmanifest','sutra-orbit.svg','LICENSE.txt','NOTICE.txt','nsdeploy-LICENSE.txt','nsdeploy-NOTICE.txt',...ocrFixed];
-const guideFixed=['index.html','_headers','agents/agent-manifest.json','agents/checklist.network.json','agents/links.json','peer.config.json','src/main.js','src/style.css','LICENSE.txt','NOTICE.txt'];
+const knowledgeFixed=[
+ '.well-known/sutra-knowledge.json',
+ 'knowledge/cash-flow-sales.source.json',
+ 'knowledge/cash-flow-income.source.json',
+ 'knowledge/cash-flow.investigation.json',
+ 'knowledge/cash-flow.revision.json',
+ 'knowledge/cash-flow.knowledge.json',
+ 'knowledge/route-resilience-planned.source.json',
+ 'knowledge/route-resilience-observed.source.json',
+ 'knowledge/route-resilience-threshold.source.json',
+ 'knowledge/route-resilience.investigation.json',
+ 'knowledge/route-resilience.revision.json',
+ 'knowledge/route-resilience.knowledge.json'
+]
+const callerFixed=['index.html','_headers','_routes.json','runtime.js','knowledge-runtime.js','conformance/agentic-web-upstream.json','conformance/master-reconciliation.json','agents/agent-manifest.json','agents/links.json','agents/agent-mcp.json','agents/site-actions.js','agents/knowledge-actions.js','agents/.well-known/nsdeploy-agent.json','agents/.well-known/nsdeploy.json','agents/bridge/action-bridge.html','agents/bridge/agent-manifest.json','agents/bridge/bridge-actions.js','agents/bridge/action-bridge.js',...callerNetworks.map(n=>'agents/'+n[2].slice(2)),'support-lattice.wasm','sutra-proof-verifier.pyz','sutra-proof-verifier.pyz.sha256','offline.html','orbit-sw.js','orbit.webmanifest','sutra-orbit.svg','LICENSE.txt','NOTICE.txt','nsdeploy-LICENSE.txt','nsdeploy-NOTICE.txt','release-inventory.json',...OCR_FILES.map(x=>x.file),...knowledgeFixed];
+const guideFixed=['index.html','_headers','agents/agent-manifest.json','agents/checklist.network.json','agents/links.json','.well-known/sutra-knowledge.json','knowledge/route-capacity.knowledge.json','knowledge/route-capacity.investigation.json','knowledge/route-capacity.source.json','peer.config.json','src/main.js','src/style.css','LICENSE.txt','NOTICE.txt'];
 const sourceAssets=src.filter(p=>/^assets\/[A-Za-z0-9_-]+\.(?:js|css)$/.test(p));
 function exactInventory(files,fixed,caller){
  const assets=files.filter(p=>/^assets\/[A-Za-z0-9_-]+\.(?:js|css)$/.test(p));
@@ -71,6 +96,13 @@ function exactInventory(files,fixed,caller){
  assert.deepEqual([...files].sort(),[...fixed,...(caller?sourceAssets:[])].sort(),'Unexpected or missing static artifact');
 }
 exactInventory(dst,callerFixed,true);exactInventory(peer,guideFixed,false);
+for(const {file,dependency} of OCR_FILES){
+ const installed=await read(resolve(root,'../../apps/sutra-v2/node_modules'),dependency);
+ assert.equal(digest(await read(original,file)),digest(installed),'OCR source asset mismatch: '+file);
+ assert.equal(digest(await read(candidate,file)),digest(installed),'OCR candidate asset mismatch: '+file);
+}
+assert.throws(()=>exactInventory([...dst,'ocr-assets/v1/extra.wasm'],callerFixed,true));
+assert.throws(()=>exactInventory(dst.filter(p=>p!==OCR_FILES[0].file),callerFixed,true));
 const licenseSources=[["LICENSE.txt","LICENSE"],["NOTICE.txt","NOTICE"],["nsdeploy-LICENSE.txt","packages/sutra-runtime/vendor/nsdeploy/LICENSE.txt"],["nsdeploy-NOTICE.txt","packages/sutra-runtime/vendor/nsdeploy/NOTICE.md"]];
 for(const [dir,entries] of [[candidate,licenseSources],[guide,licenseSources.slice(0,2)]])for(const [name,source] of entries){assert.deepEqual(await read(dir,name),await read(resolve(root,'../..'),source),name+' license/notice mismatch');}
 for(const [files,fixed,caller] of [[dst,callerFixed,true],[peer,guideFixed,false]])for(const name of fixed.filter(x=>/LICENSE|NOTICE/.test(x)))assert.throws(()=>exactInventory(files.filter(x=>x!==name),fixed,caller));
@@ -83,7 +115,12 @@ for(const token of ['-----BEGIN PRIVATE KEY-----','sk-'+'a'.repeat(32),'gsk_'+'a
 }
 for(const [dir,files] of [[candidate,dst],[guide,peer]])for(const path of files)assertNoSecret(await read(dir,path),path);
 assert.match((await read(guide,'index.html')).toString(),/Engineering fixture\./);
-assert.equal((await json(guide,'peer.config.json')).production_status,'proposed_not_deployed');
+const peerConfig=await json(guide,'peer.config.json');
+assert.equal(peerConfig.production_status,'public_https_browser_verified');
+assert.equal(peerConfig.production_origin,GUIDE_ORIGIN);
+assert.equal(peerConfig.caller_production_origin,'https://sutra-c70.pages.dev');
+assert.match(peerConfig.production_evidence,/Cloudflare Browser Run/);
+assert.equal(peerConfig.ownership,'same_project_owner_not_independent_adoption');
 console.log('PASS: closed public file inventory, bounded file/byte count, nine redacted credential-canary controls, and explicit fixture qualification.');
 const callerManifest=await json(candidate,'agents/agent-manifest.json'),guideManifest=await json(guide,'agents/agent-manifest.json');
 requirePublication(dst,callerManifest,callerNetworks,index,true);
@@ -138,7 +175,9 @@ assert.equal(cfg.vars.SUTRA_ENABLE_INFERENCE,'false');
 assert.ok(!cfg.routes&&!cfg.assets&&!cfg.workers_dev&&!cfg.preview_urls);
 const guideHeaders=(await read(guide,'_headers')).toString();
 assert.match(guideHeaders,/\/agents\/\*\n  Access-Control-Allow-Origin: \*/);
-assert.equal((guideHeaders.match(/Access-Control-Allow-Origin/g)||[]).length,1);
+assert.match(guideHeaders,/\/\.well-known\/sutra-knowledge\.json\n  Access-Control-Allow-Origin: \*/);
+assert.match(guideHeaders,/\/knowledge\/\*\n  Access-Control-Allow-Origin: \*/);
+assert.equal((guideHeaders.match(/Access-Control-Allow-Origin/g)||[]).length,3);
 assert.doesNotMatch(guideHeaders,/Access-Control-Allow-Credentials/);
 for(const name of ['index.html','agents/agent-manifest.json','agents/checklist.network.json','agents/links.json'])assert.ok(peer.includes(name),name);
 for(const files of [dst,peer])for(const f of files){assert.ok(!/(^|\/)(\.env(?:\.|$)|node_modules|\.git|functions|\.wrangler)(\/|$)/.test(f));assert.ok(!/\.(pem|key|p12)$/i.test(f));}

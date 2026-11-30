@@ -9,3 +9,9 @@
 
 /agents/*
   Access-Control-Allow-Origin: *
+
+/.well-known/sutra-knowledge.json
+  Access-Control-Allow-Origin: *
+
+/knowledge/*
+  Access-Control-Allow-Origin: *

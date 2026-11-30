@@ -1,4 +1,6 @@
-# SUTRA — Devpost pre-release gates and award strategy
+# SUTRA — Devpost pre-release evidence register
+
+> **HISTORICAL RELEASE AUDIT, NOT AN EXECUTION QUEUE.** Current Devpost conformance, judging, UI and submission work is compiled in [MASTER-CHECKLIST.md](MASTER-CHECKLIST.md). Retain this document for detailed threat/evidence history and exact prior observations; do not create a second active checklist from it.
 
 **Audit date:** 2026-11-27. **Decision: NO-GO for production connection/cutover.**
 **Target:** Cognizant Open Agentic Web Challenge; one canonical SUTRA product.

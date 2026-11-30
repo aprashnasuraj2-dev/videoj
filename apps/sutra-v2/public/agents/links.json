@@ -2,10 +2,10 @@
   "version": 1,
   "networks": {
     "peer_investigation": {
-      "guide_peer": "https://sutra-guide.aafnaipatro.com/agents/checklist"
+      "guide_peer": "https://sutra-guide-hul.pages.dev/agents/checklist"
     },
     "sutra": {
-      "guide_peer": "https://sutra-guide.aafnaipatro.com/agents/checklist"
+      "guide_peer": "https://sutra-guide-hul.pages.dev/agents/checklist"
     }
   }
 }

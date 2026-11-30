@@ -8,7 +8,7 @@ import {SITE_TOOLS_REF} from '../../../packages/sutra-runtime/site-tools.js';
 import {readBoundedResponse,isFullJson} from '../../../packages/sutra-runtime/bounded-response.js';
 import {parseUniqueJson} from '../../../packages/sutra-runtime/strict-json.js';
 import {createProviderAdapter} from '../../../packages/sutra-inference/client.js';
-const GUIDE_ORIGIN='https://sutra-guide.aafnaipatro.com';
+const GUIDE_ORIGIN='https://sutra-guide-hul.pages.dev';
 const peerLimits=Object.freeze({maxDepth:3,maxAgents:3,maxModelCalls:6,maxSteps:3,concurrency:1,timeoutMs:60000,maxOutputChars:12000,maxToolCalls:6,maxContextBytes:32768});
 const defaultLimits=Object.freeze({maxDepth:2,maxAgents:2,maxModelCalls:4,maxSteps:3,concurrency:1,timeoutMs:60000,maxOutputChars:12000,maxToolCalls:4,maxContextBytes:32768});
 const canonicalLimits=Object.freeze({maxDepth:4,maxAgents:12,maxModelCalls:20,maxSteps:8,concurrency:2,timeoutMs:60000,maxOutputChars:16000,maxToolCalls:20,maxContextBytes:65536});
@@ -97,7 +97,7 @@ export async function prepareBrowserInvestigation({origin,objective,selection,ge
    }
    if(canonical){
     for(const role of canonicalRoles)if(!result.events.some(e=>e.kind==='agent'&&e.phase==='end'&&e.agent===role&&e.status==='ok'))fail('BROWSER_ROLE_COVERAGE');
-    const grounded=result.events.some(e=>e.kind==='tool'&&e.phase==='end'&&['mcp_website_read_workspace','mcp_website_review_living_version','mcp_website_get_sutra_capabilities'].includes(e.tool)&&e.status==='ok');
+    const grounded=result.events.some(e=>e.kind==='tool'&&e.phase==='end'&&['mcp_website_read_workspace','mcp_website_review_living_version','mcp_website_get_sutra_capabilities','mcp_website_list_knowledge_links','mcp_website_inspect_knowledge_link'].includes(e.tool)&&e.status==='ok');
     if(!grounded)fail('BROWSER_SITE_GROUNDING_MISSING');
     const coordinatorStart=result.events.findIndex(e=>e.kind==='agent'&&e.phase==='start'&&e.agent==='coordinator');
     const specialistEnds=canonicalRoles.slice(1,5).map(role=>result.events.findIndex(e=>e.kind==='agent'&&e.phase==='end'&&e.agent===role&&e.status==='ok'));

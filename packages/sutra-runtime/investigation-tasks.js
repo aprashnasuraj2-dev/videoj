@@ -47,13 +47,14 @@ function copyTaskArtifact(value){
  return copy(value,0);
 }
 
-export async function runTaskGraph({tasks,handlers,runId,version,concurrency=2,maxPerAgent=concurrency,timeoutMs=30000,signal,onEvent,onExecutionEvent,executionOrigin='host-task',sealArtifact,maxNewTasks,recovery,recoveryProfile,recoveryPrincipalPin,assertCurrent=()=>{}}={}){
+export async function runTaskGraph({tasks,handlers,runId,version,concurrency=2,maxPerAgent=concurrency,timeoutMs=30000,signal,onEvent,onExecutionEvent,executionOrigin='host-task',sealArtifact,maxNewTasks,recovery,recoveryProfile,recoveryPrincipalPin,recoveryAuthorityGeneration,assertCurrent=()=>{}}={}){
  if(!taskId(runId)||typeof version!=='string'||!version.length||version.length>128||!/^[A-Za-z0-9:_-]+$/.test(version)||!Number.isSafeInteger(concurrency)||concurrency<1||concurrency>8||!Number.isSafeInteger(maxPerAgent)||maxPerAgent<1||maxPerAgent>8||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>60000||typeof assertCurrent!=='function'||onEvent!==undefined&&typeof onEvent!=='function'||onExecutionEvent!==undefined&&typeof onExecutionEvent!=='function'||!['host-task','deterministic','authorized-provider'].includes(executionOrigin)||sealArtifact!==undefined&&typeof sealArtifact!=='function')taskFail('CONFIG');
  if((maxNewTasks!==undefined||recovery!==undefined)&&(executionOrigin!=='deterministic'||typeof sealArtifact!=='function'||typeof recoveryProfile!=='string'))taskFail('RECOVERY_CONFIG');
  if(recoveryPrincipalPin!==undefined&&(executionOrigin!=='deterministic'||typeof recoveryPrincipalPin!=='string'||!/^sha256:[a-f0-9]{64}$/.test(recoveryPrincipalPin)))taskFail('RECOVERY_PRINCIPAL');
+ if(recoveryAuthorityGeneration!==undefined&&(recoveryPrincipalPin===undefined||!Number.isSafeInteger(recoveryAuthorityGeneration)||recoveryAuthorityGeneration<1||recoveryAuthorityGeneration>2147483647))taskFail('RECOVERY_AUTHORITY');
  if(maxNewTasks!==undefined&&(!Number.isSafeInteger(maxNewTasks)||maxNewTasks<1||maxNewTasks>64))taskFail('RECOVERY_CONFIG');
  const {order,registry}=compileTaskGraph(tasks,handlers),controller=new AbortController(),states=new Map(order.map(t=>[t.id,'queued'])),artifacts=new Map(),running=new Map(),agentActive=new Map();
- const retained=recovery===undefined?null:consumeTaskRecovery(recovery,{version,runId,recoveryProfile,manifest:order,principalPin:recoveryPrincipalPin});
+ const retained=recovery===undefined?null:consumeTaskRecovery(recovery,{version,runId,recoveryProfile,manifest:order,principalPin:recoveryPrincipalPin,authorityGeneration:recoveryAuthorityGeneration});
  let sequence=0,stopReason=null,scheduled=0;
  const emitter=onExecutionEvent?createExecutionEmitter({runId,version,origin:executionOrigin,publish:onExecutionEvent}):null;
  emitter?.emit('run.open',{tasks:order});
@@ -114,6 +115,6 @@ export async function runTaskGraph({tasks,handlers,runId,version,concurrency=2,m
   if(stopReason){for(const task of order)if(['queued','scheduled','executing','validating'].includes(states.get(task.id)))emit(task,'cancelled');}
   // Stale/cancelled runs return metadata only, not previously admitted partial artifacts.
   const status=stopReason??(order.every(t=>states.get(t.id)==='completed')?'completed':order.some(t=>states.get(t.id)==='queued')?'paused':'partial');emitter?.emit('run.close',{status});
-  return bindRecoveryResultPrincipal(Object.freeze({runId,version,status,tasks:Object.freeze(order.map(t=>Object.freeze({id:t.id,agentId:t.agentId,kind:t.kind,status:states.get(t.id)}))),artifacts:Object.freeze(stopReason?[]:order.filter(t=>artifacts.has(t.id)).map(t=>artifacts.get(t.id)))}),recoveryPrincipalPin);
+  return bindRecoveryResultPrincipal(Object.freeze({runId,version,status,tasks:Object.freeze(order.map(t=>Object.freeze({id:t.id,agentId:t.agentId,kind:t.kind,status:states.get(t.id)}))),artifacts:Object.freeze(stopReason?[]:order.filter(t=>artifacts.has(t.id)).map(t=>artifacts.get(t.id)))}),recoveryPrincipalPin,recoveryAuthorityGeneration);
  }finally{clearTimeout(timer);controller.signal.removeEventListener('abort',wake);signal?.removeEventListener('abort',external);}
 }

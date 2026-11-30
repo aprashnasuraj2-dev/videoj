@@ -253,3 +253,27 @@ test('Event Horizon migration inventory is exact-mapped without waiving adjacent
  assert.ok(r.requiredWorkflows.includes('Validate SUTRA knowledge kernel'));
  assert.deepEqual(classifyChangedFiles(['docs/sutra-v2/event-horizon-migration-inventory-unreviewed.json'],map).unmapped,['docs/sutra-v2/event-horizon-migration-inventory-unreviewed.json']);
 });
+
+
+test('evidence receipt ledger tools explicitly require knowledge verification',()=>{
+ const r=classifyChangedFiles(["docs/sutra-v2/tools/evidence-delta.mjs","docs/sutra-v2/tools/evidence-delta.test.mjs","docs/sutra-v2/tools/verify-evidence-delta-ci.mjs"],map);assert.deepEqual(r.unmapped,[]);assert.deepEqual(r.affectedSuites,['v2-knowledge-verification']);assert.ok(r.requiredWorkflows.includes('Validate SUTRA knowledge kernel'));
+ assert.deepEqual(classifyChangedFiles(['docs/sutra-v2/tools/unreviewed-ledger.mjs'],map).unmapped,['docs/sutra-v2/tools/unreviewed-ledger.mjs']);
+});
+
+test('retained OCR package metadata requires exact kernel verification',()=>{const r=classifyChangedFiles(['docs/sutra-v2/evaluation/ocr-npm-metadata.json'],map);assert.deepEqual(r.unmapped,[]);assert.ok(r.requiredWorkflows.includes('Validate SUTRA knowledge kernel'));});
+
+test('Corrigible Knowledge publisher tooling is mapped to publication, security and v2 knowledge verification',()=>{
+ const r=classifyChangedFiles(['tools/sutra-knowledge-publisher/check.mjs','tools/sutra-knowledge-publisher/check.test.mjs'],map);
+ assert.deepEqual(r.unmapped,[]);
+ for(const id of ['publication-integrity','security-boundary','v2-knowledge-verification'])assert.ok(r.affectedSuites.includes(id),id);
+ for(const workflow of ['Validate SUTRA publisher starter','Validate SUTRA Open Kit candidate','Validate SUTRA Cloudflare ingress','Validate SUTRA knowledge kernel'])assert.ok(r.requiredWorkflows.includes(workflow),workflow);
+});
+
+
+test('conformance, reconciliation and dated public interop evidence are exact-mapped without waiving adjacent files',()=>{
+ const files=['docs/sutra-v2/agentic-web-upstream.json','docs/sutra-v2/master-reconciliation.json','docs/sutra-v2/evidence/PUBLIC-INTEROP-2026-11-30.json'];
+ const r=classifyChangedFiles(files,map);assert.deepEqual(r.unmapped,[]);assert.deepEqual(r.affectedSuites,['v2-knowledge-verification']);
+ assert.ok(r.requiredWorkflows.includes('Validate SUTRA knowledge kernel'));assert.deepEqual(r.invalidatedMetrics,[]);
+ assert.deepEqual(classifyChangedFiles(['docs/sutra-v2/conformance-unreviewed.json'],map).unmapped,['docs/sutra-v2/conformance-unreviewed.json']);
+ assert.deepEqual(classifyChangedFiles(['docs/sutra-v2/evidence/public-interop-unreviewed.json'],map).unmapped,['docs/sutra-v2/evidence/public-interop-unreviewed.json']);
+});

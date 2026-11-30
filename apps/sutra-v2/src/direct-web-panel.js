@@ -1,5 +1,7 @@
 // Model-free, user-initiated access to the same approved local SUTRA web tool.
 import {prepareWebSourceCandidate} from './web-source-handoff.js';
+import {acquireBrowserPublicUrl,searchBrowserWikipedia,readBrowserWikipedia,previewBrowserWebContact,BROWSER_PUBLIC_WEB_CAPABILITIES} from './browser-public-web.js';
+import {prepareBrowserWebSourceCandidate} from './browser-web-source-handoff.js';
 // The host, not untrusted browser/model content, decides actor = "user".
 const E=(tag,value,cls)=>{const el=document.createElement(tag);if(value!==undefined)el.textContent=value;if(cls)el.className=cls;return el;};
 const button=(id,label)=>{const b=E('button',label,'orb-button');b.id=id;b.type='button';return b;};
@@ -33,6 +35,51 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
  const output=E('div',undefined,'orb-list');output.id='orb-direct-web-result';
  box.append(intro,field('Operation',mode),field('Public source URL or search query',resource),field('Search provider',backend),renderField,controls,approval,plan,status,output);
  root.append(box);
+
+ // Static-Pages fallback: browser-owned, credentialless CORS acquisition.
+ // Every external GET has an exact preview and fresh explicit approval.
+ let browserPlan=null,browserResult=null,browserController=null,browserEpoch=0;
+ const browserBox=E('details',undefined,'orb-event');browserBox.id='orb-browser-web';
+ browserBox.append(E('summary','Browser-only public web access — works on static Pages'));
+ const browserIntro=E('p','Zero-server mode. Read an exact CORS-enabled public HTTPS resource, or search the English Wikipedia API. Wikipedia coverage is explicitly limited and is not general web search. No credentials, cookies, proxy, model call or automatic evidence admission.','orb-muted');
+ const browserMode=E('select');browserMode.id='orb-browser-web-mode';for(const [value,label] of [['fetch','Read exact public URL'],['search','Search Wikipedia (limited-domain)']]){const o=E('option',label);o.value=value;browserMode.append(o);}
+ const browserInput=E('input');browserInput.id='orb-browser-web-input';browserInput.type='text';browserInput.maxLength=1200;browserInput.placeholder='https://example.org/public.txt';
+ const browserPreview=button('orb-browser-web-preview','Review exact browser contact'),browserRun=button('orb-browser-web-run','Approve and run once'),browserCancel=button('orb-browser-web-cancel','Cancel browser read'),browserExport=button('orb-browser-web-export','Export browser source JSON');
+ const browserApprove=E('input');browserApprove.type='checkbox';browserApprove.id='orb-browser-web-approve';
+ const browserApproval=field('I approve this exact displayed external GET once.',browserApprove);
+ const browserContact=E('div',undefined,'orb-event');browserContact.id='orb-browser-web-contact';browserContact.hidden=true;
+ const browserStatus=E('p','No browser external request has been approved.','orb-muted');browserStatus.id='orb-browser-web-status';browserStatus.setAttribute('role','status');
+ const browserOutput=E('div',undefined,'orb-list');browserOutput.id='orb-browser-web-result';
+ const browserControls=E('div',undefined,'orb-controls');browserControls.append(browserPreview,browserRun,browserCancel,browserExport);
+ browserBox.append(browserIntro,field('Browser operation',browserMode),field('Exact public URL or search query',browserInput),browserControls,browserApproval,browserContact,browserStatus,browserOutput);
+ box.append(browserBox);
+ const browserReason=e=>typeof e?.code==='string'&&/^[A-Z_]{1,80}$/.test(e.code)?e.code:typeof e?.message==='string'&&/^[A-Z_]{1,80}$/.test(e.message)?e.message:'BROWSER_WEB_UNAVAILABLE';
+ function browserSync(){const active=!!browserController;browserPreview.disabled=active||!browserInput.value.trim();browserRun.disabled=active||!browserPlan||!browserApprove.checked;browserCancel.disabled=!active;browserExport.disabled=!browserResult;browserMode.disabled=active;browserInput.disabled=active;browserApprove.disabled=active||!browserPlan;}
+ function clearBrowserPlan({keepResult=false}={}){if(browserController)return;browserEpoch++;browserPlan=null;browserApprove.checked=false;browserContact.hidden=true;browserContact.replaceChildren();if(!keepResult){browserResult=null;browserOutput.replaceChildren();}browserStatus.textContent='Review an exact browser contact before any external request.';browserSync();}
+ function showBrowserContact(plan){browserPlan=plan;browserApprove.checked=false;browserContact.hidden=false;browserContact.replaceChildren(E('h3','Exact browser contact'),E('p','Destination: '+plan.destination),E('p',plan.resource),E('p',plan.disclosure),E('small','GET only · credentials omitted · redirects refused · maximum '+Math.round(BROWSER_PUBLIC_WEB_CAPABILITIES.maxResponseBytes/1024)+' KiB response','orb-muted'));browserStatus.textContent='No request sent. Approve this exact GET once to continue.';browserSync();}
+ function browserSourceView(source){
+  browserResult=source;browserOutput.replaceChildren(E('h3','Browser-retrieved source — unverified'),E('p',source.qualification,'orb-muted'),E('p','Requested: '));browserOutput.lastChild.append(link(source.requestedUrl));
+  const final=E('p','Retrieved: ');final.append(link(source.finalUrl));browserOutput.append(final,E('small',source.retrievedAt+' · '+source.parser+' · raw '+source.rawDigest+' · extracted '+source.textDigest,'orb-muted'),E('pre',source.text.slice(0,3500)+(source.text.length>3500?'\n… preview truncated; export retains the bounded extraction.':'')));
+  if(typeof stageSource==='function'){
+   const stage=button('orb-browser-web-stage','Review exact extraction in evidence form'),note=E('p','No claim or quantity is admitted automatically.','orb-muted');
+   const eligible=source.text.length<=16384&&new TextEncoder().encode(source.text).length<=16384;stage.disabled=!eligible;
+   stage.onclick=async()=>{if(stage.disabled||browserResult!==source)return;stage.disabled=true;try{const candidate=await prepareBrowserWebSourceCandidate(source);note.textContent=stageSource(candidate)?'Exact browser extraction staged with acquisition provenance. Review and explicitly add it.':'Staging refused by the current workspace state.';}catch{note.textContent='Staging refused: browser source provenance did not validate.';}finally{stage.disabled=!eligible;}};browserOutput.append(stage,note);
+  }
+  browserExport.disabled=false;
+ }
+ function browserDiscoveryView(discovery){
+  browserResult=discovery;browserOutput.replaceChildren(E('h3','Discovery results — not evidence'),E('p',discovery.coverage,'orb-muted'),E('p',discovery.qualification,'orb-muted'));
+  for(const source of discovery.results){const card=E('article',undefined,'orb-event'),read=button('orb-browser-read-'+source.pageId,'Review retrieval of this page');card.append(E('strong',source.title),E('p',source.snippet),E('p',source.url),read);read.onclick=()=>{try{showBrowserContact({...previewBrowserWebContact({operation:'read',source}),source});browserStatus.textContent='Page discovered only. Review and approve the exact API read; no page text has been retrieved yet.';}catch(e){browserStatus.textContent='Read preview refused: '+browserReason(e);}};browserOutput.append(card);}
+  browserExport.disabled=false;
+ }
+ browserMode.onchange=()=>{browserInput.placeholder=browserMode.value==='search'?'Search terms for English Wikipedia':'https://example.org/public.txt';clearBrowserPlan();};
+ browserInput.oninput=()=>clearBrowserPlan();
+ browserPreview.onclick=()=>{if(browserPreview.disabled)return;try{showBrowserContact(previewBrowserWebContact({operation:browserMode.value,resource:browserInput.value.trim()}));}catch(e){browserPlan=null;browserStatus.textContent='Browser contact preview refused: '+browserReason(e)+'.';browserSync();}};
+ browserApprove.onchange=browserSync;
+ browserRun.onclick=async()=>{if(browserRun.disabled||!browserPlan)return;const ticket=++browserEpoch,plan=browserPlan;browserPlan=null;browserApprove.checked=false;browserController=new AbortController();browserSync();browserStatus.textContent='Running one approved credentialless browser GET…';try{let result;if(plan.operation==='fetch')result=await acquireBrowserPublicUrl(browserInput.value.trim(),{signal:browserController.signal});else if(plan.operation==='search')result=await searchBrowserWikipedia(browserInput.value.trim(),{signal:browserController.signal});else result=await readBrowserWikipedia(plan.source,{signal:browserController.signal});if(ticket!==browserEpoch)return;if(plan.operation==='search')browserDiscoveryView(result);else browserSourceView(result);browserStatus.textContent='Approved browser operation completed. Result remains unverified.';}catch(e){if(ticket===browserEpoch)browserStatus.textContent='Browser operation refused or unavailable: '+browserReason(e)+'. No completed evidence claimed.';}finally{if(ticket===browserEpoch){browserController=null;browserContact.hidden=true;browserContact.replaceChildren();browserSync();}}};
+ browserCancel.onclick=()=>{browserController?.abort();browserStatus.textContent='Browser cancellation requested; no completed result will be admitted.';};
+ browserExport.onclick=()=>{if(browserResult&&saveFile)saveFile(JSON.stringify(browserResult,null,2),browserResult.schema==='sutra-browser-source/v1'?'sutra-browser-source.json':'sutra-browser-discovery.json');};
+ browserSync();
  function sync(){
   const fetchMode=mode.value==='fetch';backend.parentElement.hidden=fetchMode;renderField.hidden=!fetchMode||cap?.jsRendering!=='local_experimental';
   prepare.disabled=busy||running||!resource.value.trim();auto.disabled=prepare.disabled;start.disabled=busy||running||!preview||!approve.checked;cancel.disabled=!running;
@@ -169,5 +216,5 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
  };
  download.onclick=()=>{if(report&&saveFile)saveFile(JSON.stringify(report,null,2),'sutra-approved-web-access.json');};
  sync();
- return Object.freeze({element:box,close(){closed=true;clearTimeout(timer);epoch++;}});
+ return Object.freeze({element:box,close(){closed=true;clearTimeout(timer);browserController?.abort();browserEpoch++;epoch++;}});
 }

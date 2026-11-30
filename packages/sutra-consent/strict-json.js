@@ -2,7 +2,8 @@
 // A bounded scanner rejects ambiguity and excessive nesting before returning the
 // platform parser's ordinary JSON data. No eval, coercion or object callbacks.
 export function parseUniqueJson(text,{maxChars=65536,maxDepth=32}={}){
- const invalid=()=>{throw new SyntaxError('Invalid, ambiguous or excessive JSON.');};
+ const invalid=()=>{const e=new SyntaxError('Invalid, ambiguous or excessive JSON.');e.code='STRICT_JSON_INVALID';throw e;};
+ const parse=value=>{try{return JSON.parse(value);}catch(e){if(e instanceof SyntaxError)invalid();throw e;}};
  if(typeof text!=='string'||!Number.isSafeInteger(maxChars)||maxChars<1||maxChars>262144||
   !Number.isSafeInteger(maxDepth)||maxDepth<1||maxDepth>64||text.length>maxChars)invalid();
  let i=0;
@@ -12,7 +13,7 @@ export function parseUniqueJson(text,{maxChars=65536,maxDepth=32}={}){
   const start=i++;
   while(i<text.length){
    const ch=text[i++];
-   if(ch==='"')return JSON.parse(text.slice(start,i));
+   if(ch==='"')return parse(text.slice(start,i));
    if(ch==='\\')i++;
   }
   invalid();
@@ -40,5 +41,5 @@ export function parseUniqueJson(text,{maxChars=65536,maxDepth=32}={}){
   if(!result)invalid();i=primitive.lastIndex;
  }
  value(0);white();if(i!==text.length)invalid();
- return JSON.parse(text);
+ return parse(text);
 }

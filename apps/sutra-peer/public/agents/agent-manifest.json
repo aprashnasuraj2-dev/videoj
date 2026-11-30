@@ -8,6 +8,15 @@
     }
   ],
   "allowed_peers": [],
-  "peer_policy": {"mode": "closed"},
-  "deployment": {"mode": "static"}
+  "peer_policy": {
+    "mode": "closed"
+  },
+  "deployment": {
+    "mode": "static"
+  },
+  "knowledge": {
+    "profile": "sutra-knowledge-link/v1",
+    "index": "/.well-known/sutra-knowledge.json",
+    "authority": "NONE"
+  }
 }

@@ -2,12 +2,13 @@ name: Validate SUTRA knowledge kernel
 on:
   push:
     branches: ['main']
-    paths: ['apps/sutra-v2/**', 'packages/sutra-knowledge/**', 'packages/sutra-runtime/**', 'packages/sutra-inference/**', 'services/sutra-api/**', 'packages/sutra-evidence/**', 'packages/sutra-content-profile/**', 'packages/sutra-source-tools/**', 'apps/sutra/public/content/**', 'apps/sutra/public/transcripts/**', 'apps/sutra/public/media/timing-fixture.mp4', 'apps/sutra/src/seek-policy.js', 'apps/sutra/package.json', 'apps/sutra/package-lock.json', 'apps/sutra-peer/package-lock.json', 'packages/sutra-consent/**', 'packages/sutra-consent/strict-json.js', '.github/workflows/sutra-v2-knowledge.yml', 'docs/sutra-v2/**']
+    paths: ['apps/sutra-v2/**', 'packages/sutra-knowledge/**', 'packages/sutra-runtime/**', 'packages/sutra-inference/**', 'services/sutra-api/**', 'packages/sutra-evidence/**', 'packages/sutra-content-profile/**', 'packages/sutra-source-tools/**', 'apps/sutra/public/content/**', 'apps/sutra/public/transcripts/**', 'apps/sutra/public/media/timing-fixture.mp4', 'apps/sutra/src/seek-policy.js', 'apps/sutra/package.json', 'apps/sutra/package-lock.json', 'apps/sutra-peer/package-lock.json', 'packages/sutra-consent/**', 'packages/sutra-consent/strict-json.js', '.github/workflows/sutra-v2-knowledge.yml', 'docs/sutra-v2/**', 'tools/sutra-knowledge-publisher/**']
   pull_request:
-    branches: ['main']
-    paths: ['apps/sutra-v2/**', 'packages/sutra-knowledge/**', 'packages/sutra-runtime/**', 'packages/sutra-inference/**', 'services/sutra-api/**', 'packages/sutra-evidence/**', 'packages/sutra-content-profile/**', 'packages/sutra-source-tools/**', 'apps/sutra/public/content/**', 'apps/sutra/public/transcripts/**', 'apps/sutra/public/media/timing-fixture.mp4', 'apps/sutra/src/seek-policy.js', 'apps/sutra/package.json', 'apps/sutra/package-lock.json', 'apps/sutra-peer/package-lock.json', 'packages/sutra-consent/**', 'packages/sutra-consent/strict-json.js', '.github/workflows/sutra-v2-knowledge.yml', 'docs/sutra-v2/**']
+    branches: ['main', 'sutra/master-investigation-ui']
+    paths: ['apps/sutra-v2/**', 'packages/sutra-knowledge/**', 'packages/sutra-runtime/**', 'packages/sutra-inference/**', 'services/sutra-api/**', 'packages/sutra-evidence/**', 'packages/sutra-content-profile/**', 'packages/sutra-source-tools/**', 'apps/sutra/public/content/**', 'apps/sutra/public/transcripts/**', 'apps/sutra/public/media/timing-fixture.mp4', 'apps/sutra/src/seek-policy.js', 'apps/sutra/package.json', 'apps/sutra/package-lock.json', 'apps/sutra-peer/package-lock.json', 'packages/sutra-consent/**', 'packages/sutra-consent/strict-json.js', '.github/workflows/sutra-v2-knowledge.yml', 'docs/sutra-v2/**', 'tools/sutra-knowledge-publisher/**'
 permissions:
   contents: read
+  actions: read
 jobs:
   dependency-audit:
     runs-on: ubuntu-latest
@@ -48,15 +49,53 @@ jobs:
         env:
           EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
-      - name: Audit sole V2 execution queue
-        run: node --test docs/sutra-v2/tools/checklist.test.mjs
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Acceptance hardening regressions
+        run: node --test packages/sutra-knowledge/test/clarification-plan.test.mjs packages/sutra-knowledge/test/specialist-extract-review.test.mjs packages/sutra-knowledge/test/empirical-profile.test.mjs packages/sutra-knowledge/test/release-evidence-promotion.test.mjs packages/sutra-knowledge/test/paired-benchmark.test.mjs packages/sutra-knowledge/test/benchmark-reproducibility.test.mjs packages/sutra-knowledge/test/specialist-nl-pilot.test.mjs packages/sutra-knowledge/test/acceptance-pathways-and-review.test.mjs packages/sutra-knowledge/test/acceptance-corpus-economics-learner.test.mjs tools/sutra-evaluation/reproducible-build.test.mjs packages/sutra-knowledge/test/public-research-journeys.test.mjs packages/sutra-knowledge/test/statistical-power.test.mjs docs/sutra-v2/tools/evidence-delta.test.mjs packages/sutra-knowledge/test/matched-direct-comparison.test.mjs apps/sutra-v2/test/reviewed-operation-state.test.mjs packages/sutra-knowledge/test/integrated-performance-repeat.test.mjs packages/sutra-knowledge/test/npm-lock-metadata.test.mjs packages/sutra-inference/test/budget-ledger.test.mjs packages/sutra-inference/test/shared-resource-authority.test.mjs
+      - name: Verify Corrigible Knowledge publication and publisher checker
+        run: |
+          node --test tools/sutra-knowledge-publisher/check.test.mjs
+          node apps/sutra-v2/build.mjs
+          node tools/sutra-knowledge-publisher/check.mjs apps/sutra-v2/dist > "$RUNNER_TEMP/sutra-knowledge-publication-check.json"
+          cat "$RUNNER_TEMP/sutra-knowledge-publication-check.json"
+      - name: Execute matched independent arithmetic baseline
+        run: node packages/sutra-knowledge/evaluation/matched-direct-comparison.mjs > "$RUNNER_TEMP/sutra-matched-direct-comparison.json"
+      - name: Independently replay complete frozen finance and engineering investigations
+        run: |
+          node packages/sutra-knowledge/evaluation/public-research-journey-export.mjs > "$RUNNER_TEMP/sutra-public-research-journeys.json"
+          python3 packages/sutra-knowledge/reference/verify_public_research_journeys.py "$RUNNER_TEMP/sutra-public-research-journeys.json" | tee "$RUNNER_TEMP/sutra-public-research-journeys-independent.json"
+      - name: Audit sole V2 execution queue
+        if: always()
+        run: node --test docs/sutra-v2/tools/checklist.test.mjs
+      - name: Independently verify bounded statistical power profile
+        run: |
+          node --input-type=module -e 'import {planTwoGroupPower as p} from "./packages/sutra-knowledge/statistical-power.js";console.log(JSON.stringify([p({effect:.5,sd:1}),p({effect:.2,sd:1}),p({effect:1,sd:2,multiplicity:4,attrition:.2}),p({effect:.8,sd:1,targetPower:.9})]))' > "$RUNNER_TEMP/sutra-power-profile.json"
+          python3 packages/sutra-knowledge/reference/verify_statistical_power.py "$RUNNER_TEMP/sutra-power-profile.json"
+      - name: Verify new job-linked evidence receipts against GitHub
+        if: github.event_name == 'pull_request' && github.base_ref == 'sutra/master-investigation-ui'
+        env:
+          BASE_REVISION: ${{ github.event.pull_request.base.sha }}
+          EXPECTED_REVISION: ${{ github.event.pull_request.head.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node docs/sutra-v2/tools/verify-evidence-delta-ci.mjs "$RUNNER_TEMP/sutra-evidence-delta.json"
+      - name: Retain evidence-delta and power-profile reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-acceptance-ledger-reports
+          path: |
+            ${{ runner.temp }}/sutra-evidence-delta.json
+            ${{ runner.temp }}/sutra-power-profile.json
+            ${{ runner.temp }}/sutra-matched-direct-comparison.json
+            ${{ runner.temp }}/sutra-public-research-journeys.json
+            ${{ runner.temp }}/sutra-public-research-journeys-independent.json
+          if-no-files-found: warn
       - name: Validate executable SUTRA v2 threat model coverage
         run: node docs/sutra/tools/threat-model-check.mjs
       - name: Verify typed investigation task runtime
-        run: node --test packages/sutra-runtime/test/investigation-tasks.test.mjs packages/sutra-runtime/test/execution-events.test.mjs packages/sutra-runtime/test/outcome-state.test.mjs packages/sutra-runtime/test/authority-recovery-boundary.test.mjs packages/sutra-runtime/test/investigation-stress.test.mjs
+        run: node --test packages/sutra-runtime/test/investigation-tasks.test.mjs packages/sutra-runtime/test/execution-events.test.mjs packages/sutra-runtime/test/outcome-state.test.mjs packages/sutra-runtime/test/authority-recovery-boundary.test.mjs packages/sutra-runtime/test/resource-governance.test.mjs packages/sutra-runtime/test/external-network-explorer.test.mjs packages/sutra-runtime/test/investigation-stress.test.mjs
       - name: Run bounded inference and opaque credential boundary tests
         env:
           SUTRA_PROVIDER_HISTORY_OUTPUT: ${{ runner.temp }}/sutra-provider-result-history
@@ -162,6 +201,10 @@ jobs:
         env:
           SUTRA_BENCHMARK_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
         run: node packages/sutra-knowledge/evaluation/integrated-system-performance.mjs
+      - name: Repeat integrated system performance in nine fresh processes
+        env:
+          SUTRA_BENCHMARK_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node packages/sutra-knowledge/evaluation/integrated-performance-repeat.mjs apps/sutra-v2/test-output/integrated-performance-repeat.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -181,6 +224,7 @@ jobs:
             sutra-external-human-evidence-matrix.json
             sutra-semantic-performance.json
             apps/sutra-v2/test-output/integrated-system-performance.json
+            apps/sutra-v2/test-output/integrated-performance-repeat.json
           if-no-files-found: error
       - name: Run full JavaScript knowledge regression before external formal dependency
         env:
@@ -347,8 +391,8 @@ jobs:
             sutra-v2-bridge-traces/
             sutra-v2-bridge-refinement.json
   browser:
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
         with:
@@ -359,18 +403,41 @@ jobs:
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: '24.22.3'
           cache: npm
           cache-dependency-path: apps/sutra-v2/package-lock.json
       - name: Preflight browser journey syntax before dependencies and build
         run: node --check apps/sutra-v2/test/browser.cjs
       - run: npm ci --prefix apps/sutra-v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.12'
+      - name: Install exact Rust WASM toolchain
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
+          echo 'RUSTUP_TOOLCHAIN=1.100.0' >> "$GITHUB_ENV"
       - name: Build isolated Rust WebAssembly support engine and canonical SUTRA v2 browser artifact
         run: |
           rustc --version
-          rustup target add wasm32-unknown-unknown
           node apps/sutra-v2/build.mjs
           node --test apps/sutra-v2/test/build-contract.test.mjs
+      - name: Execute exact WASM resource and independent finite-set oracle
+        run: |
+          PIN="$(sed -n "s/.*'\([0-9a-f]\{64\}\)'.*/\1/p" apps/sutra-v2/src/generated-support-pin.js)"
+          timeout 60s node tools/sutra-evaluation/verify-wasm-resource.mjs apps/sutra-v2/dist/support-lattice.wasm "$PIN" "$RUNNER_TEMP/sutra-wasm-resource.json"
+      - name: Compare two clean exact-revision product builds
+        env:
+          EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node tools/sutra-evaluation/reproducible-build.mjs "$EXPECTED_REVISION" "$RUNNER_TEMP/sutra-build-repro.json"
+      - name: Retain build and resource evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-build-resource-evidence
+          path: |
+            ${{ runner.temp }}/sutra-wasm-resource.json
+            ${{ runner.temp }}/sutra-build-repro.json
+          if-no-files-found: warn
       - run: node packages/sutra-runtime/verify-vendor.mjs
       - run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
       - name: Check guided route against actual replayed investigation states

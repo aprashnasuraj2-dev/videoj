@@ -6,7 +6,10 @@ on:
       - 'services/sutra-api/**'
       - 'apps/sutra/**'
       - 'apps/sutra-v2/**'
-      - 'packages/sutra-knowledge/support-lattice/**'
+      - 'package.json'
+      - 'packages/sutra-knowledge/**'
+      - 'packages/sutra-runtime/**'
+      - 'packages/sutra-consent/**'
       - 'apps/sutra-peer/**'
       - '.github/workflows/sutra-cloudflare-ingress.yml'
   workflow_dispatch:
@@ -108,3 +111,52 @@ jobs:
           name: sutra-public-observation
           path: ${{ runner.temp }}/sutra-public-observation.json
           retention-days: 7
+
+  pages-root-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Execute exact owner-facing Pages build command from clean checkout
+        env:
+          SUTRA_PROVIDER_KEY: SUTRA_BUILD_SECRET_CANARY_ROOT0000000000000000000001
+          VITE_SUTRA_BUILD_SECRET_CANARY: SUTRA_BUILD_SECRET_CANARY_ROOTVITE0000000000000000001
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -d apps/sutra-v2/node_modules
+          npm run build:pages
+          test -s apps/sutra-v2/dist/release-inventory.json
+          node -e "const x=require('fs').readFileSync('apps/sutra-v2/dist/release-inventory.json','utf8'); const j=JSON.parse(x); if(j.schema!=='sutra-release-inventory/v1'||!j.files.length) process.exit(1); console.log(JSON.stringify({files:j.files.length,inventory:j.schema}))"
+      - name: Checkout pinned Open Agentic Web validator
+        uses: actions/checkout@v4
+        with:
+          repository: cognizant-ai-labs/agentic-web
+          ref: 90d561d6185d3b5625f9d8055da4d259074af745
+          path: .agentic-web-validator
+      - name: Validate built public agent surface as an independent caller
+        shell: bash
+        run: |
+          set -euo pipefail
+          node .agentic-web-validator/skills/agentify-website/scripts/serve_site.mjs apps/sutra-v2/dist/agents --host 127.0.0.1 --port 8091 > "$RUNNER_TEMP/sutra-agentic-serve.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 50); do
+            if curl -fsS http://127.0.0.1:8091/agent-manifest.json >/dev/null; then break; fi
+            sleep 0.1
+          done
+          curl -fsS http://127.0.0.1:8091/agent-manifest.json >/dev/null
+          node .agentic-web-validator/skills/agentify-website/scripts/check_partner.mjs http://127.0.0.1:8091/sutra --origin http://localhost:8092 | tee "$RUNNER_TEMP/sutra-agentic-validator.log"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sutra-pages-root-build-contract
+          path: |
+            apps/sutra-v2/dist/release-inventory.json
+            ${{ runner.temp }}/sutra-agentic-validator.log
+          if-no-files-found: error
+          retention-days: 30

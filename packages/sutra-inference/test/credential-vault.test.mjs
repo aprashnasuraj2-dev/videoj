@@ -162,3 +162,25 @@ test('reentrant entropy callback cannot exceed vault capacity or clear live prof
  armed=true;v.addProfile(input(7));assert.equal(v.list().length,8);
  assert.throws(()=>v.addProfile(input(8)),e=>e.code==='PROFILE_LIMIT');
 });
+
+test('removed and cleared opaque profile identifiers cannot be recycled by entropy collisions',()=>{
+ const v=createEphemeralCredentialVault({catalog,randomBytes:n=>new Uint8Array(n).fill(7)}),a=v.addProfile({providerId:'provider-a',label:'first',credential:canaryA});v.remove(a.handle);
+ assert.throws(()=>v.addProfile({providerId:'provider-a',label:'second',credential:canaryB}),e=>e.code==='RANDOM_COLLISION');assert.throws(()=>v.getHandle(a.profile.profileId),e=>e.code==='MISSING');
+ const w=createEphemeralCredentialVault({catalog,randomBytes:n=>new Uint8Array(n).fill(8)});w.addProfile({providerId:'provider-b',label:'first',credential:canaryB});w.clear();assert.throws(()=>w.addProfile({providerId:'provider-b',label:'next',credential:canaryA}),e=>e.code==='RANDOM_COLLISION');
+});
+
+
+test('credential capabilities are vault-session local even when public profile IDs collide across isolated sessions',()=>{
+ const deterministic=()=>new Uint8Array(16).fill(42);
+ const alice=createEphemeralCredentialVault({catalog,randomBytes:deterministic});
+ const bob=createEphemeralCredentialVault({catalog,randomBytes:deterministic});
+ const a=alice.addProfile({providerId:'provider-a',label:'Alice profile',credential:canaryA});
+ const b=bob.addProfile({providerId:'provider-a',label:'Bob profile',credential:canaryB});
+ assert.equal(a.profile.profileId,b.profile.profileId,'public IDs may collide across separate vault sessions');
+ assert.throws(()=>bob.use(a.handle,'provider-a',()=>{}),e=>e.code==='HANDLE');
+ assert.throws(()=>alice.use(b.handle,'provider-a',()=>{}),e=>e.code==='HANDLE');
+ let seenA=null,seenB=null;alice.use(a.handle,'provider-a',secret=>{seenA=secret;});bob.use(b.handle,'provider-a',secret=>{seenB=secret;});
+ assert.equal(seenA,canaryA);assert.equal(seenB,canaryB);
+ assert.equal(JSON.stringify([alice.exportMetadata(),bob.exportMetadata()]).includes(canaryA),false);
+ assert.equal(JSON.stringify([alice.exportMetadata(),bob.exportMetadata()]).includes(canaryB),false);
+});

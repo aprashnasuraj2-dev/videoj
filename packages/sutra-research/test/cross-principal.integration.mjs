@@ -143,3 +143,38 @@ test('recovery key policy fences stale writes; migration is bounded, owner-scope
   await pool.query('DELETE FROM sutra_research.recovery_key_policy WHERE tenant_id=$1',[owner.tenantId]).catch(()=>{});await pool.end();
  }
 });
+
+
+test('generation-bound persistent recovery rejects stale generation, omission, metadata tampering and cross-owner replay',async()=>{
+ const pool=new pg.Pool({connectionString:url,max:8}),owner={tenantId:'generation-recovery-tenant',ownerId:'alice'},bob={...owner,ownerId:'bob'};
+ const key=Buffer.alloc(32,31),version=pin('d'),recoveryProfile='generation-storage/v1',principalPin=recoveryPrincipalPin(owner);
+ const tasks=[{id:'first',kind:'compute',agentId:'local',dependsOn:[]},{id:'second',kind:'compute',agentId:'local',dependsOn:['first']}];
+ const handlers={compute:{execute:({task,inputs})=>({versionDigest:version,kind:task.kind,decisionAuthority:'NONE',value:inputs.length?inputs[0].value.value+1:1}),admit:v=>v}};
+ async function checkpoint(id,generation){
+  const events=[],result=await runTaskGraph({tasks,handlers,version,executionOrigin:'deterministic',recoveryProfile,recoveryPrincipalPin:principalPin,recoveryAuthorityGeneration:generation,sealArtifact:sealRoleArtifact,runId:id,maxNewTasks:1,onExecutionEvent:e=>events.push(e)});
+  return createTaskRecoveryCheckpoint({result,events,recoveryProfile});
+ }
+ try{
+  await pool.query(await readFile(new URL('../storage/postgres-schema.sql',import.meta.url),'utf8'));
+  await pool.query(await readFile(new URL('../storage/postgres-recovery-schema.sql',import.meta.url),'utf8'));
+  await pool.query('DELETE FROM sutra_research.recovery_artifacts WHERE tenant_id=$1',[owner.tenantId]);
+  await pool.query('DELETE FROM sutra_research.recovery_key_policy WHERE tenant_id=$1',[owner.tenantId]);
+  await pool.query("INSERT INTO sutra_research.tenant_limits VALUES ('generation-recovery-tenant',20,100000,100000) ON CONFLICT DO NOTHING");
+  const store=createPostgresRecoveryStore(pool,{encryptionKey:key,maxArtifactsPerTenant:4}),cp=await checkpoint('generation_checkpoint',1),request={pin:cp.pin,version,recoveryProfile};
+  const saved=await store.save(owner,{...cp,authorityGeneration:1});assert.equal(saved.authorityGeneration,1);
+  assert.equal(await store.claim(bob,{...request,authorityGeneration:1}),null);
+  await assert.rejects(store.claim(owner,request),e=>e.code==='AUTHORITY_GENERATION');
+  await assert.rejects(store.claim(owner,{...request,authorityGeneration:2}),e=>e.code==='AUTHORITY_GENERATION');
+  assert.equal((await store.inspect(owner,cp.pin)).state,'available');
+  await pool.query('UPDATE sutra_research.recovery_artifacts SET authority_generation=2 WHERE tenant_id=$1 AND owner_id=$2 AND checkpoint_pin=$3',[owner.tenantId,owner.ownerId,cp.pin]);
+  await assert.rejects(store.claim(owner,{...request,authorityGeneration:2}),e=>e.code==='INTEGRITY');
+  await pool.query('UPDATE sutra_research.recovery_artifacts SET authority_generation=1 WHERE tenant_id=$1 AND owner_id=$2 AND checkpoint_pin=$3',[owner.tenantId,owner.ownerId,cp.pin]);
+  const recovery=await store.claim(owner,{...request,authorityGeneration:1});assert.ok(recovery);
+  const resumed=await runTaskGraph({tasks,handlers,version,executionOrigin:'deterministic',recovery,recoveryProfile,recoveryPrincipalPin:principalPin,recoveryAuthorityGeneration:1,sealArtifact:sealRoleArtifact,runId:'generation_resume'});
+  assert.equal(resumed.status,'completed');assert.equal(resumed.artifacts[1].value.value,2);
+ }finally{
+  await pool.query('DELETE FROM sutra_research.recovery_artifacts WHERE tenant_id=$1',[owner.tenantId]).catch(()=>{});
+  await pool.query('DELETE FROM sutra_research.recovery_key_policy WHERE tenant_id=$1',[owner.tenantId]).catch(()=>{});
+  await pool.end();
+ }
+});

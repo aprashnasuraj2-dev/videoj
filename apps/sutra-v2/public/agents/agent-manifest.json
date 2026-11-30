@@ -22,16 +22,17 @@
       "name": "peer_investigation",
       "front_man": "planner",
       "hocon": "./peer-investigation.network.json",
-      "description": "Consult the independently published checklist guide for a candidate investigation critique; no private evidence or external factual verification."
+      "description": "Consult the configured checklist guide after explicit per-resource contact approval. Public HTTPS cross-origin execution has been browser-observed; same-owner hosting is not independent adoption."
     }
   ],
   "allowed_peers": [
-    "https://sutra-guide.aafnaipatro.com"
+    "https://sutra-guide-hul.pages.dev"
   ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Calls only the published guide peer after visitor approval; page-local and bridge actions remain owned by SUTRA."
+    "note": "Public HTTPS browser interoperability with the configured guide origin was observed on 2026-11-30 using separate one-time approvals for the manifest and graph. Same-owner hosting is not independent adoption; peer/model output remains candidate information.",
+    "verification": "public_https_browser_observed"
   },
   "deployment": {
     "mode": "static",
@@ -80,7 +81,22 @@
       "read_workspace",
       "review_living_version",
       "propose_question_revision",
-      "get_sutra_capabilities"
+      "get_sutra_capabilities",
+      "list_knowledge_links",
+      "inspect_knowledge_link",
+      "challenge_knowledge_link",
+      "preview_knowledge_revision"
     ]
+  },
+  "knowledge": {
+    "profile": "sutra-knowledge-link/v1",
+    "index": "/.well-known/sutra-knowledge.json",
+    "operations": [
+      "replay",
+      "challenge",
+      "fork",
+      "propose_revision"
+    ],
+    "authority": "NONE"
   }
 }
