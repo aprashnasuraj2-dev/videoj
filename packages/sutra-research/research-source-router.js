@@ -1,6 +1,6 @@
 // Bounded, deterministic discovery routing; no website/publisher domain allowlist.
 // The objective influences provider priority, not what public HTTPS sites may be read.
-import {DISCOVERY_BACKENDS} from './providers.js';
+import {DISCOVERY_BACKENDS} from './provider-contract.js';
 const fail=code=>{throw Object.assign(Error('Research router refused: '+code),{code});};
 const contains=(text,pattern)=>pattern.test(text);
 const patterns=Object.freeze({
