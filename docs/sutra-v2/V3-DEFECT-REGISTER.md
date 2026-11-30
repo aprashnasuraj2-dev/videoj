@@ -5,7 +5,7 @@ This register records observed architectural/deployment defects separately from 
 ## V3-D001 — host research path was absent from the public Pages origin
 
 **Severity:** P0 judged-core capability  
-**Status:** **closed 2026-11-30 for deployed bounded public research**  
+**Status:** **partial/open — bounded discovery recovered 2026-11-30; public Tier-A source retrieval not yet accepted**  
 **Evidence class:** PUBLIC_HTTPS + Cloudflare deployment metadata + Cloudflare Worker telemetry  
 **Evidence record:** `docs/sutra-v2/evidence/V3-PUBLIC-RESEARCH-2026-11-30.json`
 
@@ -22,7 +22,9 @@ Verified recovery:
 
 **Original mechanism:** the UI exposed a same-origin host research control while the production Pages deployment had no `/api/research/web/*` service. The browser-only fallback was intentionally narrower.
 
-**Closure boundary:** D001 is closed because a clean public browser now completes a real bounded search through the deployed service and receives logged provider-returned URLs. This does **not** close `WEB-004` (broad general-web discovery), direct target-document retrieval, passage extraction, or live-model inference. Crossref results are discovery metadata, not retrieved/verified target evidence.
+**Recovery boundary:** the original missing-service failure is recovered for bounded discovery: a clean public browser completes a real search through the deployed service and receives logged provider-returned URLs. **V3-D001 itself remains partial/open for the broader research claim.** Crossref rows are discovery metadata, not retrieved target evidence, and therefore cannot close source retrieval or evidence admission.
+
+**Current Tier-A continuation:** branch `feat/sutra-v3-ascension` now contains a guarded Cloudflare Browser Run retrieval candidate plus unit/Chromium acceptance fixtures. The production Worker remains search-only because `SUTRA_ENABLE_BROWSER_RETRIEVAL=false`; live Browser Run acceptance is also pending after the account returned a Browser Run acquisition quota response on 2026-11-30. The candidate must not be enabled until public HTTPS negative controls and multi-site retrieval succeed. This still does **not** close `WEB-004` (broad general-web discovery), `WEB-006` public host exact-URL retrieval, `EVAL-004`, or `DONE-005`.
 
 **Rollback:** prior production deployment is `83ccd5ba-e9c3-44ea-b5d3-8df083191b60` at source `92cd97299a4d23372d3d0dfb7374d52379c99939`; use deployment ID plus project configuration as rollback authority rather than assuming a deployment hostname alone is immutable API evidence.
 
