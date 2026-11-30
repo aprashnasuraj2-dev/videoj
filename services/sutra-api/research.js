@@ -6,7 +6,7 @@ import {
  estimatedSearchCostMicros,validateDiscoveryQuery,validDiscoveryCredential,secretLikeDiscoveryInput
 } from '../../packages/sutra-research/provider-contract.js';
 import {selectResearchBackends} from '../../packages/sutra-research/research-source-router.js';
-import {researchQuotaLimits,admissionWindow,ADMISSION_MS} from './quota.js';
+import {researchQuotaLimits,browserQuotaLimits,admissionWindow,ADMISSION_MS} from './quota.js';
 import {readQuotaReply} from './quota-transport.js';
 import {clientKeyForRequest} from './inference.js';
 import {admitBrowserRunUrl,browserRunConfigured,retrieveWithBrowserRun,BROWSER_RUN_LIMITS} from './browser-run-retrieval.js';
@@ -207,15 +207,16 @@ function researchRuntime(env={}){
  return {secret,limits};
 }
 export async function researchCapabilities(env={},origin='https://invalid.local'){
- const {secret,limits}=researchRuntime(env),available=configuredResearchBackends(env),generalWeb=available.includes('brave')||available.includes('tavily'),browserEnabled=browserRunConfigured(env);
+ const {secret,limits}=researchRuntime(env),available=configuredResearchBackends(env),generalWeb=available.includes('brave')||available.includes('tavily'),browserLimits=browserQuotaLimits(env),browserEnabled=browserRunConfigured(env)&&!!browserLimits;
  return Object.freeze({
   schema:'sutra-web-access-capabilities/v1',actors:['user'],operations:browserEnabled?['search','fetch']:['search'],searchBackends:['auto',...available],
   staticHttp:'fixed_provider_https_only',jsRendering:browserEnabled?'browser_run_guarded':'unavailable',maxConcurrentOperations:limits.maxConcurrent,pdfExtraction:'unavailable',
   executionMode:'synchronous_worker',fullTextFetch:browserEnabled,generalWeb,authority:'NONE',
   retrievalSecurity:browserEnabled?Object.freeze({publicHttpsOnly:true,exactHostnameGuardrails:true,crossOriginSubresources:false,callerJavascript:false,callerAuthentication:false,dnsIpPinning:false}):null,
   researchBudget:Object.freeze({dailySessions:limits.max,perClientDailySessions:limits.perClient,maxConcurrentSessions:limits.maxConcurrent,maxProviderFanout:WORKER_SEARCH_FANOUT}),
+  browserBudget:browserEnabled?Object.freeze({dailyRetrievals:browserLimits.max,perClientDailyRetrievals:browserLimits.perClient,maxConcurrentRetrievals:browserLimits.maxConcurrent,minStartIntervalMs:browserLimits.minIntervalMs,maxScriptSeconds:Math.ceil(BROWSER_RUN_LIMITS.scriptTimeoutMs/1000)}):null,
   sessionToken:await hmacHex(secret,'sutra-research-session\0'+origin),
-  qualification:(generalWeb?'Broad general-web discovery is configured; results are discovery candidates only.':'Only fixed public/scholarly discovery backends are configured; broad general-web search is not available.')+(browserEnabled?' Guarded Browser Run exact-URL retrieval is enabled; retrieved text remains unverified and is not DNS/IP pinned like the Node research host.':'')
+  qualification:(generalWeb?'Broad general-web discovery is configured; results are discovery candidates only.':'Only fixed public/scholarly discovery backends are configured; broad general-web search is not available.')+(browserEnabled?' Guarded Browser Run exact-URL retrieval is enabled under a separate browser budget; retrieved text remains unverified and is not DNS/IP pinned like the Node research host.':'')
  });
 }
 async function reserveResearchSession(request,env){
@@ -235,6 +236,28 @@ async function reserveResearchSession(request,env){
 async function releaseResearchSession(reservation){
  if(!reservation?.quota||!reservation.lease)return;
  try{await readQuotaReply(reservation.quota,'/research-release',{lease:reservation.lease},AbortSignal.timeout(ADMISSION_MS));}catch{}
+}
+async function reserveBrowserSession(request,env){
+ const limits=browserQuotaLimits(env),window=admissionWindow(),quotaSignal=AbortSignal.any([request.signal,AbortSignal.timeout(ADMISSION_MS)]);
+ if(!limits)fail('BROWSER_QUOTA_UNAVAILABLE');
+ try{
+  const clientKey=await clientKeyForRequest(request,env.SUTRA_CLIENT_HASH_SECRET,window.day);quotaSignal.throwIfAborted();
+  const quota=env.SUTRA_QUOTA.get(env.SUTRA_QUOTA.idFromName('sutra-inference-global-v1'));
+  const admission=await readQuotaReply(quota,'/browser-reserve',{clientKey,...window},quotaSignal);
+  if(admission.status!==200)fail(admission.status===429?'BROWSER_QUOTA':'BROWSER_QUOTA_UNAVAILABLE');
+  if(typeof admission.data?.lease!=='string'){
+   fail('BROWSER_QUOTA_UNAVAILABLE');
+  }
+  if(Date.now()>=window.admitUntil){
+   try{await readQuotaReply(quota,'/browser-release',{lease:admission.data.lease},AbortSignal.timeout(ADMISSION_MS));}catch{}
+   fail('BROWSER_QUOTA_UNAVAILABLE');
+  }
+  return {quota,lease:admission.data.lease,limits};
+ }catch(e){if(e?.code)throw e;fail(request.signal.aborted?'CANCELLED':'BROWSER_QUOTA_UNAVAILABLE');}
+}
+async function releaseBrowserSession(reservation){
+ if(!reservation?.quota||!reservation.lease)return;
+ try{await readQuotaReply(reservation.quota,'/browser-release',{lease:reservation.lease},AbortSignal.timeout(ADMISSION_MS));}catch{}
 }
 async function executeSearch(request,env,{signal,fetchImpl=fetch}={}){
  const available=configuredResearchBackends(env),c=credentials(env),selected=request.backend==='auto'?selectResearchBackends(request.resource,available,{max:WORKER_SEARCH_FANOUT}).providers:[request.backend];
@@ -283,13 +306,14 @@ async function executeFetch(input,env,{signal,browserRetriever=retrieveWithBrows
 }
 async function closedResult(input,env,{request,signal=request?.signal,fetchImpl=fetch,browserRetriever=retrieveWithBrowserRun}={}){
  if(!request)fail('WEB_REQUEST');
- const started=performance.now(),requestPin=await digest(JSON.stringify(input)),reservation=await reserveResearchSession(request,env);
+ const started=performance.now(),requestPin=await digest(JSON.stringify(input)),reservation=await reserveResearchSession(request,env);let browserReservation=null;
  try{
+  if(input.operation==='fetch')browserReservation=await reserveBrowserSession(request,env);
   const report=input.operation==='search'?await executeSearch(input,env,{signal,fetchImpl}):await executeFetch(input,env,{signal,browserRetriever});
   report.metrics.durationMs=Math.max(0,Math.round(performance.now()-started));
   const reportPin=await digest(JSON.stringify(report));
   return Object.freeze({sessionId:'web_'+crypto.randomUUID(),requestPin,planPin:null,state:'closed',report,reportPin});
- }finally{await releaseResearchSession(reservation);}
+ }finally{await releaseBrowserSession(browserReservation);await releaseResearchSession(reservation);}
 }
 async function readJsonBounded(request,max=8192){
  const declared=Number(request.headers.get('content-length'));if(Number.isFinite(declared)&&declared>max)fail('PAYLOAD');
@@ -337,7 +361,7 @@ export async function handleResearchWeb(request,env={},path=new URL(request.url)
   }
   return json({error:'NOT_FOUND'},404);
  }catch(e){
-  const code=safeCode(e),status=code==='RESEARCH_NOT_CONFIGURED'||code==='RESEARCH_CONFIG'||code==='RESEARCH_QUOTA_UNAVAILABLE'||code==='BROWSER_NOT_CONFIGURED'||code==='BROWSER_UNAVAILABLE'?503:code==='RESEARCH_QUOTA'||code==='BROWSER_RATE_LIMIT'?429:code==='CANCELLED'?499:code==='BROWSER_TIMEOUT'?504:code==='WEB_SEARCH_UNAVAILABLE'||code==='BROWSER_EXECUTION'||code==='BROWSER_HTTP'||code==='BROWSER_NETWORK_LIMIT'?502:400;
+  const code=safeCode(e),status=code==='RESEARCH_NOT_CONFIGURED'||code==='RESEARCH_CONFIG'||code==='RESEARCH_QUOTA_UNAVAILABLE'||code==='BROWSER_QUOTA_UNAVAILABLE'||code==='BROWSER_NOT_CONFIGURED'||code==='BROWSER_UNAVAILABLE'?503:code==='RESEARCH_QUOTA'||code==='BROWSER_QUOTA'||code==='BROWSER_RATE_LIMIT'?429:code==='CANCELLED'?499:code==='BROWSER_TIMEOUT'?504:code==='WEB_SEARCH_UNAVAILABLE'||code==='BROWSER_EXECUTION'||code==='BROWSER_HTTP'||code==='BROWSER_NETWORK_LIMIT'?502:400;
   return json({error:code},status);
  }
 }
