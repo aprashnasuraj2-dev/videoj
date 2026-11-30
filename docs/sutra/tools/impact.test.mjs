@@ -268,3 +268,11 @@ test('Corrigible Knowledge publisher tooling is mapped to publication, security 
  for(const id of ['publication-integrity','security-boundary','v2-knowledge-verification'])assert.ok(r.affectedSuites.includes(id),id);
  for(const workflow of ['Validate SUTRA publisher starter','Validate SUTRA Open Kit candidate','Validate SUTRA Cloudflare ingress','Validate SUTRA knowledge kernel'])assert.ok(r.requiredWorkflows.includes(workflow),workflow);
 });
+
+
+test('conformance and master reconciliation JSON are exact-mapped without waiving adjacent evidence files',()=>{
+ const files=['docs/sutra-v2/agentic-web-upstream.json','docs/sutra-v2/master-reconciliation.json'];
+ const r=classifyChangedFiles(files,map);assert.deepEqual(r.unmapped,[]);assert.deepEqual(r.affectedSuites,['v2-knowledge-verification']);
+ assert.ok(r.requiredWorkflows.includes('Validate SUTRA knowledge kernel'));assert.deepEqual(r.invalidatedMetrics,[]);
+ assert.deepEqual(classifyChangedFiles(['docs/sutra-v2/conformance-unreviewed.json'],map).unmapped,['docs/sutra-v2/conformance-unreviewed.json']);
+});
