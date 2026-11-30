@@ -1,6 +1,6 @@
 // Canonical graph projection, not a new truth or invalidation authority.
 import {investigationGraph,traceDependencies} from '../investigation-graph.js';
-import {projectInvestigationObjectGraph} from '../../../../packages/sutra-knowledge/investigation-revision.js';
+import {projectInvestigationObjectGraph,compareInvestigationVersions} from '../../../../packages/sutra-knowledge/investigation-revision.js';
 const names=Object.freeze({question:'Question',declared_lineage:'Declared lineage',source:'Source',evidence:'Evidence',observation:'Reviewed observation',reviewed_quantity:'Reviewed quantity',quantity:'Reviewed quantity',derived_value:'Conditional derived value',contradiction:'Conditional contradiction',definition:'Definition',candidate_interpretation:'Interpretation',assumption:'Assumption',hypothesis:'Hypothesis',plan:'Plan',computation:'Computation',receipt:'Replay receipt',proof:'Conditional proof',claim:'Conditional claim',decision:'Non-authoritative decision',revision:'Revision'});
 export function knowledgeProjection(workspace){
  if(!workspace)return null;
@@ -37,7 +37,13 @@ function typedProjection(workspace,graph,qualification){
 export async function replayedKnowledgeProjection(workspace){
  if(!workspace?.current?.versionText||!workspace.current.digest)return knowledgeProjection(workspace);
  const replay=await projectInvestigationObjectGraph(workspace.current.versionText,workspace.current.digest);
- return typedProjection(workspace,replay.graph,replay.qualification);
+ const model=typedProjection(workspace,replay.graph,replay.qualification);
+ // A parent reference alone is not a replayed revision comparison.
+ if(workspace.baseline?.versionText&&workspace.baseline.digest&&workspace.baseline.digest!==workspace.current.digest&&replay.report.previousDigest===workspace.baseline.digest){
+  const impact=await compareInvestigationVersions(workspace.baseline.versionText,workspace.baseline.digest,workspace.current.versionText,workspace.current.digest);
+  model.revisionImpact={parentDigest:workspace.baseline.digest,childDigest:workspace.current.digest,affected:impact.affectedDependencyNodes,qualification:impact.qualification};
+ }
+ return model;
 }
 export function knowledgeRelations(model,id){
  if(!model?.nodes.some(n=>n.key===id))return {upstream:new Set(),downstream:new Set(),direct:[]};
@@ -56,4 +62,20 @@ export function competingCandidates(model){
   const dependencies=model.nodes.filter(x=>r.upstream.has(x.key)&&['source','evidence','observation','quantity','definition','reviewed_quantity','declared_lineage'].includes(x.kind));
   return {key:n.key,label:n.label,...n.candidate,dependencies:dependencies.map(x=>({key:x.key,label:x.label,kind:x.kind})),qualification:'Recorded dependencies only; supporting or contradicting direction is unavailable unless separately reviewed.'};
  });
+}
+
+// Presentation-only orbit. Every displayed node and edge is from the replayed
+// canonical graph. Trace outward from an actual claim, never an invented hub.
+export function evidenceOrbit(model,nucleus){
+ const nodes=model?.nodes??[],edges=model?.edges??[],byId=new Map(nodes.map(n=>[n.key,n]));
+ if(!byId.has(nucleus))return {nodes:[],edges:[],positions:[],overflow:false};
+ const adjacency=new Map(nodes.map(n=>[n.key,new Set()]));
+ for(const e of edges)if(byId.has(e.from)&&byId.has(e.to)){adjacency.get(e.from).add(e.to);adjacency.get(e.to).add(e.from);}
+ const distance=new Map([[nucleus,0]]),queue=[nucleus];
+ for(let i=0;i<queue.length;i++)for(const next of adjacency.get(queue[i]))if(!distance.has(next)){distance.set(next,distance.get(queue[i])+1);queue.push(next);}
+ const included=queue.slice(0,40),ids=new Set(included),rings=new Map();
+ for(const id of included){const d=Math.min(distance.get(id),4);if(!rings.has(d))rings.set(d,[]);rings.get(d).push(id);}
+ const positions=[];
+ for(const [d,ring] of rings){ring.forEach((key,i)=>{const a=-Math.PI/2+i*2*Math.PI/ring.length,r=d*88;positions.push({key,x:450+r*Math.cos(a),y:380+r*Math.sin(a),ring:d});});}
+ return {nodes:included.map(id=>byId.get(id)),edges:edges.filter(e=>ids.has(e.from)&&ids.has(e.to)),positions,overflow:queue.length>included.length,connected:queue.length,total:nodes.length};
 }

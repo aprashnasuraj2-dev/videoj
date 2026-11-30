@@ -6,7 +6,7 @@ function field(text,control){const l=E('label',text);l.className='eh-field';l.ap
 function save(name,text){const url=URL.createObjectURL(new Blob([text],{type:'text/plain'}));const a=E('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 export function mountCapsuleView(parent,{snapshot,stage}){
  const section=E('details');section.className='eh-timeline';section.id='eh-computational-capsule';
- section.append(E('summary','Computational capsule · exact replay and revision'),E('p','Capsules contain caller-supplied graph or reviewed source bytes. Review disclosure before sharing. Keep the digest independently; a digest provided by the sender is not authenticity.'));
+ section.append(E('summary','Computational capsule · exact replay and revision'),E('p','Capsules contain caller-supplied graph or reviewed source bytes. This workbench edits exact graphs; reviewed history forks and corrections use the SDK and existing reviewed workspace. Review disclosure before sharing. Keep the digest independently; a digest provided by the sender is not authenticity.'));
  const pin=E('input');pin.type='text';pin.maxLength=71;
  const file=E('input');file.type='file';file.accept='.json,application/json';
  const status=E('p','No capsule retained.');status.id='eh-capsule-status';status.setAttribute('role','status');
@@ -22,7 +22,7 @@ export function mountCapsuleView(parent,{snapshot,stage}){
   sync();
  };
  function sync(){const current=snapshot();for(const e of [create,inspect,file,pin])e.disabled=busy;
-  create.disabled=busy||current.busy||!current.current;fork.disabled=busy||!retained;correct.disabled=busy||!retained||verified?.state.kind!=='exact_graph'||!current.current||current.busy;approve.disabled=busy||!pending||!confirm.checked;discard.disabled=busy||!pending;download.disabled=busy||!retained||!disclosure.checked;downloadPin.disabled=busy||!retained;use.disabled=busy||current.busy||!verified||verified.state.kind!=='exact_graph';confirm.disabled=busy||!pending;disclosure.disabled=busy||!retained;
+  create.disabled=busy||current.busy||!current.current;fork.disabled=busy||!retained||verified?.state.kind!=='exact_graph';correct.disabled=busy||!retained||verified?.state.kind!=='exact_graph'||!current.current||current.busy;approve.disabled=busy||!pending||!confirm.checked;discard.disabled=busy||!pending;download.disabled=busy||!retained||!disclosure.checked;downloadPin.disabled=busy||!retained;use.disabled=busy||current.busy||!verified||verified.state.kind!=='exact_graph';confirm.disabled=busy||!pending;disclosure.disabled=busy||!retained;
  }
  function invalidate(){host.revoke();pending=null;previewRevision=null;confirm.checked=false;}
  async function work(fn){if(busy)return;busy=true;sync();try{await fn();}catch{status.textContent='Capsule operation refused. Retained parent unchanged.';}finally{busy=false;render();}}

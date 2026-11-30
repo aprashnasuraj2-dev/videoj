@@ -1,5 +1,6 @@
 import {quantityUnits,convertQuantity,conversionGraph} from './local-computation.js';
 import {knowledgeProjection,replayedKnowledgeProjection,knowledgeRelations,declaredLineageGroups,competingCandidates} from './knowledge-model.js';
+import {mountEvidenceOrbit} from './evidence-orbit-view.js';
 const E=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const human=s=>String(s??'Unknown').replaceAll('_',' ').toLowerCase();
 function button(text,fn){const b=E('button',text);b.type='button';b.addEventListener('click',fn);return b;}
@@ -51,7 +52,7 @@ export function mountKnowledgeView(root,{openTool}){
  const lineages=E('details',undefined,'eh-timeline'),lineageList=E('div');lineages.append(E('summary','Declared source lineages'),lineageList);
  const qualification=E('p',undefined,'eh-copy');
  const comparison=E('section',undefined,'eh-candidate-comparison');comparison.id='eh-candidate-comparison';
- section.append(band,actions,comparison,grid,lineages,qualification);root.append(section);
+ section.append(band,actions,comparison);const orbit=mountEvidenceOrbit(section,{select:(id,focus)=>select(id,focus)});section.append(grid,lineages,qualification);root.append(section);
  let current=null,model=null,typedModel=null,selected=null,active=false,dirty=true,replayEpoch=0;
  const categories=[['Question and sources',['question','declared_lineage','source','evidence']],['Reviewed observations',['reviewed_quantity','observation','quantity','derived_value','definition']],['Interpretations',['candidate_interpretation','assumption','hypothesis']],['Computation, proof and revision',['plan','computation','receipt','proof','claim','contradiction','decision','revision']]];
  function inspect(){
@@ -89,6 +90,7 @@ export function mountKnowledgeView(root,{openTool}){
  }
  function render(){
   if(!active||!dirty)return;dirty=false;model=typedModel??knowledgeProjection(current);
+  orbit.update(typedModel??null);
   if(!model){question.textContent='No reviewed investigation';triage.textContent='Not evaluated';version.textContent='No retained version';columns.replaceChildren();lineageList.replaceChildren();comparison.replaceChildren();inspect();return;}
   const focused=document.activeElement?.dataset?.knowledgeKey;
   question.textContent=model.question||'No question selected';triage.textContent=model.triage?human(model.triage):'Draft · not evaluated';

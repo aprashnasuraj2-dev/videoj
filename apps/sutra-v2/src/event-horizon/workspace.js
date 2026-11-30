@@ -96,7 +96,7 @@ export function mountAdaptiveWorkspace(root,{feed,openTool,openWorkflow}){
   if(!n){right.append(E('h3','Select an entity'),E('p',selectionNotice||'Inspect a recorded agent, invocation, task, tool or evidence node. No activity is inferred from the visual layout.','eh-copy'));return;}
   right.append(E('h3',n.label),E('p',label(n.kind)+' · '+label(n.status),'eh-state'));
   const dl=E('dl',undefined,'eh-details');
-  const pairs=[['Identifier',n.id],['Run',graph.runId??'Unknown'],['Version',graph.version??'Not supplied'],['Outcome state',label(n.outcomeState)],['Task kind',n.taskKind],['Assigned agent',n.agentId],['Active tasks',n.activeCount],['Assigned tasks',n.taskCount],['Waiting for',n.waitingFor?.join(', ')],['Reported host role (not instance)',n.reportedRole],['Recorded parent span',n.parentId],['Admitted passages',n.passages],['Start receipt',n.startUnknown?'Unknown':undefined]];
+  const pairs=[['Identifier',n.id],['Run',graph.runId??'Unknown'],['Version',graph.version??'Not supplied'],['Outcome state',label(n.outcomeState)],['Task kind',n.taskKind],['Assigned agent',n.agentId],['Active tasks',n.activeCount],['Assigned tasks',n.taskCount],['Waiting for',n.waitingFor?.join(', ')],['Reported host role (not instance)',n.reportedRole],['Recorded parent span',n.parentId],['Recorded invocation origin',n.recordedOrigin],['Admitted passages',n.passages],['Start receipt',n.startUnknown?'Unknown':undefined]];
   for(const [k,v] of pairs)if(v!==undefined&&v!==null&&v!==''){dl.append(E('dt',k),E('dd',String(v)));}
   right.append(dl);
   const observed=graph.events.filter(e=>e.entityKey===n.key);if(observed.length)right.append(button('Inspect latest recorded event #'+observed.at(-1).sequence,()=>showEvent(observed.at(-1).sequence)));

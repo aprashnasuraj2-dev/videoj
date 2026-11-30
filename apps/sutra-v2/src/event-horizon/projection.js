@@ -78,7 +78,7 @@ export function createResearchProjection({maxNodes=512,maxEvents=120}={}){
   if(e.operation==='start'){
    if(prior||spans.size>=maxNodes){if(!prior)overflow=true;return false;}
    const label=kind==='invocation'?safe(e.agent,'Unidentified agent'):kind==='tool'?safe(e.tool,'Registered tool'):'Model call';
-   const n=add(kind,e.id,label,'executing',{definitionLabel:kind==='invocation'?label:null,operationKind:kind==='operation'?'model':kind==='tool'?'tool':null,parentId:valid(e.parent)?e.parent:null});
+   const n=add(kind,e.id,label,'executing',{definitionLabel:kind==='invocation'?label:null,operationKind:kind==='operation'?'model':kind==='tool'?'tool':null,parentId:valid(e.parent)?e.parent:null,recordedOrigin:typeof e.origin==='string'&&/^https?:\/\/[A-Za-z0-9.-]+(?::[0-9]+)?$/.test(e.origin)&&e.origin.length<=253?e.origin:null});
    if(!n)return false;
    spans.set(e.id,{key:n.key,kind,label,parent:valid(e.parent)?e.parent:null,closed:false});
    const parent=spans.get(e.parent);if(parent)link(nodes.get(parent.key),n,'invocation ancestry','recorded span parent');

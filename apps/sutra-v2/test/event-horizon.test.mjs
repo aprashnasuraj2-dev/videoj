@@ -725,3 +725,18 @@ test('one consultation response cannot hide another slot unknown outcome in task
  }
  const g=projected(false);assert.equal(g.nodes.find(n=>n.kind==='task').outcomeState,'outcome_unknown');assert.equal(g.outcomeState,'outcome_unknown');assert.equal(projected(true).outcomeState,'verified_complete');
 });
+
+import {evidenceOrbit} from '../src/event-horizon/knowledge-model.js';
+import {compareScenarioCases} from '../src/event-horizon/scenario-model.js';
+test('evidence orbit shows only replayed recorded entities and links, no invented claim or execution',async()=>{
+ const v=await livingFixture('engineering',{revised:true}),wire=JSON.parse(v.versionText),c=JSON.parse(wire.contractText);
+ const model=await replayedKnowledgeProjection({question:c.question.text,sources:c.sources,bindings:[],current:{versionText:v.versionText,digest:v.digest,report:v.report},baseline:null});
+ const nucleus=model.nodes.find(n=>n.kind==='claim').key,orbit=evidenceOrbit(model,nucleus);
+ assert.equal(orbit.positions.find(x=>x.key===nucleus).ring,0);assert.ok(orbit.nodes.some(n=>n.kind==='contradiction'));
+ assert.ok(orbit.nodes.length<=40);assert.ok(orbit.edges.every(e=>model.edges.includes(e)));assert.ok(orbit.nodes.every(n=>model.nodes.includes(n)));
+ assert.equal(evidenceOrbit(model,'fabricated').nodes.length,0);
+});
+test('side-by-side scenarios reuse canonical dependency closure and retain exact before and after',async()=>{
+ const r=await runScenarios(prepareScenarios({first:{id:'available',values:['80','120']},output:'sufficient'}));
+ const c=compareScenarioCases(r,'case_0_0','case_1_0');assert.equal(c.left.outcome.status,'constraint_refuted');assert.equal(c.right.outcome.status,'constraint_satisfied');assert.deepEqual(c.closure.affected,['available','margin','sufficient']);assert.deepEqual(c.closure.unaffected,['required']);assert.throws(()=>compareScenarioCases(r,'case_0_0','case_0_0'));
+});

@@ -1030,3 +1030,10 @@ main[data-sutra-boot=pending]>:not(#sutra-boot){display:none!important}
  body:has(main[data-sutra-boot=pending])>header .studio-entry{font-size:.68rem;padding:4px 6px}
  body:has(main[data-sutra-boot=pending])>main{padding-top:8px}
 }
+
+#eh-workspace .eh-evidence-visual{width:100%;max-width:760px;margin:auto;color:var(--eh-muted)}
+#eh-workspace .eh-evidence-visual svg{display:block;width:100%;height:auto}
+#eh-workspace .eh-evidence-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:6px;max-height:24rem;overflow:auto}
+#eh-workspace .eh-evidence-list button{white-space:normal;overflow-wrap:anywhere;text-align:left}
+#eh-workspace #eh-capsule-summary,#eh-workspace #eh-computational-capsule,#eh-workspace .eh-scenario-comparison{overflow-wrap:anywhere;min-width:0;max-width:100%}
+#eh-workspace #eh-capsule-summary pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:20rem;overflow:auto}
