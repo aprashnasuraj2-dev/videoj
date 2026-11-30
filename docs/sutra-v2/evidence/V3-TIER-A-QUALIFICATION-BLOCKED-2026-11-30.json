@@ -1,0 +1,179 @@
+{
+  "schema": "sutra.release-qualification/v1",
+  "observedAt": "2026-11-30T06:47:54.634Z",
+  "status": "BLOCKED_NOT_RELEASED",
+  "authority": "NONE",
+  "candidateObservedCommit": "08ab6a0707e0d477dd5e8352e0baee27a26ee391",
+  "production": {
+    "pagesSourceCommit": "a7000ace191c2e364ceee3e461c08f59da2aa4ce",
+    "pagesDeploymentId": "dfecdb42-5157-4350-b229-27261e3761b6",
+    "workerDeploymentId": "57a78ab8-bb2e-4781-965f-96059d09495f",
+    "workerVersionId": "7ca0ba8a-4aef-400c-b9e9-31793cdcb3af",
+    "guideDeploymentId": "9d7e09ae-f992-4ba7-8634-18cf0505779d",
+    "discovery": [
+      "crossref"
+    ],
+    "inference": false,
+    "hostStaticRetrieval": false,
+    "hostBrowserRetrieval": false
+  },
+  "baselineAcceptance": {
+    "runId": 46368369813,
+    "jobId": 141679241059,
+    "sourceCommit": "a7000ace191c2e364ceee3e461c08f59da2aa4ce",
+    "status": "PASS",
+    "results": 3,
+    "providerFailures": 0,
+    "rollbackBaselineHttpStatus": 200,
+    "scope": "Existing canonical bounded discovery only"
+  },
+  "ci": [
+    {
+      "name": "Validate SUTRA engineering evaluation",
+      "id": 46368374698,
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Validate SUTRA publisher starter",
+      "id": 46368374994,
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Validate SUTRA operator model approval browser",
+      "id": 46368374769,
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Validate SUTRA learner shell",
+      "id": 46368374843,
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Validate SUTRA Cloudflare ingress",
+      "id": 46368374830,
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Classify SUTRA verification impact",
+      "id": 46368374772,
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Validate SUTRA Open Kit candidate",
+      "id": 46368374670,
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Validate SUTRA progress register",
+      "id": 46368374718,
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Validate SUTRA browser compatibility matrix",
+      "id": 46368374711,
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "SUTRA autonomous research",
+      "id": 46368374768,
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Validate SUTRA workspace browser",
+      "id": 46368374756,
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Validate SUTRA public research production",
+      "id": 46368369813,
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": ".github/workflows/sutra-v2-knowledge.yml",
+      "id": 46368368213,
+      "event": "push",
+      "status": "completed",
+      "conclusion": "failure"
+    }
+  ],
+  "knowledgeWorkflow": {
+    "failedRunId": 46368368213,
+    "rootCause": "Unterminated YAML flow sequence under pull_request.paths",
+    "repair": "Close flow sequence; exact-head execution still required"
+  },
+  "candidate": {
+    "staticFlag": true,
+    "browserFlag": false,
+    "browserBudget": {
+      "daily": 20,
+      "perClientDaily": 3,
+      "concurrent": 1,
+      "minimumStartIntervalSeconds": 20
+    },
+    "publicAcceptance": false,
+    "broadWebDiscovery": false,
+    "liveInference": false
+  },
+  "blockers": [
+    {
+      "id": "BROWSER_QUOTA",
+      "detail": "Earlier HTTP 429 with Retry-After 65248 seconds; no early reacquisition attempted."
+    },
+    {
+      "id": "BROWSER_RUNTIME",
+      "detail": "No live candidate Browser Run acceptance; fixture checks are not public retrieval or pinned DNS/IP proof. Transfer-size observation is not a hard network byte ceiling."
+    },
+    {
+      "id": "PUBLIC_CANDIDATE",
+      "detail": "No candidate deployed or promoted; preview lacks private Worker service binding."
+    },
+    {
+      "id": "PROVIDER_CREDENTIALS",
+      "detail": "No authorized general-web search provider credential; Crossref metadata is not broad discovery."
+    },
+    {
+      "id": "INFERENCE",
+      "detail": "Live inference disabled."
+    },
+    {
+      "id": "BROWSER_ALTERNATIVE",
+      "detail": "TinyFish run not started: insufficient wallet balance."
+    }
+  ],
+  "rollback": {
+    "currentProductionPagesDeploymentId": "dfecdb42-5157-4350-b229-27261e3761b6",
+    "priorPagesDeploymentId": "83ccd5ba-e9c3-44ea-b5d3-8df083191b60",
+    "currentWorkerVersionId": "7ca0ba8a-4aef-400c-b9e9-31793cdcb3af",
+    "priorWorkerVersionId": "0d5744b1-c258-4370-b0b2-7fc1edcfde47",
+    "executed": false
+  },
+  "promotion": {
+    "merged": false,
+    "deployed": false,
+    "reason": "Release gates not met; preserve known production."
+  }
+}

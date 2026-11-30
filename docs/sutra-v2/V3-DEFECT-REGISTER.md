@@ -51,3 +51,7 @@ Verified recovery:
 **Evidence:** both SUTRA Pages projects have `preview_deployment_setting: none`; V3 branch pushes are skipped by Cloudflare.
 
 **Consequence:** V3 pre-merge browser evidence must come from GitHub/Playwright against the exact branch build. Public HTTPS candidate testing requires an explicitly approved deployment/promotion workflow; branch existence is not public evidence.
+
+## V3-D005 — Tier-A release qualification remains blocked
+
+**Status:** open; no candidate deployment or promotion. The existing canonical discovery path passed a fresh Chromium run (46368369813), returning three Crossref results and no provider failures. The tested production source was `a7000ace191c2e364ceee3e461c08f59da2aa4ce`, not the V3 candidate. Browser Run quota and live runtime negatives remain unresolved; the static Worker candidate also requires actual HTTPS acceptance. A malformed knowledge-workflow YAML flow list was identified and repaired; the corrected exact-head workflow must execute successfully. Broad web credentials and live inference remain absent. Preserve V3-D001 partial/open and all existing completion gates. See `evidence/V3-TIER-A-QUALIFICATION-BLOCKED-2026-11-30.json`.

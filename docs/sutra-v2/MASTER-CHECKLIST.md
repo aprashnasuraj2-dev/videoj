@@ -107,7 +107,7 @@ Official sources: Devpost rules and `cognizant-ai-labs/agentic-web`. Rules verif
 **Layered V3 research truth — each layer is independent and cannot satisfy another layer's checkbox:**
 - [x] **Provider discovery:** deployed Crossref path is PUBLIC_HTTPS verified; other fixed providers remain admission/health dependent.
 - [ ] **Broad general-web discovery:** Brave/Tavily or another legitimate broad mechanism is not configured in production.
-- [~] **Exact URL retrieval:** browser-direct CORS retrieval is public and the Node pinned transport exists locally; the new guarded Browser Run host candidate is still disabled pending live acceptance.
+- [~] **Exact URL retrieval:** browser-direct CORS retrieval is public and the Node pinned transport exists locally; the static Worker candidate is enabled in source configuration but not deployed; guarded Browser Run remains disabled pending live acceptance. See `evidence/V3-TIER-A-QUALIFICATION-BLOCKED-2026-11-30.json`.
 - [~] **Browser-rendered retrieval:** guarded Browser Run implementation/tests exist on V3, but the production Worker has no accepted enabled Tier-A browser path yet.
 - [~] **Source extraction/provenance:** implemented for browser-direct, Node host and Browser Run candidate paths; public host-rendered acceptance remains pending.
 - [~] **Evidence review/admission:** retrieval outputs remain unverified and the handoff/review boundary exists, but end-to-end broad-web public admission has not passed `EVAL-004`.
