@@ -277,9 +277,9 @@ The two strong scoped foundation results `V2-P05-STORE` and `V2-P06-MODEL` are h
 
 ---
 
-## D1. Standalone optional web access (after foundation; no core gate dependency)
+## D1. Optional web acquisition (no deterministic-core dependency)
 
-Web access is a standalone optional future capability, disabled and unregistered by default. No dependency from the core reasoning, evidence acquisition, knowledge compiler, investigation workspace or execution pipeline; no existing completion gate depends on it. Reuse security primitives in one direction only. Future integration requires a separate architectural decision. No live providers, paid calls or external deployment without explicit authorization. See [WEB-ACCESS.md](WEB-ACCESS.md). Priorities are local to this module.
+Web access remains optional to the deterministic reasoning kernel, but it is no longer wholly future/unregistered. Static Pages registers a narrow browser-native path for a freshly approved CORS-enabled public HTTPS HTML/text/JSON/CSV read and English-Wikipedia-only discovery/read; every external GET needs its own exact approval and discovery is not evidence. The separate trusted local research host remains the broader optional capability for heterogeneous search, pinned transport, rendering and sandboxed PDF/OCR. Neither path silently upgrades retrieved text, hashes or model agreement into factual verification. No paid provider call is automatic. See [WEB-ACCESS-CONTRACT.md](WEB-ACCESS-CONTRACT.md). Priorities below describe the historical standalone-host tranche.
 
 - [x] `V2-WEB-001` **P0** — Build isolated disabled-by-default credentialless HTTPS admission and bounded transport: exact disclosure authorization, DNS/IP pinning, per-hop re-admission, robots policy, cancellation, byte/contact/deadline budgets and deterministic refusal/no-contact fixtures.
 - [x] `V2-WEB-002` **P1** — Implement standalone bounded web_search/web_read with configured provider routing, accurate intent/status, deterministic ranking, inert extraction and typed untrusted snapshots with raw/extracted digests.
