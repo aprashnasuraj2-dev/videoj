@@ -162,8 +162,8 @@ test('release pins the observed Open Agentic Web MVP 0.3 basis and required publ
  const manifest=JSON.parse(await readFile(resolve(app,'dist/agents/agent-manifest.json'),'utf8'));
  const network=manifest.networks.find(x=>x.name==='sutra');assert.equal(network.front_man,'planner');assert.equal(network.hocon,'./sutra.network.json');
  assert.equal(manifest.deployment.self_contained_runtime,true);assert.equal(manifest.deployment.browser_mock,false);assert.equal(manifest.deployment.direct_byok,true);
- assert.equal(manifest.peer_policy.mode,'closed');assert.ok(manifest.allowed_peers.length>=1);
- for(const rel of ['runtime.js','agents/links.json','agents/bridge/action-bridge.html'])await access(resolve(app,'dist',rel));
+ assert.equal(manifest.peer_policy.mode,'closed');assert.ok(manifest.allowed_peers.length>=1);assert.ok(manifest.actions.agentTools.includes('challenge_knowledge_link'));assert.ok(manifest.actions.agentTools.includes('preview_knowledge_revision'));
+ for(const rel of ['runtime.js','knowledge-runtime.js','agents/knowledge-actions.js','agents/links.json','agents/bridge/action-bridge.html'])await access(resolve(app,'dist',rel));
 });
 
 
@@ -176,4 +176,19 @@ test('release carries machine-readable historical reconciliation without claimin
  assert.equal(unresolved.get('PUBLIC_INTEROP'),'external_evidence_required');
  assert.equal(unresolved.get('BROWSER_PDF'),'not_implemented_on_static_pages');
  assert.equal(unresolved.get('FINAL_MERGE'),'blocked_on_exact_head_ci');
+});
+
+
+test('public cross-site knowledge tools stay read-only, deterministic and backed by the stable knowledge runtime',async()=>{
+ const manifest=JSON.parse(await readFile(resolve(app,'dist/agents/agent-manifest.json'),'utf8'));
+ const bridge=await readFile(resolve(app,'dist/agents/bridge/bridge-actions.js'),'utf8');
+ const shared=await readFile(resolve(app,'dist/agents/knowledge-actions.js'),'utf8');
+ const runtime=await readFile(resolve(app,'dist/knowledge-runtime.js'),'utf8');
+ for(const name of ['challenge_knowledge_link','preview_knowledge_revision']){
+  assert.ok(manifest.actions.agentTools.includes(name));assert.match(bridge,new RegExp("name:'"+name+"'"));
+ }
+ assert.match(bridge,/effect:'read'/);assert.match(bridge,/callerOrigins:\['\*'\]/);
+ assert.match(shared,/challengePortableKnowledge/);assert.match(shared,/previewPortableRevision/);assert.match(shared,/PIN_MISMATCH/);
+ assert.doesNotMatch(shared,/localStorage|sessionStorage|document\.|__SUTRA_AGENT_ACTIONS__/);
+ assert.ok(runtime.length>100);assert.match(runtime,/PORTABLE_KNOWLEDGE/);
 });
