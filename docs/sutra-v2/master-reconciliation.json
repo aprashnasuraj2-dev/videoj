@@ -1,0 +1,200 @@
+{
+  "schema": "sutra-master-reconciliation/v1",
+  "generatedAt": "2026-11-30",
+  "target": {
+    "repository": "aprashnasuraj2-dev/videoj",
+    "branch": "sutra/master-corrigible-knowledge-web-20261129",
+    "masterPr": 76
+  },
+  "policy": {
+    "noBlanketMerge": true,
+    "preserveHistoricalBranches": true,
+    "closeOnlyAfterExactHeadVerification": true,
+    "truthBoundary": "Equivalent behavior, tests and provenance count as integration; branch ancestry alone does not."
+  },
+  "sources": [
+    {
+      "pr": 48,
+      "head": "61a575449c7266aad3b731468c900927a8ba5bc9",
+      "changedFiles": 87,
+      "classification": "unique_conflicting_reconciled",
+      "adopted": [
+        "consent-gated peer artifact loading",
+        "read-only third-party MCP boundary",
+        "public peer CORS publication",
+        "peer/private-context isolation"
+      ],
+      "replacements": [
+        "packages/sutra-runtime/index.js",
+        "packages/sutra-runtime/external-mcp.js",
+        "packages/sutra-runtime/private-context.js",
+        "packages/sutra-runtime/test/external-mcp.test.mjs",
+        "apps/sutra-peer/public/_headers",
+        "apps/sutra-peer/test/publication.test.mjs"
+      ],
+      "conflictResolution": "PR #48 refused to treat a configured same-owner hostname as independent production evidence. Master retains the configured guide candidate for closed-policy composition but now marks it candidate_unverified and requires retained public HTTPS/CORS/cross-origin evidence before release credit.",
+      "status": "accounted_pending_exact_head_ci"
+    },
+    {
+      "pr": 49,
+      "head": "1ab497bb706ed1f1d7c8e921cd037b1abb1fa87d",
+      "changedFiles": 421,
+      "classification": "broad_predecessor_reconciled_with_restored_capability",
+      "adopted": [
+        "caller-local browser composition",
+        "provider/source resilience",
+        "bounded public web discovery/read contract",
+        "BYOK and provider boundaries",
+        "neutral consumer/open-kit release tooling"
+      ],
+      "replacements": [
+        "packages/sutra-runtime/index.js",
+        "packages/sutra-runtime/web-access.js",
+        "packages/sutra-runtime/test/web-access.test.mjs",
+        "apps/sutra-v2/src/browser-public-web.js",
+        "apps/sutra-v2/src/direct-web-panel.js",
+        "apps/sutra-v2/test/browser-public-web.test.mjs",
+        "apps/sutra-v2/test/browser-public-web.cjs"
+      ],
+      "conflictResolution": "The old learner-specific provider-web UI is retired from the canonical product. Its shared web-access behavior was restored into the modern runtime and extended with a static-Pages browser-only CORS mode; no arbitrary credential-forwarding proxy was revived.",
+      "status": "accounted_pending_exact_head_ci"
+    },
+    {
+      "pr": 63,
+      "head": "cd0c931d437f1fa3f6def66255fb618ed6f81e6a",
+      "changedFiles": 16,
+      "classification": "integrated_later_hardened",
+      "adopted": [
+        "durable investigation history",
+        "stale-state recovery",
+        "history workspace recovery boundary"
+      ],
+      "replacements": [
+        "packages/sutra-knowledge/durable-investigation-history.mjs",
+        "packages/sutra-knowledge/local-history-store.mjs",
+        "apps/sutra-v2/src/history-host.js",
+        "apps/sutra-v2/test/durable-recovery.cjs",
+        "apps/sutra-v2/test/history-host.test.mjs"
+      ],
+      "status": "accounted_pending_exact_head_ci"
+    },
+    {
+      "pr": 65,
+      "head": "cf1babd925a8dfef94d801e2d23c5f3caccc3d27",
+      "changedFiles": 8,
+      "classification": "integrated_later_hardened",
+      "adopted": [
+        "provider-neutral capability negotiation",
+        "provider workspace selection",
+        "bounded council scheduling"
+      ],
+      "replacements": [
+        "packages/sutra-inference/protocol-workspace.js",
+        "packages/sutra-inference/provider-workspace.js",
+        "packages/sutra-knowledge/council-scheduler.js",
+        "packages/sutra-knowledge/approved-expression-council.js"
+      ],
+      "status": "accounted_pending_exact_head_ci"
+    },
+    {
+      "pr": 67,
+      "head": "60a6b0443174e07319b3d6c44acc75f1d4e013fe",
+      "changedFiles": 8,
+      "classification": "integrated_later_hardened",
+      "adopted": [
+        "bounded semantic alias induction",
+        "reviewed semantic compiler bridge",
+        "artifact/provenance verification"
+      ],
+      "replacements": [
+        "packages/sutra-knowledge/alias-intent-artifact.js",
+        "packages/sutra-knowledge/alias-intent-induction.js",
+        "packages/sutra-knowledge/reference/verify_alias_intent.py",
+        "apps/sutra-v2/src/semantic-intake.js"
+      ],
+      "status": "accounted_pending_exact_head_ci"
+    },
+    {
+      "pr": 71,
+      "head": "c8311cbbbbc7ebd9b806e02e9f71eda338be318c",
+      "changedFiles": 4,
+      "classification": "integrated_equivalent_plus_later_work",
+      "adopted": [
+        "quantified blinded semantic-gap review plan",
+        "frozen review packet/test"
+      ],
+      "replacements": [
+        "packages/sutra-knowledge/evaluation/semantic-gap-review-plan.mjs",
+        "packages/sutra-knowledge/test/semantic-gap-review-plan.test.mjs",
+        "docs/sutra-v2/evaluation/SEMANTIC-HUMAN-GAP-REVIEW-PLAN.md"
+      ],
+      "status": "accounted_pending_exact_head_ci"
+    },
+    {
+      "pr": 75,
+      "head": "f2b8e16e0157d2514018a79a338f197a55705a7d",
+      "changedFiles": 136,
+      "classification": "phase2_reconciled_superset",
+      "adopted": [
+        "Phase-2 research journeys",
+        "OCR/mobile boundaries",
+        "semantic intake",
+        "research persistence/recovery",
+        "Cloudflare candidate hardening"
+      ],
+      "replacements": [
+        "docs/sutra-v2/PHASE2-TO-MASTER-RECONCILIATION.md",
+        "apps/sutra-v2/index.html",
+        "apps/sutra-v2/test/browser.cjs",
+        "deploy/sutra-pages/verify-build.mjs",
+        "packages/sutra-consent/index.js"
+      ],
+      "conflictResolution": "Earlier byte comparison found 120/136 PR #75 paths identical and documented 16 intentional differences. Master subsequently added Corrigible Knowledge, actual portable forking, zero-server browser web access, release inventory and pinned conformance evidence; #75 is not merged wholesale.",
+      "status": "accounted_pending_exact_head_ci"
+    }
+  ],
+  "currentMasterAdditions": {
+    "portableForking": [
+      "packages/sutra-knowledge/portable-knowledge-operation.js",
+      "apps/sutra-v2/src/knowledge-web.js"
+    ],
+    "zeroServerWeb": [
+      "packages/sutra-runtime/web-access.js",
+      "apps/sutra-v2/src/browser-public-web.js",
+      "apps/sutra-v2/src/browser-web-source-handoff.js",
+      "apps/sutra-v2/src/direct-web-panel.js"
+    ],
+    "releaseContract": [
+      "deploy/sutra-pages/build-git-pages.sh",
+      "apps/sutra-v2/build.mjs",
+      "apps/sutra-v2/test/build-contract.test.mjs",
+      ".github/workflows/sutra-cloudflare-ingress.yml"
+    ],
+    "conformance": [
+      "docs/sutra-v2/agentic-web-upstream.json",
+      "apps/sutra-v2/public/agents/agent-manifest.json"
+    ]
+  },
+  "unresolved": [
+    {
+      "id": "PUBLIC_INTEROP",
+      "status": "external_evidence_required",
+      "detail": "Configured guide hostname is not retained as verified public deployment evidence. Actual separately hosted HTTPS discovery, consented execution and result handoff remain required."
+    },
+    {
+      "id": "BROWSER_PDF",
+      "status": "not_implemented_on_static_pages",
+      "detail": "Static Pages has local image OCR but no browser PDF text/raster pipeline. Existing PDF extraction is Linux sandboxed research-host functionality."
+    },
+    {
+      "id": "JS_RENDER_HOSTED",
+      "status": "optional_backend_not_enabled",
+      "detail": "Cloudflare Browser Run is technically available through a Worker binding, but no unrestricted render proxy is shipped because redirect/subresource egress and arbitrary-proxy controls are not yet proven."
+    },
+    {
+      "id": "FINAL_MERGE",
+      "status": "blocked_on_exact_head_ci",
+      "detail": "Historical PR closure and master merge must wait for exact-head applicable workflows."
+    }
+  ]
+}
