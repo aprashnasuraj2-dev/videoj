@@ -7,13 +7,14 @@ const origin='https://sutra.test';
 const lease='00000000-0000-4000-8000-000000000321';
 const quotaNamespace=(handler=async(url)=>{
  const path=new URL(url).pathname;
- if(path==='/research-reserve')return Response.json({allowed:true,lease});
- if(path==='/research-release')return Response.json({released:true});
+ if(path==='/research-reserve'||path==='/browser-reserve')return Response.json({allowed:true,lease});
+ if(path==='/research-release'||path==='/browser-release')return Response.json({released:true});
  return new Response('',{status:404});
 })=>({idFromName:x=>x,get:()=>({fetch:handler})});
 const environment=(quota=quotaNamespace())=>({
  SUTRA_RESEARCH_APPROVAL_SECRET:'r'.repeat(48),SUTRA_CLIENT_HASH_SECRET:'c'.repeat(48),
  SUTRA_MAX_DAILY_RESEARCH_SEARCHES:'100',SUTRA_MAX_CLIENT_RESEARCH_SEARCHES:'10',SUTRA_MAX_CONCURRENT_RESEARCH:'2',
+ SUTRA_MAX_DAILY_BROWSER_RETRIEVALS:'20',SUTRA_MAX_CLIENT_BROWSER_RETRIEVALS:'3',SUTRA_MAX_CONCURRENT_BROWSER_RETRIEVALS:'1',SUTRA_BROWSER_MIN_START_INTERVAL_MS:'20000',
  SUTRA_QUOTA:quota
 });
 const env=environment();
@@ -23,7 +24,7 @@ test('worker research capabilities expose fixed public backends, enforced budget
  assert.equal(response.status,200);assert.equal(response.headers.get('cache-control'),'no-store');
  const body=await response.json();
  assert.equal(body.schema,'sutra-web-access-capabilities/v1');assert.deepEqual(body.operations,['search']);
- assert.equal(body.fullTextFetch,false);assert.equal(body.generalWeb,false);assert.equal(body.maxConcurrentOperations,2);
+ assert.equal(body.fullTextFetch,false);assert.equal(body.generalWeb,false);assert.equal(body.maxConcurrentOperations,2);assert.equal(body.browserBudget,null);
  assert.deepEqual(body.researchBudget,{dailySessions:100,perClientDailySessions:10,maxConcurrentSessions:2,maxProviderFanout:3});
  assert.deepEqual(body.searchBackends,['auto','openalex','crossref','europepmc','semanticscholar','arxiv','wikipedia']);
  assert.match(body.sessionToken,/^[0-9a-f]{64}$/);assert.doesNotMatch(JSON.stringify(body),/rrrrrrrr|cccccccc|SUTRA_SEARCH_/);
@@ -125,10 +126,10 @@ test('review/start binding is stateless, signed, exact-request scoped; quota is 
 
 test('guarded Browser Run fetch is capability-gated and cannot bypass exact preview approval',async()=>{
  let quota=0;
- const q=quotaNamespace(async url=>{quota++;const p=new URL(url).pathname;return p==='/research-reserve'?Response.json({allowed:true,lease}):Response.json({released:true});});
+ const q=quotaNamespace(async url=>{quota++;const p=new URL(url).pathname;return p==='/research-reserve'||p==='/browser-reserve'?Response.json({allowed:true,lease}):Response.json({released:true});});
  const e={...environment(q),SUTRA_ENABLE_BROWSER_RETRIEVAL:'true',SUTRA_BROWSER:{acquire(){},script(){},closeSession(){}}};
  const cap=await researchCapabilities(e,origin);
- assert.deepEqual(cap.operations,['search','fetch']);assert.equal(cap.fullTextFetch,true);assert.equal(cap.jsRendering,'browser_run_guarded');
+ assert.deepEqual(cap.operations,['search','fetch']);assert.equal(cap.fullTextFetch,true);assert.equal(cap.jsRendering,'browser_run_guarded');assert.deepEqual(cap.browserBudget,{dailyRetrievals:20,perClientDailyRetrievals:3,maxConcurrentRetrievals:1,minStartIntervalMs:20000,maxScriptSeconds:12});
  assert.equal(cap.retrievalSecurity.exactHostnameGuardrails,true);assert.equal(cap.retrievalSecurity.dnsIpPinning,false);
  const headers={Origin:origin,'Content-Type':'application/json','X-Sutra-Session':cap.sessionToken};
  const input={operation:'fetch',resource:'https://www.example.org/article?id=7',backend:null,render:true,discovery:{provider:'crossref',query:'guarded retrieval provenance',candidateUrl:'https://www.example.org/article?id=7'}};
@@ -147,7 +148,7 @@ test('guarded Browser Run fetch is capability-gated and cannot bypass exact prev
  const done=await handleResearchWeb(new Request(origin+'/api/research/web/start',{method:'POST',headers,body:JSON.stringify(approved)}),e,'/api/research/web/start',{browserRetriever});
  assert.equal(done.status,200);const body=await done.json();assert.equal(body.state,'closed');assert.equal(body.report.operation,'fetch');assert.equal(body.report.documents.length,1);
  assert.equal(body.report.documents[0].retrievalMode,'cloudflare_browser_run');assert.equal(body.report.documents[0].evidenceStatus,'RETRIEVED_UNVERIFIED');assert.equal(body.report.documents[0].id,'source_1');assert.equal(body.report.documents[0].verificationStatus,'unverified_public_extraction');assert.equal(body.report.documents[0].discoveryProvider,'crossref');assert.equal(body.report.documents[0].discoveryQuery,'guarded retrieval provenance');assert.equal(body.report.documents[0].candidateUrl,input.resource);assert.equal(body.report.documents[0].retrievedUrl,input.resource);assert.match(body.report.qualification,/not evidence until explicit review/i);
- assert.equal(retrievals,1);assert.equal(quota,2,'one reserve and one release only after approved start');
+ assert.equal(retrievals,1);assert.equal(quota,4,'research and browser reservations/releases occur only after approved start');
 });
 
 test('discovery success remains visible truth while a later retrieval failure produces no fabricated document',async()=>{
