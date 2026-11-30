@@ -399,6 +399,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   await page.waitForFunction(()=>document.querySelector('#quiz-status').dataset.state==='planned');
   assert.equal(await page.locator('#quiz-cost').innerText(),'6');
   const peerUrl=page.getByLabel('Observation peer network URL');
+  const peerObservationBase=peerRequests.length;
   async function choose(name,allow){
    await peerUrl.fill(peerOrigin+'/agents/'+name);
    await page.getByRole('button',{name:'Discover observation peer'}).click();
@@ -412,7 +413,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   }
   await choose('group_sizes',false);
   await page.waitForFunction(()=>document.querySelector('#quiz-peer-status').dataset.state==='refused');
-  assert.equal(peerRequests.length,0);
+  assert.equal(peerRequests.length,peerObservationBase);
   await choose('group_sizes',true);
   await page.waitForFunction(()=>document.querySelector('#quiz-peer-status').dataset.state==='improved');
   assert.equal(await page.locator('#quiz-cost').innerText(),'2');assert.equal(await page.locator('#quiz-next').innerText(),'a_beginner_n');
@@ -432,7 +433,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   const quizDownload=page.waitForEvent('download');await page.getByRole('button',{name:'Export subgroup investigation'}).click();
   const quiz=JSON.parse(fs.readFileSync(await (await quizDownload).path(),'utf8'));
   assert.equal(quiz.result.truthStatus,'synthetic_model_only');assert.equal(quiz.result.answer,'not_a_higher');assert.equal(quiz.publishers.length,2);
-  assert.equal(peerRequests.length,6);assert.ok(peerRequests.every(r=>r.method==='GET'&&!r.headers.cookie&&!r.headers.referer&&!r.headers.authorization));
+  assert.equal(peerRequests.length,peerObservationBase+6);assert.ok(peerRequests.every(r=>r.method==='GET'&&!r.headers.cookie&&!r.headers.referer&&!r.headers.authorization));
   assert.ok(external.every(u=>new URL(u).origin===peerOrigin));assert.equal(external.length,6);assert.deepEqual(errors,[]);
   fs.writeFileSync(path.join(output,'quiz-evidence.json'),JSON.stringify(quiz,null,2));
   await page.getByRole('button',{name:'Simulate source withdrawal'}).click();
