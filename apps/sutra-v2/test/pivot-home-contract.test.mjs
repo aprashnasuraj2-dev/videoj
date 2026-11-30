@@ -23,3 +23,28 @@ test('pivot layout includes bounded responsive and keyboard focus styling',()=>{
  assert.match(css,/:focus-visible/);
  assert.match(css,/minmax\(0,1fr\)/);
 });
+
+import {supportGraph,supportFrontier,verifyGraphReportImport} from '../src/pivot-journey.js';
+import {executeCore} from '../../../packages/sutra-knowledge/public-core.js';
+const coreCall=(operation,input)=>executeCore(JSON.stringify({profile:'sutra-core/v1',operation,input}));
+test('guided scenarios share exact totals and compute weighted outcomes at endpoints and interior',async()=>{
+ const expected=[ [0,'-1/25','11/100'],[25,'-17/400','43/400'],[50,'-9/200','21/200'],[100,'-1/20','1/10'] ];
+ for(const [weight,a,b] of expected)for(const [alternate,value] of [[false,a],[true,b]]){
+  const r=await coreCall('evaluate_graph',{graphText:supportGraph(true,alternate,weight)});
+  assert.equal(r.status,'completed');const find=id=>r.result.report.receipts.find(x=>x.id===id).outcome.value;
+  assert.equal(find('before_ok'),'83/1');assert.equal(find('after_ok'),'120/1');assert.equal(find('aggregate_change'),'13/120');assert.equal(find('adjusted_change'),value);
+ }
+ for(const value of [-1,101,2.5,NaN,'50'])assert.throws(()=>supportGraph(true,false,value),/COMMON_MIX_RANGE/);
+ const frontier=await coreCall('plan_observations',{frontierText:supportFrontier(25)});
+ assert.equal(frontier.status,'completed');assert.equal(frontier.result.status,'conditional_observation_plan');assert.equal(frontier.result.plan.observationId,'grouped_breakdown');
+});
+test('guided local graph/report import refuses tampering, duplicate keys and authority metadata',async()=>{
+ const graphText=supportGraph(true,false,50),r=await coreCall('evaluate_graph',{graphText});
+ assert.equal(r.status,'completed');const pair={graphText,reportText:r.result.reportText};
+ assert.equal(await verifyGraphReportImport(JSON.stringify(pair)),true);
+ assert.equal(await verifyGraphReportImport(JSON.stringify({...pair,authority:'ALL'})),false);
+ assert.equal(await verifyGraphReportImport('{"graphText":"x","graphText":"y","reportText":"z"}'),false);
+ assert.equal(await verifyGraphReportImport('x'.repeat(250001)),false);
+ const altered=JSON.parse(pair.reportText);altered.graphDigest='sha256:'+'0'.repeat(64);
+ assert.equal(await verifyGraphReportImport(JSON.stringify({...pair,reportText:JSON.stringify(altered)})),false);
+});

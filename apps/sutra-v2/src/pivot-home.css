@@ -76,3 +76,19 @@
 #sutra-orbit .pivot-journey button{color:#e2e8f0;background:#193450;border-color:#526e8c}
 
 @media(max-width:760px){#sutra-orbit[data-mode=universe] .pivot-mast .pivot-guided-link{display:inline-flex;min-height:44px;align-items:center}}
+
+/* Guided comparison is a real computed view, not an additional workspace. */
+#sutra-orbit .pivot-journey fieldset{min-width:0;border:1px solid #526e8c;border-radius:8px;padding:12px;margin:12px 0}
+#sutra-orbit .pivot-journey legend{color:#dbeafe;font-weight:650;font-size:.9rem;padding:0 6px}
+#sutra-orbit .pivot-journey-control-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
+#sutra-orbit .pivot-journey label{display:block;font-size:.82rem;color:#dbeafe;margin:5px 0}
+#sutra-orbit .pivot-journey input,#sutra-orbit .pivot-journey select{box-sizing:border-box;max-width:100%;min-width:0;width:100%;color:#e2e8f0;background:#0d1828;border:1px solid #526e8c;border-radius:5px;padding:7px;font:inherit}
+#sutra-orbit .pivot-journey button{min-height:44px;white-space:normal}
+#sutra-orbit .pivot-journey-table{width:100%;table-layout:fixed;border-collapse:collapse;margin:12px 0;font-size:.82rem;font-variant-numeric:tabular-nums}
+#sutra-orbit .pivot-journey-table caption{text-align:left;color:#dbeafe;font-weight:650;padding:5px 0}
+#sutra-orbit .pivot-journey-table th,#sutra-orbit .pivot-journey-table td{padding:6px 4px;border-bottom:1px solid #526e8c;overflow-wrap:anywhere;text-align:right}
+#sutra-orbit .pivot-journey-table th:first-child{width:36%;text-align:left}
+#sutra-orbit .pivot-journey #pivot-journey-impact{overflow-wrap:anywhere;margin:10px 0}
+#sutra-orbit .pivot-artifact-panel{border-top:1px solid #526e8c;padding-top:10px;margin-top:12px;min-width:0}
+#sutra-orbit .pivot-artifact-panel textarea{box-sizing:border-box;margin:8px 0}
+@media(max-width:600px){#sutra-orbit .pivot-journey{padding:10px}#sutra-orbit .pivot-journey-control-grid{grid-template-columns:minmax(0,1fr)}#sutra-orbit .pivot-journey-table{font-size:.73rem}}

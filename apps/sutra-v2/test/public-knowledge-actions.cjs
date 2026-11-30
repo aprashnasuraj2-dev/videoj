@@ -12,7 +12,7 @@ const types={'.html':'text/html','.js':'text/javascript','.json':'application/js
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
  let browser;
  try{
-  browser=await chromium.launch({headless:true});const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  browser=await chromium.launch({headless:true});const page=await browser.newPage({acceptDownloads:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(origin);
   const result=await page.evaluate(async()=>{
    const api=await import('./agents/knowledge-actions.js'),index=await (await fetch('./.well-known/sutra-knowledge.json')).json(),id=index.links.find(x=>x.domain==='finance')?.id;
@@ -37,7 +37,42 @@ const types={'.html':'text/html','.js':'text/javascript','.json':'application/js
   await page.waitForFunction(()=>document.querySelector('#pivot-journey-result').textContent.includes('-4.50'));
   await page.locator('#pivot-journey-replay').click();
   await page.waitForFunction(()=>document.querySelector('#pivot-journey-status').textContent.includes('replay matched'));
+  // Compare actual computed alternative worlds and adjustable common weights.
+  assert.match(await page.locator('#pivot-journey-comparison').innerText(),/10\.50/);
+  const original=JSON.parse(await page.locator('#pivot-journey-artifact').inputValue());
+  await page.locator('#pivot-journey-mix').fill('25');
+  await page.locator('#pivot-journey-scenario').selectOption('improvement');
+  await page.locator('#pivot-journey-adjust').click();
+  await page.waitForFunction(()=>document.querySelector('#pivot-journey-result').textContent.includes('10.75'));
+  assert.match(await page.locator('#pivot-journey-comparison').innerText(),/-4\.25/);
+  assert.match(await page.locator('#pivot-journey-impact summary').innerText(),/Receipt dependencies/);
+  const selected=await page.locator('#pivot-journey-artifact').inputValue();
+  const downloadPromise=page.waitForEvent('download');await page.locator('#pivot-journey-download').click();
+  const download=await downloadPromise;assert.equal(fs.readFileSync(await download.path(),'utf8'),selected);
+  const originalPromise=page.waitForEvent('download');await page.locator('#pivot-journey-original').click();
+  const baselineArtifact=JSON.parse(fs.readFileSync(await (await originalPromise).path(),'utf8'));
+  assert.equal(JSON.parse(baselineArtifact.graphText).nodes.some(x=>x.id==='urban_weight'),false);
+  await page.locator('#pivot-journey-import').setInputFiles({name:'valid.json',mimeType:'application/json',buffer:Buffer.from(selected)});
+  await page.locator('#pivot-journey-import-verify').click();
+  await page.waitForFunction(()=>document.querySelector('#pivot-journey-import-status').textContent.includes('replay matched'));
+  const tampered=JSON.parse(selected);const report=JSON.parse(tampered.reportText);report.graphDigest='sha256:'+'0'.repeat(64);tampered.reportText=JSON.stringify(report);
+  await page.locator('#pivot-journey-import').setInputFiles({name:'tampered.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(tampered))});
+  await page.locator('#pivot-journey-import-verify').click();
+  await page.waitForFunction(()=>document.querySelector('#pivot-journey-import-status').textContent.includes('Import refused'));
+  assert.equal(await page.locator('#pivot-journey-artifact').inputValue(),selected);
+  await page.locator('#pivot-journey-mix').fill('101');await page.locator('#pivot-journey-adjust').click();
+  await page.waitForFunction(()=>document.querySelector('#pivot-journey-status').textContent.includes('refused'));
+  assert.equal(await page.locator('#pivot-journey-artifact').inputValue(),selected);
+  await page.locator('#pivot-journey-mix').fill('50');await page.locator('#pivot-journey-scenario').selectOption('reversal');await page.locator('#pivot-journey-adjust').click();
+  await page.waitForFunction(()=>document.querySelector('#pivot-journey-result').textContent.includes('-4.50'));
   const artifact=JSON.parse(await page.locator('#pivot-journey-artifact').inputValue());
+  assert.deepEqual(artifact,original);
+  // Test reflow with actual populated table and controls, not just empty homepage.
+  for(const width of [320,360,768,1440]){
+   await page.setViewportSize({width,height:900});
+   const size=await page.locator('#pivot-journey').evaluate(el=>({client:el.clientWidth,scroll:el.scrollWidth}));
+   assert.ok(size.scroll<=size.client+1,'guided comparison overflow at '+width);
+  }
   // An isolated consumer imports the published module and replays actual exported bytes.
   const consumer=http.createServer((req,res)=>{res.writeHead(200,{'Content-Type':'text/html'});res.end('<!doctype html><title>Neutral consumer fixture</title>');});
   await new Promise(r=>consumer.listen(0,'127.0.0.1',r));
