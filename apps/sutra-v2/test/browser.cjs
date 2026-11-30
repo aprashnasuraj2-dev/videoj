@@ -114,6 +114,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   await page.waitForFunction(()=>document.querySelector('#knowledge-status').dataset.state==='fork_preview');
   assert.match(await page.locator('#knowledge-fork-result').textContent(),/heldout_route_capacity/);
   assert.equal(await page.getByRole('button',{name:'Export local fork'}).isDisabled(),true);
+  assert.deepEqual(external,[heldout,peerOrigin+'/knowledge/heldout.investigation.json',peerOrigin+'/knowledge/heldout.source.json',peerOrigin+'/knowledge/heldout.investigation.json']);
+  external.length=0; // From here, any cross-origin request is unexpected until the next explicit consent flow.
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await page.locator('#engineering-labs > summary').click();
   // Provider-neutral Agent Studio uses real council and verifier, no external model calls.
