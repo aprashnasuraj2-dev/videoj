@@ -15,7 +15,7 @@ Observed facts:
 - The richer research stack exists in `packages/sutra-research` and supports Brave, Tavily, OpenAlex, Crossref, Europe PMC, Semantic Scholar, arXiv and Wikipedia.
 - The static browser fallback implements exact CORS URL reads plus English Wikipedia search only and explicitly says it is not general web search.
 - The checked-in SUTRA Worker is a separate service; inference is disabled by default and it does not make the static Pages project a deployed research host.
-- V3 branch commit `2ce96618767cffb13d4d3443eb5011192f1e286d` adds a Worker-safe search-only adapter around the shared provider/router contract. It uses fixed provider origins/paths, bounded responses/timeouts, server-side optional Brave/Tavily credentials, zero-key scholarly/public providers, and no arbitrary URL relay. This is source implementation, not public evidence.
+- V3 branch commit `2ce96618767cffb13d4d3443eb5011192f1e286d` adds a Worker-safe search-only adapter around the shared provider/router contract. It uses fixed provider origins/paths, bounded responses/timeouts, server-side optional Brave/Tavily credentials, zero-key scholarly/public providers, and no arbitrary URL relay. This is source implementation, not public evidence. The V3 adapter also reuses the existing Durable Object authority for server-enforced research-session quota, caps automatic fan-out at three providers, fails closed when quota governance is absent, and uses non-following manual redirect handling compatible with Workerd.
 
 **Mechanism:** the UI exposes a host research control whose required same-origin service is absent from the deployed static Pages architecture. The browser fallback is intentionally limited, so it cannot satisfy the “broad web search” product claim.
 

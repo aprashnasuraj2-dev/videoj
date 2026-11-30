@@ -4,16 +4,42 @@ import worker from '../worker.js';
 import {configuredResearchBackends,handleResearchWeb,researchCapabilities} from '../research.js';
 
 const origin='https://sutra.test';
-const env={SUTRA_RESEARCH_APPROVAL_SECRET:'r'.repeat(48)};
+const lease='00000000-0000-4000-8000-000000000321';
+const quotaNamespace=(handler=async(url)=>{
+ const path=new URL(url).pathname;
+ if(path==='/research-reserve')return Response.json({allowed:true,lease});
+ if(path==='/research-release')return Response.json({released:true});
+ return new Response('',{status:404});
+})=>({idFromName:x=>x,get:()=>({fetch:handler})});
+const environment=(quota=quotaNamespace())=>({
+ SUTRA_RESEARCH_APPROVAL_SECRET:'r'.repeat(48),SUTRA_CLIENT_HASH_SECRET:'c'.repeat(48),
+ SUTRA_MAX_DAILY_RESEARCH_SEARCHES:'100',SUTRA_MAX_CLIENT_RESEARCH_SEARCHES:'10',SUTRA_MAX_CONCURRENT_RESEARCH:'2',
+ SUTRA_QUOTA:quota
+});
+const env=environment();
 
-test('worker research capabilities expose fixed public backends without claiming broad general web',async()=>{
+test('worker research capabilities expose fixed public backends, enforced budget and no false broad-general-web claim',async()=>{
  const response=await worker.fetch(new Request(origin+'/api/research/web/capabilities'),env);
  assert.equal(response.status,200);assert.equal(response.headers.get('cache-control'),'no-store');
  const body=await response.json();
- assert.equal(body.schema,'sutra-web-access-capabilities/v1');
- assert.deepEqual(body.operations,['search']);assert.equal(body.fullTextFetch,false);assert.equal(body.generalWeb,false);
+ assert.equal(body.schema,'sutra-web-access-capabilities/v1');assert.deepEqual(body.operations,['search']);
+ assert.equal(body.fullTextFetch,false);assert.equal(body.generalWeb,false);assert.equal(body.maxConcurrentOperations,2);
+ assert.deepEqual(body.researchBudget,{dailySessions:100,perClientDailySessions:10,maxConcurrentSessions:2,maxProviderFanout:3});
  assert.deepEqual(body.searchBackends,['auto','openalex','crossref','europepmc','semanticscholar','arxiv','wikipedia']);
- assert.match(body.sessionToken,/^[0-9a-f]{64}$/);assert.doesNotMatch(JSON.stringify(body),/rrrrrrrr|SUTRA_SEARCH_/);
+ assert.match(body.sessionToken,/^[0-9a-f]{64}$/);assert.doesNotMatch(JSON.stringify(body),/rrrrrrrr|cccccccc|SUTRA_SEARCH_/);
+});
+
+test('research is disabled unless secret, client HMAC, quota limits and Durable Object binding are all configured',async()=>{
+ for(const bad of [
+  {},{SUTRA_RESEARCH_APPROVAL_SECRET:'r'.repeat(48)},
+  {...env,SUTRA_CLIENT_HASH_SECRET:undefined},
+  {...env,SUTRA_MAX_DAILY_RESEARCH_SEARCHES:undefined},
+  {...env,SUTRA_MAX_CONCURRENT_RESEARCH:'0'},
+  {...env,SUTRA_QUOTA:undefined}
+ ]){
+  const response=await worker.fetch(new Request(origin+'/api/research/web/capabilities'),bad);
+  assert.equal(response.status,503);assert.equal((await response.json()).error,'RESEARCH_NOT_CONFIGURED');
+ }
 });
 
 test('general-web capability appears only when a valid server-side provider key is configured',async()=>{
@@ -23,37 +49,60 @@ test('general-web capability appears only when a valid server-side provider key 
  assert.throws(()=>configuredResearchBackends({...env,SUTRA_SEARCH_BRAVE:'bad'}),e=>e.code==='RESEARCH_CONFIG');
 });
 
-test('synchronous worker search contacts only the fixed provider endpoint and returns discovery-only rows',async()=>{
- const cap=await researchCapabilities(env,origin);let contacted=null;
- const fetchImpl=async(url,options)=>{contacted={url:String(url),options};return new Response(JSON.stringify({query:{search:[{title:'Cloudflare Workers',snippet:'ignored'}]}}),{status:200,headers:{'content-type':'application/json'}});};
- const request=new Request(origin+'/api/research/web/auto/start',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','X-Sutra-Session':cap.sessionToken},body:JSON.stringify({operation:'search',resource:'Cloudflare Workers research',backend:'wikipedia',render:false})});
- const response=await handleResearchWeb(request,env,new URL(request.url).pathname,{fetchImpl});
+test('synchronous worker search reserves quota, contacts only the fixed provider endpoint, rejects redirects and releases',async()=>{
+ const events=[];const q=quotaNamespace(async(url)=>{
+  const path=new URL(url).pathname;events.push(path);
+  if(path==='/research-reserve')return Response.json({allowed:true,lease});
+  if(path==='/research-release')return Response.json({released:true});
+  return new Response('',{status:404});
+ });
+ const e=environment(q),cap=await researchCapabilities(e,origin);let contacted=null;
+ const fetchImpl=async(url,options)=>{events.push('provider');contacted={url:String(url),options};return new Response(JSON.stringify({query:{search:[{title:'Cloudflare Workers',snippet:'ignored'}]}}),{status:200,headers:{'content-type':'application/json'}});};
+ const request=new Request(origin+'/api/research/web/auto/start',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','X-Sutra-Session':cap.sessionToken,'CF-Connecting-IP':'192.0.2.10'},body:JSON.stringify({operation:'search',resource:'Cloudflare Workers research',backend:'wikipedia',render:false})});
+ const response=await handleResearchWeb(request,e,new URL(request.url).pathname,{fetchImpl});
  assert.equal(response.status,200);const body=await response.json();
  assert.equal(body.state,'closed');assert.equal(body.report.operation,'search');assert.equal(body.report.authority,'NONE');
  assert.equal(body.report.results[0].provider,'wikipedia');assert.match(body.report.results[0].url,/^https:\/\/en\.wikipedia\.org\/wiki\/Cloudflare_Workers$/);
  assert.equal(new URL(contacted.url).origin,'https://en.wikipedia.org');assert.equal(new URL(contacted.url).pathname,'/w/api.php');
- assert.equal(contacted.options.redirect,'error');assert.equal(contacted.options.credentials,'omit');
+ assert.equal(contacted.options.redirect,'manual');assert.equal(Object.hasOwn(contacted.options,'credentials'),false);
+ assert.deepEqual(events,['/research-reserve','provider','/research-release']);
+
+ let redirectCalls=0;
+ const redirectRequest=new Request(origin+'/api/research/web/auto/start',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','X-Sutra-Session':cap.sessionToken},body:JSON.stringify({operation:'search',resource:'redirect test',backend:'wikipedia',render:false})});
+ const redirected=await handleResearchWeb(redirectRequest,e,new URL(redirectRequest.url).pathname,{fetchImpl:async()=>{redirectCalls++;return new Response(null,{status:302,headers:{location:'https://example.org/'}});}});
+ assert.equal(redirected.status,502);assert.equal(redirectCalls,1);assert.equal((await redirected.json()).error,'WEB_SEARCH_UNAVAILABLE');
 });
 
-test('worker adapter rejects arbitrary fetch operations and cross-origin/sessionless POSTs before network',async()=>{
- const cap=await researchCapabilities(env,origin),payload={operation:'fetch',resource:'https://example.com/',backend:null,render:false};
- let calls=0;const fetchImpl=async()=>{calls++;throw Error('network should not run');};
+test('quota denial blocks every provider call and reports 429 without leaking internal state',async()=>{
+ let provider=0,releases=0;
+ const q=quotaNamespace(async url=>{const path=new URL(url).pathname;if(path==='/research-reserve')return new Response('',{status:429});if(path==='/research-release'){releases++;return Response.json({released:true});}return new Response('',{status:404});});
+ const e=environment(q),cap=await researchCapabilities(e,origin);
+ const request=new Request(origin+'/api/research/web/auto/start',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','X-Sutra-Session':cap.sessionToken},body:JSON.stringify({operation:'search',resource:'quota protected search',backend:'wikipedia',render:false})});
+ const response=await handleResearchWeb(request,e,new URL(request.url).pathname,{fetchImpl:async()=>{provider++;throw Error('must not run');}});
+ assert.equal(response.status,429);assert.equal((await response.json()).error,'RESEARCH_QUOTA');assert.equal(provider,0);assert.equal(releases,0);
+});
+
+test('worker adapter rejects arbitrary fetch operations and cross-origin/sessionless POSTs before quota or network',async()=>{
+ let quota=0,calls=0;const q=quotaNamespace(async()=>{quota++;return Response.json({allowed:true,lease});}),e=environment(q);
+ const cap=await researchCapabilities(e,origin),payload={operation:'fetch',resource:'https://example.com/',backend:null,render:false};
+ const fetchImpl=async()=>{calls++;throw Error('network should not run');};
  const noSession=new Request(origin+'/api/research/web/auto/start',{method:'POST',headers:{Origin:'https://evil.test','Content-Type':'application/json'},body:JSON.stringify(payload)});
- assert.equal((await handleResearchWeb(noSession,env,new URL(noSession.url).pathname,{fetchImpl})).status,403);
+ assert.equal((await handleResearchWeb(noSession,e,new URL(noSession.url).pathname,{fetchImpl})).status,403);
  const denied=new Request(origin+'/api/research/web/auto/start',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','X-Sutra-Session':cap.sessionToken},body:JSON.stringify(payload)});
- const response=await handleResearchWeb(denied,env,new URL(denied.url).pathname,{fetchImpl});assert.equal(response.status,400);assert.equal(calls,0);
+ const response=await handleResearchWeb(denied,e,new URL(denied.url).pathname,{fetchImpl});assert.equal(response.status,400);assert.equal(calls,0);assert.equal(quota,0);
 });
 
-test('review/start binding is stateless, signed, exact-request scoped, and executes once approved',async()=>{
- const cap=await researchCapabilities(env,origin),headers={Origin:origin,'Content-Type':'application/json','X-Sutra-Session':cap.sessionToken};
+test('review/start binding is stateless, signed, exact-request scoped; quota is spent only after exact approval',async()=>{
+ const events=[];const q=quotaNamespace(async url=>{const path=new URL(url).pathname;events.push(path);return path==='/research-reserve'?Response.json({allowed:true,lease}):Response.json({released:true});});
+ const e=environment(q),cap=await researchCapabilities(e,origin),headers={Origin:origin,'Content-Type':'application/json','X-Sutra-Session':cap.sessionToken};
  const input={operation:'search',resource:'SUTRA research adapter',backend:'wikipedia',render:false};
- const preview=await (await handleResearchWeb(new Request(origin+'/api/research/web/preview',{method:'POST',headers,body:JSON.stringify(input)}),env,'/api/research/web/preview')).json();
- assert.equal(preview.schema,'sutra-web-access-preview/v1');assert.ok(preview.approvalId.includes('.'));
+ const preview=await (await handleResearchWeb(new Request(origin+'/api/research/web/preview',{method:'POST',headers,body:JSON.stringify(input)}),e,'/api/research/web/preview')).json();
+ assert.equal(preview.schema,'sutra-web-access-preview/v1');assert.ok(preview.approvalId.includes('.'));assert.equal(preview.budget.maxSearches,3);assert.deepEqual(events,[]);
  let calls=0;const fetchImpl=async()=>{calls++;return new Response(JSON.stringify({query:{search:[{title:'SUTRA'}]}}),{headers:{'content-type':'application/json'}});};
  const approved={planPin:preview.planPin,requestPin:preview.requestPin,approvalId:preview.approvalId,approvePublicContact:true,approveEstimatedCost:true};
- const done=await handleResearchWeb(new Request(origin+'/api/research/web/start',{method:'POST',headers,body:JSON.stringify(approved)}),env,'/api/research/web/start',{fetchImpl});
- assert.equal(done.status,200);assert.equal((await done.json()).state,'closed');assert.equal(calls,1);
+ const done=await handleResearchWeb(new Request(origin+'/api/research/web/start',{method:'POST',headers,body:JSON.stringify(approved)}),e,'/api/research/web/start',{fetchImpl});
+ assert.equal(done.status,200);assert.equal((await done.json()).state,'closed');assert.equal(calls,1);assert.deepEqual(events,['/research-reserve','/research-release']);
  const tampered={...approved,requestPin:'sha256:'+'0'.repeat(64)};
- const refused=await handleResearchWeb(new Request(origin+'/api/research/web/start',{method:'POST',headers,body:JSON.stringify(tampered)}),env,'/api/research/web/start',{fetchImpl});
- assert.equal(refused.status,400);assert.equal(calls,1);
+ const refused=await handleResearchWeb(new Request(origin+'/api/research/web/start',{method:'POST',headers,body:JSON.stringify(tampered)}),e,'/api/research/web/start',{fetchImpl});
+ assert.equal(refused.status,400);assert.equal(calls,1);assert.deepEqual(events,['/research-reserve','/research-release']);
 });

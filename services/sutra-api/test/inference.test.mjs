@@ -47,6 +47,34 @@ test('source-tool read quota protects Worker capacity without charging discovery
  const sourceGlobal=store.inspect('source-quota');assert.deepEqual(Object.keys(sourceGlobal).sort(),['day','total']);assert.equal(sourceGlobal.total,2);
  const bucketKeys=store.keys().filter(k=>k.startsWith('source-quota:'));assert.ok(bucketKeys.length>=1);for(const key of bucketKeys){const bucket=store.inspect(key);assert.deepEqual(Object.keys(bucket).sort(),['counts','day']);assert.ok(Object.keys(bucket.counts).length<=2);}
 });
+const researchQuotaRequest=(key,now=Date.now())=>new Request('https://quota.internal/research-reserve',{method:'POST',body:JSON.stringify({clientKey:key.repeat(64),...admissionWindow(now)})});
+const researchQuotaRelease=lease=>new Request('https://quota.internal/research-release',{method:'POST',body:JSON.stringify({lease})});
+test('research session quota atomically caps daily, per-client and concurrency while keeping ledgers isolated',async()=>{
+ const store=storage(),cfg={SUTRA_MAX_DAILY_RESEARCH_SEARCHES:'4',SUTRA_MAX_CLIENT_RESEARCH_SEARCHES:'2',SUTRA_MAX_CONCURRENT_RESEARCH:'2'};
+ const q=new InferenceQuota({storage:store},cfg);
+ const a1=await q.fetch(researchQuotaRequest('a')),a2=await q.fetch(researchQuotaRequest('a'));assert.deepEqual([a1.status,a2.status],[200,200]);
+ const leases=[(await a1.json()).lease,(await a2.json()).lease];
+ assert.equal((await q.fetch(researchQuotaRequest('b'))).status,429,'concurrency denial must not consume daily quota');assert.equal(store.inspect('research-quota').total,2);
+ await q.fetch(researchQuotaRelease(leases[0]));
+ const b=await q.fetch(researchQuotaRequest('b'));assert.equal(b.status,200);const bLease=(await b.json()).lease;assert.equal(store.inspect('research-quota').total,3);
+ await q.fetch(researchQuotaRelease(leases[1]));await q.fetch(researchQuotaRelease(bLease));
+ assert.equal((await q.fetch(researchQuotaRequest('a'))).status,429,'per-client cap remains after release');
+ const c=await q.fetch(researchQuotaRequest('c'));assert.equal(c.status,200);await q.fetch(researchQuotaRelease((await c.json()).lease));
+ assert.equal((await q.fetch(researchQuotaRequest('d'))).status,429,'global daily cap applies');
+ assert.equal(store.inspect('research-quota').total,4);assert.equal(store.inspect(),undefined,'research quota does not populate inference quota state');
+ const bucketKeys=store.keys().filter(k=>k.startsWith('research-quota-client:'));assert.ok(bucketKeys.length>=2);
+});
+test('research quota preserves active leases across UTC reset and fails closed on malformed config/input',async()=>{
+ const store=storage();let now=Date.parse('2026-11-30T23:59:59Z');
+ const cfg={SUTRA_MAX_DAILY_RESEARCH_SEARCHES:'3',SUTRA_MAX_CLIENT_RESEARCH_SEARCHES:'2',SUTRA_MAX_CONCURRENT_RESEARCH:'1'};
+ const q=new InferenceQuota({storage:store},cfg,{clock:()=>now});
+ const first=await q.fetch(researchQuotaRequest('a',now));assert.equal(first.status,200);const lease=(await first.json()).lease;now+=2000;
+ assert.equal((await q.fetch(researchQuotaRequest('b',now))).status,429);assert.equal(store.inspect('research-quota').day,'2026-12-01');assert.equal(store.inspect('research-quota').total,0);assert.equal(Object.keys(store.inspect('research-quota').active).length,1);
+ await q.fetch(researchQuotaRelease(lease));assert.equal((await q.fetch(researchQuotaRequest('b',now))).status,200);assert.equal(store.inspect('research-quota').total,1);
+ const disabled=new InferenceQuota({storage:storage()},{});assert.equal((await disabled.fetch(researchQuotaRequest('a',now))).status,503);
+ const bad=new Request('https://quota.internal/research-reserve',{method:'POST',body:JSON.stringify({clientKey:'bad',...admissionWindow(now)})});assert.equal((await q.fetch(bad)).status,400);
+});
+
 test('source MCP rejects unknown transport metadata and malformed method params before quota',async()=>{
  let quota=0;const env={SUTRA_MAX_DAILY_SOURCE_READS:'10',SUTRA_MAX_CLIENT_SOURCE_READS:'2',SUTRA_CLIENT_HASH_SECRET:'s'.repeat(32),SUTRA_QUOTA:{idFromName:x=>x,get:()=>({fetch:async()=>{quota++;return Response.json({allowed:true});}})}};
  const send=body=>handleSourceTools(new Request('https://sutra.test/api/source-tools',{method:'POST',headers:{Origin:'https://sutra.test','Content-Type':'application/json'},body:JSON.stringify(body)}),env);

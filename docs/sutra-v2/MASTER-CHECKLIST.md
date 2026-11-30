@@ -119,7 +119,7 @@ Official sources: Devpost rules and `cognizant-ai-labs/agentic-web`. Rules verif
 - [ ] **WEB-013** Identify contradictions and missing evidence.
 - [ ] **WEB-014** Generate targeted follow-up queries from unresolved obligations.
 - [ ] **WEB-015** Admit supporting evidence into the living investigation with explicit provenance.
-- [~] **WEB-016** Support cancellation, timeout, retry policy, resource budget and partial results. Worker provider calls have bounded 8 s timeouts, 256 KiB/provider response caps, fixed provider budgets and partial-result reporting; retry policy and deployed cancellation evidence remain open.
+- [~] **WEB-016** Support cancellation, timeout, retry policy, resource budget and partial results. Worker provider calls have bounded 8 s timeouts, 256 KiB/provider response caps, <=3-provider fan-out, and server-enforced daily/per-client/concurrent research-session admission through the existing Durable Object quota authority; retry policy and deployed cancellation evidence remain open.
 - [ ] **WEB-017** Routine read-only actions inside a user-approved bounded investigation may proceed without repeated redundant consent; sensitive/resource-changing actions retain exact approval.
 - [ ] **WEB-018** Model/runtime cannot expand its own research permissions.
 - [ ] **WEB-019** HTML/JSON/CSV/text/PDF/OCR processing advertises the real processing location.
