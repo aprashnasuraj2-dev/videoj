@@ -6,7 +6,10 @@ on:
       - 'services/sutra-api/**'
       - 'apps/sutra/**'
       - 'apps/sutra-v2/**'
-      - 'packages/sutra-knowledge/support-lattice/**'
+      - 'package.json'
+      - 'packages/sutra-knowledge/**'
+      - 'packages/sutra-runtime/**'
+      - 'packages/sutra-consent/**'
       - 'apps/sutra-peer/**'
       - '.github/workflows/sutra-cloudflare-ingress.yml'
   workflow_dispatch:
@@ -108,3 +111,31 @@ jobs:
           name: sutra-public-observation
           path: ${{ runner.temp }}/sutra-public-observation.json
           retention-days: 7
+
+  pages-root-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Execute exact owner-facing Pages build command from clean checkout
+        env:
+          SUTRA_PROVIDER_KEY: SUTRA_BUILD_SECRET_CANARY_ROOT0000000000000000000001
+          VITE_SUTRA_BUILD_SECRET_CANARY: SUTRA_BUILD_SECRET_CANARY_ROOTVITE0000000000000000001
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -d apps/sutra-v2/node_modules
+          npm run build:pages
+          test -s apps/sutra-v2/dist/release-inventory.json
+          node -e "const x=require('fs').readFileSync('apps/sutra-v2/dist/release-inventory.json','utf8'); const j=JSON.parse(x); if(j.schema!=='sutra-release-inventory/v1'||!j.files.length) process.exit(1); console.log(JSON.stringify({files:j.files.length,inventory:j.schema}))"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sutra-pages-root-build-contract
+          path: apps/sutra-v2/dist/release-inventory.json
+          if-no-files-found: error
+          retention-days: 30
