@@ -7,7 +7,7 @@ Independent static package for the SUTRA peer publication surface.
 - Public artifacts: `agents/agent-manifest.json`, `checklist.network.json`, `links.json`.
 - No caller UI imports, private agent server, model credential or executable peer bundle.
 - Current content is an engineering fixture. Actual rights-cleared lesson corpus provenance and factual review are pending.
-- Proposed production origin is configuration only; nothing here proves deployment, HTTPS/CORS behavior or independent adoption.
+- Configured candidate origin is `https://sutra-guide.aafnaipatro.com`, but it is **not deployment evidence**. Release requires retained public HTTPS/CORS observations and actual caller-origin execution. Same-owner hosting does not establish independent adoption.
 
 `npm run build` produces `dist/` with only the static page/config/source assets and public agent files. `npm run preview` serves that build on loopback and adds credentialless CORS only to the three exact published agent artifacts (GET/HEAD and narrow preflight; no write methods or symlink reads) for local cross-origin testing.
 
