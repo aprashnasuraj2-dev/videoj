@@ -38,8 +38,8 @@
 - [x] `PIV-018` Compute: expose existing exact quantity, scenario and supported graph evaluation; check units, types, scope and numeric limits. Depends: PIV-014.
 - [x] `PIV-019` Revise: expose previewPortableRevision/previewPublicKnowledgeRevision, approved application, fork and affected dependencies via existing revision/withdrawal machinery; immutable parent and stale rejection. Depends: PIV-014.
 - [x] `PIV-020` Replay: expose existing Proof Capsule export/import/replay and independent verifier; distinguish digest/recomputation from empirical truth. Depends: PIV-014.
-- [~] `PIV-021` Workspace, SDK and published agent network use the SAME canonical engine and result semantics; verify at least three deterministic capabilities first, then six public capability families. Depends: PIV-015,PIV-016,PIV-017,PIV-018,PIV-019,PIV-020. Evidence: parity tests.
-- [ ] `PIV-022` Publish minimal TypeScript/JS SDK types, stable entry and examples; preserve existing packaging and licensing; clean consumer with no flagship UI, no mandatory central backend. Depends: PIV-021.
+- [x] `PIV-021` Workspace, SDK and published agent network use the SAME canonical engine and result semantics; verify at least three deterministic capabilities first, then six public capability families. Depends: PIV-015,PIV-016,PIV-017,PIV-018,PIV-019,PIV-020. Evidence: parity tests.
+- [~] `PIV-022` Publish minimal TypeScript/JS SDK types, stable entry and examples; preserve existing packaging and licensing; clean consumer with no flagship UI, no mandatory central backend. Depends: PIV-021.
 
 ## D. Portable Computational Capsules and open peers (P0)
 
@@ -54,7 +54,7 @@
 
 - [x] `PIV-029` Homepage candidate: objective-first dark observatory hero, exact approved headline and identity, six meaningful capability entry points, real Explore and worked example, developer/manifest entry, no simulated activity or invented metrics; preserve existing Event Horizon and legacy debugger route. Candidate source introduced in initial pivot; acceptance requires browser screenshots/tests at 320/360/768/1440 and working navigation.
 - [x] `PIV-030` One default journey from user objective → structured investigation → result → next action; no maze of competing labs. Reuse actual objective intake and reviewed workspace. Depends: PIV-029.
-- [ ] `PIV-031` Consolidate seven conceptual product areas (Explore, Investigate, Experiment, Compare, Connect, Library, Developer Studio) onto existing navigation/state, not parallel engines; advanced tools progressively disclosed. Depends: PIV-029,PIV-030.
+- [x] `PIV-031` Consolidate seven conceptual product areas (Explore, Investigate, Experiment, Compare, Connect, Library, Developer Studio) onto existing navigation/state, not parallel engines; advanced tools progressively disclosed. Depends: PIV-029,PIV-030.
 - [ ] `PIV-032` Real evidence orbit, claim nucleus, unresolved conditions, challenge paths, external peer nodes and revision propagation derived from canonical execution/dependency state; accessible equivalent list. No decorative graph claims of execution. Depends: PIV-021,PIV-030.
 - [ ] `PIV-033` Complete interactive assumption/scenario controls and side-by-side branch comparison using supported computation; no universal generated app or arbitrary 3D promises. Depends: PIV-018,PIV-019,PIV-030.
 - [ ] `PIV-034` Library: retain drafts/results/history using existing storage/checkpoint and capsule machinery; clear export/import, local storage limitations and recovery. Depends: PIV-024,PIV-030.
@@ -170,3 +170,13 @@ Exact implementation candidate [d48f261c29935eed030f9c43045176dcdf56fd3b](https:
 Together with previously accepted PIV-001/003/013/029, the register now contains **12 accepted gates out of 52**, including **10 newly accepted gates in this continuation**. PIV-021 is the active dependency-ready gate. Acceptance is based on scoped evidence, not judge score, human testing, live external adoption, public HTTPS or authorized release.
 
 Candidate [ed242ce9](https://github.com/aprashnasuraj2-dev/videoj/commit/ed242ce919ce3d9a7710643474fb8389c337f32a) implements the next three gates: exact six-family parity through workspace/SDK/public bridge; candidate build artifact `knowledge-runtime.d.ts` with exact path-only CORS/inventory; and seven conceptual product areas mapped to the existing workspace directory and single developer console. PIV-021/022/031 remain open until fresh evidence. No deployment or registry publication performed.
+
+## Six-family parity and product navigation acceptance — 2026-11-30
+
+Exact implementation revision [ed242ce919ce3d9a7710643474fb8389c337f32a](https://github.com/aprashnasuraj2-dev/videoj/commit/ed242ce919ce3d9a7710643474fb8389c337f32a/checks) completed 15/15 retrieved workflows successfully. The preceding extended-Core revision d48f261c also completed 15/15. No inherited result is asserted for a newer head.
+
+- **PIV-021 (UNIT + INTEGRATION + LOCAL_BROWSER + FIXTURE):** [exact workspace job](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46405506433/job/141802668434) step 17 passed six-family parity using actual developer-console requests, separate-origin built-module import and published action-bridge invocation, with exact response equality. The canonical Core implementation, not duplicate computations, serves all three paths. Full [knowledge workflow](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46405506455) and neutral consumer passed. Local separate-origin fixture is not actual public HTTPS or independently owned adoption; those remain separate gates.
+- **PIV-031 (LOCAL_BROWSER + UNIT):** same exact revision maps seven product areas to existing eleven workspace views and the existing single Core developer console; advanced workspace directory is collapsed on narrow viewports. Workspace step 22 and knowledge browser passed real navigation including Developer Studio, existing objective and legacy routes; step 43 passed accessibility contract. No second engine or application state. Human usability remains unmeasured.
+- **PIV-022 active:** build emits exact minimal Core declaration artifact and stable JS entry; closed publication inventory/ingress and clean separate-origin consumer passed. Actual public release and fresh strict TypeScript consumer validation of the extended declaration are not yet evidenced; keep open rather than equating candidate artifacts with deployment.
+
+Register: 14/52 accepted, 12 newly accepted in this continuation. PIV-023 remains independently dependency-ready. No production deployment, submission, paid provider enablement or independent adoption asserted.
