@@ -67,3 +67,19 @@ The following is a source map, not a separate execution queue. These are existin
 | apps/sutra-v2/src/knowledge-runtime-entry.js; public/agents/knowledge-actions.js; bridge/action-bridge.js | executeCore and coreContract → same deterministic engines; explicit public Core actions and shared artifact transport | Read-only and authority NONE; limits/denials tested in public-knowledge-actions and action-bridge-browser. |
 
 PIV-013 remains active pending checking remaining scope adapters, model-to-reviewed proposal interfaces and optional-service boundaries; no additional generic solver or package duplication needed.
+
+### Remaining reusable admission and lifecycle interfaces
+
+| Existing module | Call path / typed inputs | Qualification |
+| --- | --- | --- |
+| scope.js | compileScopedComparison → compareScopedQuantities → exact verifier | Exact declared quantity kind, scope and unit; equal dimensions alone do not establish comparability. |
+| semantic-input-pathways.js; semantic-operation-schema.js; semantic-pathway-review-host.js | normalize/compileSemanticPathway, proveSemanticPathwayConvergence; closed operation roles; createPathwayReviewHost | Five pathways (structured table, template, user expression, document extract, model proposal) converge only against already reviewed contract; host approval remains separate. |
+| semantic-hybrid.js; approved-expression-council.js | prepareHybridSemantic → admitHybridResponse → evaluateHybridSemantic; prepareApprovedExpressionCouncil | Untrusted model proposals constrained to supplied binding IDs/spans and approved packets. Host-held exact one-shot plan; no automatic disclosure or model invocation in public Core. |
+| knowledge-link.js; sutra-runtime/external-network-explorer.js | admitKnowledgeLinkText → loadPinnedKnowledgeResource/loadKnowledgeLink; createExternalNetworkExplorer → inspect/compose/invoke | Exact origin and digest, data-only resource, consent before contact; discovery grants no execution. |
+| workspace-checkpoint.js | exportWorkspaceCheckpoint/openWorkspaceCheckpoint → draft checkpoint and investigation history | Exact replay of draft/baseline/history; no cached authority, provider route or consent. |
+| sutra-inference/authorized-routing.js; provider-workspace.js | rankProviderRoutes → prepareAuthorizedProviderTask → runAuthorizedProviderGraph; createProviderWorkspace | Explicit capability, consent and budget; injected transport laboratory is not a provider connection. |
+| services/sutra-api/worker.js | handleSourceTools and fetch → configured inference/quota, source-tool and retrieval policy | Operator-hosted optional service; browser-first Core never depends on it. |
+
+Developer Studio loads runnable examples on demand. Education: exact declared 1500 mm → 3/2 m via existing scope compiler. Research: existing publicResearchVersion engineering fixture (pinned historical numeric transcriptions, not live acquisition). The console uses executeCore directly and shows actual structured response/refusal. No separate interpreter or invented provider. Source and browser tests exercise all eight examples; screenshots are local evidence only.
+
+TypeScript smoke: the repository declaration blob e15383dbaf25ef134b9858e96898529b14f14923 was reproduced byte-for-byte (git hash-object) and typechecked with local TypeScript 5.8.3, strict/noEmit, ES2022 NodeNext. A consumer checked discriminated compute/replay/refusal handling and compile-time rejection of unsupported fetch and extra request authority. This verifies declaration use, not a separately installed npm distribution.

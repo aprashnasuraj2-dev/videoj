@@ -95,3 +95,29 @@ test('output envelope rejects authority drift and distinguishes false replay fro
  assert.equal(matches(coreContract.response.schema,{profile:'sutra-core-result/v1',status:'completed',operation:'replay_graph',result:false,authority:'NONE'}),true);
  assert.equal(matches(coreContract.response.schema,{profile:'sutra-core-result/v1',status:'refused',operation:'replay_graph',code:'KERNEL_REFUSED',result:false,authority:'NONE'}),false);
 });
+
+test('advertised graph output schema covers decisive, blocked, incompatible and indeterminate outcomes',async()=>{
+ const graphText=JSON.stringify({schemaVersion:1,nodes:[
+  {id:'a',kind:'input',value:'2',dimension:[1,0,0],basis:'declared length'},
+  {id:'b',kind:'input',value:'1',dimension:[1,0,0],basis:'declared length'},
+  {id:'zero',kind:'input',value:'0',dimension:[0,0,0],basis:'declared zero'},
+  {id:'sum',kind:'derive',op:'add',args:['a','b']},
+  {id:'yes',kind:'constraint',op:'gt',args:['a','b']},
+  {id:'no',kind:'constraint',op:'lt',args:['a','b']},
+  {id:'bad',kind:'derive',op:'add',args:['a','zero']},
+  {id:'undefined_ratio',kind:'derive',op:'div',args:['a','zero']},
+  {id:'downstream',kind:'derive',op:'add',args:['bad','a']}
+ ]});
+ const r=await call('evaluate_graph',{graphText}),outcomes=Object.fromEntries(r.report.receipts.map(x=>[x.id,x.outcome.status]));
+ assert.equal(outcomes.sum,'computed');assert.equal(outcomes.yes,'constraint_satisfied');assert.equal(outcomes.no,'constraint_refuted');
+ assert.equal(outcomes.bad,'incompatible');assert.equal(outcomes.undefined_ratio,'indeterminate');assert.equal(outcomes.downstream,'blocked');
+});
+test('advertised frontier output schema covers zero-cost, unresolved and impossible plans',async()=>{
+ const invariant=JSON.parse(frontierCase());invariant.worlds=invariant.worlds.filter(w=>w.id.startsWith('low'));invariant.observations=[];
+ assert.equal((await call('plan_observations',{frontierText:JSON.stringify(invariant)})).status,'invariant_decision');
+ const graph=JSON.parse(invariant.worlds[0].graphText);graph.nodes.find(n=>n.id==='E').value='0';invariant.worlds[0].graphText=JSON.stringify(graph);
+ assert.equal((await call('plan_observations',{frontierText:JSON.stringify(invariant)})).status,'unresolved_worlds');
+ const impossible=JSON.parse(frontierCase());impossible.observations=[];
+ const r=await call('plan_observations',{frontierText:JSON.stringify(impossible)});
+ assert.equal(r.status,'insufficient_observations');assert.equal(r.witness.length,2);assert.equal(r.plan,null);
+});
