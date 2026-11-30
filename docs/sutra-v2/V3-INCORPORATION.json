@@ -1,0 +1,134 @@
+{
+  "schema": "sutra-v3-incorporation-ledger/v1",
+  "generatedAt": "2026-11-30",
+  "baseline": {
+    "mainCommit": "92cd97299a4d23372d3d0dfb7374d52379c99939",
+    "integrationBranch": "feat/sutra-v3-ascension",
+    "phase2ClosedPr": 75,
+    "phase2Head": "f2b8e16e0157d2514018a79a338f197a55705a7d",
+    "note": "PR #75 is not merged wholesale; current main already contains substantial reconciled work."
+  },
+  "items": [
+    {
+      "id": "runtime-external-network-explorer",
+      "source": "PR75/current-main",
+      "path": "packages/sutra-runtime/external-network-explorer.js",
+      "mainBlob": "c5e36d637ea450ff19b78d177d1ed702589b37f2",
+      "pr75Blob": "7074a726439065fcf38e5d77f3f9e528a972322d",
+      "decision": "KEEP_CURRENT_MAIN_EVOLUTION",
+      "status": "REVERIFY",
+      "reason": "Current main evolved beyond PR75; preserve stronger current implementation and compare behavioral delta."
+    },
+    {
+      "id": "runtime-host-operation-boundary",
+      "source": "PR75/current-main",
+      "path": "packages/sutra-runtime/host-operation-boundary.mjs",
+      "mainBlob": "688a376f29a48d419e882254ca2a49e96151bd92",
+      "pr75Blob": "688a376f29a48d419e882254ca2a49e96151bd92",
+      "decision": "ALREADY_INCORPORATED_BYTE_IDENTICAL",
+      "status": "REVERIFY"
+    },
+    {
+      "id": "runtime-resource-governance",
+      "source": "PR75/current-main",
+      "path": "packages/sutra-runtime/resource-governance.mjs",
+      "mainBlob": "a1caa1f395d196db7442e874cdabbc5aaee58e27",
+      "pr75Blob": "a1caa1f395d196db7442e874cdabbc5aaee58e27",
+      "decision": "ALREADY_INCORPORATED_BYTE_IDENTICAL",
+      "status": "REVERIFY"
+    },
+    {
+      "id": "research-obscura-production",
+      "source": "PR75/current-main",
+      "path": "packages/sutra-research/obscura-production.mjs",
+      "mainBlob": "4355a077d84dcde3b2c02013dcfba8d11b4f4d47",
+      "pr75Blob": "4355a077d84dcde3b2c02013dcfba8d11b4f4d47",
+      "decision": "ALREADY_INCORPORATED_BYTE_IDENTICAL",
+      "status": "PUBLIC_AVAILABILITY_UNVERIFIED"
+    },
+    {
+      "id": "research-pdf-intelligence",
+      "source": "PR75/current-main",
+      "path": "packages/sutra-research/pdf-intelligence.js",
+      "mainBlob": "5fc06dcce3957dcac3c80aefdc936ad589b4fbc9",
+      "pr75Blob": "5fc06dcce3957dcac3c80aefdc936ad589b4fbc9",
+      "decision": "ALREADY_INCORPORATED_BYTE_IDENTICAL",
+      "status": "BROWSER_BOUNDARY_UNVERIFIED"
+    },
+    {
+      "id": "evaluation-reproducible-build",
+      "source": "PR75/current-main",
+      "path": "tools/sutra-evaluation/reproducible-build.mjs",
+      "mainBlob": "dd96549233a6a755e98fc70efd4e577e75d9660e",
+      "pr75Blob": "dd96549233a6a755e98fc70efd4e577e75d9660e",
+      "decision": "ALREADY_INCORPORATED_BYTE_IDENTICAL",
+      "status": "REVERIFY_EXACT_V3_HEAD"
+    },
+    {
+      "id": "reviewed-operation-state",
+      "source": "PR75/current-main",
+      "path": "apps/sutra-v2/src/reviewed-operation-state.js",
+      "mainBlob": "c20567321a39a341077239a3c32ae615430dce05",
+      "pr75Blob": "c20567321a39a341077239a3c32ae615430dce05",
+      "decision": "ALREADY_INCORPORATED_BYTE_IDENTICAL",
+      "status": "REVERIFY"
+    },
+    {
+      "id": "web-browser-static",
+      "source": "current-main",
+      "path": "apps/sutra-v2/src/browser-public-web.js",
+      "decision": "KEEP_AND_LABEL_LIMITED",
+      "status": "INTEGRATED",
+      "reason": "Credentialless exact URL retrieval plus Wikipedia-only discovery; explicitly not general web search."
+    },
+    {
+      "id": "web-host-research",
+      "source": "current-main",
+      "path": "packages/sutra-research/on-demand-web.js",
+      "decision": "REUSE_HOST_RESEARCH_STACK",
+      "status": "NOT_CONNECTED_TO_PUBLIC_PAGES",
+      "reason": "Richer provider federation exists but current production Pages deployment has no functions/research service."
+    },
+    {
+      "id": "research-provider-federation",
+      "source": "current-main",
+      "path": "packages/sutra-research/providers.js",
+      "decision": "REUSE",
+      "status": "HOST_SIDE_ONLY",
+      "providers": [
+        "brave",
+        "tavily",
+        "openalex",
+        "crossref",
+        "europepmc",
+        "semanticscholar",
+        "arxiv",
+        "wikipedia"
+      ]
+    },
+    {
+      "id": "living-knowledge-revision-preview",
+      "source": "current-main",
+      "path": "apps/sutra-v2/public/agents/knowledge-actions.js",
+      "decision": "REUSE_FOR_RECALL",
+      "status": "INTEGRATED_READ_ONLY",
+      "reason": "Existing exact-parent deterministic revision preview becomes Recall analysis input; dispatch authority remains separate."
+    },
+    {
+      "id": "public-agent-manifest",
+      "source": "current-main",
+      "path": "apps/sutra-v2/public/agents/agent-manifest.json",
+      "decision": "REUSE_AND_REVERIFY_PUBLIC",
+      "status": "PRODUCTION_AT_BASELINE_SHA"
+    },
+    {
+      "id": "event-horizon",
+      "source": "current-main",
+      "path": "docs/sutra-v2/EVENT-HORIZON.md",
+      "decision": "PRESERVE_AND_EXTEND",
+      "status": "ACCEPTED_ENGINEERING_EVIDENCE_REQUIRES_V3_REVERIFY"
+    }
+  ],
+  "authority": "NONE",
+  "qualification": "Repository incorporation ledger only. A component being present or byte-identical does not prove public deployment, live provider functionality, end-to-end correctness or independent adoption."
+}
