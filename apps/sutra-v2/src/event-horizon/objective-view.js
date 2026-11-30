@@ -36,16 +36,11 @@ export function mountObjectiveIntake(root,{readObjective,onRequirements,onConver
   invalidate();
   objective.focus();
  });
- const analyze=button('Analyze objective locally',()=>{
-  try{
-   analysis=analyzeObjective(objective.value);
-   render();
-  }catch{
-   analysis=null;
-   status.textContent='Objective refused by local input bounds.';
-   results.replaceChildren();
-  }
- });
+ function analyzeDraft(){
+  try{analysis=analyzeObjective(objective.value);render();return true;}
+  catch{analysis=null;status.textContent='Objective refused by local input bounds.';results.replaceChildren();return false;}
+ }
+ const analyze=button('Analyze objective locally',analyzeDraft);
  const clear=button('Clear objective draft',()=>{
   objective.value='';
   invalidate();
@@ -116,5 +111,8 @@ export function mountObjectiveIntake(root,{readObjective,onRequirements,onConver
   toolbar.append(selectHints,apply);
   results.append(E('h4','Confirm required capabilities'),choices,toolbar,E('p',a.qualification,'eh-copy'));
  }
- return panel;
+ return Object.freeze({section:panel,stageObjective(text){
+  if(typeof text!=='string'||text.length>objective.maxLength){invalidate();status.textContent='Objective refused by local input bounds.';return false;}
+  objective.value=text;invalidate();const admitted=analyzeDraft();objective.focus({preventScroll:true});panel.scrollIntoView({block:'start'});return admitted;
+ }});
 }

@@ -83,3 +83,22 @@ PIV-013 remains active pending checking remaining scope adapters, model-to-revie
 Developer Studio loads runnable examples on demand. Education: exact declared 1500 mm → 3/2 m via existing scope compiler. Research: existing publicResearchVersion engineering fixture (pinned historical numeric transcriptions, not live acquisition). The console uses executeCore directly and shows actual structured response/refusal. No separate interpreter or invented provider. Source and browser tests exercise all eight examples; screenshots are local evidence only.
 
 TypeScript smoke: the repository declaration blob e15383dbaf25ef134b9858e96898529b14f14923 was reproduced byte-for-byte (git hash-object) and typechecked with local TypeScript 5.8.3, strict/noEmit, ES2022 NodeNext. A consumer checked discriminated compute/replay/refusal handling and compile-time rejection of unsupported fetch and extra request authority. This verifies declaration use, not a separately installed npm distribution.
+
+## Additive local Core operations (candidate 46745183)
+
+Existing eight operation IDs and their input/result shapes remain unchanged. Ten more thin adapters call existing canonical engines, not new solvers. Each descriptor now includes stable ID, permission NONE, provenance, compatibility, input/output schema and limits; the published contract explicitly distinguishes the smaller bridge envelope from direct local module use.
+
+| Operation | Canonical engine | Boundary |
+| --- | --- | --- |
+| compile_reviewed_pathway | sealAndCompileSemanticPathway | Five reviewed evidence representations; untrusted model proposal stays untrusted; host review token cannot be imported. |
+| explain_investigation | renderInvestigationRoundtrip | Pinned controlled-language reconstruction, not semantic equivalence. |
+| plan_clarifications | planInvestigationClarifications | Ranked questions, no inferred answers. |
+| plan_source_economics | sourceEconomicsExport | Shared source costs in finite hypothetical worlds. |
+| plan_robust_acquisition | planRobustAcquisition | Bounded minimax under declared loss/exposure, no real observation. |
+| compare_scoped_quantities | compareScopedQuantities | Declared kind/unit/scope checks, exact SI arithmetic. |
+| export_evidence_revision | exportEvidenceRevision | Atomic proposed child and portable transaction, no adoption. |
+| open_evidence_revision | openEvidenceRevision | Independently supplied parent, plan, child and snapshot pins. |
+| create_proof_capsule | createProofCapsule | Exact text of existing debugger profile; separately retain digest. |
+| verify_proof_capsule | verifyProofCapsule | Existing deterministic replay, not a general capsule or external source certification. |
+
+The shared sample modules reuse existing tests' synthetic fixtures. The browser developer console loads all 18 examples on demand. New source regressions compare actual returned results to each canonical function, reject stale pins and extra authority, compare all five reviewed pathways, verify host-held one-shot approval/refusal, and pass actual Core-produced capsule bytes to the independent Python verifier. The private workspace still holds execution and model credential authority; these operations do not change that boundary. The 18-operation candidate requires fresh checks.

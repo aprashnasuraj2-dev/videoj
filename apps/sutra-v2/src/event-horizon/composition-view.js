@@ -45,7 +45,7 @@ export function mountCompositionView(root,{openWorkflow,readObjective,onConversi
   results.append(E('p',result.qualification,'eh-copy'));
  }
  for(const input of [...requirements.values(),model.input,host.input,peer.input])input.addEventListener('change',render);
- mountObjectiveIntake(section,{readObjective,onConversion,onRequirements(ids){for(const [id,input] of requirements)input.checked=ids.includes(id);render();}});
+ const intake=mountObjectiveIntake(section,{readObjective,onConversion,onRequirements(ids){for(const [id,input] of requirements)input.checked=ids.includes(id);render();}});
  mountResponsibilityComposer(section,{onStage:onStageDesign});
- render();return section;
+ render();return Object.freeze({section,stageObjective:intake.stageObjective});
 }

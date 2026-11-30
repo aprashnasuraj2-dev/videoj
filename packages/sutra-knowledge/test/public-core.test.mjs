@@ -160,3 +160,51 @@ test('extended operations reject stale pins, preserve untrusted status and refus
  const cap=await extendedSample('verify_proof_capsule');assert.equal((await call('verify_proof_capsule',{...cap,capsuleText:cap.capsuleText+' '})).reason,'PIN_MISMATCH');
  const scope=await call('compare_scoped_quantities',{comparisonText:(await import('../examples/scopes.mjs')).scopeFixture('torque_energy')});assert.equal(scope.status,'incomparable_declared_scope');
 });
+
+import {casePin} from '../pinned-investigation.js';
+import {payloads} from '../examples/reviewed-pathways.mjs';
+import {createPathwayReviewHost} from '../semantic-pathway-review-host.js';
+import {proveSealedPathwayConvergence} from '../semantic-pathway-sealing.js';
+import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {spawnSync} from 'node:child_process';
+test('five reviewed input pathways converge through Core without bypassing host approval',async()=>{
+ const rows=[],data=payloads();
+ for(const [pathway,payload] of Object.entries(data)){
+  const payloadText=JSON.stringify(payload),input={pathway,payloadText,payloadPin:await casePin(payloadText)};
+  rows.push(await call('compile_reviewed_pathway',input));
+ }
+ assert.equal(proveSealedPathwayConvergence(rows).status,'CONVERGED');
+ const input=await extendedSample('compile_reviewed_pathway');
+ const host=createPathwayReviewHost({decide:async()=> 'allow'}),receipt=await casePin('synthetic model receipt; no provider call');
+ const plan=await host.prepare(input,{providerReceiptDigest:receipt});
+ assert.throws(()=>host.execute(plan),/PATHWAY_HOST_APPROVAL/);
+ const token=await host.review(plan),approved=host.execute(token);
+ assert.equal(approved.status,'REVIEWED_LOCAL_COMPUTATION');
+ assert.deepEqual(approved.compiled,await call('compile_reviewed_pathway',input));
+ assert.throws(()=>host.execute(token),/PATHWAY_HOST_APPROVAL/);
+ const denied=createPathwayReviewHost({decide:async()=> 'deny'});
+ const refused=await denied.review(await denied.prepare(input,{providerReceiptDigest:receipt}));
+ assert.equal(refused.status,'REFUSED');assert.throws(()=>denied.execute(refused),/PATHWAY_HOST_APPROVAL/);
+});
+test('actual Core-exported debugger capsule independently replays with Python and tampering fails',async()=>{
+ const cap=await call('create_proof_capsule',await extendedSample('create_proof_capsule'));
+ const dir=mkdtempSync(join(tmpdir(),'sutra-core-capsule-'));
+ try{
+  const path=join(dir,'capsule.json'),verifier=fileURLToPath(new URL('../reference/verify_capsule.py',import.meta.url));
+  writeFileSync(path,cap.capsuleText,'utf8');
+  const run=()=>spawnSync('python3',[verifier,path,cap.expectedDigest],{encoding:'utf8',timeout:30000,maxBuffer:1048576});
+  const valid=run();assert.equal(valid.status,0,valid.stderr||String(valid.error));assert.equal(JSON.parse(valid.stdout).status,'VERIFIED');
+  assert.equal((await call('verify_proof_capsule',{capsuleText:cap.capsuleText,expectedDigest:cap.expectedDigest})).status,'VERIFIED');
+  writeFileSync(path,cap.capsuleText+' ','utf8');const bad=run();assert.equal(bad.status,1);assert.equal(JSON.parse(bad.stdout).reason,'PIN_MISMATCH');
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
+test('contract remains within existing bridge envelope budget; operation metadata is immutable',()=>{
+ assert.ok(new TextEncoder().encode(JSON.stringify(coreContract)).byteLength<coreContract.transport.bridge.envelopeBytes-1024);
+ for(const [name,op] of Object.entries(coreContract.operations)){
+  assert.equal(op.id,name);assert.equal(op.permission,'NONE');assert.equal(op.limits.requestBytes,262144);
+  assert.ok(Object.isFrozen(op.limits));assert.ok(Object.isFrozen(op.outputSchema));
+ }
+});

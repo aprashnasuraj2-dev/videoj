@@ -223,6 +223,11 @@ export function mountAdaptiveWorkspace(root,{feed,openTool,openWorkflow}){
   {id:'notebook',name:'Notebook',panelId:'eh-notebook',mount:()=>{const instance=mountNotebook(section);if(latestKnowledge)instance.update(latestKnowledge);return instance;}}
  ];
  const navigation=mountWorkspaceNavigation(navSlot,viewDefinitions,{onSelect:switchView});
+ const interpret=button('Interpret objective locally',()=>{
+  const text=objectiveSlot.querySelector('#orb-autonomous-objective')?.value??'';
+  switchView('composition');registry.instance('composition')?.stageObjective(text);
+ });interpret.id='eh-interpret-objective';
+ navigation.nav.querySelector('.eh-nav-control').append(interpret);
  const palette=E('select');palette.id='eh-palette';
  for(const [id,name] of [['observatory','Dark observatory'],['paper','Scientific paper'],['retro','Phosphor / retro']]){const option=E('option',name);option.value=id;palette.append(option);}
  palette.addEventListener('change',()=>{if(['observatory','paper','retro'].includes(palette.value))section.dataset.palette=palette.value;});

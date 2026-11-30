@@ -62,13 +62,17 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    await page.locator('#eh-workspace-launcher').click();
    await page.getByLabel('Search workspace tools').press('Escape');
    assert.equal(await page.locator('.eh-command-dialog').isVisible(),false);
-   await page.locator('.eh-tabs').getByRole('button',{name:'Compose',exact:true}).click();
-   await page.locator('#eh-objective-intake').getByLabel('Objective to interpret').fill('Convert 2.5 kN to N');
-   await page.locator('#eh-objective-intake').getByRole('button',{name:'Analyze objective locally',exact:true}).click();
+   // Start from the real homepage objective, not a separately typed lab input.
+   await page.locator('#orb-explore').click();
+   await page.locator('#orb-autonomous-objective').fill('Convert 2.5 kN to N');
+   await page.locator('#eh-interpret-objective').click();
+   assert.equal(await page.locator('#eh-objective-intake').getByLabel('Objective to interpret').inputValue(),'Convert 2.5 kN to N');
    assert.match(await page.locator('#eh-intake-status').innerText(),/Closed conversion candidate/);
    await page.locator('#eh-objective-intake').getByRole('button',{name:'Stage force conversion',exact:true}).click();
    await page.locator('#eh-compute-run').click();
    await page.waitForFunction(()=>document.querySelector('#eh-compute-value')?.textContent==='2500 N');
+   assert.equal(await page.locator('#eh-compute-export').isEnabled(),true);
+   assert.match(await page.locator('#eh-compute-status').innerText(),/Zero model or peer calls/);
    await page.locator('.eh-tabs').getByRole('button',{name:'Proof workbench',exact:true}).click();
    await page.locator('#eh-guided-journey > summary').click();
    await page.locator('#eh-guided-journey').getByRole('button',{name:'Evaluate baseline',exact:true}).click();

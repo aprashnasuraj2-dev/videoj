@@ -47,7 +47,7 @@ const resultSchemas={
  replay_investigation:shape({profile:constant('sutra-portable-replay/v1'),domain:str,title:str,versionDigest:pin,previousDigest:{oneOf:[pin,{type:'null'}]},triage:record,candidates:records,decisionAuthority:none,qualification}),
  replay_graph:boolean,
  compile_reviewed_pathway:shape({version:constant('sutra-semantic-pathway-sealing/v1'),pathway:str,contractText:str,contractPin:pin,mode:str,operator:str,roles:record,expression:str,semanticSignature:str,proposalDigest:pin,targetStatus:str,pathwayProvenance:{enum:['UNTRUSTED_MODEL_PROPOSAL','CALLER_SUPPLIED_REVIEW_INPUT']},decisionAuthority:none}),
- explain_investigation:shape({version:constant('sutra-controlled-roundtrip/v1'),versionDigest:pin,originalQuestion:str,candidates:records,differences:records,triage:str,decisionAuthority:none,qualification}),
+ explain_investigation:shape({version:constant('sutra-controlled-roundtrip/v1'),versionDigest:pin,originalQuestion:shape({text:str,digest:pin}),candidates:records,differences:records,triage:str,decisionAuthority:none,qualification}),
  plan_clarifications:shape({version:constant('sutra-clarification-plan/v1'),versionDigest:pin,triage:str,budget:record,reviewClasses:records,materialPairs:records,questions:records,uncoveredMaterialPairs:records,unresolved:records,agreementNotProven:records,reviewState:str,counts:record,witnessSearch:record,optimization:str,decisionAuthority:none,qualification}),
  plan_source_economics:shape({version:constant('sutra-source-economics/v1'),caseText:str,eventText:str,economicText:str,caseDigest:pin,eventDigest:pin,economicDigest:pin,costUnit:str,initiallyAcquired:strings,availableObservationIds:strings,survivingWorlds:strings,result:record,comparison:record,qualification}),
  plan_robust_acquisition:{oneOf:[
@@ -100,6 +100,7 @@ export const coreContract=freeze({
  version:1,
  entry:'./knowledge-runtime.js',
  function:'executeCore',
+ transport:{local:'Reviewed module, deterministic local operation',bridge:{requestBytes:12000,responseBytes:48000,envelopeBytes:65536,authority:'NONE'},qualification:'Large artifacts may require direct module use. No external action or disclosure permissions.'},
  request:{encoding:'JSON text',maxBytes:MAX_BYTES,maxDepth:MAX_DEPTH,schema:shape({profile:{const:'sutra-core/v1'},operation:{enum:Object.keys(operations)},input:{type:'object'}})},
  operations,
  response:{profile:'sutra-core-result/v1',success:'completed',failure:'refused',authority:'NONE',schema:responseSchema},

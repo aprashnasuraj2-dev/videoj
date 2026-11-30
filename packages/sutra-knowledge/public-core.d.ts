@@ -87,6 +87,7 @@ export interface CoreDescriptor {
 }
 export const coreContract:Readonly<{
  profile:'sutra-core/v1';version:1;entry:'./knowledge-runtime.js';function:'executeCore';
+ transport:JsonObject;
  request:Readonly<{encoding:'JSON text';maxBytes:number;maxDepth:number;schema:JsonObject}>;
  operations:Readonly<Record<CoreOperation,CoreDescriptor>>;
  response:Readonly<{profile:'sutra-core-result/v1';success:'completed';failure:'refused';authority:Authority;schema:JsonObject}>;
