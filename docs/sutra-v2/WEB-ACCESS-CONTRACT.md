@@ -6,6 +6,12 @@
 
 The optional one-shot manual approval path remains for operators who **want** it; it is not the default autonomous research journey.
 
+### Static Pages browser mode is deliberately narrower
+
+The canonical static Pages application has a separate zero-server path and does **not** inherit the autonomous host grant described below. Before every browser-native external GET it renders the destination origin, exact URL/query, disclosure and operation, then requires a fresh one-use user approval. An English-Wikipedia search approval authorizes only that search API request; selecting a discovered result creates a new exact read preview and requires a new approval. Direct reads are limited to credentialless CORS-enabled public HTTPS HTML, plain text, JSON and CSV with redirects refused, bounded bytes, cancellation, inert extraction and raw/extracted SHA-256 provenance. Search coverage in this static mode is English Wikipedia only and must never be described as general web search.
+
+The static build also has local, same-origin English image OCR. It does **not** parse PDF or DOCX in the browser. Text PDF extraction and scanned/mixed PDF OCR stay behind the Linux research host's successful Bubblewrap/Poppler/Tesseract sandbox probe; DOCX is not an admitted research document type in this release. No browser or host mode turns source hashes, search results, extracted text or model agreement into factual verification.
+
 ### Entry points
 
 | Caller | Autonomous invocation | Model needed? | Egress and evidence rule |
