@@ -1,7 +1,10 @@
 // Narrow offline capsule: exact bytes + independently retained digest + replay.
 // No signer, timestamp, physical-truth, independence, or freshness claim.
 import {parseUniqueJson} from '../sutra-consent/strict-json.js';
-import {KERNEL} from './index.js';
+import {KERNEL,createVerifier,revisionDependencyClosure} from './index.js';
+import {casePin} from './pinned-investigation.js';
+import {openInvestigationHistory} from './investigation-history.js';
+import {exportEvidenceRevision} from './evidence-revision-transaction.js';
 import {DEBUGGER_VERSION,debuggerFixture,evaluateConclusionDebugger} from './conclusion-debugger.js';
 export const CAPSULE_FORMAT='sutra-proof-capsule/v1';
 export const MAX_CAPSULE_BYTES=262144;
@@ -86,4 +89,124 @@ export function mutateCapsuleByte(input){
  if(match){const position=encode(text.slice(0,match.index)).byteLength;bytes[position]=bytes[position]===48?49:48;}
  else bytes[bytes.length-1]^=1;
  return bytes;
+}
+
+
+// Compatible successor of the exact-byte envelope. V1 remains unchanged.
+// V2 reconstructs every admitted transition from its root instead of accepting
+// sender-supplied results, permissions or unverified parent assertions.
+export const COMPUTATIONAL_CAPSULE_FORMAT='sutra-proof-capsule/v2';
+const V2_PAYLOAD='sutra-proof-payload/v2',MAX_STEPS=4;
+const CAPABILITY='sutra-core/v1';
+const DISCLOSURE=Object.freeze({authority:'NONE',externalContact:false,permissionsRestored:false,containsCallerData:true,sharing:'EXPLICIT_REVIEW_REQUIRED'});
+const QUALIFICATION='Exact caller-pinned deterministic replay of supplied declarations. Embedded inputs may be private. No source truth, freshness, identity, semantic validity, external contact or permission restoration.';
+const freezeV2=x=>{if(x&&typeof x==='object'&&!Object.isFrozen(x)){Object.values(x).forEach(freezeV2);Object.freeze(x);}return x;};
+const failV2=c=>{throw Error('COMPUTATIONAL_CAPSULE_'+c);};
+const isPin=x=>typeof x==='string'&&HASH.test(x);
+const wireText=x=>typeof x==='string'&&x.length>0&&x.length<=MAX_CAPSULE_BYTES&&encode(x).length<=MAX_CAPSULE_BYTES;
+function readV2(text,depth=12){if(!wireText(text))failV2('SIZE');return parse(text,depth);}
+async function graphState(graphText){
+ if(!wireText(graphText))failV2('GRAPH');
+ const r=await createVerifier().evaluate(graphText),graph=readV2(graphText);
+ const byId=new Map(r.report.receipts.map(x=>[x.id,x]));
+ return {kind:'exact_graph',graphText,result:{graphDigest:r.report.graphDigest,reportText:r.reportText},
+  evidencePins:graph.nodes.filter(n=>n.kind==='input').map(n=>({id:n.id,digest:byId.get(n.id).nodeDigest,authority:'DECLARED_INPUT'})),
+  operations:graph.nodes.map(n=>({id:n.id,kind:n.kind,dependencies:n.args??[],receiptDigest:byId.get(n.id).receiptDigest})),
+  obligations:r.report.receipts.filter(r=>['blocked','incompatible','indeterminate'].includes(r.outcome.status)).map(r=>({id:r.id,status:r.outcome.status,reason:r.outcome.reason}))};
+}
+async function historyState(historyText,historyPin){
+ if(!wireText(historyText)||!isPin(historyPin))failV2('HISTORY');
+ const h=await openInvestigationHistory(historyText,historyPin),snapshot=h.snapshot(),wire=readV2(snapshot.historyText);
+ const evidencePins=[],operations=[],obligations=[];
+ for(const v of wire.versions){
+  const version=h.restore(v.digest),raw=readV2(v.versionText),contract=readV2(raw.contractText);
+  for(const source of contract.sources)evidencePins.push({versionDigest:v.digest,id:source.id,digest:source.digest,authority:'REVIEWED_SOURCE_BYTES'});
+  for(const c of version.report.investigation.candidates){
+   operations.push({versionDigest:v.digest,id:c.id,kind:'reviewed_candidate',dependencies:c.computation?.bindingIds??[],proposalDigest:c.computation?.proposalDigest??null});
+   if(!['CONDITIONALLY_SATISFIED','CONDITIONALLY_REFUTED'].includes(c.computation?.status))obligations.push({versionDigest:v.digest,id:c.id,status:c.computation?.status??'REFUSED'});
+  }
+ }
+ return {kind:'reviewed_history',historyText:snapshot.historyText,historyPin:snapshot.digest,result:snapshot.view,evidencePins,operations,obligations};
+}
+async function initialState(rootText){
+ const r=readV2(rootText);
+ if(r.kind==='exact_graph'&&keys(r,['kind','graphText']))return graphState(r.graphText);
+ if(r.kind==='reviewed_history'&&keys(r,['kind','historyText','historyPin']))return historyState(r.historyText,r.historyPin);
+ failV2('ROOT');
+}
+async function nextState(state,changeText){
+ const c=readV2(changeText);
+ if(state.kind==='exact_graph'){
+  if(c.kind==='fork'&&keys(c,['kind']))return graphState(state.graphText);
+  if(c.kind==='correct'&&keys(c,['kind','graphText']))return graphState(c.graphText);
+ }else{
+  const h=await openInvestigationHistory(state.historyText,state.historyPin);
+  if(c.kind==='fork'&&keys(c,['kind','branch','fromDigest'])){
+   const s=await h.fork({expectedHistoryPin:state.historyPin,branch:c.branch,fromDigest:c.fromDigest});
+   return historyState(s.historyText,s.digest);
+  }
+  if(c.kind==='correct'&&keys(c,['kind','branch','expectedHead','planText','planPin'])){
+   const prior=h.restore(c.expectedHead),revision=await exportEvidenceRevision(prior.versionText,prior.digest,c.planText,c.planPin);
+   const child=revision.revision.child;
+   const s=await h.append({expectedHistoryPin:state.historyPin,branch:c.branch,expectedHead:c.expectedHead,versionText:child.versionText,versionPin:child.digest});
+   return historyState(s.historyText,s.digest);
+  }
+ }
+ failV2('CHANGE');
+}
+async function packV2(rootText,changes,state,parentDigest){
+ const payloadText=JSON.stringify({format:V2_PAYLOAD,requiredCapability:CAPABILITY,rootText,changes,parentDigest,state,disclosure:DISCLOSURE,qualification:QUALIFICATION});
+ const payloadDigest=await hashOwned(encode(payloadText));
+ const capsuleText=JSON.stringify({format:COMPUTATIONAL_CAPSULE_FORMAT,payloadDigest,payloadText});
+ const expectedDigest=await hashOwned(encode(capsuleText));
+ return {capsuleText,expectedDigest,payloadDigest};
+}
+async function rebuildV2(rootText,changes){
+ if(!Array.isArray(changes)||changes.length>MAX_STEPS||changes.some(c=>!wireText(c)))failV2('HISTORY_LIMIT');
+ let state=await initialState(rootText),packed=await packV2(rootText,[],state,null),parentDigest=null;
+ for(let i=0;i<changes.length;i++){
+  parentDigest=packed.expectedDigest;state=await nextState(state,changes[i]);
+  packed=await packV2(rootText,changes.slice(0,i+1),state,parentDigest);
+ }
+ return {packed,state,parentDigest};
+}
+export async function createComputationalCapsule(rootText){
+ return freezeV2((await rebuildV2(rootText,[])).packed);
+}
+export async function verifyComputationalCapsule(capsuleText,expectedDigest){
+ if(!isPin(expectedDigest))return reject('PIN_REQUIRED');
+ if(!wireText(capsuleText)||!capsuleText.isWellFormed())return reject('SIZE_OR_TYPE');
+ try{
+  if(await hashOwned(encode(capsuleText))!==expectedDigest)return reject('PIN_MISMATCH');
+  const e=readV2(capsuleText,4);
+  if(!keys(e,['format','payloadDigest','payloadText'])||e.format!==COMPUTATIONAL_CAPSULE_FORMAT||!isPin(e.payloadDigest)||!wireText(e.payloadText))return reject('ENVELOPE_SCHEMA');
+  if(await hashOwned(encode(e.payloadText))!==e.payloadDigest)return reject('PAYLOAD_MISMATCH');
+  const p=readV2(e.payloadText,40);
+  if(!keys(p,['format','requiredCapability','rootText','changes','parentDigest','state','disclosure','qualification'])||p.format!==V2_PAYLOAD||p.requiredCapability!==CAPABILITY)return reject('PAYLOAD_SCHEMA');
+  const r=await rebuildV2(p.rootText,p.changes);
+  // Exact producer bytes, not just a matching caller-rehashed summary.
+  if(r.packed.capsuleText!==capsuleText)return reject('REPLAY_MISMATCH');
+  return freezeV2({status:'VERIFIED',capsuleDigest:expectedDigest,payloadDigest:e.payloadDigest,parentDigest:r.parentDigest,rootText:p.rootText,changes:p.changes,state:r.state,requiredCapability:CAPABILITY,disclosure:DISCLOSURE,qualification:QUALIFICATION});
+ }catch{return reject('REPLAY_REFUSED');}
+}
+export async function previewComputationalRevision(parentText,parentPin,changeText){
+ const parent=await verifyComputationalCapsule(parentText,parentPin);
+ if(parent.status!=='VERIFIED')failV2('PARENT');
+ const child=await rebuildV2(parent.rootText,[...parent.changes,changeText]);
+ if(child.parentDigest!==parentPin)failV2('STALE_PARENT');
+ const impact=parent.state.kind==='exact_graph'?revisionDependencyClosure(parent.state.graphText,child.state.graphText):{
+  before:parent.state.result,after:child.state.result,qualification:'Compare replayed branch heads and conditional states; no automatic merge.'};
+ return freezeV2({parentDigest:parentPin,child:child.packed,impact,before:parent.state.result,after:child.state.result,decisionAuthority:'NONE'});
+}
+// Host-local approval is unforgeable and single-use. Caller supplies the current
+// trusted parent on adoption, not a digest read from an imported artifact.
+export function createComputationalRevisionHost({decide,currentPin}={}){
+ if(typeof decide!=='function'||typeof currentPin!=='function')failV2('HOST');
+ const previews=new WeakSet(),tokens=new WeakMap();let generation=0;
+ return Object.freeze({
+  async preview(text,pin,change){const g=generation;if(currentPin()!==pin)failV2('STALE_PARENT');const p=await previewComputationalRevision(text,pin,change);if(g!==generation||currentPin()!==pin)failV2('STALE_PARENT');previews.add(p);return p;},
+  async approve(p){if(!previews.delete(p)||currentPin()!==p.parentDigest)failV2('APPROVAL');const g=generation;const allowed=await decide(p);if(g!==generation||currentPin()!==p.parentDigest)failV2('STALE_PARENT');if(allowed!=='allow')return null;const token=Object.freeze({});tokens.set(token,{p,g});return token;},
+  apply(token){const a=tokens.get(token);if(!a)failV2('APPROVAL');tokens.delete(token);if(a.g!==generation||currentPin()!==a.p.parentDigest)failV2('STALE_PARENT');generation++;return a.p.child;},
+  revoke(){generation++;}
+ });
 }

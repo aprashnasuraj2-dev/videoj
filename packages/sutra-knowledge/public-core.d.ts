@@ -95,3 +95,20 @@ export const coreContract:Readonly<{
 }>;
 /** A completed response can still represent unresolved work or false replay. */
 export function executeCore(requestText:string):Promise<CoreResponse>;
+
+/** Exact-byte v2 capsule; v1 debugger operation remains compatible. */
+export const COMPUTATIONAL_CAPSULE_FORMAT:'sutra-proof-capsule/v2';
+export interface ComputationalCapsule {readonly capsuleText:string;readonly expectedDigest:Digest;readonly payloadDigest:Digest}
+export type CapsuleVerification =
+ | {readonly status:'REFUSED';readonly reason:string}
+ | {readonly status:'VERIFIED';readonly capsuleDigest:Digest;readonly payloadDigest:Digest;readonly parentDigest:Digest|null;readonly rootText:string;readonly changes:readonly string[];readonly state:JsonObject;readonly requiredCapability:'sutra-core/v1';readonly disclosure:JsonObject;readonly qualification:string};
+export interface ComputationalRevisionPreview {readonly parentDigest:Digest;readonly child:ComputationalCapsule;readonly impact:JsonObject;readonly before:JsonObject;readonly after:JsonObject;readonly decisionAuthority:Authority}
+export function createComputationalCapsule(rootText:string):Promise<ComputationalCapsule>;
+export function verifyComputationalCapsule(capsuleText:string,expectedDigest:Digest):Promise<CapsuleVerification>;
+export function previewComputationalRevision(parentText:string,parentPin:Digest,changeText:string):Promise<ComputationalRevisionPreview>;
+export function createComputationalRevisionHost(config:{decide:(preview:ComputationalRevisionPreview)=>'allow'|'deny'|Promise<'allow'|'deny'>;currentPin:()=>Digest|null}):Readonly<{
+ preview(text:string,pin:Digest,change:string):Promise<ComputationalRevisionPreview>;
+ approve(preview:ComputationalRevisionPreview):Promise<object|null>;
+ apply(token:object):ComputationalCapsule;
+ revoke():void;
+}>;

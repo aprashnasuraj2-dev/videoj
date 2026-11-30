@@ -164,3 +164,5 @@ export async function executeCore(requestText){
   return freeze({profile:'sutra-core-result/v1',status:'completed',operation,result,authority:'NONE'});
  }catch{return refusal(operation,'KERNEL_REFUSED');}
 }
+
+export {COMPUTATIONAL_CAPSULE_FORMAT,createComputationalCapsule,verifyComputationalCapsule,previewComputationalRevision,createComputationalRevisionHost} from './proof-capsule.js';
