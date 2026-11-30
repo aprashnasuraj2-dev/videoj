@@ -53,3 +53,6 @@ export function createResearchActivityProjector(){
  }
  return Object.freeze({project,reset(){spans.clear();}});
 }
+
+// Preserve the origin from actual runtime receipts; this is not a consent grant.
+export function toBrowserResearchEvent(e){return {kind:'browser.'+e.kind,id:e.id,parent:e.parent,agent:e.agent,tool:e.tool,status:e.status,operation:e.phase,origin:e.origin};}

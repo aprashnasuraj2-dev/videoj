@@ -740,3 +740,9 @@ test('side-by-side scenarios reuse canonical dependency closure and retain exact
  const r=await runScenarios(prepareScenarios({first:{id:'available',values:['80','120']},output:'sufficient'}));
  const c=compareScenarioCases(r,'case_0_0','case_1_0');assert.equal(c.left.outcome.status,'constraint_refuted');assert.equal(c.right.outcome.status,'constraint_satisfied');assert.deepEqual(c.closure.affected,['available','margin','sufficient']);assert.deepEqual(c.closure.unaffected,['required']);assert.throws(()=>compareScenarioCases(r,'case_0_0','case_0_0'));
 });
+
+test('replayed exact-parent orbit uses typed invalidation rather than mismatched legacy IDs',async()=>{
+ const a=await livingFixture('finance'),b=await livingFixture('finance',{revised:true,previousDigest:a.digest}),wire=JSON.parse(b.versionText),c=JSON.parse(wire.contractText);
+ const model=await replayedKnowledgeProjection({question:c.question.text,sources:c.sources,bindings:[],current:{versionText:b.versionText,digest:b.digest,report:b.report},baseline:{versionText:a.versionText,digest:a.digest,report:a.report}});
+ assert.equal(model.revisionImpact.parentDigest,a.digest);assert.ok(model.revisionImpact.affected.includes('source:secondary'));assert.ok(model.revisionImpact.affected.includes('claim:secondary_view'));assert.ok(!model.revisionImpact.affected.includes('source:primary'));
+});

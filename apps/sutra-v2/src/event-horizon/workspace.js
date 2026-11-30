@@ -35,7 +35,8 @@ function glyph(n,p){
  if(n.status==='executing'||n.status==='validating')g.append(S('circle',{r:34,fill:'none',stroke:color,'stroke-width':2,'stroke-dasharray':'5 4'}));
  g.append(S('circle',{r:4,fill:color}));
  const name=S('text',{y:43,'text-anchor':'middle',fill:'#E6EFEF','font-size':12});
- name.textContent=n.label.length>22?n.label.slice(0,20)+'…':n.label;
+ const displayName=n.recordedPeer?'Peer · '+n.label:n.label;
+ name.textContent=displayName.length>22?displayName.slice(0,20)+'…':displayName;
  const status=S('text',{y:58,'text-anchor':'middle',fill:'#B2C7CC','font-size':10});status.textContent=label(n.status);
  g.append(name,status);return g;
 }
@@ -96,7 +97,7 @@ export function mountAdaptiveWorkspace(root,{feed,openTool,openWorkflow}){
   if(!n){right.append(E('h3','Select an entity'),E('p',selectionNotice||'Inspect a recorded agent, invocation, task, tool or evidence node. No activity is inferred from the visual layout.','eh-copy'));return;}
   right.append(E('h3',n.label),E('p',label(n.kind)+' · '+label(n.status),'eh-state'));
   const dl=E('dl',undefined,'eh-details');
-  const pairs=[['Identifier',n.id],['Run',graph.runId??'Unknown'],['Version',graph.version??'Not supplied'],['Outcome state',label(n.outcomeState)],['Task kind',n.taskKind],['Assigned agent',n.agentId],['Active tasks',n.activeCount],['Assigned tasks',n.taskCount],['Waiting for',n.waitingFor?.join(', ')],['Reported host role (not instance)',n.reportedRole],['Recorded parent span',n.parentId],['Recorded invocation origin',n.recordedOrigin],['Admitted passages',n.passages],['Start receipt',n.startUnknown?'Unknown':undefined]];
+  const pairs=[['Identifier',n.id],['Run',graph.runId??'Unknown'],['Version',graph.version??'Not supplied'],['Outcome state',label(n.outcomeState)],['Task kind',n.taskKind],['Assigned agent',n.agentId],['Active tasks',n.activeCount],['Assigned tasks',n.taskCount],['Waiting for',n.waitingFor?.join(', ')],['Reported host role (not instance)',n.reportedRole],['Recorded parent span',n.parentId],['Recorded invocation origin',n.recordedOrigin],['Cross-origin invocation',n.recordedPeer?'Observed relative to recorded root origin':undefined],['Admitted passages',n.passages],['Start receipt',n.startUnknown?'Unknown':undefined]];
   for(const [k,v] of pairs)if(v!==undefined&&v!==null&&v!==''){dl.append(E('dt',k),E('dd',String(v)));}
   right.append(dl);
   const observed=graph.events.filter(e=>e.entityKey===n.key);if(observed.length)right.append(button('Inspect latest recorded event #'+observed.at(-1).sequence,()=>showEvent(observed.at(-1).sequence)));
@@ -177,7 +178,7 @@ export function mountAdaptiveWorkspace(root,{feed,openTool,openWorkflow}){
   const page=entityPage(view.nodes,pageIndex);pageIndex=page.index;pageControls.hidden=page.pages<=1;prevPage.disabled=page.index===0;nextPage.disabled=page.index===page.pages-1;pageText.textContent=page.total?(page.start+1)+'–'+page.end+' of '+page.total:'0 entities';
   for(const n of page.nodes){
    const b=button('',()=>choose(n.key));b.className='eh-entity';b.dataset.entity=n.key;b.setAttribute('aria-pressed',String(n.key===selection));
-   b.append(E('strong',n.label),E('small',label(n.kind)+' · '+label(n.status)));roster.append(b);
+   b.append(E('strong',n.recordedPeer?'Peer · '+n.label:n.label),E('small',label(n.kind)+' · '+label(n.status)+(n.recordedOrigin?' · '+n.recordedOrigin:'')));roster.append(b);
   }
   if(!view.nodes.length)roster.append(E('p','No entities to inspect.','eh-copy'));
   inspect();eventList.replaceChildren();

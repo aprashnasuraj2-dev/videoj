@@ -1,3 +1,5 @@
+import {createResearchProjection} from '../src/event-horizon/projection.js';
+import {toBrowserResearchEvent} from '../src/research-activity.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -105,11 +107,15 @@ test('canonical researcher can consent to a second-origin peer and run its graph
   applyQuestion:()=>{throw Error('No write expected');}
  });
  const prepared=await prepareBrowserInvestigation({origin,objective:'Use the guide peer and current SUTRA state to challenge this investigation.',networkName:'sutra',modelAdapter:model,siteTools,fetchImpl});
- const result=await prepared.run({decidePeer:()=>({decision:'allow',scope:'once'})});
+ const projection=createResearchProjection();projection.begin();
+ const result=await prepared.run({decidePeer:()=>({decision:'allow',scope:'once'}),onEvent:e=>projection.accept(toBrowserResearchEvent(e),'browser_runtime')});projection.end('completed');
  assert.ok(peerModelCalls>=2);assert.ok(siteReads>=1);
  assert.ok(result.receipt.peerArtifacts?.some(x=>x.name==='checklist'));
  assert.ok(result.receipt.consent.some(x=>x.type==='decision'&&x.decision==='allow'));
  assert.ok(result.receipt.events.some(e=>e.kind==='agent'&&e.agent==='checklist'&&e.origin===guideOrigin&&e.status==='ok'));
  assert.ok(result.receipt.events.some(e=>e.kind==='agent'&&e.agent==='source_select'&&e.origin===guideOrigin&&e.status==='ok'));
+ const observed=projection.snapshot();
+ for(const name of ['checklist','source_select'])assert.ok(observed.nodes.some(n=>n.label===name&&n.recordedOrigin===guideOrigin&&n.recordedPeer&&n.status==='completed'),name+' actual peer invocation projection');
+ assert.ok(observed.nodes.some(n=>n.recordedOrigin===origin&&!n.recordedPeer));assert.ok(observed.events.some(e=>e.label==='Peer consent'&&e.entityKey===null));
  assert.ok(result.modelCalls<=20,'canonical peer path exceeded disclosed model-call ceiling');
 });

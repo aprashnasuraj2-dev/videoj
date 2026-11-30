@@ -1,6 +1,7 @@
 // Canonical graph projection, not a new truth or invalidation authority.
 import {investigationGraph,traceDependencies} from '../investigation-graph.js';
 import {projectInvestigationObjectGraph,compareInvestigationVersions} from '../../../../packages/sutra-knowledge/investigation-revision.js';
+import {incrementalKnowledgeInvalidation} from '../../../../packages/sutra-knowledge/knowledge-object-graph.js';
 const names=Object.freeze({question:'Question',declared_lineage:'Declared lineage',source:'Source',evidence:'Evidence',observation:'Reviewed observation',reviewed_quantity:'Reviewed quantity',quantity:'Reviewed quantity',derived_value:'Conditional derived value',contradiction:'Conditional contradiction',definition:'Definition',candidate_interpretation:'Interpretation',assumption:'Assumption',hypothesis:'Hypothesis',plan:'Plan',computation:'Computation',receipt:'Replay receipt',proof:'Conditional proof',claim:'Conditional claim',decision:'Non-authoritative decision',revision:'Revision'});
 export function knowledgeProjection(workspace){
  if(!workspace)return null;
@@ -41,7 +42,15 @@ export async function replayedKnowledgeProjection(workspace){
  // A parent reference alone is not a replayed revision comparison.
  if(workspace.baseline?.versionText&&workspace.baseline.digest&&workspace.baseline.digest!==workspace.current.digest&&replay.report.previousDigest===workspace.baseline.digest){
   const impact=await compareInvestigationVersions(workspace.baseline.versionText,workspace.baseline.digest,workspace.current.versionText,workspace.current.digest);
-  model.revisionImpact={parentDigest:workspace.baseline.digest,childDigest:workspace.current.digest,affected:impact.affectedDependencyNodes,qualification:impact.qualification};
+  const parent=await projectInvestigationObjectGraph(workspace.baseline.versionText,workspace.baseline.digest);
+  const before=new Map(parent.graph.nodes.map(n=>[n.id,n])),after=new Map(replay.graph.nodes.map(n=>[n.id,n]));
+  const roots=new Set([...new Set([...before.keys(),...after.keys()])].filter(id=>JSON.stringify(before.get(id))!==JSON.stringify(after.get(id))));
+  const edgeKey=e=>JSON.stringify([e.dependency,e.dependent,e.relation,e.executable,e.authority]);
+  const oldEdges=new Set(parent.graph.edges.map(edgeKey)),newEdges=new Set(replay.graph.edges.map(edgeKey));
+  for(const e of parent.graph.edges)if(e.executable&&!newEdges.has(edgeKey(e)))roots.add(e.dependent);
+  for(const e of replay.graph.edges)if(e.executable&&!oldEdges.has(edgeKey(e)))roots.add(e.dependent);
+  const left=incrementalKnowledgeInvalidation(parent.graph,[...roots].filter(id=>before.has(id))),right=incrementalKnowledgeInvalidation(replay.graph,[...roots].filter(id=>after.has(id)));
+  model.revisionImpact={parentDigest:workspace.baseline.digest,childDigest:workspace.current.digest,affected:[...new Set([...left.affected,...right.affected])].sort(),semanticAffected:impact.affectedDependencyNodes,qualification:'Typed graph structural invalidation from exact parent and child; '+impact.qualification};
  }
  return model;
 }

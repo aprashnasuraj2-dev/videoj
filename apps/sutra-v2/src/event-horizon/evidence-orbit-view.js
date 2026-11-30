@@ -29,7 +29,7 @@ export function mountEvidenceOrbit(parent,{select}){
   visual.append(svg);
   // Equivalent keyboard-operable list covers every visual entity; the full
   // workspace list also retains entities outside this selected component.
-  for(const n of r.nodes){const b=E('button',n.label+' · '+human(n.kind)+' · '+human(n.status));b.type='button';b.dataset.orbitKey=n.key;b.onclick=()=>select(n.key,true);list.append(b);}
+  for(const n of r.nodes){const b=E('button',n.label+' · '+human(n.kind)+' · '+human(n.status));b.type='button';b.dataset.orbitKey=n.key;if(highlighted.has(n.key)){b.dataset.affected='true';b.append(document.createTextNode(' · affected by revision'));}b.onclick=()=>select(n.key,true);list.append(b);}
  }
  center.onchange=render;section.append(label,caption,visual,list,impact);parent.append(section);
  return Object.freeze({update(next){model=next;const prior=center.value;center.replaceChildren();const nodes=next?.nodes??[];for(const n of nodes){const o=E('option',n.label+' · '+human(n.kind));o.value=n.key;center.append(o);}center.value=nodes.some(n=>n.key===prior)?prior:(nodes.find(n=>n.kind==='claim')??nodes.find(n=>n.kind==='question')??nodes[0])?.key??'';render();}});

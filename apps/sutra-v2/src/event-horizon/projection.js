@@ -75,18 +75,20 @@ export function createResearchProjection({maxNodes=512,maxEvents=120}={}){
   const kinds={'browser.agent':'invocation','browser.tool':'tool','browser.model_call':'operation'};
   if(!Object.hasOwn(kinds,e.kind)||!valid(e.id)||!['start','end'].includes(e.operation))return false;
   const kind=kinds[e.kind],prior=spans.get(e.id);
+  const origin=typeof e.origin==='string'&&/^https?:\/\/[A-Za-z0-9.-]+(?::[0-9]+)?$/.test(e.origin)&&e.origin.length<=253?e.origin:null;
   if(e.operation==='start'){
    if(prior||spans.size>=maxNodes){if(!prior)overflow=true;return false;}
    const label=kind==='invocation'?safe(e.agent,'Unidentified agent'):kind==='tool'?safe(e.tool,'Registered tool'):'Model call';
-   const n=add(kind,e.id,label,'executing',{definitionLabel:kind==='invocation'?label:null,operationKind:kind==='operation'?'model':kind==='tool'?'tool':null,parentId:valid(e.parent)?e.parent:null,recordedOrigin:typeof e.origin==='string'&&/^https?:\/\/[A-Za-z0-9.-]+(?::[0-9]+)?$/.test(e.origin)&&e.origin.length<=253?e.origin:null});
+   const parent=spans.get(e.parent),rootOrigin=parent?.rootOrigin??(!valid(e.parent)?origin:null);
+   const n=add(kind,e.id,label,'executing',{definitionLabel:kind==='invocation'?label:null,operationKind:kind==='operation'?'model':kind==='tool'?'tool':null,parentId:valid(e.parent)?e.parent:null,recordedOrigin:origin,recordedPeer:kind==='invocation'&&!!origin&&!!rootOrigin&&origin!==rootOrigin});
    if(!n)return false;
-   spans.set(e.id,{key:n.key,kind,label,parent:valid(e.parent)?e.parent:null,closed:false});
-   const parent=spans.get(e.parent);if(parent)link(nodes.get(parent.key),n,'invocation ancestry','recorded span parent');
+   spans.set(e.id,{key:n.key,kind,label,parent:valid(e.parent)?e.parent:null,origin,rootOrigin,closed:false});
+   if(parent)link(nodes.get(parent.key),n,'invocation ancestry','recorded span parent');
    // An unmatched parent remains unknown; never assign a fictitious root.
    log('Invocation start',label+' · '+e.id,n.key,true);return true;
   }
   if(!prior||prior.closed||prior.kind!==kind)return false;
-  if((valid(e.parent)?e.parent:null)!==prior.parent)return false;
+  if((valid(e.parent)?e.parent:null)!==prior.parent||(origin&&prior.origin&&origin!==prior.origin))return false;
   if(kind==='invocation'&&valid(e.agent)&&e.agent!==prior.label)return false;
   if(kind==='tool'&&valid(e.tool)&&e.tool!==prior.label)return false;
   prior.closed=true;update(nodes.get(prior.key),e.status==='ok'?'completed':'stopped');
