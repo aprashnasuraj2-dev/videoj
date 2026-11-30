@@ -39,7 +39,7 @@ const token='a'.repeat(64),pin='sha256:'+'b'.repeat(64);
   await page.getByRole('button',{name:'Run automatically — no repeated approvals'}).click();
   await page.waitForFunction(()=>document.querySelector('#orb-direct-web-result')?.textContent.includes('Worker research fixture'));
   const result=await page.locator('#orb-direct-web-result').innerText();
-  assert.match(result,/Search results — discovery only/);assert.match(result,/Discovered via wikipedia/);assert.match(result,/source not read or verified/);
+  assert.match(result,/Search results — discovery only/);assert.match(result,/DISCOVERED · via wikipedia/);assert.match(result,/source not read or verified/);
   assert.equal(apiCalls.filter(x=>x.path==='/api/research/web/capabilities').length>=1,true);
   assert.equal(apiCalls.filter(x=>x.path==='/api/research/web/auto/start').length,1);
   assert.equal(apiCalls.some(x=>x.path.includes('/status')),false,'synchronous terminal Worker result must not trigger host-session polling');
