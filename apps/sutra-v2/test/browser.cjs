@@ -1409,6 +1409,16 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
      await samplePage.locator('#review-session-checkpoint-panel > summary').click();
      const sessionDownload=samplePage.waitForEvent('download');await samplePage.locator('#review-session-save').click();await sampleState('session_saved');
      const sessionBytes=fs.readFileSync(await (await sessionDownload).path()),sessionPin=await samplePage.locator('#review-session-saved-pin').innerText(),savedQuestion=await samplePage.locator('#review-question').inputValue();
+     await samplePage.locator('#review-library-panel > summary').click();
+     assert.equal(await samplePage.locator('#review-library-save').isDisabled(),true);
+     await samplePage.locator('#review-library-consent').check();await samplePage.locator('#review-library-save').click();
+     await samplePage.waitForFunction(()=>document.querySelector('#review-library-status').textContent.includes('Retained and replayed'));
+     await samplePage.locator('#review-library-inspect').click();
+     await samplePage.waitForFunction(()=>document.querySelector('#review-library-status').textContent.includes('Replayed slot'));
+     await samplePage.locator('#review-library-stage').click();assert.equal(await samplePage.locator('#review-session-restore').isDisabled(),true);
+     assert.equal(await samplePage.locator('#review-session-pin').inputValue(),sessionPin);
+     await samplePage.locator('#review-library-delete').click();await samplePage.waitForFunction(()=>document.querySelector('#review-library-status').textContent.includes('forgotten'));
+     await samplePage.locator('#review-library-panel > summary').click();
      // Verify the actual downloaded browser bytes with the independent Python
      // implementation before touching local state. Keep the exact artifact for review.
      fs.writeFileSync(path.join(output,'workspace-checkpoint.json'),sessionBytes);fs.writeFileSync(path.join(output,'workspace-checkpoint.sha256'),sessionPin+'\n');

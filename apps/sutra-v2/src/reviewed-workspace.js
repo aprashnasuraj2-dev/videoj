@@ -1,3 +1,4 @@
+import {createCheckpointLibrary,CHECKPOINT_LIBRARY_SLOTS} from './checkpoint-library.js';
 import {guidedPublicResearchCase} from '../../../packages/sutra-knowledge/examples/public-research-journeys.mjs';
 import {reviewedOperationState} from './reviewed-operation-state.js';
 import {installPortableHistoryPanel} from './portable-history-panel.js';
@@ -78,7 +79,7 @@ const tableFields=['table-text','table-source','table-lineage','table-inspect','
 const controls=['question','source-id','lineage','source-text','source-add','source-pick','select-text','binding-id','kind','unit','scope','dim-l','dim-m','dim-t','binding-add','seal','left','right','op','generate','proposal','run','export','export-pin','reset','batch-add','batch-run','batch-export','batch-clear','candidate-id','source-revise-pick','source-revise-text','source-revise','expression','expression-generate','sample-finance','sample-finance-corrected','sample-engineering','sample-engineering-corrected','sample-statistics','sample-statistics-corrected','sample-two-groups','sample-two-groups-corrected','public-finance','public-finance-revised','public-engineering','public-engineering-revised','public-general_research','public-medical_research'];
 function status(state,message){by('status').dataset.state=state;by('status').textContent=message;}
 function control(){
- draftCheckpointControl();sessionCheckpointControl();
+ draftCheckpointControl();sessionCheckpointControl();librarySync();
  by('offer-contract').disabled=busy||!sealed||!bindings.length;by('offer-operator').disabled=busy||!sealed||!bindings.length;handoffControl();bindingSuggestionControl();
  for(const id of controls)by(id).disabled=busy;
  if(!busy){by('binding-add').disabled=!sources.length;for(const id of ['left','right','op','generate'])by(id).disabled=!sealed||bindings.length<2;by('proposal').disabled=!sealed;by('run').disabled=!sealed||!by('proposal').value;by('export').disabled=!current;by('export-pin').disabled=!current;by('batch-add').disabled=!sealed||!by('proposal').value||stagedProposals.length>=8;by('batch-run').disabled=!sealed||stagedProposals.length<2;by('batch-clear').disabled=!stagedProposals.length;by('batch-export').disabled=!batchCurrent;by('candidate-id').disabled=!sealed;by('expression').disabled=!sealed;by('expression-generate').disabled=!sealed||!by('expression').value.trim();by('source-revise').disabled=!sources.length;by('source-revise-pick').disabled=!sources.length;by('source-revise-text').disabled=!sources.length;}
@@ -120,7 +121,7 @@ by('draft-restore').onclick=()=>work(async ticket=>{
  invalidate('Saved editable draft restored; re-seal and review before using any result.');refresh();by('draft-file').value='';by('draft-pin').value='';
  status('draft_restored','Exact editable draft restored. No model contacted and no verified result restored.');
 });
-function sessionIdentity(){return JSON.stringify([draft(),history?.snapshot().digest??null,baseline?.digest??null]);}
+function sessionIdentity(){return JSON.stringify([draft(),history?.snapshot().digest??null,baseline?.digest??null,semanticCurrent?.digest??null]);}
 function clearSessionPreview(){sessionPreview=null;by('session-preview').textContent='';by('session-confirm').checked=false;}
 function clearSessionCheckpoint(){sessionSaved=null;by('session-saved-pin').textContent='';clearSessionPreview();}
 function sessionCheckpointControl(){
@@ -135,6 +136,26 @@ function sessionCheckpointControl(){
 }
 for(const id of ['session-file','session-pin'])for(const event of ['input','change'])by(id).addEventListener(event,()=>{clearSessionPreview();sessionCheckpointControl();});
 by('session-confirm').onchange=sessionCheckpointControl;
+// The same canonical checkpoint format is retained by the optional local shelf.
+const library=createCheckpointLibrary(),libraryPanel=document.createElement('details');libraryPanel.id='review-library-panel';
+const libraryHeading=document.createElement('summary');libraryHeading.textContent='Library · private browser-local checkpoint slots';libraryPanel.append(libraryHeading);
+const libraryNote=document.createElement('p');libraryNote.textContent='Four explicit slots, up to 256 KiB each. Saving may replace a slot. Browser storage is not encrypted, can be cleared or evicted and is visible to same-origin code. Do not save sensitive evidence on shared devices. Export an independent backup and digest. Nothing is stored or restored automatically.';libraryPanel.append(libraryNote);
+const librarySlot=document.createElement('select');librarySlot.id='review-library-slot';librarySlot.setAttribute('aria-label','Checkpoint library slot');for(const n of CHECKPOINT_LIBRARY_SLOTS){const o=document.createElement('option');o.value=n;o.textContent='Slot '+n;librarySlot.append(o);}libraryPanel.append(librarySlot);
+const libraryApprove=document.createElement('input');libraryApprove.type='checkbox';libraryApprove.id='review-library-consent';const libraryLabel=document.createElement('label');libraryLabel.append(libraryApprove,document.createTextNode(' I approve saving these exact source bytes locally and replacing the selected slot'));libraryPanel.append(libraryLabel);
+const libraryStatus=document.createElement('p');libraryStatus.id='review-library-status';libraryStatus.setAttribute('role','status');libraryStatus.textContent='No slot accessed.';libraryPanel.append(libraryStatus);
+const libraryButtons={};for(const [id,label] of [['save','Retain current workspace in slot'],['inspect','Replay retained slot'],['stage','Stage retained checkpoint for review'],['export','Download retained checkpoint'],['pin','Download retained digest'],['delete','Forget selected local slot']]){const b=document.createElement('button');b.type='button';b.id='review-library-'+id;b.textContent=label;libraryButtons[id]=b;libraryPanel.append(b);}
+by('session-checkpoint-panel').append(libraryPanel);
+let libraryPreview=null,libraryBusy=false;
+function librarySync(){librarySlot.disabled=libraryApprove.disabled=libraryBusy||busy;libraryButtons.save.disabled=libraryBusy||busy||!libraryApprove.checked||!by('question').value.trim();libraryButtons.inspect.disabled=libraryButtons.delete.disabled=libraryBusy||busy;for(const k of ['stage','export','pin'])libraryButtons[k].disabled=libraryBusy||busy||!libraryPreview;}
+function libraryClear(){libraryPreview=null;libraryApprove.checked=false;librarySync();}
+librarySlot.onchange=()=>{libraryClear();libraryStatus.textContent='Slot selected; inspect explicitly.';};libraryApprove.onchange=librarySync;
+async function libraryWork(fn){if(libraryBusy||busy)return;libraryBusy=true;librarySync();try{await fn();}catch{libraryStatus.textContent='Library operation refused or storage unavailable. Existing workspace unchanged.';}finally{libraryBusy=false;librarySync();}}
+libraryButtons.save.onclick=()=>libraryWork(async()=>{if(!libraryApprove.checked)return;const identity=sessionIdentity(),slot=librarySlot.value,h=history?.snapshot(),b=baseline??semanticCurrent;const p=await exportWorkspaceCheckpoint({draftText:draft(),history:h?{text:h.historyText,pin:h.digest}:null,baseline:b?{text:b.versionText,pin:b.digest}:null});if(identity!==sessionIdentity()||slot!==librarySlot.value||!libraryApprove.checked)throw Error('STALE');libraryPreview=await library.retain(slot,p);libraryApprove.checked=false;libraryStatus.textContent='Retained and replayed slot '+slot+'. Keep an external backup.';});
+libraryButtons.inspect.onclick=()=>libraryWork(async()=>{libraryPreview=null;const slot=librarySlot.value,p=await library.inspect(slot);if(slot!==librarySlot.value)return;libraryPreview=p;libraryStatus.textContent=p?'Replayed slot '+slot+' · '+p.summary.sourceCount+' sources · '+p.summary.versions+' history versions · '+p.pin:'Empty slot.';});
+libraryButtons.stage.onclick=()=>libraryWork(async()=>{const p=libraryPreview;if(!p)return;const f=new File([p.text],'sutra-workspace-checkpoint.json',{type:'application/json'}),dt=new DataTransfer();dt.items.add(f);by('session-file').files=dt.files;by('session-file').dispatchEvent(new Event('change'));by('session-pin').value=p.pin;by('session-pin').dispatchEvent(new Event('input'));libraryStatus.textContent='Checkpoint staged in the existing import controls. Check, then explicitly approve restoration.';by('session-check').focus();});
+libraryButtons.export.onclick=()=>{if(libraryPreview&&!busy&&!libraryBusy)download(libraryPreview.text,'sutra-workspace-checkpoint.json','application/json');};
+libraryButtons.pin.onclick=()=>{if(libraryPreview&&!busy&&!libraryBusy)download(libraryPreview.pin+'\n','sutra-workspace-checkpoint.sha256','text/plain');};
+libraryButtons.delete.onclick=()=>libraryWork(async()=>{library.forget(librarySlot.value);libraryClear();libraryStatus.textContent='Selected local slot forgotten. External copies unchanged.';});
 by('session-save').onclick=()=>work(async ticket=>{
  const identity=sessionIdentity(),h=history?.snapshot(),b=baseline;
  const p=await exportWorkspaceCheckpoint({draftText:draft(),history:h?{text:h.historyText,pin:h.digest}:null,baseline:b?{text:b.versionText,pin:b.digest}:null});

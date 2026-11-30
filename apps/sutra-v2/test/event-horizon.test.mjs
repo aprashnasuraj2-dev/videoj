@@ -746,3 +746,5 @@ test('replayed exact-parent orbit uses typed invalidation rather than mismatched
  const model=await replayedKnowledgeProjection({question:c.question.text,sources:c.sources,bindings:[],current:{versionText:b.versionText,digest:b.digest,report:b.report},baseline:{versionText:a.versionText,digest:a.digest,report:a.report}});
  assert.equal(model.revisionImpact.parentDigest,a.digest);assert.ok(model.revisionImpact.affected.includes('source:secondary'));assert.ok(model.revisionImpact.affected.includes('claim:secondary_view'));assert.ok(!model.revisionImpact.affected.includes('source:primary'));
 });
+
+import './checkpoint-library.test.mjs';

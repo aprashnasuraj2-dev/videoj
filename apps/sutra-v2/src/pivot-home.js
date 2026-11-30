@@ -80,6 +80,8 @@ export function mountPivotHome(root){
  // Existing workspace directory's seventh product area is this same console.
  const nav=root.querySelector('.eh-nav-directory');
  if(nav){
+  const library=[...nav.querySelectorAll('.eh-nav-group')].find(g=>g.querySelector('.eh-nav-label')?.textContent==='Library');
+  if(library){const b=E('button','Workspace checkpoints & local slots');b.type='button';b.id='pivot-library-route';b.addEventListener('click',()=>{const target=document.getElementById('review-library-panel');if(!target){status.textContent='Checkpoint library unavailable.';return;}const mode=root.querySelector('[data-orb-mode="investigation"]');if(mode&&root.dataset.mode!=='investigation')mode.click();focusTarget(target);});library.append(b);}
   const group=E('div',undefined,'eh-nav-group');group.append(E('span','Developer Studio','eh-nav-label'));
   const button=E('button','Open Core console');button.type='button';button.id='pivot-developer-route';button.addEventListener('click',()=>focusTarget(studio));
   group.append(button);nav.querySelector('.eh-nav-groups')?.append(group);
