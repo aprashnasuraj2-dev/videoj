@@ -14,6 +14,7 @@ test('browser BYOK sends credential only to exact configured CORS endpoint and p
  assert.equal(seen.init.credentials,'omit');
  assert.equal(seen.init.redirect,'error');
  assert.equal(seen.init.headers.Authorization,'Bearer SECRET_BROWSER_KEY');
+ assert.equal(seen.init.signal.aborted,false,'successful browser transport must not be marked aborted during cleanup');
  assert.equal(result.toolCalls[0].function.name,'critic');
  assert.equal(adapter.endpoint,'https://example.test/v1/chat/completions');
  assert.ok(!JSON.stringify(adapter).includes('SECRET_BROWSER_KEY'));
