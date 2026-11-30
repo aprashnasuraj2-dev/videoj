@@ -21,7 +21,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
    if(u.searchParams.get('prop')==='extracts|info')return route.fulfill({contentType:'application/json',body:JSON.stringify({query:{pages:[{pageid:42,title:'Sutra',fullurl:'https://en.wikipedia.org/wiki/Sutra',extract:'Sutra is a bounded browser-source fixture. It remains an unverified source claim.'}]}})});
    return route.abort();
   });
-  await page.goto(origin);await page.locator('#orb-browser-web').waitFor();await page.locator('#orb-browser-web > summary').click();
+  await page.goto(origin);await page.locator('#engineering-labs > summary').click();await page.locator('#orb-direct-web > summary').click();await page.locator('#orb-browser-web').waitFor({state:'visible'});await page.locator('#orb-browser-web > summary').click();
   await page.locator('#orb-browser-web-mode').selectOption('search');await page.locator('#orb-browser-web-input').fill('sutra knowledge');
   await page.getByRole('button',{name:'Review exact browser contact'}).click();
   assert.equal(external.length,0,'preview must be zero-contact');
