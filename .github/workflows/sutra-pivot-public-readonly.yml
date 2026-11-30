@@ -1,0 +1,37 @@
+name: Observe exact existing SUTRA production (read-only)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/sutra-pivot-public-readonly.yml'
+      - 'apps/sutra-v2/test/peer-consent-browser.cjs'
+permissions:
+  contents: read
+jobs:
+  public-readonly:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/sutra-open-core-pivot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/sutra-v2/package-lock.json
+      - run: npm ci --prefix apps/sutra-v2
+      - run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Read exact public static artifacts and execute local website read under intercepted fixture
+        env:
+          SUTRA_READONLY_PUBLIC_PROBE: '1'
+        run: node apps/sutra-v2/test/peer-consent-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sutra-public-pivot-readonly
+          path: apps/sutra-v2/test-output/public-pivot-readonly.json
+          retention-days: 90
+          if-no-files-found: warn
