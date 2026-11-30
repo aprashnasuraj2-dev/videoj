@@ -9,6 +9,9 @@ const cancelBody=body=>{try{void Promise.resolve(body?.cancel()).catch(()=>{});}
 export function readBoundedResponse(options){return readResponse(options,65536);}
 // Dedicated authenticated observation envelope: existing peer/MCP limits are unchanged.
 export function readBoundedObservationResponse(options){return readResponse(options,131072);}
+// Exact public knowledge artifacts have their own existing 256 KiB ceiling.
+// Do not broaden the peer, MCP or authenticated observation limits.
+export function readBoundedKnowledgeResponse(options){return readResponse(options,262144);}
 async function readResponse({url,fetchImpl=fetch,init={},signal,maxBytes,inspect}={},ceiling){
  if(typeof url!=='string'||typeof fetchImpl!=='function'||typeof inspect!=='function'||!Number.isSafeInteger(maxBytes)||maxBytes<0||maxBytes>ceiling)bad('CONFIG');
  const check=()=>{if(signal?.aborted)bad('ABORTED');};check();

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readBoundedResponse} from '../bounded-response.js';
+import {readBoundedResponse,readBoundedObservationResponse,readBoundedKnowledgeResponse} from '../bounded-response.js';
 import {createExternalReadMcp} from '../external-mcp.js';
 import {createSourceMcp} from '../source-mcp.js';
 import {createConsentInspector} from '../../sutra-consent/index.js';
@@ -227,4 +227,17 @@ test('JSON-RPC envelope refuses unexpected top-level fields even with valid resu
   const rpc=JSON.parse(opts.body);return Response.json({jsonrpc:'2.0',id:rpc.id,result:{protocolVersion:'2025-06-18',capabilities:{tools:{}}},unexpected:true});
  }});
  await assert.rejects(client.listTools());assert.equal(client.outcome().blocked,false);
+});
+
+test('public knowledge has an isolated bounded 256 KiB ceiling without widening peer or observation reads',async()=>{
+ const bytes=new Uint8Array(140000);
+ const read=(fn,maxBytes,response)=>fn({url,maxBytes,inspect:()=>true,fetchImpl:async()=>response});
+ await assert.rejects(read(readBoundedResponse,140000,new Response(bytes)),e=>e.code==='CONFIG');
+ await assert.rejects(read(readBoundedObservationResponse,140000,new Response(bytes)),e=>e.code==='CONFIG');
+ assert.equal((await read(readBoundedKnowledgeResponse,262144,new Response(bytes))).bytes.length,bytes.length);
+ let cancelled=0;
+ const response=new Response(new ReadableStream({start(c){c.enqueue(new Uint8Array(262145));},cancel(){cancelled++;}}));
+ await assert.rejects(read(readBoundedKnowledgeResponse,262144,response),e=>e.code==='SIZE');
+ assert.equal(cancelled,1);assert.equal(response.body.locked,false);
+ await assert.rejects(read(readBoundedKnowledgeResponse,262145,new Response('x')),e=>e.code==='CONFIG');
 });
