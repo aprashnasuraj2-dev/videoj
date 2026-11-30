@@ -124,6 +124,32 @@ test('review/start binding is stateless, signed, exact-request scoped; quota is 
 });
 
 
+test('bounded static exact-URL retrieval is approval-gated, uses only research quota and preserves evidence provenance',async()=>{
+ const events=[];const q=quotaNamespace(async url=>{const p=new URL(url).pathname;events.push(p);if(p==='/research-reserve')return Response.json({allowed:true,lease});if(p==='/research-release')return Response.json({released:true});return new Response('',{status:404});});
+ const e={...environment(q),SUTRA_ENABLE_STATIC_RETRIEVAL:'true'},cap=await researchCapabilities(e,origin);
+ assert.deepEqual(cap.operations,['search','fetch']);assert.equal(cap.staticHttp,'worker_public_fetch_guarded');assert.equal(cap.jsRendering,'unavailable');assert.equal(cap.fullTextFetch,true);
+ assert.deepEqual(cap.staticRetrievalBudget,{maxBodyBytes:786432,maxRedirects:2,maxDurationSeconds:8});assert.equal(cap.browserBudget,null);
+ const headers={Origin:origin,'Content-Type':'application/json','X-Sutra-Session':cap.sessionToken};
+ const input={operation:'fetch',resource:'https://www.example.org/article',backend:null,render:false,discovery:{provider:'crossref',query:'static provenance fixture',candidateUrl:'https://www.example.org/article'}};
+ const automatic=await handleResearchWeb(new Request(origin+'/api/research/web/auto/start',{method:'POST',headers,body:JSON.stringify(input)}),e,'/api/research/web/auto/start');
+ assert.equal(automatic.status,400);assert.equal((await automatic.json()).error,'APPROVAL_REQUIRED');assert.deepEqual(events,[]);
+ const preview=await (await handleResearchWeb(new Request(origin+'/api/research/web/preview',{method:'POST',headers,body:JSON.stringify(input)}),e,'/api/research/web/preview')).json();
+ assert.equal(preview.budget.maxDocuments,1);assert.equal(preview.budget.maxDownloadBytes,786432);assert.equal(preview.budget.maxRedirects,2);assert.match(preview.disclosure,/Worker outbound HTTP path/);assert.match(preview.caveat,/executes no page JavaScript/);
+ const approved={planPin:preview.planPin,requestPin:preview.requestPin,approvalId:preview.approvalId,approvePublicContact:true,approveEstimatedCost:true};
+ let reads=0;
+ const staticRetriever=async resource=>{reads++;assert.equal(resource,input.resource);return {
+  requestedUrl:resource,finalUrl:resource,retrievalMode:'worker_public_fetch',rendered:false,retrievalTimestamp:'2026-11-30T07:00:00.000Z',
+  mediaType:'text/html',sourceBytes:3072,rawDigest:'sha256:'+'b'.repeat(64),rawDigestKind:'retrieved_response_body',fullTextDigest:'sha256:'+'a'.repeat(64),
+  extractedTextDigest:'sha256:'+'a'.repeat(64),textDigest:'sha256:'+'a'.repeat(64),text:'Static source fixture',textTruncated:false,links:[],metadata:{title:'Static fixture'},
+  evidenceStatus:'RETRIEVED_UNVERIFIED',authority:'NONE',egressPolicy:{mode:'cloudflare_worker_public_http_proxy',publicInternetOnly:true,dnsIpPinning:false}
+ };};
+ const done=await handleResearchWeb(new Request(origin+'/api/research/web/start',{method:'POST',headers,body:JSON.stringify(approved)}),e,'/api/research/web/start',{staticRetriever});
+ assert.equal(done.status,200);const body=await done.json(),d=body.report.documents[0];
+ assert.equal(d.id,'source_1');assert.equal(d.retrievalMode,'worker_public_fetch');assert.equal(d.rendered,false);assert.equal(d.rawDigestKind,'retrieved_response_body');assert.equal(d.verificationStatus,'unverified_public_extraction');
+ assert.equal(d.discoveryProvider,'crossref');assert.equal(d.discoveryQuery,'static provenance fixture');assert.equal(d.candidateUrl,input.resource);assert.equal(d.retrievedUrl,input.resource);assert.equal(d.evidenceStatus,'RETRIEVED_UNVERIFIED');
+ assert.match(body.report.qualification,/not evidence until explicit review/i);assert.equal(reads,1);assert.deepEqual(events,['/research-reserve','/research-release']);
+});
+
 test('guarded Browser Run fetch is capability-gated and cannot bypass exact preview approval',async()=>{
  let quota=0;
  const q=quotaNamespace(async url=>{quota++;const p=new URL(url).pathname;return p==='/research-reserve'||p==='/browser-reserve'?Response.json({allowed:true,lease}):Response.json({released:true});});
