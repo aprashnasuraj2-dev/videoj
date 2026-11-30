@@ -75,7 +75,9 @@ export function createResearchProjection({maxNodes=512,maxEvents=120}={}){
   const kinds={'browser.agent':'invocation','browser.tool':'tool','browser.model_call':'operation'};
   if(!Object.hasOwn(kinds,e.kind)||!valid(e.id)||!['start','end'].includes(e.operation))return false;
   const kind=kinds[e.kind],prior=spans.get(e.id);
-  const origin=typeof e.origin==='string'&&/^https?:\/\/[A-Za-z0-9.-]+(?::[0-9]+)?$/.test(e.origin)&&e.origin.length<=253?e.origin:null;
+  // The pinned runtime deliberately emits 'sutra-local' for the local root.
+  // Keep that marker rather than pretending it supplied a publisher URL.
+  const origin=e.origin==='sutra-local'?e.origin:typeof e.origin==='string'&&/^https?:\/\/[A-Za-z0-9.-]+(?::[0-9]+)?$/.test(e.origin)&&e.origin.length<=253?e.origin:null;
   if(e.operation==='start'){
    if(prior||spans.size>=maxNodes){if(!prior)overflow=true;return false;}
    const label=kind==='invocation'?safe(e.agent,'Unidentified agent'):kind==='tool'?safe(e.tool,'Registered tool'):'Model call';

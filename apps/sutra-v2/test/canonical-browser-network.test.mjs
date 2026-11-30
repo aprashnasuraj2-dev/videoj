@@ -116,6 +116,6 @@ test('canonical researcher can consent to a second-origin peer and run its graph
  assert.ok(result.receipt.events.some(e=>e.kind==='agent'&&e.agent==='source_select'&&e.origin===guideOrigin&&e.status==='ok'));
  const observed=projection.snapshot();
  for(const name of ['checklist','source_select'])assert.ok(observed.nodes.some(n=>n.label===name&&n.recordedOrigin===guideOrigin&&n.recordedPeer&&n.status==='completed'),name+' actual peer invocation projection');
- assert.ok(observed.nodes.some(n=>n.recordedOrigin===origin&&!n.recordedPeer));assert.ok(observed.events.some(e=>e.label==='Peer consent'&&e.entityKey===null));
+ assert.ok(observed.nodes.some(n=>n.recordedOrigin==='sutra-local'&&!n.recordedPeer));assert.ok(observed.events.some(e=>e.label==='Peer consent'&&e.entityKey===null));
  assert.ok(result.modelCalls<=20,'canonical peer path exceeded disclosed model-call ceiling');
 });
