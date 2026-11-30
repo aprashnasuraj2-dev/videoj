@@ -1,7 +1,8 @@
 // Browser-safe operations over exact portable SUTRA investigation versions.
 // These operations replay existing reviewed kernels; they never grant truth or action authority.
+import {parseUniqueJson} from '../sutra-consent/strict-json.js';
 import {casePin} from './pinned-investigation.js';
-import {replayInvestigationVersion,compareInvestigationVersions} from './investigation-revision.js';
+import {replayInvestigationVersion,compareInvestigationVersions,sealInvestigationVersion} from './investigation-revision.js';
 import {searchSemanticWitnesses} from './semantic-witness-search.js';
 import {auditStructuralExposure} from './structural-exposure.js';
 
@@ -48,4 +49,15 @@ export async function previewPortableRevision(parentValue,childValue){
   change:child.change??null,sourceChanges:impact.sourceChanges,bindingChanges:impact.bindingChanges,candidates:impact.candidates,triage:impact.triage,
   affectedDependencyNodes:impact.affectedDependencyNodes,nextReview:impact.nextReview,missing:impact.missing,
   decisionAuthority:'NONE',qualification:impact.qualification});
+}
+
+// Create a distinct, replayable child of the exact reviewed parent without changing its evidence or semantics.
+// The child is a local starting point for future revisions, not a new factual conclusion.
+export async function forkPortableKnowledge(value){
+ const parent=await admit(value);
+ await replayInvestigationVersion(parent.versionText,parent.versionDigest);
+ const wire=parseUniqueJson(parent.versionText,{maxChars:262144,maxDepth:6});
+ const child=await sealInvestigationVersion({previousDigest:parent.versionDigest,contractText:wire.contractText,contractPin:wire.contractPin,batchText:wire.batchText,annotationText:wire.annotationText,annotationPin:wire.annotationPin});
+ const fork=await admit({...parent,versionText:child.versionText,versionDigest:child.digest,change:'Local fork of exact reviewed parent; evidence and semantics unchanged.'});
+ return freeze({profile:'sutra-portable-fork/v1',parentDigest:parent.versionDigest,childDigest:child.digest,artifact:fork,decisionAuthority:'NONE'});
 }
