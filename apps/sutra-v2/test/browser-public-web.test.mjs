@@ -15,6 +15,8 @@ test('exact browser acquisition rejects private-looking URLs, unsupported conten
  for(const u of ['http://example.org/a','https://127.0.0.1/a','https://foo.local/a','https://user@example.org/a'])await assert.rejects(()=>acquireBrowserPublicUrl(u,{fetchImpl:fetch}),e=>e.code==='BROWSER_WEB_URL');
  await assert.rejects(()=>acquireBrowserPublicUrl('https://example.org/a',{fetchImpl:async()=>new Response(new Uint8Array([1,2]),{headers:{'Content-Type':'application/octet-stream'}})}),e=>e.code==='BROWSER_WEB_CONTENT_TYPE');
  await assert.rejects(()=>acquireBrowserPublicUrl('https://example.org/a',{fetchImpl:async()=>new Response(new Uint8Array(524289),{headers:{'Content-Type':'text/plain'}})}),e=>e.code==='BROWSER_WEB_SIZE');
+ const redirected=new Response('moved',{headers:{'Content-Type':'text/plain'}});Object.defineProperty(redirected,'url',{value:'https://other.example.org/a'});
+ await assert.rejects(()=>acquireBrowserPublicUrl('https://example.org/a',{fetchImpl:async()=>redirected}),e=>e.code==='BROWSER_WEB_REDIRECT');
 });
 test('Wikipedia discovery is explicitly limited-domain and read requires a discovered page identity',async()=>{
  const calls=[];const fetchImpl=async(url,init)=>{calls.push({url,init});const u=new URL(url);assert.equal(u.origin,'https://en.wikipedia.org');assert.equal(u.searchParams.get('origin'),'*');
