@@ -92,3 +92,11 @@
 #sutra-orbit .pivot-artifact-panel{border-top:1px solid #526e8c;padding-top:10px;margin-top:12px;min-width:0}
 #sutra-orbit .pivot-artifact-panel textarea{box-sizing:border-box;margin:8px 0}
 @media(max-width:600px){#sutra-orbit .pivot-journey{padding:10px}#sutra-orbit .pivot-journey-control-grid{grid-template-columns:minmax(0,1fr)}#sutra-orbit .pivot-journey-table{font-size:.73rem}}
+
+#sutra-orbit .pivot-core-explorer{margin:12px 0;padding:14px;border:1px solid #526e8c;border-radius:8px;background:#111f31;min-width:0}
+#sutra-orbit .pivot-core-explorer summary{cursor:pointer;font-weight:650;color:#dbeafe;min-height:44px;align-content:center}
+#sutra-orbit .pivot-core-explorer label{display:block;color:#dbeafe;font-size:.82rem;margin:8px 0 4px}
+#sutra-orbit .pivot-core-explorer select,#sutra-orbit .pivot-core-explorer textarea{box-sizing:border-box;width:100%;min-width:0;max-width:100%;color:#e2e8f0;background:#0d1828;border:1px solid #526e8c;border-radius:5px;padding:8px}
+#sutra-orbit .pivot-core-explorer textarea,#sutra-orbit .pivot-core-explorer pre{font:12px ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+#sutra-orbit .pivot-core-explorer pre{max-height:250px;overflow:auto;background:#0d1828;padding:8px}
+#sutra-orbit .pivot-core-explorer button{min-height:44px;color:#e2e8f0;background:#193450;border-color:#526e8c;white-space:normal}

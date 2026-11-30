@@ -73,6 +73,34 @@ const types={'.html':'text/html','.js':'text/javascript','.json':'application/js
    const size=await page.locator('#pivot-journey').evaluate(el=>({client:el.clientWidth,scroll:el.scrollWidth}));
    assert.ok(size.scroll<=size.client+1,'guided comparison overflow at '+width);
   }
+  const screenshots=path.resolve(__dirname,'../test-output');fs.mkdirSync(screenshots,{recursive:true});
+  for(const width of [320,360,768,1440]){
+   await page.setViewportSize({width,height:900});await page.locator('#pivot-journey-result').scrollIntoViewIfNeeded();
+   await page.screenshot({path:path.join(screenshots,'orbit-pivot-journey-'+width+'.png')});
+  }
+  await page.locator('#pivot-core-explorer > summary').click();
+  for(const operation of ['triage_reviewed','challenge_claim','plan_observations','evaluate_graph','preview_revision','fork_investigation','replay_investigation','replay_graph']){
+   await page.locator('#pivot-core-operation').selectOption(operation);
+   await page.locator('#pivot-core-load').click();
+   await page.waitForFunction(()=>document.querySelector('#pivot-core-status').textContent.includes('request ready'));
+   await page.locator('#pivot-core-run').click();
+   await page.waitForFunction(()=>document.querySelector('#pivot-core-status').textContent.startsWith('Completed'));
+   const result=JSON.parse(await page.locator('#pivot-core-response').inputValue());
+   assert.equal(result.operation,operation);assert.equal(result.authority,'NONE');
+   if(operation==='evaluate_graph')assert.equal(result.result.report.receipts.find(r=>r.id==='converted_value').outcome.value,'3/2');
+   if(operation==='replay_graph')assert.equal(result.result,true);
+  }
+  await page.locator('#pivot-core-request').fill('{"profile":"wrong"}');
+  assert.equal(await page.locator('#pivot-core-response').inputValue(),'');
+  await page.locator('#pivot-core-run').click();await page.waitForFunction(()=>document.querySelector('#pivot-core-status').textContent.startsWith('Refused'));
+  assert.equal(JSON.parse(await page.locator('#pivot-core-response').inputValue()).authority,'NONE');
+  for(const width of [320,360,768,1440]){
+   await page.setViewportSize({width,height:900});
+   const size=await page.locator('#pivot-core-explorer').evaluate(el=>({client:el.clientWidth,scroll:el.scrollWidth}));
+   assert.ok(size.scroll<=size.client+1,'developer console overflow at '+width);
+   await page.locator('#pivot-core-operation').scrollIntoViewIfNeeded();
+   await page.screenshot({path:path.join(screenshots,'orbit-pivot-developer-'+width+'.png')});
+  }
   // An isolated consumer imports the published module and replays actual exported bytes.
   const consumer=http.createServer((req,res)=>{res.writeHead(200,{'Content-Type':'text/html'});res.end('<!doctype html><title>Neutral consumer fixture</title>');});
   await new Promise(r=>consumer.listen(0,'127.0.0.1',r));

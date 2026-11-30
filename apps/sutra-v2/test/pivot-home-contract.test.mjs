@@ -50,3 +50,17 @@ test('guided local graph/report import refuses tampering, duplicate keys and aut
  const altered=JSON.parse(pair.reportText);altered.graphDigest='sha256:'+'0'.repeat(64);
  assert.equal(await verifyGraphReportImport(JSON.stringify({...pair,reportText:JSON.stringify(altered)})),false);
 });
+
+import {buildCoreSample} from '../src/pivot-core-explorer.js';
+import {coreContract} from '../../../packages/sutra-knowledge/public-core.js';
+test('developer samples execute all eight existing operations, including education and research fixtures',async()=>{
+ for(const operation of Object.keys(coreContract.operations)){
+  const response=await executeCore(await buildCoreSample(operation));
+  assert.equal(response.status,'completed',operation+' '+JSON.stringify(response));
+  assert.equal(response.operation,operation);assert.equal(response.authority,'NONE');
+  if(operation==='evaluate_graph')assert.equal(response.result.report.receipts.find(r=>r.id==='converted_value').outcome.value,'3/2');
+  if(operation==='replay_graph')assert.equal(response.result,true);
+  if(operation==='preview_revision')assert.notEqual(response.result.parentDigest,response.result.childDigest);
+ }
+ await assert.rejects(()=>buildCoreSample('fetch'),/CORE_SAMPLE_OPERATION/);
+});

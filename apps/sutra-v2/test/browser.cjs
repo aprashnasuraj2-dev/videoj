@@ -49,6 +49,14 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   await pivot.locator('#pivot-capabilities').waitFor();
   assert.match(await pivot.locator('#orb-title').innerText(),/Explore, challenge and solve what matters/);
   assert.equal(await pivot.locator('[data-pivot-capability]').count(),6);
+  const pivotOutput=path.resolve(__dirname,'../test-output');fs.mkdirSync(pivotOutput,{recursive:true});
+  for(const width of [320,360,768,1440]){
+   await pivot.setViewportSize({width,height:900});await pivot.evaluate(()=>window.scrollTo(0,0));
+   await pivot.screenshot({path:path.join(pivotOutput,'orbit-pivot-home-'+width+'.png')});
+   await pivot.locator('#pivot-capabilities').scrollIntoViewIfNeeded();
+   await pivot.screenshot({path:path.join(pivotOutput,'orbit-pivot-capabilities-'+width+'.png')});
+  }
+  await pivot.setViewportSize({width:1440,height:900});
   for(const [cap,target] of [['understand','eh-compose'],['challenge','eh-scenarios'],['acquire','eh-atlas'],['compute','eh-compute'],['revise','eh-knowledge'],['replay','eh-proof']]){
    await pivot.locator('[data-pivot-capability="'+cap+'"]').click();
    await pivot.locator('#'+target).waitFor({state:'visible'});
