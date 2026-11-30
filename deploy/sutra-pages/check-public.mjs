@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {V2_STATIC_CSP,GUIDE_ORIGIN} from '../../apps/sutra-v2/static-headers.mjs';
 import {parseUniqueJson} from '../../packages/sutra-consent/strict-json.js';
-const PUBLIC='https://sutra.aafnaipatro.com',PROBE_ORIGIN='https://neutral-check.invalid',MAX=1024*1024;
+const PUBLIC='https://sutra-c70.pages.dev',PROBE_ORIGIN='https://neutral-check.invalid',MAX=1024*1024;
 const root=dirname(fileURLToPath(import.meta.url));
 const artifacts=['agents/agent-manifest.json','agents/investigation.network.json','agents/reviewed-investigation.network.json','agents/peer-investigation.network.json','agents/links.json'];
 const guideArtifacts=['agents/agent-manifest.json','agents/checklist.network.json','agents/links.json'];
