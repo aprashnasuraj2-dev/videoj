@@ -165,3 +165,15 @@ test('release pins the observed Open Agentic Web MVP 0.3 basis and required publ
  assert.equal(manifest.peer_policy.mode,'closed');assert.ok(manifest.allowed_peers.length>=1);
  for(const rel of ['runtime.js','agents/links.json','agents/bridge/action-bridge.html'])await access(resolve(app,'dist',rel));
 });
+
+
+test('release carries machine-readable historical reconciliation without claiming unresolved gates complete',async()=>{
+ const report=JSON.parse(await readFile(resolve(app,'dist/conformance/master-reconciliation.json'),'utf8'));
+ assert.equal(report.schema,'sutra-master-reconciliation/v1');assert.equal(report.target.masterPr,76);
+ assert.deepEqual(report.sources.map(x=>x.pr),[48,49,63,65,67,71,75]);
+ assert.ok(report.sources.every(x=>x.head&&x.changedFiles>0&&x.status==='accounted_pending_exact_head_ci'));
+ const unresolved=new Map(report.unresolved.map(x=>[x.id,x.status]));
+ assert.equal(unresolved.get('PUBLIC_INTEROP'),'external_evidence_required');
+ assert.equal(unresolved.get('BROWSER_PDF'),'not_implemented_on_static_pages');
+ assert.equal(unresolved.get('FINAL_MERGE'),'blocked_on_exact_head_ci');
+});
