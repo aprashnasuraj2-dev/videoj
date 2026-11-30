@@ -1,7 +1,9 @@
 {
   "preview_origin": "http://127.0.0.1:4185",
   "production_origin": "https://sutra-guide.aafnaipatro.com",
-  "caller_production_origin": "https://sutra.aafnaipatro.com",
-  "production_status": "proposed_not_deployed",
-  "ownership": "same_project_owner"
+  "caller_production_origin": null,
+  "production_status": "candidate_unverified_not_deployed",
+  "ownership": "same_project_owner_not_independent_adoption",
+  "production_evidence": "Configured hostname only; release requires retained HTTPS/CORS and cross-origin execution evidence.",
+  "caller_pages_candidate": "https://sutra-c70.pages.dev"
 }
