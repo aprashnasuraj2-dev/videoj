@@ -1,0 +1,63 @@
+const {createRequire}=require('node:module');
+const path=require('node:path'),fs=require('node:fs'),http=require('node:http'),assert=require('node:assert/strict');
+const {chromium}=createRequire(path.resolve(__dirname,'../package.json'))('playwright');
+const dist=path.resolve(__dirname,'../dist'),peer=path.resolve(__dirname,'../../sutra-peer/public/agents');
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.wasm':'application/wasm','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.gz':'application/gzip','.pyz':'application/zip','.sha256':'text/plain','.txt':'text/plain'};
+const json=(res,status=200)=>({status,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'content-type,authorization'},body:JSON.stringify(res)});
+let seq=0;
+const toolCall=(name,args={})=>({id:'ui-peer-'+(++seq),type:'function',function:{name,arguments:JSON.stringify(args)}});
+function modelReply(body){
+ const names=(body.tools||[]).map(t=>t.function.name),tools=body.messages.filter(m=>m.role==='tool'),done=new Set(tools.map(m=>m.name));
+ if(names.includes('researcher')&&names.includes('coder')&&names.includes('analyst')&&names.includes('critic')&&names.includes('coordinator')){
+  if(!done.has('researcher')||!done.has('coder'))return {content:null,tool_calls:[toolCall('researcher',{request:'Consult the guide peer and inspect current state.'}),toolCall('coder',{request:'Inspect runtime implications.'})]};
+  if(!done.has('analyst')||!done.has('critic'))return {content:null,tool_calls:[toolCall('analyst',{request:'Analyze assumptions.'}),toolCall('critic',{request:'Challenge the conclusion.'})]};
+  if(!done.has('coordinator'))return {content:null,tool_calls:[toolCall('coordinator',{request:'Coordinate completed findings.'})]};
+  return {content:'Canonical peer UI fixture complete; peer guidance remains unverified.',tool_calls:[]};
+ }
+ if(names.includes('source_select')){
+  if(!done.has('source_select'))return {content:null,tool_calls:[toolCall('source_select',{request:'Report the fixture limitation.'})]};
+  return {content:'Guide fixture reports that rights-cleared lesson sources and factual reviewer evidence are pending.',tool_calls:[]};
+ }
+ const peerTool=names.find(n=>!n.startsWith('website_')&&!['researcher','coder','analyst','critic','coordinator','source_select'].includes(n));
+ if(peerTool&&!done.has(peerTool))return {content:null,tool_calls:[toolCall(peerTool,{request:'Identify missing evidence.'})]};
+ if(names.includes('website_read_workspace')&&!done.has('website_read_workspace'))return {content:null,tool_calls:[toolCall('website_read_workspace',{})]};
+ return {content:'Local specialist fixture result.',tool_calls:[]};
+}
+(async()=>{
+ const server=http.createServer((req,res)=>{try{
+  const pathname=new URL(req.url,'http://localhost').pathname,file=pathname==='/'?path.join(dist,'index.html'):path.resolve(dist,'.'+decodeURIComponent(pathname));
+  if(!file.startsWith(dist+path.sep)||!fs.statSync(file).isFile())throw Error('missing');
+  res.writeHead(200,{'Content-Type':mime[path.extname(file)]??'application/octet-stream','Cache-Control':'no-store'});res.end(fs.readFileSync(file));
+ }catch{res.writeHead(404);res.end();}});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+ let browser;
+ try{
+  browser=await chromium.launch({headless:true});const page=await browser.newPage({viewport:{width:900,height:900}});
+  const peerRequests=[],modelRequests=[],errors=[];page.on('pageerror',e=>errors.push(e.message));
+  page.on('request',r=>{if(r.url().startsWith('https://sutra-guide.aafnaipatro.com/'))peerRequests.push(r.url());if(r.url().startsWith('https://model.example/'))modelRequests.push(r.url());});
+  await page.route('https://model.example/**',async route=>{
+   const req=route.request();if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST,OPTIONS','Access-Control-Allow-Headers':'content-type,authorization'}});
+   assert.equal(req.method(),'POST');const body=JSON.parse(req.postData()||'{}'),message=modelReply(body);
+   return route.fulfill(json({choices:[{message}]}));
+  });
+  await page.route('https://sutra-guide.aafnaipatro.com/agents/**',async route=>{
+   const u=new URL(route.request().url()),name=path.basename(u.pathname),file=name==='agent-manifest.json'?path.join(peer,'agent-manifest.json'):name==='checklist.network.json'?path.join(peer,'checklist.network.json'):null;
+   if(!file)return route.abort();return route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:fs.readFileSync(file,'utf8')});
+  });
+  await page.goto(origin);const labs=page.locator('#engineering-labs');if(await labs.count()&&!(await labs.getAttribute('open')))await labs.locator(':scope > summary').click();
+  await page.locator('#browser-agent-console').waitFor({state:'visible'});
+  await page.locator('#bac-provider').selectOption('custom');await page.locator('#bac-base').fill('https://model.example/v1');await page.locator('#bac-model').fill('fixture/model-v1');await page.locator('#bac-objective').fill('Use the guide peer to identify missing evidence.');await page.locator('#bac-peer').check();
+  await page.locator('#bac-prepare').click();await page.waitForFunction(()=>document.querySelector('#bac-status')?.dataset.state==='ready');
+  assert.equal(peerRequests.length,0,'preparation must not contact peer');
+  await page.locator('#bac-run').click();
+  const dialog=page.locator('#bac-peer-consent');await dialog.waitFor({state:'visible'});
+  assert.match(await page.locator('#bac-peer-kind').innerText(),/manifest/i);assert.match(await page.locator('#bac-peer-resource').innerText(),/agent-manifest\.json$/);assert.equal(peerRequests.length,0,'manifest fetch must wait for its explicit approval');
+  await page.locator('#bac-peer-allow').click();await page.waitForFunction(()=>window.performance.getEntriesByType('resource').some(e=>e.name.includes('sutra-guide.aafnaipatro.com/agents/agent-manifest.json'))||true);
+  await page.locator('#bac-peer-consent').waitFor({state:'visible'});await page.waitForFunction(()=>document.querySelector('#bac-peer-kind')?.textContent.includes('graph'));
+  assert.match(await page.locator('#bac-peer-resource').innerText(),/checklist\.network\.json$/);assert.equal(peerRequests.filter(x=>x.includes('agent-manifest.json')).length,1);assert.equal(peerRequests.filter(x=>x.includes('checklist.network.json')).length,0,'graph fetch must wait for a second approval');
+  await page.locator('#bac-peer-allow').click();await page.waitForFunction(()=>document.querySelector('#bac-status')?.dataset.state==='completed');
+  assert.equal(peerRequests.filter(x=>x.includes('agent-manifest.json')).length,1);assert.equal(peerRequests.filter(x=>x.includes('checklist.network.json')).length,1);assert.ok(modelRequests.length>=2);assert.deepEqual(errors,[]);
+  const result=await page.locator('#bac-result').innerText();assert.match(result,/peer guidance remains unverified/i);assert.match(result,/peerArtifacts/);
+  console.log('PASS browser agent UI requires separate one-time approvals before peer manifest and graph GETs, then runs peer locally with caller-owned inference.');
+ }finally{await browser?.close();await new Promise(r=>server.close(r));}
+})().catch(e=>{console.error(e);process.exitCode=1;});
