@@ -14,7 +14,7 @@ test('fixed credential-free GETs verify exact files and refuse drift, CORS and u
   const fetchImpl=async (url,init)=>{
    calls++;assert.equal(init.method,'GET');assert.equal(init.redirect,'error');assert.equal(init.credentials,'omit');assert.equal(init.headers.Authorization,undefined);
    const u=new URL(url);let bytes,headers;
-   assert.ok(['https://sutra.aafnaipatro.com',GUIDE_ORIGIN].includes(u.origin));
+   assert.ok(['https://sutra-c70.pages.dev',GUIDE_ORIGIN].includes(u.origin));
    if(u.pathname==='/api/status'){bytes=JSON.stringify(mode==='router'?{inference:'configured'}:{inference:'disabled'});headers={'content-type':'application/json'};}
    else if(u.pathname==='/'){bytes=await readFile(join(candidate,'index.html'));headers={'content-type':'text/html','content-security-policy':V2_STATIC_CSP.replace("connect-src 'self';","connect-src 'self' "+GUIDE_ORIGIN+";")};}
    else{bytes=mode==='drift'?'{"changed":true}':await readFile(join(u.origin===GUIDE_ORIGIN?guide:candidate,u.pathname.slice(1)));headers={'content-type':'application/json','access-control-allow-origin':mode==='cors'?'https://wrong.invalid':'*'};}

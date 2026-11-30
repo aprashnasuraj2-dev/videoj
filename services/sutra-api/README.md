@@ -2,7 +2,7 @@
 
 This is a separate SUTRA Worker. The checked-in configuration **disables live
 inference**, disables workers.dev and assigns no production route. The proposed
-`https://sutra.aafnaipatro.com` origin is configuration intent, not an observed
+`https://sutra-c70.pages.dev` origin is configuration intent, not an observed
 public release. Existing AafnaiPatro/player routes have not been changed.
 
 ## Endpoints
