@@ -71,6 +71,16 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   assert.match(await page.locator('#knowledge-operation-result').innerText(),/sutra-portable-revision-preview\/v1/);
   assert.match(await page.locator('#knowledge-operation-result').innerText(),/DIVERGENT_CONDITIONAL_OUTCOMES/);
   assert.match(await page.locator('#knowledge-next').innerText(),/require review/i);
+  await page.getByRole('button',{name:'Prepare local fork',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('#knowledge-status').dataset.state==='forked');
+  const forkSummary=JSON.parse(await page.locator('#knowledge-fork-result').textContent());
+  const [forkDownload]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Export local fork'}).click()]);
+  const forkArtifact=JSON.parse(fs.readFileSync(await forkDownload.path(),'utf8'));
+  assert.equal(forkArtifact.versionDigest,forkSummary.childDigest);
+  assert.equal(JSON.parse(forkArtifact.versionText).previousDigest,forkSummary.parentDigest);
+  assert.notEqual(forkSummary.childDigest,forkSummary.parentDigest);
+  const {replayPortableKnowledge}=await import('../../../packages/sutra-knowledge/portable-knowledge-operation.js');
+  assert.equal((await replayPortableKnowledge(forkArtifact)).previousDigest,forkSummary.parentDigest);
   const peerBeforeKnowledge=peerRequests.length,heldout=peerOrigin+'/knowledge/heldout.knowledge.json';
   await page.getByLabel('External knowledge-link URL').fill(heldout);
   await page.getByRole('button',{name:'Inspect external link'}).click();
@@ -98,8 +108,12 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   await page.getByRole('button',{name:'Allow this GET once'}).click();
   await page.waitForFunction(()=>document.querySelector('.knowledge-evidence-card button').dataset.state==='verified');
   assert.equal(peerRequests.filter(x=>x.path==='/knowledge/heldout.source.json').length,1);
-  await page.getByRole('button',{name:'Prepare local fork preview'}).click();
+  await page.getByRole('button',{name:'Prepare local fork',exact:true}).click();
+  await page.getByRole('dialog',{name:'Approve one public knowledge contact?'}).waitFor();
+  await page.getByRole('button',{name:'Allow this GET once'}).click();
+  await page.waitForFunction(()=>document.querySelector('#knowledge-status').dataset.state==='fork_preview');
   assert.match(await page.locator('#knowledge-fork-result').innerText(),/heldout_route_capacity/);
+  assert.equal(await page.getByRole('button',{name:'Export local fork'}).isDisabled(),true);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await page.locator('#engineering-labs > summary').click();
   // Provider-neutral Agent Studio uses real council and verifier, no external model calls.
