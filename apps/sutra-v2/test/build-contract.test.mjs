@@ -6,6 +6,7 @@ import {spawnSync} from 'node:child_process';
 import {readFile,access,readdir,stat} from 'node:fs/promises';
 import {dirname,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {assertNoSecret} from '../../../deploy/sutra-pages/candidate-fingerprint.mjs';
 const here=dirname(fileURLToPath(import.meta.url)),app=resolve(here,'..');
 const sha=b=>createHash('sha256').update(b).digest('hex');
 test('canonical built entry is SUTRA v2',async()=>{const html=await readFile(resolve(app,'dist/index.html'),'utf8');assert.match(html,/SUTRA/);assert.match(html,/Debugger for conclusions/);assert.match(html,/KNOWLEDGE COMPILER/);});
@@ -120,7 +121,35 @@ test('standalone Pages artifact fits free-plan limits and excludes build secret 
   assert.ok(size<=25*1024*1024,'Pages maximum 25 MiB per asset: '+file);
   totalBytes+=size;maxBytes=Math.max(maxBytes,size);
   const bytes=await readFile(file);
-  assert.equal(bytes.includes(Buffer.from('SUTRA_BUILD_SECRET_CANARY_')),false,'Synthetic build-secret canary present in '+file);
+  assertNoSecret(bytes,file);
  }
  console.log(JSON.stringify({standalonePages:{fileCount:files.length,totalBytes,maxFileBytes:maxBytes}}));
+});
+
+
+test('release inventory pins every distributable byte and bundled license declaration',async()=>{
+ const root=resolve(app,'dist'),inventory=JSON.parse(await readFile(resolve(root,'release-inventory.json'),'utf8'));
+ assert.equal(inventory.schema,'sutra-release-inventory/v1');assert.equal(inventory.product,'sutra-v2');assert.equal(inventory.authority,'NONE');
+ assert.match(inventory.packageLockSha256,/^sha256:[a-f0-9]{64}$/);
+ assert.equal(inventory.packageLockSha256,'sha256:'+sha(await readFile(resolve(app,'package-lock.json'))));
+ const actual=[];
+ async function walk(dir){
+  for(const entry of await readdir(dir,{withFileTypes:true})){
+   const file=resolve(dir,entry.name);
+   if(entry.isDirectory())await walk(file);
+   else if(entry.isFile()){
+    const rel=file.slice(root.length+1).split('\\').join('/');
+    if(rel==='release-inventory.json')continue;
+    const bytes=await readFile(file),meta=await stat(file);
+    actual.push({path:rel,bytes:meta.size,sha256:'sha256:'+sha(bytes)});
+   }else assert.fail('Unexpected inventory entry: '+file);
+  }
+ }
+ await walk(root);actual.sort((a,b)=>a.path.localeCompare(b.path));
+ assert.deepEqual(inventory.files,actual);
+ assert.deepEqual(inventory.licenses.slice(0,2).map(x=>x.licenseFile),['LICENSE.txt','nsdeploy-LICENSE.txt']);
+ const ocr=inventory.licenses.find(x=>x.scope==='Local OCR runtime/assets');
+ assert.deepEqual(ocr.packages.map(x=>x.package).sort(),['@tesseract.js-data/eng','tesseract.js','tesseract.js-core'].sort());
+ assert.ok(ocr.packages.every(x=>typeof x.version==='string'&&typeof x.license==='string'&&x.license.length>0));
+ assert.match(inventory.qualification,/Byte inventory/);
 });
