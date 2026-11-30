@@ -14,16 +14,16 @@ function link(url){
 }
 const reason=e=>typeof e?.message==='string'&&/^[A-Z_]{1,60}$/.test(e.message)?e.message:'HOST_UNAVAILABLE';
 export function createDirectWebPanel(root,{saveFile,stageSource}={}){
- let token=null,cap=null,preview=null,session=null,report=null,timer=null,epoch=0,busy=false,running=false,closed=false;
+ let token=null,cap=null,preview=null,session=null,report=null,timer=null,epoch=0,busy=false,running=false,closed=false,hostAvailable=null,selectedDiscovery=null;
  const box=E('details',undefined,'orb-event');box.id='orb-direct-web';
- box.append(E('summary','Automatic public web tools — no model required'));
- const intro=E('p','Fetch an exact public HTTPS source or search for candidate links. This uses the local trusted host, not a browser proxy. Within the configured public-web capability, Sutra dispatches automatically. Manual exact approval remains available as an advanced option.','orb-muted');
+ box.append(E('summary','Host research tools — require a deployed SUTRA research service'));
+ const intro=E('p','When this origin has the trusted research service, it can fetch exact public HTTPS sources and search configured research providers. Static Pages alone does not provide this host service; the browser-only section below remains available with narrower coverage.','orb-muted');
  const mode=E('select');mode.id='orb-direct-web-mode';
- for(const [value,label] of [['fetch','Read a public URL'],['search','Search the web']]){const option=E('option',label);option.value=value;mode.append(option);}
- const resource=E('input');resource.id='orb-direct-web-resource';resource.type='text';resource.maxLength=1200;resource.placeholder='https://example.org/public-report';
+ for(const [value,label] of [['fetch','Read a public URL through host service'],['search','Search configured research providers']]){const option=E('option',label);option.value=value;mode.append(option);}
+ const resource=E('input');resource.id='orb-direct-web-resource';resource.type='text';resource.maxLength=2048;resource.placeholder='https://example.org/public-report';
  const backend=E('select');backend.id='orb-direct-web-backend';
  const render=E('input');render.type='checkbox';render.id='orb-direct-web-render';
- const renderField=field('Try JavaScript rendering (local experimental only)',render);
+ const renderField=field('Use JavaScript rendering when the deployed research runtime supports it',render);
  const auto=button('orb-direct-web-auto','Run automatically — no repeated approvals'),prepare=button('orb-direct-web-preview','Review exact web request'),start=button('orb-direct-web-start','Approve and run'),cancel=button('orb-direct-web-cancel','Cancel'),download=button('orb-direct-web-export','Export source or discovery JSON');
  auto.classList.add('orb-primary');
  start.classList.add('orb-primary');
@@ -81,13 +81,16 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
  browserExport.onclick=()=>{if(browserResult&&saveFile)saveFile(JSON.stringify(browserResult,null,2),browserResult.schema==='sutra-browser-source/v1'?'sutra-browser-source.json':'sutra-browser-discovery.json');};
  browserSync();
  function sync(){
-  const fetchMode=mode.value==='fetch';backend.parentElement.hidden=fetchMode;renderField.hidden=!fetchMode||cap?.jsRendering!=='local_experimental';
-  prepare.disabled=busy||running||!resource.value.trim();auto.disabled=prepare.disabled;start.disabled=busy||running||!preview||!approve.checked;cancel.disabled=!running;
-  download.disabled=!report;mode.disabled=busy||running;resource.disabled=busy||running;backend.disabled=busy||running;render.disabled=busy||running;approve.disabled=busy||running||!preview;
+  const fetchMode=mode.value==='fetch',hostReady=hostAvailable===true,browserRun=cap?.jsRendering==='browser_run_guarded',renderAvailable=['local_experimental','browser_run_guarded'].includes(cap?.jsRendering);
+  const staticAvailable=cap?.staticHttp&&cap.staticHttp!=='unavailable'&&cap.staticHttp!=='fixed_provider_https_only',renderRequired=fetchMode&&browserRun&&!staticAvailable;
+  backend.parentElement.hidden=fetchMode;renderField.hidden=!fetchMode||!renderAvailable;
+  if(renderRequired)render.checked=true;
+  prepare.disabled=!hostReady||busy||running||!resource.value.trim();auto.disabled=prepare.disabled||fetchMode;start.disabled=!hostReady||busy||running||!preview||!approve.checked;cancel.disabled=!running;
+  download.disabled=!report;mode.disabled=!hostReady||busy||running;resource.disabled=!hostReady||busy||running;backend.disabled=!hostReady||busy||running;render.disabled=!hostReady||busy||running||renderRequired;approve.disabled=!hostReady||busy||running||!preview;
  }
- function reset(){
+ function reset({keepDiscovery=false}={}){
   if(running||busy)return;
-  epoch++;preview=null;session=null;report=null;plan.hidden=true;plan.replaceChildren();output.replaceChildren();approve.checked=false;
+  epoch++;preview=null;session=null;report=null;if(!keepDiscovery)selectedDiscovery=null;plan.hidden=true;plan.replaceChildren();output.replaceChildren();approve.checked=false;
   status.textContent='SUTRA can dispatch an eligible public read or search automatically.';sync();
  }
  async function call(path,{data,publicCall=false}={}){
@@ -97,11 +100,34 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
   if(!response.headers.get('content-type')?.includes('application/json'))throw Error('HOST_UNAVAILABLE');
   const out=await response.json();if(!response.ok)throw Error(out?.error??'HOST_UNAVAILABLE');return out;
  }
+ async function probeHost(){
+  try{
+   const discovered=await call('capabilities',{publicCall:true});
+   if(discovered?.schema!=='sutra-web-access-capabilities/v1'||!/^[0-9a-f]{64}$/.test(discovered.sessionToken))throw Error('HOST_UNAVAILABLE');
+   if(closed)return;cap=discovered;token=discovered.sessionToken;
+   const allowedOps=new Set(discovered.operations??[]);
+   for(const option of [...mode.options])option.disabled=!allowedOps.has(option.value);
+   if(!allowedOps.has(mode.value))mode.value=allowedOps.has('search')?'search':allowedOps.has('fetch')?'fetch':mode.value;
+   hostAvailable=allowedOps.has(mode.value);backend.replaceChildren();
+   for(const id of discovered.searchBackends??[]){const option=E('option',id);option.value=id;backend.append(option);}
+   resource.placeholder=mode.value==='search'?'Search terms for public sources':'https://example.org/public-report';
+   const retrieval=allowedOps.has('fetch')
+    ?(discovered.staticHttp==='worker_public_fetch_guarded'
+      ?' Bounded exact public-URL retrieval is available after explicit review.'+(discovered.jsRendering==='browser_run_guarded'?' Rendered Browser Run is available as an optional fallback.':'')
+      :discovered.jsRendering==='browser_run_guarded'?' Guarded rendered exact-URL retrieval is available after explicit request review.':'')
+    :'';
+   status.textContent=(discovered.generalWeb===false
+    ?'Host research service available with fixed public/scholarly discovery providers. Broad general-web search is not configured on this deployment.'
+    :discovered.searchBackends?.length?'Host research service available. Configured search providers: '+discovered.searchBackends.join(', ')+'.':'Host research service available; no search provider is configured.')+retrieval;
+  }catch{
+   if(closed)return;hostAvailable=false;cap=null;token=null;status.textContent='Host research service is not deployed on this origin. Use the browser-only public web section below; its search coverage is explicitly limited.';
+  }finally{if(!closed)sync();}
+ }
  function showPlan(p){
   plan.hidden=false;plan.replaceChildren(E('h3','Exact web contact approval'),
    E('p','Caller: '+p.actor+' · '+p.request.operation+' · '+p.request.resource),
    E('p',p.disclosure),E('p',p.caveat),
-   E('p','Maximum '+p.budget.maxDurationSeconds+' seconds · '+p.budget.maxDocuments+' document attempts · '+p.budget.maxSearches+' searches · '+p.budget.maxDownloadBytes+' reserved response bytes. Provider costs are estimates, not billing guarantees.'),
+   E('p','Maximum '+p.budget.maxDurationSeconds+' seconds · '+p.budget.maxDocuments+' document attempts · '+p.budget.maxSearches+' searches · '+p.budget.maxDownloadBytes+' byte retrieval ceiling'+(p.budget.maxRequests?' · '+p.budget.maxRequests+' browser requests':'')+'. Provider costs are estimates, not billing guarantees.'),
    E('small','Request SHA-256: '+p.requestPin,'mono'),
    E('p','No authentication, private network access, external writes or automatic claim verification.','orb-muted'));
  }
@@ -110,7 +136,8 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
    E('p',r.qualification,'orb-muted'));
   for(const d of r.documents??[]){
    const section=E('article',undefined,'orb-event');section.append(E('p','Requested: '));section.lastChild.append(link(d.url));
-   const final=E('p','Retrieved: ');final.append(link(d.finalUrl));section.append(final,
+   const final=E('p','RETRIEVED: ');final.append(link(d.finalUrl));section.append(final,
+    ...(d.discoveryProvider?[E('small','Discovery lineage: '+d.discoveryProvider+' · query: '+d.discoveryQuery+' · candidate: '+d.candidateUrl,'orb-muted')]:[]),
     E('small','Retrieved '+d.retrievedAt+' · '+d.mediaType+' · '+d.parser+' · '+d.textDigest,'orb-muted'),
     E('p',d.render?'Rendering: '+d.render.status+' (source remains unverified)':'Static HTTPS extraction'),
     E('pre',d.text.slice(0,3500)+(d.text.length>3500?'\n… truncated in preview; export report for the full extraction.':''))
@@ -134,16 +161,37 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
    }
    output.append(section);
   }
-  for(const row of r.results??[]){
+  for(const [resultIndex,row] of (r.results??[]).entries()){
    const entry=E('article',undefined,'orb-event');
-   entry.append(E('strong',row.title||'Untitled result'),E('p','Discovered via '+row.provider+' · '+(row.sourceFamily??'public search')+' · source not read or verified.','orb-muted'));
+   entry.append(E('strong',row.title||'Untitled result'),E('p','DISCOVERED · via '+row.provider+' · '+(row.sourceFamily??'public search')+' · source not read or verified.','orb-muted'));
    if(row.publisher||row.publicationYear||row.doi){
     entry.append(E('small',[(row.publisher||'Publisher unknown'),(row.publicationYear??'year unknown'),...(row.doi?['DOI '+row.doi]:[])].join(' · '),'orb-muted'));
    }
-   const href=E('p');href.append(link(row.url));entry.append(href);output.append(entry);
+   const href=E('p');href.append(link(row.url));entry.append(href);
+   if((cap?.operations??[]).includes('fetch')&&typeof row.url==='string'){
+    const retrieve=button('orb-direct-web-retrieve-'+resultIndex,'Review retrieval of this source');
+    retrieve.onclick=()=>{
+     if(busy||running)return;
+     selectedDiscovery=Object.freeze({provider:row.provider,query:r.request.resource,candidateUrl:row.url});
+     mode.value='fetch';resource.value=row.url;
+     if(cap?.jsRendering==='browser_run_guarded'&&!(cap?.staticHttp&&cap.staticHttp!=='unavailable'&&cap.staticHttp!=='fixed_provider_https_only'))render.checked=true;
+     else render.checked=false;
+     reset({keepDiscovery:true});sync();prepare.click();
+    };
+    entry.append(retrieve);
+   }
+   output.append(entry);
   }
   for(const f of r.providerFailures??[])output.append(E('p','Discovery provider '+f.provider+' unavailable: '+f.code+'. Coverage incomplete.','orb-muted'));
   output.append(E('small','Result SHA-256: '+pin,'mono'));
+ }
+ function acceptStarted(started,ticket,runningMessage){
+  if(ticket!==epoch||closed)return;
+  session=started;
+  if(started?.state==='closed'&&started.report&&started.reportPin){
+   running=false;renderResult(started.report,started.reportPin);status.textContent=started.report.operation==='fetch'?'Approved source retrieval completed. Extraction remains unverified until review.':'Public research search completed. Results remain discovery-only and unverified.';sync();return;
+  }
+  running=true;status.textContent=runningMessage;void poll(ticket);
  }
  async function poll(ticket){
   if(ticket!==epoch||!session||closed)return;
@@ -177,15 +225,15 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
    // Prefer configured general-web search where available; Wikipedia is a limited free fallback.
    const type=mode.value,chosen=type==='search'?(backend.value||cap.searchBackends[0]):null;
    if(type==='search'&&!chosen)throw Error('SEARCH_UNAVAILABLE');
-   const run=await call('auto/start',{data:{operation:type,resource:resource.value.trim(),backend:chosen,render:type==='fetch'&&cap.jsRendering==='local_experimental'&&render.checked}});
+   const run=await call('auto/start',{data:{operation:type,resource:resource.value.trim(),backend:chosen,render:type==='fetch'&&['local_experimental','browser_run_guarded'].includes(cap.jsRendering)&&render.checked}});
    if(ticket!==epoch)return;
-   session=run;running=true;status.textContent='Trusted Sutra runtime dispatched public web request automatically.';void poll(ticket);
+   acceptStarted(run,ticket,'Trusted Sutra runtime dispatched public web request automatically.');
   }catch(e){if(ticket===epoch)status.textContent='Automatic web operation refused: '+reason(e)+'. No completed result claimed.';}
   finally{if(ticket===epoch){busy=false;sync();}}
  };
  prepare.onclick=async()=>{
   if(prepare.disabled)return;
-  reset();const ticket=epoch;busy=true;sync();
+  reset({keepDiscovery:true});const ticket=epoch;busy=true;sync();
   try{
    cap=await call('capabilities',{publicCall:true});
    if(ticket!==epoch||cap.schema!=='sutra-web-access-capabilities/v1'||!/^[0-9a-f]{64}$/.test(cap.sessionToken))throw Error('HOST_UNAVAILABLE');
@@ -193,20 +241,35 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
    for(const id of cap.searchBackends){const option=E('option',id);option.value=id;backend.append(option);}
    const type=mode.value;
    if(type==='search'&&!backend.value)throw Error('SEARCH_UNAVAILABLE');
-   const p=await call('preview',{data:{operation:type,resource:resource.value.trim(),backend:type==='search'?backend.value:null,render:type==='fetch'&&cap.jsRendering==='local_experimental'&&render.checked}});
+   const requestData={operation:type,resource:resource.value.trim(),backend:type==='search'?backend.value:null,render:type==='fetch'&&['local_experimental','browser_run_guarded'].includes(cap.jsRendering)&&render.checked,...(type==='fetch'&&selectedDiscovery?{discovery:selectedDiscovery}:{})};
+   const p=await call('preview',{data:requestData});
    if(ticket!==epoch)return;
    preview=p;showPlan(p);status.textContent='Review before contact; no public request has been dispatched.';
   }catch(e){if(ticket===epoch)status.textContent='Web preview refused: '+reason(e)+'. No external contact authorized.';}
   finally{if(ticket===epoch){busy=false;sync();}}
  };
  start.onclick=async()=>{
-  if(start.disabled||!preview)return;const ticket=epoch,p=preview;busy=true;approve.checked=false;sync();
+  if(start.disabled||!preview)return;const ticket=epoch,p=preview,wasStaticFetch=p.request?.operation==='fetch'&&p.request.render===false;busy=true;approve.checked=false;sync();
   try{
    if(Date.now()>=p.expiresAt)throw Error('APPROVAL_EXPIRED');
    const started=await call('start',{data:{planPin:p.planPin,requestPin:p.requestPin,approvalId:p.approvalId,approvePublicContact:true,approveEstimatedCost:true}});
    if(ticket!==epoch)return;
-   preview=null;session=started;running=true;status.textContent='Approved public web operation started.';void poll(ticket);
-  }catch(e){if(ticket===epoch){preview=null;status.textContent='Web start refused or status unknown: '+reason(e);}}
+   preview=null;acceptStarted(started,ticket,'Approved public web operation started.');
+  }catch(e){
+   if(ticket===epoch){
+    const code=reason(e);preview=null;
+    if(wasStaticFetch&&cap?.jsRendering==='browser_run_guarded'&&/^STATIC_/.test(code)){
+     status.textContent='Static retrieval failed: '+code+'. The source is not evidence. Rendered retrieval requires a separate review and approval.';
+     output.replaceChildren(E('p','Static retrieval failed; the discovery candidate remains visible in lineage but no source text was admitted.','orb-muted'));
+     const fallback=button('orb-direct-web-render-fallback','Review rendered fallback');
+     fallback.onclick=()=>{
+      if(busy||running)return;
+      render.checked=true;plan.hidden=true;plan.replaceChildren();approve.checked=false;sync();prepare.click();
+     };
+     output.append(fallback);
+    }else status.textContent='Web start refused or status unknown: '+code;
+   }
+  }
   finally{if(ticket===epoch){busy=false;sync();}}
  };
  cancel.onclick=async()=>{
@@ -215,6 +278,8 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
   catch(e){status.textContent='Cancellation status unknown: '+reason(e);}
  };
  download.onclick=()=>{if(report&&saveFile)saveFile(JSON.stringify(report,null,2),'sutra-approved-web-access.json');};
+ let hostProbeStarted=false;
+ box.addEventListener('toggle',()=>{if(box.open&&!hostProbeStarted&&!closed){hostProbeStarted=true;void probeHost();}});
  sync();
  return Object.freeze({element:box,close(){closed=true;clearTimeout(timer);browserController?.abort();browserEpoch++;epoch++;}});
 }

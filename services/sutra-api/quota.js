@@ -16,6 +16,14 @@ export function sourceQuotaLimits(env={}){
  const max=Number(env.SUTRA_MAX_DAILY_SOURCE_READS),perClient=Number(env.SUTRA_MAX_CLIENT_SOURCE_READS);
  return safe(max,1,100000)&&safe(perClient,1,max)?{max,perClient}:null;
 }
+export function researchQuotaLimits(env={}){
+ const max=Number(env.SUTRA_MAX_DAILY_RESEARCH_SEARCHES),perClient=Number(env.SUTRA_MAX_CLIENT_RESEARCH_SEARCHES),maxConcurrent=Number(env.SUTRA_MAX_CONCURRENT_RESEARCH);
+ return safe(max,1,100000)&&safe(perClient,1,max)&&safe(maxConcurrent,1,Math.min(10,max))?{max,perClient,maxConcurrent}:null;
+}
+export function browserQuotaLimits(env={}){
+ const max=Number(env.SUTRA_MAX_DAILY_BROWSER_RETRIEVALS),perClient=Number(env.SUTRA_MAX_CLIENT_BROWSER_RETRIEVALS),maxConcurrent=Number(env.SUTRA_MAX_CONCURRENT_BROWSER_RETRIEVALS),minIntervalMs=Number(env.SUTRA_BROWSER_MIN_START_INTERVAL_MS);
+ return safe(max,1,10000)&&safe(perClient,1,max)&&safe(maxConcurrent,1,Math.min(10,max))&&safe(minIntervalMs,0,60000)?{max,perClient,maxConcurrent,minIntervalMs}:null;
+}
 export function quotaLimits(env={}){
  const max=Number(env.SUTRA_MAX_DAILY_CALLS),perClient=Number(env.SUTRA_MAX_CLIENT_CALLS),maxConcurrent=Number(env.SUTRA_MAX_CONCURRENT);
  const maxInput=Number(env.SUTRA_MAX_DAILY_INPUT_BYTES??max*MAX_INPUT_BYTES),maxOutput=Number(env.SUTRA_MAX_DAILY_OUTPUT_TOKENS??max*MAX_OUTPUT_TOKENS);
@@ -27,8 +35,88 @@ export class InferenceQuota{
  async fetch(request){
   if(request.method!=='POST')return new Response('',{status:404});
   const pathname=new URL(request.url).pathname;
-  if(!['/reserve','/release','/source-read'].includes(pathname))return new Response('',{status:404});
+  if(!['/reserve','/release','/source-read','/research-reserve','/research-release','/browser-reserve','/browser-release'].includes(pathname))return new Response('',{status:404});
   let input;try{input=await readQuotaJson(request);}catch{return new Response('',{status:400});}
+  if(pathname==='/browser-release'){
+   if(!map(input)||Object.keys(input).length!==1||typeof input.lease!=='string'||!/^[0-9a-f-]{36}$/i.test(input.lease))return new Response('',{status:400});
+   try{
+    await this.ctx.storage.transaction(async tx=>{
+     const state=await tx.get('browser-quota');if(!map(state?.active))return;
+     if(Object.hasOwn(state.active,input.lease)){delete state.active[input.lease];await tx.put('browser-quota',state);}
+    });
+    return Response.json({released:true});
+   }catch{return new Response('',{status:503});}
+  }
+  if(pathname==='/browser-reserve'){
+   const limits=browserQuotaLimits(this.env);
+   if(!limits||!map(input)||Object.keys(input).length!==3||typeof input.day!=='string'||!Number.isSafeInteger(input.admitUntil)||typeof input.clientKey!=='string'||!/^[a-f0-9]{64}$/.test(input.clientKey))return new Response('',{status:limits?400:503});
+   try{
+    const outcome=await this.ctx.storage.transaction(async tx=>{
+     const now=this.clock();checkWindow(input,now,request.signal);const day=input.day,lease=crypto.randomUUID(),bucket=input.clientKey.slice(0,2),bucketKey='browser-quota-client:'+bucket;
+     let state=await tx.get('browser-quota'),clients=await tx.get(bucketKey);
+     if(state){
+      if(!map(state)||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(state.day??'')||state.day>day||!safe(state.total,0,10000)||!map(state.active)||!safe(state.lastStart??0,0,Number.MAX_SAFE_INTEGER)||Object.keys(state).some(k=>!['day','total','active','lastStart'].includes(k)))throw Error('Invalid browser quota state');
+      for(const [id,expires] of Object.entries(state.active)){if(!/^[0-9a-f-]{36}$/i.test(id)||!Number.isSafeInteger(expires))throw Error('Invalid browser lease');if(expires<=now)delete state.active[id];}
+      if(state.day!==day)state={day,total:0,active:state.active,lastStart:state.lastStart??0};
+     }else state={day,total:0,active:{},lastStart:0};
+     if(clients){
+      if(!map(clients)||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(clients.day??'')||clients.day>day||!map(clients.counts)||Object.keys(clients).some(k=>!['day','counts'].includes(k)))throw Error('Invalid browser client bucket');
+      if(clients.day!==day)clients={day,counts:{}};
+     }else clients={day,counts:{}};
+     const used=clients.counts[input.clientKey]??0;if(!safe(used,0,10000))throw Error('Invalid browser client count');
+     checkWindow(input,this.clock(),request.signal);
+     let reason=null;
+     if(state.total>=limits.max||used>=limits.perClient)reason='daily';
+     else if(Object.keys(state.active).length>=limits.maxConcurrent)reason='concurrency';
+     else if(limits.minIntervalMs&&now-state.lastStart<limits.minIntervalMs)reason='rate';
+     if(reason){await tx.put('browser-quota',state);await tx.put(bucketKey,clients);return {allowed:false,reason};}
+     state.total++;clients.counts[input.clientKey]=used+1;state.active[lease]=now+LEASE_MS;state.lastStart=now;
+     await tx.put('browser-quota',state);await tx.put(bucketKey,clients);return {allowed:true,lease};
+    });
+    return Response.json(outcome,{status:outcome.allowed?200:429});
+   }catch{return new Response('',{status:503});}
+  }
+  if(pathname==='/research-release'){
+   if(!map(input)||Object.keys(input).length!==1||typeof input.lease!=='string'||!/^[0-9a-f-]{36}$/i.test(input.lease))return new Response('',{status:400});
+   try{
+    await this.ctx.storage.transaction(async tx=>{
+     const state=await tx.get('research-quota');if(!map(state?.active))return;
+     if(Object.hasOwn(state.active,input.lease)){delete state.active[input.lease];await tx.put('research-quota',state);}
+    });
+    return Response.json({released:true});
+   }catch{return new Response('',{status:503});}
+  }
+  if(pathname==='/research-reserve'){
+   const limits=researchQuotaLimits(this.env);
+   if(!limits||!map(input)||Object.keys(input).length!==3||typeof input.day!=='string'||!Number.isSafeInteger(input.admitUntil)||typeof input.clientKey!=='string'||!/^[a-f0-9]{64}$/.test(input.clientKey))return new Response('',{status:limits?400:503});
+   try{
+    const outcome=await this.ctx.storage.transaction(async tx=>{
+     const now=this.clock();checkWindow(input,now,request.signal);const day=input.day,lease=crypto.randomUUID(),bucket=input.clientKey.slice(0,2),bucketKey='research-quota-client:'+bucket;
+     let state=await tx.get('research-quota'),clients=await tx.get(bucketKey);
+     if(state){
+      if(!map(state)||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(state.day??'')||state.day>day||!safe(state.total,0,100000)||!map(state.active)||Object.keys(state).some(k=>!['day','total','active'].includes(k)))throw Error('Invalid research quota state');
+      for(const [id,expires] of Object.entries(state.active)){
+       if(!/^[0-9a-f-]{36}$/i.test(id)||!Number.isSafeInteger(expires))throw Error('Invalid research lease');
+       if(expires<=now)delete state.active[id];
+      }
+      if(state.day!==day)state={day,total:0,active:state.active};
+     }else state={day,total:0,active:{}};
+     if(clients){
+      if(!map(clients)||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(clients.day??'')||clients.day>day||!map(clients.counts)||Object.keys(clients).some(k=>!['day','counts'].includes(k)))throw Error('Invalid research client bucket');
+      if(clients.day!==day)clients={day,counts:{}};
+     }else clients={day,counts:{}};
+     const used=clients.counts[input.clientKey]??0;if(!safe(used,0,100000))throw Error('Invalid research client count');
+     checkWindow(input,this.clock(),request.signal);
+     let reason=null;
+     if(state.total>=limits.max||used>=limits.perClient)reason='daily';
+     else if(Object.keys(state.active).length>=limits.maxConcurrent)reason='concurrency';
+     if(reason){await tx.put('research-quota',state);await tx.put(bucketKey,clients);return {allowed:false,reason};}
+     state.total++;clients.counts[input.clientKey]=used+1;state.active[lease]=now+LEASE_MS;
+     await tx.put('research-quota',state);await tx.put(bucketKey,clients);return {allowed:true,lease};
+    });
+    return Response.json(outcome,{status:outcome.allowed?200:429});
+   }catch{return new Response('',{status:503});}
+  }
   if(pathname==='/source-read'){
    const limits=sourceQuotaLimits(this.env);
    if(!limits||!map(input)||Object.keys(input).length!==3||typeof input.day!=='string'||!Number.isSafeInteger(input.admitUntil)||typeof input.clientKey!=='string'||!/^[a-f0-9]{64}$/.test(input.clientKey))return new Response('',{status:limits?400:503});

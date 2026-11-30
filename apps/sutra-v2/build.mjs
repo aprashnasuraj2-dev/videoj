@@ -32,6 +32,37 @@ await copyFile(resolve(here,'_headers'),resolve(here,'dist/_headers'));
 await mkdir(resolve(here,'dist/conformance'),{recursive:true});
 await copyFile(resolve(root,'docs/sutra-v2/agentic-web-upstream.json'),resolve(here,'dist/conformance/agentic-web-upstream.json'));
 await copyFile(resolve(root,'docs/sutra-v2/master-reconciliation.json'),resolve(here,'dist/conformance/master-reconciliation.json'));
+const gitValue=args=>{const r=spawnSync('git',args,{cwd:root,encoding:'utf8'});return r.status===0?String(r.stdout||'').trim():'';};
+const checkedOutCommit=gitValue(['rev-parse','HEAD']).trim();
+const sourceCommit=(process.env.CF_PAGES_COMMIT_SHA||checkedOutCommit||process.env.GITHUB_SHA||'').trim();
+if(!/^[a-f0-9]{40}$/.test(sourceCommit))throw Error('Unable to determine exact SUTRA source commit.');
+const buildEpoch=String(process.env.SOURCE_DATE_EPOCH||gitValue(['show','-s','--format=%ct',checkedOutCommit||'HEAD'])).trim();
+if(!/^\d+$/.test(buildEpoch))throw Error('Unable to determine deterministic SUTRA build timestamp.');
+const runtimeMeta=JSON.parse(await readFile(resolve(root,'packages/sutra-runtime/package.json'),'utf8'));
+const publicManifest=JSON.parse(await readFile(resolve(here,'public/agents/agent-manifest.json'),'utf8'));
+const buildInfo={
+ schema:'sutra-build-info/v1',
+ product:'SUTRA',
+ releaseTrack:'v3-ascension',
+ releaseId:process.env.SUTRA_RELEASE_ID||('v3-'+sourceCommit.slice(0,12)),
+ sourceCommit,
+ buildTimestamp:new Date(Number(buildEpoch)*1000).toISOString(),
+ timestampSource:process.env.SOURCE_DATE_EPOCH?'SOURCE_DATE_EPOCH':'source-commit-time-fallback',
+ runtime:{package:runtimeMeta.name,version:runtimeMeta.version,selfContainedBrowser:publicManifest.deployment?.self_contained_runtime===true},
+ capabilities:{
+  portableAgentNetwork:'compiled',
+  directByok:publicManifest.deployment?.direct_byok===true?'compiled':'unavailable',
+  websiteActions:Array.isArray(publicManifest.actions?.agentTools)?publicManifest.actions.agentTools:'unavailable',
+  portableKnowledge:publicManifest.knowledge?.profile||'unavailable',
+  externalComposition:publicManifest.peer_policy?.mode==='closed'?'compiled-closed-policy':'compiled',
+  liveInference:'requires-admitted-route',
+  generalWebResearch:'not-publicly-verified',
+  recall:'not-enabled'
+ },
+ authority:'NONE',
+ qualification:'Build identity and compiled capability declaration only. This does not prove provider availability, public deployment health, research success or end-to-end functionality.'
+};
+await writeFile(resolve(dist,'build-info.json'),JSON.stringify(buildInfo,null,2)+'\n');
 for(const [name,source] of [["LICENSE.txt","LICENSE"],["NOTICE.txt","NOTICE"],["nsdeploy-LICENSE.txt","packages/sutra-runtime/vendor/nsdeploy/LICENSE.txt"],["nsdeploy-NOTICE.txt","packages/sutra-runtime/vendor/nsdeploy/NOTICE.md"]])await copyFile(resolve(root,source),resolve(here,'dist',name));
 run('python3',['packages/sutra-knowledge/reference/build_offline_verifier.py','apps/sutra-v2/dist']);
 
@@ -70,5 +101,5 @@ async function makeReleaseInventory(){
 await writeFile(resolve(dist,'release-inventory.json'),JSON.stringify(await makeReleaseInventory(),null,2)+'\n');
 const html=await readFile(resolve(here,'dist/index.html'),'utf8');
 if(!html.includes('SUTRA')||!html.includes('Debugger for conclusions')||!html.includes('KNOWLEDGE COMPILER'))throw Error('Built artifact is not the SUTRA v2 product entry.');
-for(const file of ['dist/_headers','dist/runtime.js','dist/support-lattice.wasm','dist/sutra-proof-verifier.pyz','dist/sutra-proof-verifier.pyz.sha256','dist/release-inventory.json'])if(!existsSync(resolve(here,file)))throw Error('Missing staged V2 artifact: '+file);
+for(const file of ['dist/_headers','dist/runtime.js','dist/build-info.json','dist/support-lattice.wasm','dist/sutra-proof-verifier.pyz','dist/sutra-proof-verifier.pyz.sha256','dist/release-inventory.json'])if(!existsSync(resolve(here,file)))throw Error('Missing staged V2 artifact: '+file);
 console.log(JSON.stringify({product:'sutra-v2',entry:'apps/sutra-v2/dist/index.html',ocrAssets:'ocr-assets/v1/',ocrLanguage:'eng',deployment:false}));

@@ -1,3 +1,4 @@
+import './build-info.js';
 import './style.css';
 import {createVerifier,replayReport} from '../../../packages/sutra-knowledge/index.js';
 import {beamGraph} from '../../../packages/sutra-knowledge/examples/beam.mjs';

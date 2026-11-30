@@ -6,6 +6,7 @@ import {validateData} from '../../packages/sutra-runtime/vendor/nsdeploy/actions
 import contentProfileDocument from '../../apps/sutra/public/content/content-profile.json' with {type:'json'};
 import sourceCatalogDocument from '../../apps/sutra/public/content/source-catalog.json' with {type:'json'};
 import {validateContentProfile} from '../../packages/sutra-content-profile/index.js';
+import {handleResearchWeb} from './research.js';
 export {InferenceQuota} from './quota.js';
 const activeContent=validateContentProfile(contentProfileDocument,sourceCatalogDocument);
 const sourceTools=createSourceTools(activeContent.sources);
@@ -137,6 +138,7 @@ export default {async fetch(request,env){
  else if((inferencePath||path==='/api/source-tools')&&request.method==='POST'&&request.headers.get('Origin')===new URL(request.url).origin&&catalogPrecondition!==null&&catalogPrecondition!==activeContent.profile.catalog.sha256){
   response=json({error:{code:'CONTENT_VERSION_MISMATCH'}},409);
  }
+ else if(path.startsWith('/api/research/web/'))response=await handleResearchWeb(request,env,path);
  else if(inferencePath)response=await handleInference(request,env);
  else if(path==='/api/source-tools')response=await handleSourceTools(request,env);
  else if(path==='/api/status'&&request.method==='GET'){

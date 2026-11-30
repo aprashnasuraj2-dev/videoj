@@ -4,6 +4,12 @@ This directory is an isolated cross-account adaptation. Build the learner using 
 
 Before staging: validate Wrangler packaging and Pages service-binding behavior; ensure both resources target CloudflareB and no production token is embedded. Verify Pages returns the intended static headers, CORS, exact routing, and that the private service preserves client identity, original Origin, cancellation and streaming. If CF-Connecting-IP changes or is missing at the service boundary, keep paid inference disabled until a trusted identity mechanism is proven. Requests through Pages Functions and the API Worker may incur two dynamic invocations; ordinary static traffic should incur neither. Use measured request attribution, not inference from configuration.
 
+### V3 public research release budget
+
+The private Worker may expose the Worker-safe research **search-only** adapter through the same-origin Pages service binding. Production release limits are explicit and fail closed: 200 admitted research sessions per UTC day, 20 per derived client per UTC day, 2 concurrent research sessions, and at most 3 fixed provider attempts per admitted session. This bounds automatic upstream attempts to <=600/day. The approval HMAC and client HMAC are Worker secrets; they are not committed. Zero-key OpenAlex, Crossref, Europe PMC, Semantic Scholar, arXiv and Wikipedia discovery does not authorize a broad-general-web claim. Brave/Tavily are advertised only when a legitimate server-side credential is installed.
+
+The Pages Function allowlist contains only `/api/research/web/capabilities`, `/api/research/web/auto/start`, `/api/research/web/preview`, and `/api/research/web/start`. It does not expose an arbitrary fetch relay, durable research-session administration, or a generic research wildcard.
+
 For later DNS cutover, associate custom names with their Pages projects first; then create DNS-only CNAMEs in the Patro zone, with HTTPS and CORS verified. Never configure wildcard/apex changes or use a workers.dev CNAME shortcut. Keep public promotion gated.
 
 ## Candidate artifact build (no account access)

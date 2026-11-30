@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prepare": "node prepare.mjs",
-    "test": "node --test ingress.test.mjs"
+    "test": "node --test ingress.test.mjs",
+    "candidate": "node prepare.mjs"
   },
   "engines": {
     "node": ">=22"

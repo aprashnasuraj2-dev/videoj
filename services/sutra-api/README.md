@@ -1,9 +1,6 @@
-# SUTRA API candidate — not deployed
+# SUTRA API — private edge service
 
-This is a separate SUTRA Worker. The checked-in configuration **disables live
-inference**, disables workers.dev and assigns no production route. The proposed
-`https://sutra-c70.pages.dev` origin is configuration intent, not an observed
-public release. Existing AafnaiPatro/player routes have not been changed.
+This is a separate private SUTRA Worker. Live inference remains **disabled** and workers.dev/preview URLs remain off. The bounded research-search subset is deployed behind the same-origin `https://sutra-c70.pages.dev` Pages Function service binding; it is not exposed as a standalone public Worker route. The current production research backend allowlist is Crossref only, with `generalWeb=false`. Existing unrelated routes have not been changed.
 
 ## Endpoints
 
@@ -109,3 +106,16 @@ The learner sends the public `X-Sutra-Catalog-Sha256` header on its caller-owned
 Configure a separately owned authenticated HTTPS reverse proxy forwarding only the permitted POST `/v1/chat/completions` to a local Ollama or llama.cpp server. The gateway enforces the worker's bearer secret, mTLS/firewall/rate limits where possible, and never exposes the engine directly. Set `SUTRA_INFERENCE_BACKEND=self_hosted`, `SUTRA_SELF_HOSTED_UPSTREAM_URL=https://operator-owned-gateway.example/v1/chat/completions` (illustrative only), `SUTRA_SELF_HOSTED_TOKEN` (random 32+ character private secret), an exact `SUTRA_MODELS` allowlist plus the normal quotas and origin. The endpoint path is fixed; client-supplied URLs/headers never change it. The worker strips unapproved fields, caps output, checks streaming syntax and returns no completed answer on incompatible tool-call chunks. `max_tokens` and streamed usage are requested in this mode; actual engine support requires a pinned model/runtime compatibility evaluation. Do not enable inference without a secure reachable gateway, tested tool-calling model, resource budget and explicit operator authorization. The checked-in deployment remains disabled.
 
 The configured status also publishes an opaque `inferenceContractId`. The learner includes it as `X-Sutra-Inference-Contract` on every model POST, never on source reads or upstream calls. The Worker validates the exact selected backend, gateway URL, credential, model allowlist, output bound, origin and quota configuration with a domain-separated HMAC before reading the request body or reserving quota. A missing, malformed or stale tag on a snapshot-aware model POST produces HTTP 409 `INFERENCE_CONTRACT_MISMATCH` and `X-Sutra-Precondition: inference`; the learner stops without retry and requires fresh discovery and consent. Portable callers omitting both snapshot headers retain the existing interface. The tag is public configuration-version metadata, not authorization, a proof of operator identity, model weights, gateway behavior or consent enforcement for generic callers. An unchanged gateway URL can still serve changed software or weights. Hosted mode refuses a stale self-hosted URL. No deployment or provider enablement is implied.
+
+
+## V3 Cloudflare-safe public research adapter
+
+The Worker exposes a **search-only** public research boundary under `/api/research/web/*`. It deliberately does not import or emulate the Node research host: arbitrary URL retrieval, DNS pinning, robots handling, PDF/OCR and browser rendering remain on the trusted Node-side acquisition path.
+
+The edge adapter can contact only the fixed provider endpoints compiled into `research.js`. `SUTRA_RESEARCH_BACKENDS` is an exact deployment allowlist layered on top of those compiled adapters: only admitted backends appear in capabilities or can be selected by `auto`. The current production profile admits only `crossref`. Crossref completed repeatedly through public HTTPS; Europe PMC succeeded once but later timed out in the judge-default multi-provider run, so it is not advertised in this release. Other compiled zero-key adapters remain available for later requalification but are not advertised. Broad general-web discovery is advertised only when Brave/Tavily is both explicitly allowlisted and backed by a valid server-side credential. Provider keys are never returned to the browser.
+
+A deployment must configure `SUTRA_RESEARCH_APPROVAL_SECRET` as a Worker secret with at least 32 characters. It binds the public capability/session token and the short-lived exact-request approval envelope; it is not a user credential and must not be stored in `wrangler.jsonc` or committed source. Research admission also requires the existing `SUTRA_CLIENT_HASH_SECRET` and Durable Object binding plus explicit `SUTRA_MAX_DAILY_RESEARCH_SEARCHES`, `SUTRA_MAX_CLIENT_RESEARCH_SEARCHES` and `SUTRA_MAX_CONCURRENT_RESEARCH` limits. There are no implicit quota defaults: missing governance fails closed. One admitted session may fan out to at most 3 fixed providers, so upstream attempts are bounded by 3 × admitted sessions. The adapter rejects `fetch` operations, cross-origin/sessionless POSTs, redirects, oversized responses, unexpected content types and non-fixed provider destinations.
+
+The browser contract supports synchronous Worker completion: `auto/start` and approved `start` may return a terminal `state: "closed"` response containing the discovery report immediately. The UI must render that terminal result directly rather than polling a stateful host session.
+
+Source presence is not deployment evidence. Before closing the V3 web-search defect, verify the exact deployed Worker revision, capability response, real provider traffic, browser rendering of returned discovery rows, failure behavior, rate limits and whether a legitimate broad general-web provider is actually configured.

@@ -1,5 +1,5 @@
 // Same-account service binding only. No URL-based proxy, fallback or automatic retry.
-const methods = new Map([['/api/status','GET'],['/api/infer','POST'],['/api/v1/chat/completions','POST'],['/api/source-tools','POST']]);
+const methods = new Map([['/api/status','GET'],['/api/infer','POST'],['/api/v1/chat/completions','POST'],['/api/source-tools','POST'],['/api/research/web/capabilities','GET'],['/api/research/web/auto/start','POST'],['/api/research/web/preview','POST'],['/api/research/web/start','POST']]);
 const error=(code,status,extra={})=>Response.json({error:{code}},{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'",...extra}});
 export async function onRequest({request,env}){
  const url=new URL(request.url), method=methods.get(url.pathname);

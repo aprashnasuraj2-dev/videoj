@@ -83,7 +83,7 @@ const knowledgeFixed=[
  'knowledge/route-resilience.revision.json',
  'knowledge/route-resilience.knowledge.json'
 ]
-const callerFixed=['index.html','_headers','_routes.json','runtime.js','knowledge-runtime.js','conformance/agentic-web-upstream.json','conformance/master-reconciliation.json','agents/agent-manifest.json','agents/links.json','agents/agent-mcp.json','agents/site-actions.js','agents/knowledge-actions.js','agents/.well-known/nsdeploy-agent.json','agents/.well-known/nsdeploy.json','agents/bridge/action-bridge.html','agents/bridge/agent-manifest.json','agents/bridge/bridge-actions.js','agents/bridge/action-bridge.js',...callerNetworks.map(n=>'agents/'+n[2].slice(2)),'support-lattice.wasm','sutra-proof-verifier.pyz','sutra-proof-verifier.pyz.sha256','offline.html','orbit-sw.js','orbit.webmanifest','sutra-orbit.svg','LICENSE.txt','NOTICE.txt','nsdeploy-LICENSE.txt','nsdeploy-NOTICE.txt','release-inventory.json',...OCR_FILES.map(x=>x.file),...knowledgeFixed];
+const callerFixed=['index.html','_headers','_routes.json','runtime.js','knowledge-runtime.js','conformance/agentic-web-upstream.json','conformance/master-reconciliation.json','build-info.json','agents/agent-manifest.json','agents/links.json','agents/agent-mcp.json','agents/site-actions.js','agents/knowledge-actions.js','agents/.well-known/nsdeploy-agent.json','agents/.well-known/nsdeploy.json','agents/bridge/action-bridge.html','agents/bridge/agent-manifest.json','agents/bridge/bridge-actions.js','agents/bridge/action-bridge.js',...callerNetworks.map(n=>'agents/'+n[2].slice(2)),'support-lattice.wasm','sutra-proof-verifier.pyz','sutra-proof-verifier.pyz.sha256','offline.html','orbit-sw.js','orbit.webmanifest','sutra-orbit.svg','LICENSE.txt','NOTICE.txt','nsdeploy-LICENSE.txt','nsdeploy-NOTICE.txt','release-inventory.json',...OCR_FILES.map(x=>x.file),...knowledgeFixed];
 const guideFixed=['index.html','_headers','agents/agent-manifest.json','agents/checklist.network.json','agents/links.json','.well-known/sutra-knowledge.json','knowledge/route-capacity.knowledge.json','knowledge/route-capacity.investigation.json','knowledge/route-capacity.source.json','peer.config.json','src/main.js','src/style.css','LICENSE.txt','NOTICE.txt'];
 const sourceAssets=src.filter(p=>/^assets\/[A-Za-z0-9_-]+\.(?:js|css)$/.test(p));
 function exactInventory(files,fixed,caller){
@@ -122,6 +122,13 @@ assert.equal(peerConfig.caller_production_origin,'https://sutra-c70.pages.dev');
 assert.match(peerConfig.production_evidence,/Cloudflare Browser Run/);
 assert.equal(peerConfig.ownership,'same_project_owner_not_independent_adoption');
 console.log('PASS: closed public file inventory, bounded file/byte count, nine redacted credential-canary controls, and explicit fixture qualification.');
+const buildInfo=await json(candidate,'build-info.json');
+assert.equal(buildInfo.schema,'sutra-build-info/v1');
+assert.equal(buildInfo.releaseTrack,'v3-ascension');
+assert.match(buildInfo.sourceCommit,/^[a-f0-9]{40}$/);
+assert.equal(buildInfo.capabilities.generalWebResearch,'not-publicly-verified');
+assert.equal(buildInfo.capabilities.recall,'not-enabled');
+assert.match(buildInfo.qualification,/does not prove/i);
 const callerManifest=await json(candidate,'agents/agent-manifest.json'),guideManifest=await json(guide,'agents/agent-manifest.json');
 requirePublication(dst,callerManifest,callerNetworks,index,true);
 requirePublication(peer,guideManifest,guideNetworks,(await read(guide,'index.html')).toString(),false);

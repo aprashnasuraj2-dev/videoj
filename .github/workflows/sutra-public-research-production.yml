@@ -1,0 +1,63 @@
+name: Validate SUTRA public research production
+on:
+  push:
+    branches: ['feat/sutra-v3-ascension']
+    paths:
+      - 'apps/sutra-v2/test/public-research-production.cjs'
+      - '.github/workflows/sutra-public-research-production.yml'
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: 'Search-only release smoke, live provider smoke, or original historical baseline'
+        type: choice
+        options: [search-only, providers, crossref-baseline]
+        default: search-only
+permissions:
+  contents: read
+jobs:
+  provider-smoke:
+    if: github.event_name == 'push' || inputs.profile == 'providers' || inputs.profile == 'search-only'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Minimal public provider smoke (LLM opt-in only)
+        env:
+          SUTRA_PROVIDER_SMOKE: '1'
+          SUTRA_SKIP_LLM: ${{ (github.event_name == 'push' || inputs.profile == 'search-only') && '1' || '0' }}
+          SUTRA_PUBLIC_URL: https://sutra-c70.pages.dev
+          SUTRA_EXPECTED_DEPLOYED_SHA: a7000ace191c2e364ceee3e461c08f59da2aa4ce
+        run: node apps/sutra-v2/test/public-research-production.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sutra-live-provider-smoke
+          path: apps/sutra-v2/test-output/public-research-production.json
+          if-no-files-found: error
+          retention-days: 90
+  public-research:
+    if: github.event_name == 'workflow_dispatch' && inputs.profile == 'crossref-baseline'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/sutra-v2/package-lock.json
+      - run: npm ci --prefix apps/sutra-v2
+      - run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Execute clean-browser research on current production and compare rollback baseline
+        env:
+          SUTRA_PUBLIC_URL: https://sutra-c70.pages.dev
+          SUTRA_BASELINE_URL: https://83ccd5ba.sutra-c70.pages.dev
+          SUTRA_EXPECTED_DEPLOYED_SHA: a7000ace191c2e364ceee3e461c08f59da2aa4ce
+        run: node apps/sutra-v2/test/public-research-production.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sutra-v3-public-research-production
+          path: apps/sutra-v2/test-output/public-research-production.json
+          if-no-files-found: error
+          retention-days: 90

@@ -1,0 +1,250 @@
+{
+  "schema": "sutra-v3-public-research-release-evidence/v1",
+  "recordedAt": "2026-11-30T05:02:25.923Z",
+  "authority": "NONE",
+  "publicProduct": {
+    "origin": "https://sutra-c70.pages.dev",
+    "pagesProject": "sutra",
+    "pagesDeploymentId": "dfecdb42-5157-4350-b229-27261e3761b6",
+    "pagesDeploymentUrl": "https://dfecdb42.sutra-c70.pages.dev",
+    "usesFunctions": true,
+    "sourceCommit": "a7000ace191c2e364ceee3e461c08f59da2aa4ce",
+    "releaseId": "v3-a7000ace191c",
+    "releaseTrack": "v3-ascension"
+  },
+  "privateWorker": {
+    "script": "sutra-api-private",
+    "sourceCommit": "021b9657b96e741a0e06936855fa7128b1250424",
+    "workerDeploymentId": "57a78ab8-bb2e-4781-965f-96059d09495f",
+    "workerVersionId": "7ca0ba8a-4aef-400c-b9e9-31793cdcb3af",
+    "workersDev": false,
+    "previewUrls": false,
+    "secrets": [
+      "SUTRA_CLIENT_HASH_SECRET",
+      "SUTRA_RESEARCH_APPROVAL_SECRET"
+    ],
+    "providerCredentials": [],
+    "inferenceEnabled": false
+  },
+  "releasePolicy": {
+    "admittedResearchBackends": [
+      "crossref"
+    ],
+    "generalWeb": false,
+    "fullTextFetch": false,
+    "executionMode": "synchronous_worker",
+    "quota": {
+      "dailySessions": 200,
+      "perClientDailySessions": 20,
+      "maxConcurrentSessions": 2,
+      "maxProviderFanout": 3
+    },
+    "structuralMaxProviderAttemptsPerDay": 600,
+    "arbitraryUrlRelay": false,
+    "pagesResearchIngress": [
+      "GET /api/research/web/capabilities",
+      "POST /api/research/web/auto/start",
+      "POST /api/research/web/preview",
+      "POST /api/research/web/start"
+    ]
+  },
+  "publicAcceptance": {
+    "workflow": "Validate SUTRA public research production",
+    "runId": 46356610029,
+    "runAttempt": 2,
+    "jobId": 141643032170,
+    "artifactId": 15348054893,
+    "artifactName": "sutra-v3-public-research-production",
+    "result": "success",
+    "observedAt": "2026-11-30T05:02:25.923Z",
+    "cleanBrowser": "Chromium / GitHub-hosted runner / service workers blocked",
+    "buildInfoSourceCommit": "a7000ace191c2e364ceee3e461c08f59da2aa4ce",
+    "capability": {
+      "searchBackends": [
+        "auto",
+        "crossref"
+      ],
+      "generalWeb": false,
+      "researchBudget": {
+        "dailySessions": 200,
+        "perClientDailySessions": 20,
+        "maxConcurrentSessions": 2,
+        "maxProviderFanout": 3
+      }
+    },
+    "liveSearch": {
+      "backend": "auto",
+      "query": "machine learning",
+      "state": "closed",
+      "searchedBackends": [
+        "crossref"
+      ],
+      "requestPin": "sha256:e88f5243034857754a384a44a614d3cfb1a0282e9cfad95e98f33eb92eb805b8",
+      "reportPin": "sha256:9152e481ed5339b17c7ca965404783a8a7719d15856a0bb4204e15f76c932a49",
+      "providerFailures": [],
+      "usage": {
+        "searches": 1,
+        "documents": 0,
+        "reservedBytes": 262144,
+        "reservedCostMicros": 1
+      },
+      "metrics": {
+        "durationMs": 684,
+        "reservedResponseBytes": 262144,
+        "actualNetworkBytes": 2192,
+        "cacheStatus": "not_used",
+        "browserSubresourceBytesMeasured": false
+      },
+      "results": [
+        {
+          "url": "https://doi.org/10.1093/oso/9780198828044.003.0003",
+          "title": "Machine learning with sklearn",
+          "provider": "crossref",
+          "rank": 1,
+          "sourceFamily": "scholarly_metadata",
+          "publisher": "Oxford University Press",
+          "publicationYear": 2019,
+          "doi": "10.1093/oso/9780198828044.003.0003"
+        },
+        {
+          "url": "https://doi.org/10.1002/9781119902881",
+          "title": "Optimization and Machine Learning",
+          "provider": "crossref",
+          "rank": 2,
+          "sourceFamily": "scholarly_metadata",
+          "publisher": "Wiley",
+          "publicationYear": 2022,
+          "doi": "10.1002/9781119902881"
+        },
+        {
+          "url": "https://doi.org/10.1002/9781119902881.fmatter",
+          "title": "Front Matter",
+          "provider": "crossref",
+          "rank": 3,
+          "sourceFamily": "scholarly_metadata",
+          "publisher": "Wiley",
+          "publicationYear": 2022,
+          "doi": "10.1002/9781119902881.fmatter"
+        }
+      ],
+      "qualification": "Fixed-provider discovery metadata only. Target documents were not fetched or verified as evidence."
+    },
+    "negativeControls": {
+      "wrongSession": {
+        "status": 403,
+        "error": "ORIGIN_OR_SESSION"
+      },
+      "unsupportedFetch": {
+        "status": 400,
+        "error": "WEB_CAPABILITY"
+      },
+      "browserAuthorizationHeaderObserved": false,
+      "browserCookieObserved": false,
+      "consoleErrors": []
+    }
+  },
+  "cloudflareTelemetry": {
+    "successfulSearchTraceId": "56e87032203e5bea7de766d7949b09a0",
+    "events": [
+      {
+        "path": "/research-reserve",
+        "status": 200,
+        "entrypoint": "InferenceQuota",
+        "wallTimeMs": 18,
+        "cpuTimeMs": 1
+      },
+      {
+        "path": "/api/research/web/auto/start",
+        "status": 200,
+        "wallTimeMs": 802,
+        "cpuTimeMs": 14
+      },
+      {
+        "path": "/research-release",
+        "status": 200,
+        "entrypoint": "InferenceQuota",
+        "wallTimeMs": 17,
+        "cpuTimeMs": 1
+      }
+    ],
+    "wrongSessionTrace": {
+      "traceId": "257069ae5acd684fd25f8b2ab410d854",
+      "path": "/api/research/web/auto/start",
+      "status": 403,
+      "quotaSubcallObserved": false
+    },
+    "unsupportedFetchTrace": {
+      "traceId": "4d1f9588d56473fe2fe6ed5dedad166b",
+      "path": "/api/research/web/auto/start",
+      "status": 400,
+      "quotaSubcallObserved": false
+    }
+  },
+  "providerQualificationHistory": {
+    "diagnosticRunId": 46355489495,
+    "observations": [
+      {
+        "provider": "wikipedia",
+        "status": 502,
+        "resultCount": 0
+      },
+      {
+        "provider": "crossref",
+        "status": 200,
+        "resultCount": 8
+      },
+      {
+        "provider": "europepmc",
+        "status": 200,
+        "resultCount": 8
+      },
+      {
+        "provider": "semanticscholar",
+        "status": 502,
+        "resultCount": 0
+      },
+      {
+        "provider": "arxiv",
+        "status": 200,
+        "resultCount": 0
+      },
+      {
+        "provider": "openalex",
+        "status": 502,
+        "resultCount": 0
+      }
+    ],
+    "laterMultiProviderRun": {
+      "runId": 46356079664,
+      "runAttempt": 2,
+      "result": "failure",
+      "mechanism": "Europe PMC timed out after Crossref succeeded"
+    },
+    "releaseDecision": "Advertise Crossref only. Other compiled adapters remain disabled until requalified."
+  },
+  "rollback": {
+    "priorProductionDeploymentId": "83ccd5ba-e9c3-44ea-b5d3-8df083191b60",
+    "priorSourceCommit": "92cd97299a4d23372d3d0dfb7374d52379c99939",
+    "currentProjectProductionBranch": "main",
+    "currentBuildCommand": "npm run build:pages",
+    "currentDestinationDir": "apps/sutra-v2/dist",
+    "note": "Rollback authority is the Cloudflare deployment ID plus project configuration; a deployment hostname alone is not treated as immutable API evidence once project-level Functions/service bindings exist."
+  },
+  "limitations": [
+    "No Brave or Tavily credential was present or installed; broad general-web discovery is not claimed.",
+    "Crossref discovery returns scholarly metadata and DOI URLs; target documents/passages are not fetched by this Worker.",
+    "The 200/20/2 quota policy is production-configured and successful reserve/release is public telemetry; quota-exhaustion denial is covered by Workerd/CI rather than deliberately exhausting production quota.",
+    "Static product source and private Worker source are intentionally separate revisions and are both recorded above."
+  ],
+  "closure": {
+    "defect": "V3-D001",
+    "status": "closed_for_deployed_bounded_public_research",
+    "basis": "Clean public browser completed the default auto search through same-origin Pages Functions and the private quota-governed Worker with real Crossref results; negative controls failed closed.",
+    "doesNotClose": [
+      "WEB-004 broad general-web discovery",
+      "WEB-006 host direct-URL retrieval",
+      "WEB-011 target-document retrieval",
+      "MODEL-016 judge-accessible live inference"
+    ]
+  }
+}

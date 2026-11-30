@@ -45,3 +45,17 @@ test('sandboxed PDF source retains exact page coordinate provenance without auto
  assert.deepEqual(candidate.provenance.pages,[{page:1,start:0,end:10},{page:2,start:11,end:text.length}]);
  assert.equal(candidate.adoption,'NONE');
 });
+
+
+test('guarded Browser Run rendered extraction uses the existing unverified evidence handoff without authority escalation',async()=>{
+ const text='Rendered public source with exact bounded provenance.';
+ const d={id:'source_1',url:'https://www.public.org/article',finalUrl:'https://www.public.org/article',retrievedUrl:'https://www.public.org/article',
+  mediaType:'text/html',text,textDigest:hash(text),fullTextDigest:hash(text),rawDigest:hash('rendered extraction record'),rawDigestKind:'rendered_extraction_record',
+  extractionTruncated:false,verificationStatus:'unverified_public_extraction',parser:'browser-run-readable/v1',retrievedAt:'2026-11-30T06:30:00.000Z',
+  retrievalMode:'cloudflare_browser_run',rendered:true,discoveryProvider:'crossref',discoveryQuery:'public source',candidateUrl:'https://www.public.org/article',
+  evidenceStatus:'RETRIEVED_UNVERIFIED'};
+ const report={schema:'sutra-web-access-result/v1',actor:'user',operation:'fetch',documents:[d],results:[],authority:'NONE'};
+ const x={report,reportPin:hash(JSON.stringify(report))},candidate=await prepareWebSourceCandidate(x);
+ assert.equal(candidate.text,text);assert.equal(candidate.truthStatus,'UNVERIFIED');assert.equal(candidate.adoption,'NONE');
+ assert.equal(candidate.provenance.parser,'browser-run-readable/v1');assert.equal(candidate.provenance.requestedUrl,d.url);assert.equal(candidate.provenance.finalUrl,d.finalUrl);
+});

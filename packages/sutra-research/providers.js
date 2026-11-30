@@ -2,12 +2,11 @@
 // Only discovery metadata leaves this layer; article text must use source admission.
 import {pinnedPublicHttp} from './pinned-public-http.js';
 import {admitDocumentURL} from './dynamic-public-route-policy.js';
-import {secretLike} from './research-session.js';
+import {DISCOVERY_BACKENDS,PUBLIC_DISCOVERY_BACKENDS,SEARCH_BYTES,discoveryBackendCategory,validateDiscoveryQuery,validDiscoveryCredential} from './provider-contract.js';
+export {DISCOVERY_BACKENDS,SEARCH_BYTES} from './provider-contract.js';
 const fail=code=>{throw Object.assign(Error('Research search refused: '+code),{code});};
-export const SEARCH_BYTES=262144;
-export const DISCOVERY_BACKENDS=Object.freeze(['brave','tavily','openalex','crossref','europepmc','semanticscholar','arxiv','wikipedia']);
-const PUBLIC=new Set(['openalex','crossref','europepmc','semanticscholar','arxiv','wikipedia']);
-const keyOk=x=>typeof x==='string'&&x.length>=8&&x.length<=512&&/^[\x21-\x7e]+$/.test(x);
+const PUBLIC=new Set(PUBLIC_DISCOVERY_BACKENDS);
+const keyOk=validDiscoveryCredential;
 const trim=(x,n=300)=>typeof x==='string'?x.trim().slice(0,n):'';
 const year=x=>Number.isSafeInteger(x)&&x>=1500&&x<=2200?x:null;
 const DOI=x=>typeof x==='string'&&/^10\.\d{4,9}\/[A-Za-z0-9._;()/:+-]{1,190}$/i.test(x)?x:null;
@@ -69,9 +68,9 @@ export function createSearchProviders({credentials={},transport=pinnedPublicHttp
   const key=credentials[id],requiresKey=!PUBLIC.has(id);
   if(requiresKey&&key===undefined)continue;
   if(key!==undefined&&!keyOk(key))fail('CREDENTIAL');
-  providers[id]=Object.freeze({id,category:({brave:'general_web',tavily:'general_web',openalex:'scholarly_index',crossref:'publication_registry',europepmc:'biomedical',semanticscholar:'citation_index',arxiv:'preprint',wikipedia:'encyclopedia'})[id],
+  providers[id]=Object.freeze({id,category:discoveryBackendCategory(id),
    async search(query,{signal}={}){
-    if(typeof query!=='string'||!query.trim()||query.length>1200||secretLike(query)||/[\u0000-\u001f\u007f]/.test(query))fail('QUERY');
+    validateDiscoveryQuery(query);
     let options,body,xml=false;
     if(id==='brave'){
      const u=urlFor('https://api.search.brave.com','/res/v1/web/search',{q:query,count:10});
