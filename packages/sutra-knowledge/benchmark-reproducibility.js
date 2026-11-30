@@ -57,7 +57,8 @@ function scoreArm(arm,truth){
 }
 export async function auditComparativeEvaluation({caseManifestText,caseManifestPin,runText,runPin}={}){
  if(await casePin(caseManifestText)!==caseManifestPin||await casePin(runText)!==runPin)fail('PIN');
- const manifest=parseUniqueJson(caseManifestText,{maxChars:1048576,maxDepth:6}),m=cases(manifest),run=parseUniqueJson(runText,{maxChars:4194304,maxDepth:8});
+ // Both inputs already pass casePin's 256 KiB byte ceiling; preserve the same strict parser limit.
+ const manifest=parseUniqueJson(caseManifestText,{maxChars:262144,maxDepth:6}),m=cases(manifest),run=parseUniqueJson(runText,{maxChars:262144,maxDepth:8});
  if(!own(run,['version','caseManifestPin','arms'])||run.version!==1||run.caseManifestPin!==caseManifestPin||!dense(run.arms,7))fail('RUN');
  const required=new Map(REQUIRED_COMPARATIVE_ARMS.map(x=>[x.id,x])),seen=new Set(),truth=new Map(m.rows.map(x=>[x.id,x.gold])),armScores=[];
  for(const arm of run.arms){
