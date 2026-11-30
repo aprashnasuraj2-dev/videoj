@@ -86,8 +86,8 @@ Official sources: Devpost rules and `cognizant-ai-labs/agentic-web`. Rules verif
 - [x] **REC-009** Verify search adapter behavior and distinguish unsupported provider from broken implementation. Public diagnostics separated healthy Crossref from failing/intermittent zero-key adapters; production now advertises only release-qualified Crossref.
 - [ ] **REC-010** Verify site-action invocation and actual website-state mutation/proposal behavior.
 - [ ] **REC-011** Verify service worker/cache behavior and whether stale assets can retain broken releases.
-- [x] **REC-012** Create defect register entries with severity, reproduction, root cause, regression test and acceptance condition; V3-D001 now links to dated PUBLIC_HTTPS release evidence.
-- [x] **REC-013** D001 root cause and recovery are evidence-backed: static Pages lacked `/api/research/web/*`; final Pages Function → private Worker service-binding path and provider behavior are independently observed.
+- [x] **REC-012** Create defect register entries with severity, reproduction, root cause, regression test and acceptance condition; V3-D001 now distinguishes recovered bounded discovery from still-open Tier-A retrieval.
+- [x] **REC-013** D001 discovery root cause and recovery are evidence-backed: static Pages lacked `/api/research/web/*`; Pages Function → private Worker discovery and provider behavior are independently observed. This item does not assert Tier-A target-page retrieval is deployed.
 - [ ] **REC-014** P0 release blocker: no optional Recall/community work may outrank a reproducible broken judged core capability.
 
 ## 4. Deployment provenance and build identity
@@ -104,14 +104,22 @@ Official sources: Devpost rules and `cognizant-ai-labs/agentic-web`. Rules verif
 
 ## 5. Real web research — replace the dead/search-lab experience with an operational capability
 
+**Layered V3 research truth — each layer is independent and cannot satisfy another layer's checkbox:**
+- [x] **Provider discovery:** deployed Crossref path is PUBLIC_HTTPS verified; other fixed providers remain admission/health dependent.
+- [ ] **Broad general-web discovery:** Brave/Tavily or another legitimate broad mechanism is not configured in production.
+- [~] **Exact URL retrieval:** browser-direct CORS retrieval is public and the Node pinned transport exists locally; the new guarded Browser Run host candidate is still disabled pending live acceptance.
+- [~] **Browser-rendered retrieval:** guarded Browser Run implementation/tests exist on V3, but the production Worker has no accepted enabled Tier-A browser path yet.
+- [~] **Source extraction/provenance:** implemented for browser-direct, Node host and Browser Run candidate paths; public host-rendered acceptance remains pending.
+- [~] **Evidence review/admission:** retrieval outputs remain unverified and the handoff/review boundary exists, but end-to-end broad-web public admission has not passed `EVAL-004`.
+
 - [x] **WEB-001** Keep Wikipedia-only browser search labeled narrowly; current browser-only panel explicitly states encyclopedia-only coverage and “not general web search.”
 - [x] **WEB-002** Inventory existing adapters for Brave, Tavily, OpenAlex, Crossref, Europe PMC, Semantic Scholar, arXiv, Wikipedia, Obscura, MCP and direct URLs. V3 branch now separates the portable provider contract from Node-only acquisition and records the fixed Worker discovery set.
 - [ ] **WEB-003** For each adapter record auth requirement, free tier/terms, current API availability, browser CORS behavior, rate limit and supported source types.
 - [ ] **WEB-004** Select at least one legitimate general-web discovery route usable by the public product.
 - [x] **WEB-005** Select at least one academic/scientific discovery route. Crossref is deployed, advertised, and PUBLIC_HTTPS verified through the judge-default `auto` path; other compiled routes are disabled pending requalification.
-- [ ] **WEB-006** Support direct public-URL retrieval with bounded size/type checks.
-- [ ] **WEB-007** Support browser-native direct acquisition where permitted.
-- [x] **WEB-008** Where CORS/server restrictions prevent browser acquisition, use only explicit narrowly scoped host-mediated research; no unrestricted anonymous fetch relay. Production exposes only four exact research routes through Pages Functions; unsupported `fetch` returns HTTP 400 before quota/provider contact.
+- [~] **WEB-006** Support direct public-URL retrieval with bounded size/type checks. Tier C browser-direct CORS retrieval and the stronger Node pinned reader exist; guarded Browser Run host retrieval is implemented behind a disabled deployment flag and still requires live public acceptance.
+- [x] **WEB-007** Support browser-native direct acquisition where permitted. The static Pages browser path performs credentialless exact public HTTPS/CORS acquisition with redirect refusal, response bounds, SHA-256 provenance and explicit approval.
+- [x] **WEB-008** Where CORS/server restrictions prevent browser acquisition, use only explicit narrowly scoped host-mediated research; no unrestricted anonymous fetch relay. Production search remains narrow; the Browser Run candidate is exact-host guardrailed, signed-preview approved, caller-JS/auth disabled and still deployment-disabled until live negatives pass.
 - [ ] **WEB-009** Never use `no-cors`, public CORS proxies, disabled browser security or fabricated results as a workaround.
 - [ ] **WEB-010** Natural-language objective → generated research questions → provider selection → queries → discovered URLs → ranked candidates.
 - [ ] **WEB-011** Retrieve selected documents and retain exact URL/title/metadata/retrieval status.
@@ -309,7 +317,7 @@ Official sources: Devpost rules and `cognizant-ai-labs/agentic-web`. Rules verif
 - [ ] **EVAL-001** Every claim records evidence class.
 - [ ] **EVAL-002** Historical evidence is not automatically promoted to current release evidence.
 - [ ] **EVAL-003** Journey A: public SUTRA + available model route completes investigation.
-- [ ] **EVAL-004** Journey B: actual broad web research + retrieved evidence inspection.
+- [ ] **EVAL-004** Journey B: actual broad web research + retrieved evidence inspection. Not satisfied by provider metadata; requires broad discovery plus actual public source retrieval/rendering and reviewed extraction.
 - [ ] **EVAL-005** Journey C: public browser discovers and executes compatible external network.
 - [ ] **EVAL-006** Journey D: external network contributes relevant capability/evidence.
 - [ ] **EVAL-007** Journey E: conflicting interpretations preserved + distinguishing observation identified.
@@ -350,7 +358,7 @@ Official sources: Devpost rules and `cognizant-ai-labs/agentic-web`. Rules verif
 
 ## 16. Deployment engineering and public health
 
-- [~] **DEP-001** Identify authoritative Cloudflare account/project/Worker architecture before release changes. CloudflareB owns `sutra` + `sutra-guide`; both are Git-connected Pages projects on `main`; SUTRA production is static Pages (`uses_functions=false`). Separate Worker code exists but public research/inference service remains unproven.
+- [x] **DEP-001** Identify authoritative Cloudflare account/project/Worker architecture before release changes. CloudflareB owns `sutra` + `sutra-guide`; `sutra` production uses Pages Functions with a same-account `SUTRA_API` service binding to private `sutra-api-private`. Workers.dev and preview URLs are disabled; current production research is Crossref discovery-only. A Browser Run binding/flag candidate exists in source but is not yet accepted/enabled publicly.
 - [ ] **DEP-002** Public product must not advertise infrastructure-dependent features whose service is absent.
 - [ ] **DEP-003** Prefer existing Pages/Workers/research/PostgreSQL/durable-state/direct-browser architecture where it satisfies security/cost/function.
 - [ ] **DEP-004** No secrets in frontend bundles.
@@ -412,7 +420,7 @@ V3 remains **NO-GO** until all Stage-One mandatory items and the complete public
 - [ ] **DONE-002** Applicable spec conformance is pinned and passing.
 - [ ] **DONE-003** Published runtime executes published network.
 - [ ] **DONE-004** Real model inference works.
-- [ ] **DONE-005** Real broad web research works.
+- [ ] **DONE-005** Real broad web research works. Remains open until broad discovery and actual source retrieval/rendering pass the clean public-browser journey; Crossref metadata alone is insufficient.
 - [ ] **DONE-006** Website-state tools work.
 - [ ] **DONE-007** External agent composition works.
 - [ ] **DONE-008** Free judging execution works.
