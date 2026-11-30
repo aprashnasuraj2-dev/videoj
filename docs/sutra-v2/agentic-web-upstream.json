@@ -15,7 +15,13 @@
       "lastSpecCommitBeforeChallengeStart": "fd872b9221aeb8ff762b75a5badbf84b23c133cc",
       "committedAt": "2026-11-10T15:50:31Z",
       "specificationBlobSha": "7a09be795cc3eee47f601f1a6bc7dc26d408f7a9",
-      "comparisonToPinnedCurrent": "519-line documents; observed normative/core requirement set materially unchanged. Differences found were reference-link/wording cleanup and a converter note, not a weaker portability/browser/peer/BYOK model."
+      "comparisonToPinnedCurrent": "519-line documents; observed normative/core requirement set materially unchanged. Differences found were reference-link/wording cleanup and a converter note, not a weaker portability/browser/peer/BYOK model.",
+      "submissionOpeningUtc": "2026-11-12T04:00:00Z",
+      "scheduleDisplayUtc": "2026-11-12T04:15:00Z",
+      "mainCommitAtBothCutoffs": "e4a8727d5c6807233b8976f28494bbdac7bc1c6e",
+      "mainCommittedAt": "2026-11-12T03:57:53Z",
+      "profile": "0.2",
+      "cutoffEvidence": "GitHub commits API with sha=main and until=2026-11-12T04:00:00Z or 04:15:00Z returns the same main commit. The specification file at that commit matches the last pre-opening specification blob."
     }
   },
   "devpost": {
