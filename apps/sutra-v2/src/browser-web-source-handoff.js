@@ -14,7 +14,7 @@ export async function prepareBrowserWebSourceCandidate(source){
  }
  if(typeof s.parser!=='string'||!s.parser||typeof s.mediaType!=='string'||typeof s.retrievedAt!=='string'||!Number.isFinite(Date.parse(s.retrievedAt)))fail('SOURCE_META');
  const reportPin=await digest(snapshot);
- const provenance=validateSourceProvenance({version:1,reportPin,documentId:'browser_source',sourceDigest:s.textDigest,rawDigest:s.rawDigest,requestedUrl:s.requestedUrl,finalUrl:s.finalUrl,retrievedAt:s.retrievedAt,mediaType:s.mediaType,parser:s.parser,extractionTruncated:s.extractionTruncated===true,pages:[],passages:[]},text,s.textDigest);
+ const provenance=validateSourceProvenance({version:1,reportPin,documentId:'source_1',sourceDigest:s.textDigest,rawDigest:s.rawDigest,requestedUrl:s.requestedUrl,finalUrl:s.finalUrl,retrievedAt:s.retrievedAt,mediaType:s.mediaType,parser:s.parser,extractionTruncated:s.extractionTruncated===true,pages:[],passages:[]},text,s.textDigest);
  Object.freeze(provenance.pages);Object.freeze(provenance.passages);Object.freeze(provenance);
  return Object.freeze({selection:null,provenance,id:'research_'+s.textDigest.slice(7,39),lineage:'unverified_external',text,sourceId:'browser_source',sourceDigest:s.textDigest,reportPin,url:s.finalUrl,extractionTruncated:s.extractionTruncated===true,truthStatus:'UNVERIFIED',adoption:'NONE'});
 }
