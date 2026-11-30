@@ -4,7 +4,13 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
 (async()=>{
  server=http.createServer((req,res)=>{try{const pathname=new URL(req.url,'http://localhost').pathname,file=pathname==='/'?path.join(dist,'index.html'):path.resolve(dist,'.'+decodeURIComponent(pathname));if(!file.startsWith(dist+path.sep)||!fs.statSync(file).isFile()||!mime[path.extname(file)])throw Error();res.writeHead(200,{'content-type':mime[path.extname(file)],'cache-control':'no-store'});res.end(fs.readFileSync(file));}catch{res.writeHead(404);res.end();}});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;browser=await chromium.launch({headless:true});const context=await browser.newContext({viewport:{width:320,height:800},reducedMotion:'reduce'}),page=await context.newPage(),errors=[],external=[];
- page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{const u=new URL(r.url());if(u.origin!==origin)external.push(r.url());});await page.goto(origin);
+ page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{const u=new URL(r.url());if(u.origin!==origin)external.push(r.url());});const startTime=Date.now();await page.goto(origin);
+ await page.locator('#pivot-journey-start').focus();await page.keyboard.press('Enter');
+ await page.waitForFunction(()=>document.querySelector('#pivot-journey-result').textContent.includes('10.83'));const firstActionMs=Date.now()-startTime;assert.ok(firstActionMs<15000,'first action '+firstActionMs);
+ await page.locator('#pivot-journey-adjust').focus();await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('#pivot-journey-result').textContent.includes('-4.50'));
+ await page.locator('#pivot-journey-replay').focus();await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('#pivot-journey-status').textContent.includes('replay matched'));
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ console.log('PIVOT_KEYBOARD_FIRST_ACTION '+JSON.stringify({firstActionMs,width:320,keyboard:true,reducedMotion:true,qualification:'One Chromium lab sample, not human study.'}));
  assert.equal(await page.locator('main').count(),1);assert.equal(await page.locator('h1').count(),1);assert.equal(await page.locator('#reviewed-workspace h2').count(),1);
  const ids=await page.locator('[id]').evaluateAll(xs=>xs.map(x=>x.id)),dupes=ids.filter((x,i)=>ids.indexOf(x)!==i);assert.deepEqual(dupes,[]);
  await page.locator('#review-open').focus();await page.keyboard.press('Enter');assert.notEqual(await page.locator('#reviewed-workspace').getAttribute('open'),null);

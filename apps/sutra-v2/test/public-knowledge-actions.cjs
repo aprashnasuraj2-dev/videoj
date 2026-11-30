@@ -96,6 +96,9 @@ const types={'.html':'text/html','.js':'text/javascript','.json':'application/js
    if(operation==='evaluate_graph')assert.equal(result.result.report.receipts.find(r=>r.id==='converted_value').outcome.value,'3/2');
    if(operation==='replay_graph')assert.equal(result.result,true);
   }
+  await page.locator('#pivot-reference-education').click();await page.waitForFunction(()=>document.querySelector('#pivot-reference-result').textContent.includes('Exact replay matched'));assert.match(await page.locator('#pivot-reference-result').innerText(),/3\/2 m/);
+  await page.locator('#pivot-reference-research').click();await page.waitForFunction(()=>document.querySelector('#pivot-reference-result').textContent.includes('Both pinned versions replayed'));
+  assert.match(await page.locator('#pivot-reference-result').innerText(),/AGREEMENT_ON_SUPPLIED_CONDITIONAL_OUTCOMES → DIVERGENT_CONDITIONAL_OUTCOMES/);
   await page.locator('#pivot-core-request').fill('{"profile":"wrong"}');
   assert.equal(await page.locator('#pivot-core-response').inputValue(),'');
   await page.locator('#pivot-core-run').click();await page.waitForFunction(()=>document.querySelector('#pivot-core-status').textContent.startsWith('Refused'));
