@@ -108,7 +108,7 @@ export function compileNetwork(definition,{name='learner',frontMan='learner',lim
  const bounds=executionLimits(limits);
  const raw=snapshotJsonData(definition,65536);
  if(!plain(raw))fail('NETWORK_DATA','Network must be an object.');
- allowed(raw,['metadata','tools','llm_config','max_steps'],'network');
+ allowed(raw,['metadata','tools','llm_config','max_steps','link_slots'],'network');
  if(!validId(name)||!validId(frontMan))fail('NETWORK_ID','Invalid network/front identity.');
  if(!plain(raw.metadata)||typeof raw.metadata.description!=='string'||raw.metadata.description.length>2000)fail('METADATA','Network needs a bounded description.');
  if(!Array.isArray(raw.tools)||raw.tools.length<1||raw.tools.length>32)fail('AGENTS','Network requires one to 32 agents.');
@@ -131,7 +131,16 @@ export function compileNetwork(definition,{name='learner',frontMan='learner',lim
   if(agent.llm_config!==undefined){if(!plain(agent.llm_config))fail('MODEL','Invalid model hints.');allowed(agent.llm_config,['model_name'],'model');if(typeof agent.llm_config.model_name!=='string')fail('MODEL','Invalid model hint.');}
  }
  if(raw.llm_config!==undefined){if(!plain(raw.llm_config))fail('MODEL','Invalid network model hints.');allowed(raw.llm_config,['model_name'],'model');if(typeof raw.llm_config.model_name!=='string')fail('MODEL','Invalid model hint.');}
+ const linkSlots=new Map();
+ if(raw.link_slots!==undefined){
+  if(!plain(raw.link_slots)||Object.keys(raw.link_slots).length<1||Object.keys(raw.link_slots).length>16)fail('LINK_SLOTS','Invalid symbolic peer slot map.');
+  for(const [alias,policy] of Object.entries(raw.link_slots)){
+   if(!validId(alias)||names.has(alias)||!plain(policy)||Object.keys(policy).some(k=>k!=='callers')||!Array.isArray(policy.callers)||policy.callers.length<1||policy.callers.length>16||new Set(policy.callers).size!==policy.callers.length||policy.callers.some(name=>!validId(name)||!names.has(name)))fail('LINK_SLOTS','Invalid symbolic peer slot declaration.');
+   linkSlots.set(alias,new Set(policy.callers));
+  }
+ }
  for(const agent of raw.tools)for(const ref of agent.tools)if(typeof ref==='string'&&!names.has(ref)){
+  if(linkSlots.has(ref))fail('REFERENCE','Symbolic peer slots must resolve to an exact peer URL before execution.');
   if(!allowPeers||!/^https?:\/\//.test(ref))fail('REFERENCE','External or missing capabilities are unavailable in this local profile.');
   // Only exact public peer graph references are permitted, never arbitrary
   // transport endpoints or MCP endpoints disguised as peer networks.
@@ -549,8 +558,10 @@ export function resolveSymbolicPeerLinks(definition,document,networkName,callerO
   }
   map={...published,...bindings};
  }
- const result=structuredClone(definition),local=new Set(result.tools.map(a=>a?.name)),used=new Set();
- for(const alias of Object.keys(map))if(local.has(alias))fail('LINKS_COLLISION','A peer binding cannot shadow a local agent.');
+ const result=structuredClone(definition),local=new Set(result.tools.map(a=>a?.name)),used=new Set(),slots=result.link_slots;
+ if(!plain(slots)||Object.keys(slots).length<1||Object.keys(slots).length>16)fail('LINKS_SCHEMA','Symbolic peer bindings require declared link_slots.');
+ for(const [alias,policy] of Object.entries(slots))if(!validId(alias)||local.has(alias)||!plain(policy)||Object.keys(policy).some(k=>k!=='callers')||!Array.isArray(policy.callers)||policy.callers.length<1||policy.callers.length>16||new Set(policy.callers).size!==policy.callers.length||policy.callers.some(name=>!validId(name)||!local.has(name)))fail('LINKS_SCHEMA','Invalid symbolic peer slot declaration.');
+ for(const alias of Object.keys(map))if(local.has(alias))fail('LINKS_COLLISION','A peer binding cannot shadow a local agent.');else if(!Object.hasOwn(slots,alias))fail('LINKS_SCHEMA','A peer binding must target a declared link slot.');
  for(const agent of result.tools){
   if(!plain(agent)||!Array.isArray(agent.tools))fail('LINKS_SCHEMA','Invalid graph tool list.');
   agent.tools=agent.tools.map(ref=>{

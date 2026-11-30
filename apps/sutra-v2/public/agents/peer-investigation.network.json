@@ -28,5 +28,12 @@
         "guide_peer"
       ]
     }
-  ]
+  ],
+  "link_slots": {
+    "guide_peer": {
+      "callers": [
+        "planner"
+      ]
+    }
+  }
 }

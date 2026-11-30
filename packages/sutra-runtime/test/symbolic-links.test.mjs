@@ -3,7 +3,7 @@ import {resolveSymbolicPeerLinks,loadLocalNetwork,runNetwork} from '../index.js'
 import {createScriptedModel} from '../testing.js';
 import {createConsentInspector} from '../../sutra-consent/index.js';
 const source=JSON.parse(fs.readFileSync(new URL('../examples/learner.network.json',import.meta.url)));
-const graph=()=>{const g=structuredClone(source);g.tools[0].tools=['guide_peer'];return g;};
+const graph=()=>{const g=structuredClone(source);g.tools[0].tools=['guide_peer'];g.link_slots={guide_peer:{callers:[g.tools[0].name]}};return g;};
 const target='https://peer.example/nested/agents/checklist';
 const links=()=>({version:1,networks:{linked_learner:{guide_peer:target}}});
 test('exact per-network symbolic binding preserves input and cannot confer authority',async()=>{
@@ -24,6 +24,8 @@ test('missing wrong network or shadowed binding fails before contact',()=>{
   [l=>{l.networks.linked_learner.guide_peer='https://user:password@peer.example/agents/checklist';},'PEER_URL'],
  ]){const l=links();mutate(l);assert.throws(()=>resolveSymbolicPeerLinks(graph(),l,'linked_learner'),e=>e.code===code);}
  const g=graph();g.tools[0].tools.push(target);assert.throws(()=>resolveSymbolicPeerLinks(g,links(),'linked_learner'),e=>e.code==='LINKS_COLLISION');
+ const undeclared=graph();delete undeclared.link_slots;assert.throws(()=>resolveSymbolicPeerLinks(undeclared,links(),'linked_learner'),e=>e.code==='LINKS_SCHEMA');
+ const wrongCaller=graph();wrongCaller.link_slots.guide_peer.callers=['evaluator'];assert.throws(()=>resolveSymbolicPeerLinks(wrongCaller,links(),'linked_learner'),e=>e.code==='LINKS_SCHEMA');
 });
 test('local link resolution fetches only same-origin public data; peer consent is separately required',async()=>{
  const local='https://caller.example',calls=[];

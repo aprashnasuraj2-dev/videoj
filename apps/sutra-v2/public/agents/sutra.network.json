@@ -144,5 +144,12 @@
       "instructions": "Synthesize the specialist bundle supplied by planner. Keep observed website state, deterministic computation, external peer guidance, model inference and unresolved uncertainty distinct. If an action proposal exists, label it pending human confirmation. Never execute a local write or claim empirical truth.",
       "tools": []
     }
-  ]
+  ],
+  "link_slots": {
+    "guide_peer": {
+      "callers": [
+        "researcher"
+      ]
+    }
+  }
 }
