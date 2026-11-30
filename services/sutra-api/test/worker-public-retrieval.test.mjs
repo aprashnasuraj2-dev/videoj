@@ -12,6 +12,15 @@ test('shared public URL policy is HTTPS/domain-only and strips fragments',()=>{
  for(const raw of ['http://www.example.org/','https://127.0.0.1/','https://[::1]/','https://localhost/','https://a.internal/','https://user:pass@www.example.org/','https://www.example.org:8443/','https://www.example.org/?token=sk-proj-abcdefghijklmnopqrstuvwxyz0123456789'])assert.throws(()=>admitPublicResearchUrl(raw),e=>e.code==='PUBLIC_URL',raw);
 });
 
+test('public URL policy refuses encoded credential names, short tokens and secret-like encoded paths before contact',async()=>{
+ for(const raw of ['https://www.example.org/?access_token=short','https://www.example.org/?api%5Fkey=short','https://www.example.org/?X-Amz-Signature=short','https://www.example.org/%73%6b-proj-abcdefghijklmnopqrstuvwxyz0123456789','https://www.example.org/%ZZ']){
+  assert.throws(()=>admitPublicResearchUrl(raw),e=>e.code==='PUBLIC_URL',raw);
+  let contacts=0;
+  await assert.rejects(retrieveWithWorkerFetch(raw,{fetchImpl:async()=>{contacts++;return html('no');}}),e=>e.code==='PUBLIC_URL');
+  assert.equal(contacts,0);
+ }
+});
+
 test('static Worker retrieval checks robots, reads actual body, strips executable/raw blocks and records byte/text provenance',async()=>{
  const body='<!doctype html><html><head><title>Source title</title><meta name="author" content="Ada"></head><body><h1>Evidence</h1><script>secret()</script><p>Public source text.</p><a href="/next">Next</a><a href="https://other.example.org/">Other</a></body></html>';
  const calls=[];const out=await retrieveWithWorkerFetch('https://www.example.org/report',{fetchImpl:async(url,init)=>{
