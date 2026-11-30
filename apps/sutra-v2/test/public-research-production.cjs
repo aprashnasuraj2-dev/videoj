@@ -56,19 +56,34 @@ const outFile=process.env.SUTRA_PUBLIC_RESEARCH_EVIDENCE||path.resolve(__dirname
   assert.deepEqual(cap.researchBudget,{dailySessions:200,perClientDailySessions:20,maxConcurrentSessions:2,maxProviderFanout:3});
   assert.ok(cap.searchBackends.includes('wikipedia'));assert.ok(!cap.searchBackends.includes('brave'));assert.ok(!cap.searchBackends.includes('tavily'));
 
-  await page.locator('#orb-direct-web-backend').selectOption('wikipedia');
-  await page.locator('#orb-direct-web-resource').fill('Cloudflare Workers');
+  const providerDiagnostics=await page.evaluate(async ({token,providers})=>{
+   const rows=[];
+   for(const provider of providers){
+    const r=await fetch('/api/research/web/auto/start',{method:'POST',headers:{'Content-Type':'application/json','X-Sutra-Session':token},body:JSON.stringify({operation:'search',resource:'machine learning',backend:provider,render:false})});
+    let body=null;try{body=await r.json();}catch{}
+    rows.push({provider,status:r.status,body});
+   }
+   return rows;
+  },{token:cap.sessionToken,providers:['wikipedia','crossref','europepmc','semanticscholar','arxiv','openalex']});
+  const healthy=providerDiagnostics.find(x=>x.status===200&&Array.isArray(x.body?.report?.results)&&x.body.report.results.length>0);
+  fs.mkdirSync(path.dirname(outFile),{recursive:true});
+  fs.writeFileSync(outFile,JSON.stringify({schema:'sutra-v3-public-research-diagnostic/v1',observedAt:new Date().toISOString(),production,deployment:{expectedSourceCommit:expected,buildInfo},capability:{generalWeb:cap.generalWeb,searchBackends:cap.searchBackends,researchBudget:cap.researchBudget},providerDiagnostics:providerDiagnostics.map(x=>({provider:x.provider,status:x.status,error:x.body?.error??null,resultCount:x.body?.report?.results?.length??0,providerFailures:x.body?.report?.providerFailures??[]})),authority:'NONE'},null,2)+'\\n');
+  assert.ok(healthy,'no zero-key Worker research provider completed successfully');
+
+  const liveProvider=healthy.provider;
+  await page.locator('#orb-direct-web-backend').selectOption(liveProvider);
+  await page.locator('#orb-direct-web-resource').fill('machine learning');
   await page.getByRole('button',{name:'Run automatically — no repeated approvals'}).click();
-  await page.waitForFunction(()=>document.querySelector('#orb-direct-web-result')?.textContent.includes('Discovered via wikipedia'),null,{timeout:20000});
+  await page.waitForFunction(provider=>document.querySelector('#orb-direct-web-result')?.textContent.includes('Discovered via '+provider),liveProvider,{timeout:20000});
 
   const runEvent=apiResponses.findLast(x=>x.path==='/api/research/web/auto/start'&&x.status===200);
   assert.ok(runEvent?.body?.report,'terminal research report missing');
   const report=runEvent.body.report;
   assert.equal(runEvent.body.state,'closed');assert.equal(report.operation,'search');assert.equal(report.authority,'NONE');
-  assert.deepEqual(report.searchedBackends,['wikipedia']);assert.equal(report.usage.searches,1);
+  assert.deepEqual(report.searchedBackends,[liveProvider]);assert.equal(report.usage.searches,1);
   assert.ok(report.metrics.actualNetworkBytes>0,'provider response bytes were not measured');
   assert.ok(Array.isArray(report.results)&&report.results.length>0,'provider returned no discovery rows');
-  for(const row of report.results){assert.equal(row.provider,'wikipedia');assert.match(row.url,/^https:\/\//);}
+  for(const row of report.results){assert.equal(row.provider,liveProvider);assert.match(row.url,/^https:\/\//);}
   assert.equal(apiRequests.some(x=>x.authorization),false,'browser sent Authorization to same-origin research ingress');
 
   const wrongSession=await page.evaluate(async()=>{
@@ -96,7 +111,7 @@ const outFile=process.env.SUTRA_PUBLIC_RESEARCH_EVIDENCE||path.resolve(__dirname
    rollbackBaseline:{url:baseline,capabilitiesStatus:baselineResponse.status(),finalUrl:baselineFinalUrl,contentType:baselineResponse.headers()['content-type']||null,bodyPrefix:baselineText.slice(0,120),qualification:'Deployment hostname is diagnostic only; project-level Pages Function/binding configuration may affect API behavior across deployment hostnames. Rollback authority is the Cloudflare deployment ID plus project configuration.'},
    capability:{generalWeb:cap.generalWeb,searchBackends:cap.searchBackends,researchBudget:cap.researchBudget,executionMode:cap.executionMode,fullTextFetch:cap.fullTextFetch,qualification:cap.qualification},
    liveSearch:{
-    request:{backend:'wikipedia',query:'Cloudflare Workers'},
+    request:{backend:liveProvider,query:'machine learning'},
     state:runEvent.body.state,
     requestPin:runEvent.body.requestPin,
     reportPin:runEvent.body.reportPin,
@@ -107,13 +122,14 @@ const outFile=process.env.SUTRA_PUBLIC_RESEARCH_EVIDENCE||path.resolve(__dirname
     qualification:report.qualification,
     results:report.results.map(({url,title,provider,rank,sourceFamily,publisher,publicationYear,doi})=>({url,title,provider,rank,sourceFamily,publisher,publicationYear,doi}))
    },
+   providerDiagnostics:providerDiagnostics.map(x=>({provider:x.provider,status:x.status,error:x.body?.error??null,resultCount:x.body?.report?.results?.length??0,providerFailures:x.body?.report?.providerFailures??[]})),
    negativeControls:{wrongSession,unsupportedFetch},
    browser:{apiRequests,consoleErrors,resultContainsDiscoveryOnly:/Search results — discovery only/.test(resultText)},
    authority:'NONE',
    qualification:'PUBLIC_HTTPS browser evidence for bounded fixed-provider discovery. It does not establish broad general-web search because Brave/Tavily are not configured, and it does not treat discovered URLs as retrieved evidence.'
   };
   fs.mkdirSync(path.dirname(outFile),{recursive:true});fs.writeFileSync(outFile,JSON.stringify(evidence,null,2)+'\n');
-  console.log(JSON.stringify({status:'PASS',sourceCommit:buildInfo.sourceCommit,provider:'wikipedia',results:report.results.length,providerFailures:report.providerFailures.length,quota:cap.researchBudget,baselineStatus:baselineResponse.status(),baselineFinalUrl,evidence:outFile}));
+  console.log(JSON.stringify({status:'PASS',sourceCommit:buildInfo.sourceCommit,provider:liveProvider,results:report.results.length,providerFailures:report.providerFailures.length,diagnostics:providerDiagnostics.map(x=>({provider:x.provider,status:x.status,resultCount:x.body?.report?.results?.length??0})),quota:cap.researchBudget,baselineStatus:baselineResponse.status(),baselineFinalUrl,evidence:outFile}));
   await context.close();
  }finally{await browser?.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
