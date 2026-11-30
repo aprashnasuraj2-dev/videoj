@@ -63,7 +63,7 @@ test('canonical public graph executes six roles in browser runtime with sponsor-
 });
 
 test('canonical researcher can consent to a second-origin peer and run its graph locally under the caller model',async()=>{
- const origin='https://sutra.example',guideOrigin='https://sutra-guide.aafnaipatro.com';
+ const origin='https://sutra.example',guideOrigin='https://sutra-guide-hul.pages.dev';
  const [manifest,graph,links,peerManifest,peerGraph]=await Promise.all([
   readJson('agent-manifest.json'),readJson('sutra.network.json'),readJson('links.json'),
   readJson(resolve(here,'../../sutra-peer/public/agents/agent-manifest.json')),

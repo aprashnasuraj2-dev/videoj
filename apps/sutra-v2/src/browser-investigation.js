@@ -8,7 +8,7 @@ import {SITE_TOOLS_REF} from '../../../packages/sutra-runtime/site-tools.js';
 import {readBoundedResponse,isFullJson} from '../../../packages/sutra-runtime/bounded-response.js';
 import {parseUniqueJson} from '../../../packages/sutra-runtime/strict-json.js';
 import {createProviderAdapter} from '../../../packages/sutra-inference/client.js';
-const GUIDE_ORIGIN='https://sutra-guide.aafnaipatro.com';
+const GUIDE_ORIGIN='https://sutra-guide-hul.pages.dev';
 const peerLimits=Object.freeze({maxDepth:3,maxAgents:3,maxModelCalls:6,maxSteps:3,concurrency:1,timeoutMs:60000,maxOutputChars:12000,maxToolCalls:6,maxContextBytes:32768});
 const defaultLimits=Object.freeze({maxDepth:2,maxAgents:2,maxModelCalls:4,maxSteps:3,concurrency:1,timeoutMs:60000,maxOutputChars:12000,maxToolCalls:4,maxContextBytes:32768});
 const canonicalLimits=Object.freeze({maxDepth:4,maxAgents:12,maxModelCalls:20,maxSteps:8,concurrency:2,timeoutMs:60000,maxOutputChars:16000,maxToolCalls:20,maxContextBytes:65536});

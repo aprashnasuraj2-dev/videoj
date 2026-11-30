@@ -1,6 +1,6 @@
 // V2 static artifact only. Never use this policy for V1 or API responses.
 export const V2_STATIC_CSP="default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; worker-src 'self' blob:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src 'none'; manifest-src 'self'";
-export const GUIDE_ORIGIN='https://sutra-guide.aafnaipatro.com';
+export const GUIDE_ORIGIN='https://sutra-guide-hul.pages.dev';
 export const V2_BRIDGE_CSP="default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors https: http://localhost:* http://127.0.0.1:*; form-action 'none'; script-src 'self'; style-src 'none'; img-src 'none'; media-src 'none'; font-src 'none'; connect-src 'self'";
 export function rootStaticPolicy(headers){
  const first=headers.split(/\r?\n\r?\n/,1)[0].split(/\r?\n/);
