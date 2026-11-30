@@ -8,6 +8,7 @@ test('private Worker config does not expose workers.dev or activate inference',a
  const pages=JSON.parse(await readFile(new URL('./wrangler.jsonc',import.meta.url)));
  assert.equal(cfg.workers_dev,false);assert.equal(cfg.preview_urls,false);assert.equal(cfg.vars.SUTRA_ENABLE_INFERENCE,'false');assert.equal(cfg.assets,undefined);assert.equal(cfg.vars.SUTRA_PEER_ORIGINS,'https://sutra-guide-hul.pages.dev');
  assert.deepEqual(pages.services,[{binding:'SUTRA_API',service:cfg.name}]);assert.equal(cfg.durable_objects.bindings[0].class_name,'InferenceQuota');
+ assert.deepEqual({daily:cfg.vars.SUTRA_MAX_DAILY_RESEARCH_SEARCHES,client:cfg.vars.SUTRA_MAX_CLIENT_RESEARCH_SEARCHES,concurrent:cfg.vars.SUTRA_MAX_CONCURRENT_RESEARCH},{daily:'200',client:'20',concurrent:'2'});
 });
 test('status and synthetic MCP use real Worker handler with original URL and headers',async()=>{
  let calls=0;const env={SUTRA_API:{fetch:r=>{calls++;return worker.fetch(r,{SUTRA_ENABLE_INFERENCE:'false'});}}};
@@ -17,6 +18,35 @@ test('status and synthetic MCP use real Worker handler with original URL and hea
  assert.equal(mcp.status,200);assert.equal((await mcp.json()).result.protocolVersion,'2025-06-18');
  const denied=await onRequest({request:req('/api/source-tools',{method:'POST',headers:{Origin:'https://wrong.example','Content-Type':'application/json'},body:JSON.stringify(body)}),env});assert.equal(denied.status,403);
  assert.equal(calls,3);
+});
+test('Pages service binding exposes only the bounded Worker research search contract',async()=>{
+ const lease='00000000-0000-4000-8000-000000000901';
+ const quota={idFromName:x=>x,get:()=>({fetch:async(url)=>{
+  const path=new URL(url).pathname;
+  if(path==='/research-reserve')return Response.json({allowed:true,lease});
+  if(path==='/research-release')return Response.json({released:true});
+  return new Response('',{status:404});
+ }})};
+ const workerEnv={
+  SUTRA_ENABLE_INFERENCE:'false',SUTRA_ALLOWED_ORIGIN:base,
+  SUTRA_RESEARCH_APPROVAL_SECRET:'r'.repeat(48),SUTRA_CLIENT_HASH_SECRET:'c'.repeat(48),
+  SUTRA_MAX_DAILY_RESEARCH_SEARCHES:'200',SUTRA_MAX_CLIENT_RESEARCH_SEARCHES:'20',SUTRA_MAX_CONCURRENT_RESEARCH:'2',
+  SUTRA_QUOTA:quota
+ };
+ let calls=0;const pages={SUTRA_API:{fetch:r=>{calls++;return worker.fetch(r,workerEnv);}}};
+ const capabilities=await onRequest({request:req('/api/research/web/capabilities',{headers:{Origin:base}}),env:pages});
+ assert.equal(capabilities.status,200);const cap=await capabilities.json();
+ assert.equal(cap.schema,'sutra-web-access-capabilities/v1');assert.equal(cap.generalWeb,false);
+ assert.deepEqual(cap.researchBudget,{dailySessions:200,perClientDailySessions:20,maxConcurrentSessions:2,maxProviderFanout:3});
+ assert.ok(cap.searchBackends.includes('wikipedia'));assert.equal(cap.searchBackends.includes('brave'),false);assert.equal(cap.searchBackends.includes('tavily'),false);
+ const input={operation:'search',resource:'bounded public research',backend:'wikipedia',render:false};
+ const preview=await onRequest({request:req('/api/research/web/preview',{method:'POST',headers:{Origin:base,'Content-Type':'application/json','X-Sutra-Session':cap.sessionToken},body:JSON.stringify(input)}),env:pages});
+ assert.equal(preview.status,200);const plan=await preview.json();assert.equal(plan.schema,'sutra-web-access-preview/v1');assert.equal(plan.request.resource,input.resource);
+ assert.equal(plan.budget.maxSearches,3);assert.equal(plan.budget.maxDocuments,0);assert.equal(calls,2);
+ for(const [path,method] of [['/api/research/web/status','GET'],['/api/research/web/cancel','POST'],['/api/research/web/fetch','POST']]){
+  assert.equal((await onRequest({request:req(path,{method,headers:{Origin:base}}),env:pages})).status,404,path);
+ }
+ assert.equal(calls,2,'unlisted research routes never reach the private Worker');
 });
 test('only exact methods and paths reach service; no static fallback or retries',async()=>{
  let calls=0;const env={SUTRA_API:{fetch:()=>{calls++;throw Error('private canary');}}};
@@ -94,7 +124,7 @@ test('ingress never forwards unexpected binding redirects or substituted respons
 });
 
 test('direct Worker and Pages both refuse query-bearing API routes',async()=>{
- for(const path of ['/api/status?x=1','/api/infer?x=1','/api/v1/chat/completions?x=1','/api/source-tools?x=1']){
+ for(const path of ['/api/status?x=1','/api/infer?x=1','/api/v1/chat/completions?x=1','/api/source-tools?x=1','/api/research/web/capabilities?x=1','/api/research/web/auto/start?x=1']){
   const original=req(path,{method:path.includes('status')?'GET':'POST'});
   let calls=0;
   const env={SUTRA_QUOTA:{idFromName(){calls++;throw Error('quota must not be contacted');}},ASSETS:{fetch(){calls++;throw Error('asset must not be contacted');}}};
