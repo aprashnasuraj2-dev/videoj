@@ -8,9 +8,28 @@ import {publicResearchVersion} from '../examples/public-research-journeys.mjs';
 import {replayPortableKnowledge,challengePortableKnowledge,previewPortableRevision,forkPortableKnowledge,PORTABLE_INVESTIGATION_PROFILE} from '../portable-knowledge-operation.js';
 import {triageReviewedInterpretations} from '../semantic-triage.js';
 const request=(operation,input)=>JSON.stringify({profile:coreContract.profile,operation,input});
+// Test only the documented JSON Schema subset, not a second runtime validator.
+function matches(schema,value){
+ if(schema.oneOf)return schema.oneOf.filter(s=>matches(s,value)).length===1;
+ if(Object.hasOwn(schema,'const'))return schema.const===value;
+ if(schema.enum)return schema.enum.includes(value);
+ const types=Array.isArray(schema.type)?schema.type:[schema.type];
+ return types.some(type=>{
+  if(type==='null')return value===null;
+  if(type==='boolean')return typeof value==='boolean';
+  if(type==='integer')return Number.isInteger(value)&&value>=(schema.minimum??-Infinity)&&value<=(schema.maximum??Infinity);
+  if(type==='string')return typeof value==='string'&&value.length>=(schema.minLength??0)&&(!schema.pattern||new RegExp(schema.pattern).test(value));
+  if(type==='array')return Array.isArray(value)&&value.length>=(schema.minItems??0)&&value.length<=(schema.maxItems??Infinity)&&(!schema.items||value.every(v=>matches(schema.items,v)));
+  if(type==='object'){
+   if(!value||typeof value!=='object'||Array.isArray(value))return false;
+   return (schema.required??[]).every(k=>Object.hasOwn(value,k))&&Object.keys(value).every(k=>Object.hasOwn(schema.properties??{},k)?matches(schema.properties[k],value[k]):schema.additionalProperties!==false);
+  }
+  return false;
+ });
+}
 const call=async(operation,input)=>{
  const r=await executeCore(request(operation,input));
- assert.equal(r.status,'completed',JSON.stringify(r));assert.equal(r.authority,'NONE');assert.equal(r.operation,operation);return r.result;
+ assert.equal(r.status,'completed',JSON.stringify(r));assert.equal(r.authority,'NONE');assert.equal(r.operation,operation);assert.ok(matches(coreContract.operations[operation].outputSchema,r.result),'Output schema mismatch: '+operation);assert.ok(matches(coreContract.response.schema,r),'Response envelope mismatch: '+operation);return r.result;
 };
 const graphText=JSON.stringify({schemaVersion:1,nodes:[
  {id:'a',kind:'input',value:'2',dimension:[0,0,0],basis:'declared synthetic value'},
@@ -32,7 +51,7 @@ test('exact computation and replay equal existing kernel results, including fals
  assert.equal(await call('replay_graph',{graphText,reportText:actual.reportText}),await replayReport(graphText,actual.reportText));
  const altered=JSON.parse(actual.reportText);altered.graphDigest='sha256:'+'0'.repeat(64);
  const result=await executeCore(request('replay_graph',{graphText,reportText:JSON.stringify(altered)}));
- assert.equal(result.status,'completed');assert.equal(result.result,false);
+ assert.equal(result.status,'completed');assert.equal(result.result,false);assert.ok(matches(coreContract.response.schema,result));
 });
 test('observation planning is exact canonical frontier parity and not evidence acquisition',async()=>{
  const frontierText=frontierCase();
@@ -64,6 +83,15 @@ test('rejects invalid, ambiguous, oversized, unauthorized and out-of-scope reque
   request('evaluate_graph',{graphText:'x'.repeat(262144)}),
   request('evaluate_graph',{graphText:'é'.repeat(140000)})
  ]){
-  const r=await executeCore(body);assert.equal(r.status,'refused');assert.equal(r.authority,'NONE');assert.equal(Object.hasOwn(r,'result'),false);
+  const r=await executeCore(body);assert.equal(r.status,'refused');assert.equal(r.authority,'NONE');assert.equal(Object.hasOwn(r,'result'),false);assert.ok(matches(coreContract.response.schema,r));
  }
+});
+
+test('output envelope rejects authority drift and distinguishes false replay from refusal',async()=>{
+ const r=await executeCore(request('evaluate_graph',{graphText}));
+ assert.ok(matches(coreContract.response.schema,r));
+ assert.equal(matches(coreContract.response.schema,{...r,authority:'ALL'}),false);
+ assert.equal(matches(coreContract.response.schema,{...r,result:{...r.result,unknown:true}}),false);
+ assert.equal(matches(coreContract.response.schema,{profile:'sutra-core-result/v1',status:'completed',operation:'replay_graph',result:false,authority:'NONE'}),true);
+ assert.equal(matches(coreContract.response.schema,{profile:'sutra-core-result/v1',status:'refused',operation:'replay_graph',code:'KERNEL_REFUSED',result:false,authority:'NONE'}),false);
 });

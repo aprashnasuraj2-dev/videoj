@@ -42,6 +42,8 @@ test('guided local graph/report import refuses tampering, duplicate keys and aut
  const graphText=supportGraph(true,false,50),r=await coreCall('evaluate_graph',{graphText});
  assert.equal(r.status,'completed');const pair={graphText,reportText:r.result.reportText};
  assert.equal(await verifyGraphReportImport(JSON.stringify(pair)),true);
+ assert.equal(await verifyGraphReportImport(JSON.stringify({schema:'sutra-local-proof/v1',...pair})),true);
+ assert.equal(await verifyGraphReportImport(JSON.stringify({schema:'sutra-local-proof/v2',...pair})),false);
  assert.equal(await verifyGraphReportImport(JSON.stringify({...pair,authority:'ALL'})),false);
  assert.equal(await verifyGraphReportImport('{"graphText":"x","graphText":"y","reportText":"z"}'),false);
  assert.equal(await verifyGraphReportImport('x'.repeat(250001)),false);

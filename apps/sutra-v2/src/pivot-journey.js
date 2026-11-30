@@ -1,7 +1,7 @@
 // Guided synthetic example; all arithmetic, observation planning and replay
 // use the existing Core. A graph/report pair is not a full Proof Capsule.
 import {executeCore,coreContract} from '../../../packages/sutra-knowledge/public-core.js';
-import {parseUniqueJson} from '../../../packages/sutra-consent/strict-json.js';
+import {compareProofs,dependencyTrace,exportProof,inspectProofArchive} from './event-horizon/proof-model.js';
 const E=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
 const input=(id,value,basis='Synthetic declared support statistics')=>({id,kind:'input',value:String(value),dimension:[0,0,0],basis});
 const op=(id,operation,a,b)=>({id,kind:'derive',op:operation,args:[a,b]});
@@ -35,31 +35,17 @@ function percent(report,id){const [a,b]=quantity(report,id).split('/').map(Numbe
 async function evaluate(graphText){
  const r=await call('evaluate_graph',{graphText});
  if(r.status!=='completed')throw Error(r.code);
- return {graphText,reportText:r.result.reportText,report:r.result.report};
+ const pair={graphText,reportText:r.result.reportText};const replay=await call('replay_graph',pair);
+ if(replay.status!=='completed'||replay.result!==true)throw Error('REPLAY_REFUSED');
+ return {...pair,report:r.result.report,replayed:true};
 }
 const wirePair=s=>({graphText:s.graphText,reportText:s.reportText});
 export async function verifyGraphReportImport(text){
  if(typeof text!=='string'||new TextEncoder().encode(text).length>MAX_IMPORT_BYTES)return false;
- try{
-  const pair=parseUniqueJson(text,{maxChars:MAX_IMPORT_BYTES,maxDepth:4});
-  if(!pair||typeof pair!=='object'||Array.isArray(pair)||Object.keys(pair).length!==2||typeof pair.graphText!=='string'||typeof pair.reportText!=='string')return false;
-  const r=await call('replay_graph',{graphText:pair.graphText,reportText:pair.reportText});
-  return r.status==='completed'&&r.result===true;
- }catch{return false;}
-}
-function compareReceipts(original,current){
- const prior=new Map(original.receipts.map(r=>[r.id,r]));
- const changed=[],unchanged=[],introduced=[];
- for(const r of current.receipts){
-  const old=prior.get(r.id);
-  if(!old)introduced.push(r.id);
-  else if(old.receiptDigest!==r.receiptDigest)changed.push(r.id);
-  else unchanged.push(r.id);
- }
- return {changed,unchanged,introduced};
+ try{return (await inspectProofArchive(text)).replayed===true;}catch{return false;}
 }
 function downloadPair(snapshot,name){
- const url=URL.createObjectURL(new Blob([JSON.stringify(wirePair(snapshot))],{type:'application/json'}));
+ const url=URL.createObjectURL(new Blob([exportProof(snapshot)],{type:'application/json'}));
  const a=E('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 export function mountPivotJourney(parent){
@@ -86,7 +72,7 @@ export function mountPivotJourney(parent){
  const artifactActions=E('div');artifactActions.className='pivot-dev-links';
  const importLabel=E('label','Inspect a local graph/report JSON file (maximum 250 KB)');importLabel.htmlFor='pivot-journey-import';
  const file=E('input');file.id='pivot-journey-import';file.type='file';file.accept='.json,application/json';
- const importStatus=E('p','Imported files are replayed locally only; no evidence, permissions or workspace state are adopted.');importStatus.id='pivot-journey-import-status';importStatus.setAttribute('role','status');
+ const importStatus=E('p','Existing SUTRA local proof archive or raw graph/report pair. Replay inspects it locally; no evidence, permissions or workspace state are adopted.');importStatus.id='pivot-journey-import-status';importStatus.setAttribute('role','status');
  function sync(){
   start.disabled=busy;adjust.disabled=busy||!baseline;replay.disabled=busy||!snapshot;mix.disabled=busy;scenario.disabled=busy;
   exportCurrent.disabled=busy||!snapshot;exportOriginal.disabled=busy||!baseline;file.disabled=busy;verify.disabled=busy||!file.files?.length;
@@ -101,12 +87,14 @@ export function mountPivotJourney(parent){
   }table.append(body);comparison.replaceChildren(table);comparison.hidden=false;
  }
  function renderImpact(current){
-  const change=compareReceipts(referenceGrouped.report,current.report),fromAggregate=compareReceipts(baseline.report,current.report);
-  impactBody.replaceChildren(E('p','Compared with original grouped fixture A at 50/50: '+change.changed.length+' changed receipt identities, '+change.unchanged.length+' unchanged, '+change.introduced.length+' introduced. Compared with aggregate graph: '+fromAggregate.introduced.length+' added receipt identities. Digest changes include dependent receipts; these are not measured incremental cache savings.'));
+  const change=compareProofs(referenceGrouped,current),fromAggregate=compareProofs(baseline,current);
+  const changed=change.changes.filter(r=>r.relation==='receipt_changed'||r.relation==='outcome_changed').map(r=>r.id);
+  const unchanged=change.changes.filter(r=>r.relation==='unchanged').length;
+  impactBody.replaceChildren(E('p','Compared with original grouped fixture A at 50/50: '+changed.length+' changed receipt identities, '+unchanged+' unchanged; '+change.closure.affected.length+' affected and '+change.closure.unaffected.length+' unaffected declarations. Compared with aggregate graph: '+fromAggregate.closure.added.length+' added declarations. Existing Proof Workbench structural closure; these are not measured incremental cache savings.'));
   const graph=JSON.parse(current.graphText),byId=new Map(graph.nodes.map(n=>[n.id,n]));
   const list=E('ul');for(const id of ['aggregate_change','before_adjusted','after_adjusted','adjusted_change']){
-   const node=byId.get(id);if(node)list.append(E('li',id+': '+quantity(current.report,id)+' ← '+node.args.join(' + dependency ')));
-  }impactBody.append(list);if(change.changed.length)impactBody.append(E('p','Changed receipt IDs: '+change.changed.join(', ')));impacts.hidden=false;
+   const node=byId.get(id);if(node){const trace=dependencyTrace(graph.nodes,id);list.append(E('li',id+': '+quantity(current.report,id)+' ← '+trace.direct.join(', ')+' · '+trace.upstream.length+' upstream declarations'));}
+  }impactBody.append(list);if(changed.length)impactBody.append(E('p','Changed receipt IDs: '+changed.join(', ')));impacts.hidden=false;
  }
  async function run(grouped){
   if(busy)return;busy=true;sync();
@@ -140,7 +128,7 @@ export function mountPivotJourney(parent){
  const start=btn('pivot-journey-start','1. Evaluate aggregate',()=>run(false));
  const adjust=btn('pivot-journey-adjust','2. Evaluate grouped scenarios',()=>run(true));
  const replay=btn('pivot-journey-replay','3. Replay result',async()=>{if(!snapshot||busy)return;busy=true;sync();try{const r=await call('replay_graph',wirePair(snapshot));status.textContent=r.status==='completed'&&r.result===true?'Exact graph/report replay matched. Inputs remain synthetic.':'Replay refused or did not match.';}finally{busy=false;sync();}});
- const exportCurrent=btn('pivot-journey-download','Download selected graph/report',()=>{if(snapshot&&!busy)downloadPair(snapshot,'sutra-support-graph-report.json');},artifactActions);
+ const exportCurrent=btn('pivot-journey-download','Download selected replayable proof',()=>{if(snapshot&&!busy)downloadPair(snapshot,'sutra-support-graph-report.json');},artifactActions);
  const exportOriginal=btn('pivot-journey-original','Download original aggregate',()=>{if(baseline&&!busy)downloadPair(baseline,'sutra-support-aggregate-original.json');},artifactActions);
  const verify=btn('pivot-journey-import-verify','Verify imported graph/report',async()=>{
   const selected=file.files?.[0];if(!selected||busy)return;busy=true;sync();

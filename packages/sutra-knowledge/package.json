@@ -3,7 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "exports": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./public-core": {
+      "types": "./public-core.d.ts",
+      "default": "./public-core.js"
+    }
+  },
   "scripts": {
     "test": "node --test test/*.test.mjs"
   }

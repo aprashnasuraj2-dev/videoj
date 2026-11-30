@@ -48,11 +48,11 @@ const types={'.html':'text/html','.js':'text/javascript','.json':'application/js
   assert.match(await page.locator('#pivot-journey-impact summary').innerText(),/Receipt dependencies/);
   const selected=await page.locator('#pivot-journey-artifact').inputValue();
   const downloadPromise=page.waitForEvent('download');await page.locator('#pivot-journey-download').click();
-  const download=await downloadPromise;assert.equal(fs.readFileSync(await download.path(),'utf8'),selected);
+  const download=await downloadPromise;assert.deepEqual(JSON.parse(fs.readFileSync(await download.path(),'utf8')),{schema:'sutra-local-proof/v1',...JSON.parse(selected)});
   const originalPromise=page.waitForEvent('download');await page.locator('#pivot-journey-original').click();
   const baselineArtifact=JSON.parse(fs.readFileSync(await (await originalPromise).path(),'utf8'));
   assert.equal(JSON.parse(baselineArtifact.graphText).nodes.some(x=>x.id==='urban_weight'),false);
-  await page.locator('#pivot-journey-import').setInputFiles({name:'valid.json',mimeType:'application/json',buffer:Buffer.from(selected)});
+  await page.locator('#pivot-journey-import').setInputFiles({name:'valid.json',mimeType:'application/json',buffer:fs.readFileSync(await download.path())});
   await page.locator('#pivot-journey-import-verify').click();
   await page.waitForFunction(()=>document.querySelector('#pivot-journey-import-status').textContent.includes('replay matched'));
   const tampered=JSON.parse(selected);const report=JSON.parse(tampered.reportText);report.graphDigest='sha256:'+'0'.repeat(64);tampered.reportText=JSON.stringify(report);
