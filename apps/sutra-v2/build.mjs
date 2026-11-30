@@ -31,6 +31,7 @@ await copyFile(resolve(installed,'@tesseract.js-data/eng/4.0.0_best_int/eng.trai
 await copyFile(resolve(here,'_headers'),resolve(here,'dist/_headers'));
 await mkdir(resolve(here,'dist/conformance'),{recursive:true});
 await copyFile(resolve(root,'docs/sutra-v2/agentic-web-upstream.json'),resolve(here,'dist/conformance/agentic-web-upstream.json'));
+await copyFile(resolve(root,'docs/sutra-v2/master-reconciliation.json'),resolve(here,'dist/conformance/master-reconciliation.json'));
 for(const [name,source] of [["LICENSE.txt","LICENSE"],["NOTICE.txt","NOTICE"],["nsdeploy-LICENSE.txt","packages/sutra-runtime/vendor/nsdeploy/LICENSE.txt"],["nsdeploy-NOTICE.txt","packages/sutra-runtime/vendor/nsdeploy/NOTICE.md"]])await copyFile(resolve(root,source),resolve(here,'dist',name));
 run('python3',['packages/sutra-knowledge/reference/build_offline_verifier.py','apps/sutra-v2/dist']);
 
