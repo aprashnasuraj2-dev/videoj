@@ -23,7 +23,7 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
  const resource=E('input');resource.id='orb-direct-web-resource';resource.type='text';resource.maxLength=1200;resource.placeholder='https://example.org/public-report';
  const backend=E('select');backend.id='orb-direct-web-backend';
  const render=E('input');render.type='checkbox';render.id='orb-direct-web-render';
- const renderField=field('Try JavaScript rendering (local experimental only)',render);
+ const renderField=field('Use JavaScript rendering when the deployed research runtime supports it',render);
  const auto=button('orb-direct-web-auto','Run automatically — no repeated approvals'),prepare=button('orb-direct-web-preview','Review exact web request'),start=button('orb-direct-web-start','Approve and run'),cancel=button('orb-direct-web-cancel','Cancel'),download=button('orb-direct-web-export','Export source or discovery JSON');
  auto.classList.add('orb-primary');
  start.classList.add('orb-primary');
@@ -81,9 +81,11 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
  browserExport.onclick=()=>{if(browserResult&&saveFile)saveFile(JSON.stringify(browserResult,null,2),browserResult.schema==='sutra-browser-source/v1'?'sutra-browser-source.json':'sutra-browser-discovery.json');};
  browserSync();
  function sync(){
-  const fetchMode=mode.value==='fetch',hostReady=hostAvailable===true;backend.parentElement.hidden=fetchMode;renderField.hidden=!fetchMode||cap?.jsRendering!=='local_experimental';
-  prepare.disabled=!hostReady||busy||running||!resource.value.trim();auto.disabled=prepare.disabled;start.disabled=!hostReady||busy||running||!preview||!approve.checked;cancel.disabled=!running;
-  download.disabled=!report;mode.disabled=!hostReady||busy||running;resource.disabled=!hostReady||busy||running;backend.disabled=!hostReady||busy||running;render.disabled=!hostReady||busy||running;approve.disabled=!hostReady||busy||running||!preview;
+  const fetchMode=mode.value==='fetch',hostReady=hostAvailable===true,browserRun=cap?.jsRendering==='browser_run_guarded',renderAvailable=['local_experimental','browser_run_guarded'].includes(cap?.jsRendering);
+  backend.parentElement.hidden=fetchMode;renderField.hidden=!fetchMode||!renderAvailable;
+  if(fetchMode&&browserRun)render.checked=true;
+  prepare.disabled=!hostReady||busy||running||!resource.value.trim();auto.disabled=prepare.disabled||(fetchMode&&browserRun);start.disabled=!hostReady||busy||running||!preview||!approve.checked;cancel.disabled=!running;
+  download.disabled=!report;mode.disabled=!hostReady||busy||running;resource.disabled=!hostReady||busy||running;backend.disabled=!hostReady||busy||running;render.disabled=!hostReady||busy||running||browserRun;approve.disabled=!hostReady||busy||running||!preview;
  }
  function reset(){
   if(running||busy)return;
@@ -108,9 +110,10 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
    hostAvailable=allowedOps.has(mode.value);backend.replaceChildren();
    for(const id of discovered.searchBackends??[]){const option=E('option',id);option.value=id;backend.append(option);}
    resource.placeholder=mode.value==='search'?'Search terms for public sources':'https://example.org/public-report';
-   status.textContent=discovered.generalWeb===false
+   const retrieval=allowedOps.has('fetch')&&discovered.jsRendering==='browser_run_guarded'?' Guarded rendered exact-URL retrieval is available after explicit request review.':'';
+   status.textContent=(discovered.generalWeb===false
     ?'Host research service available with fixed public/scholarly discovery providers. Broad general-web search is not configured on this deployment.'
-    :discovered.searchBackends?.length?'Host research service available. Configured search providers: '+discovered.searchBackends.join(', ')+'.':'Host research service available; no search provider is configured.';
+    :discovered.searchBackends?.length?'Host research service available. Configured search providers: '+discovered.searchBackends.join(', ')+'.':'Host research service available; no search provider is configured.')+retrieval;
   }catch{
    if(closed)return;hostAvailable=false;cap=null;token=null;status.textContent='Host research service is not deployed on this origin. Use the browser-only public web section below; its search coverage is explicitly limited.';
   }finally{if(!closed)sync();}
@@ -119,7 +122,7 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
   plan.hidden=false;plan.replaceChildren(E('h3','Exact web contact approval'),
    E('p','Caller: '+p.actor+' · '+p.request.operation+' · '+p.request.resource),
    E('p',p.disclosure),E('p',p.caveat),
-   E('p','Maximum '+p.budget.maxDurationSeconds+' seconds · '+p.budget.maxDocuments+' document attempts · '+p.budget.maxSearches+' searches · '+p.budget.maxDownloadBytes+' reserved response bytes. Provider costs are estimates, not billing guarantees.'),
+   E('p','Maximum '+p.budget.maxDurationSeconds+' seconds · '+p.budget.maxDocuments+' document attempts · '+p.budget.maxSearches+' searches · '+p.budget.maxDownloadBytes+' byte retrieval ceiling'+(p.budget.maxRequests?' · '+p.budget.maxRequests+' browser requests':'')+'. Provider costs are estimates, not billing guarantees.'),
    E('small','Request SHA-256: '+p.requestPin,'mono'),
    E('p','No authentication, private network access, external writes or automatic claim verification.','orb-muted'));
  }
@@ -167,7 +170,7 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
   if(ticket!==epoch||closed)return;
   session=started;
   if(started?.state==='closed'&&started.report&&started.reportPin){
-   running=false;renderResult(started.report,started.reportPin);status.textContent='Public research search completed. Results remain discovery-only and unverified.';sync();return;
+   running=false;renderResult(started.report,started.reportPin);status.textContent=started.report.operation==='fetch'?'Approved source retrieval completed. Extraction remains unverified until review.':'Public research search completed. Results remain discovery-only and unverified.';sync();return;
   }
   running=true;status.textContent=runningMessage;void poll(ticket);
  }
@@ -203,7 +206,7 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
    // Prefer configured general-web search where available; Wikipedia is a limited free fallback.
    const type=mode.value,chosen=type==='search'?(backend.value||cap.searchBackends[0]):null;
    if(type==='search'&&!chosen)throw Error('SEARCH_UNAVAILABLE');
-   const run=await call('auto/start',{data:{operation:type,resource:resource.value.trim(),backend:chosen,render:type==='fetch'&&cap.jsRendering==='local_experimental'&&render.checked}});
+   const run=await call('auto/start',{data:{operation:type,resource:resource.value.trim(),backend:chosen,render:type==='fetch'&&['local_experimental','browser_run_guarded'].includes(cap.jsRendering)&&render.checked}});
    if(ticket!==epoch)return;
    acceptStarted(run,ticket,'Trusted Sutra runtime dispatched public web request automatically.');
   }catch(e){if(ticket===epoch)status.textContent='Automatic web operation refused: '+reason(e)+'. No completed result claimed.';}
@@ -219,7 +222,7 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
    for(const id of cap.searchBackends){const option=E('option',id);option.value=id;backend.append(option);}
    const type=mode.value;
    if(type==='search'&&!backend.value)throw Error('SEARCH_UNAVAILABLE');
-   const p=await call('preview',{data:{operation:type,resource:resource.value.trim(),backend:type==='search'?backend.value:null,render:type==='fetch'&&cap.jsRendering==='local_experimental'&&render.checked}});
+   const p=await call('preview',{data:{operation:type,resource:resource.value.trim(),backend:type==='search'?backend.value:null,render:type==='fetch'&&['local_experimental','browser_run_guarded'].includes(cap.jsRendering)&&render.checked}});
    if(ticket!==epoch)return;
    preview=p;showPlan(p);status.textContent='Review before contact; no public request has been dispatched.';
   }catch(e){if(ticket===epoch)status.textContent='Web preview refused: '+reason(e)+'. No external contact authorized.';}
