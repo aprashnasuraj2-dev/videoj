@@ -1,7 +1,7 @@
 // Guarded Cloudflare Browser Run retrieval candidate.
 // This is a separate Tier-A boundary. It does not replace SUTRA's stronger Node pinned-DNS/TLS reader.
 // Browser Run sessions are exact-host guardrailed; caller supplied JS, auth, cookies, writes and unrestricted proxying are not exposed.
-import {secretLikeDiscoveryInput} from '../../packages/sutra-research/provider-contract.js';
+import {admitPublicResearchUrl} from './public-url-policy.js';
 
 export const BROWSER_RUN_LIMITS=Object.freeze({
  keepAliveMs:10000,
@@ -15,22 +15,8 @@ export const BROWSER_RUN_LIMITS=Object.freeze({
 const FAIL=/^[A-Z_]{1,60}$/;
 const fail=code=>{throw Object.assign(Error('Browser Run retrieval refused: '+code),{code});};
 const utf8=new TextEncoder(),decoder=new TextDecoder('utf-8',{fatal:true});
-const blockedHost=host=>/(?:^|\.)(?:localhost|local|internal|lan|home|onion|test|invalid|example|arpa)$/.test(host);
-const ipv4=host=>/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host);
-const suspiciousQuery=value=>value.length>160||/^[A-Za-z0-9_-]{40,}$/.test(value)||secretLikeDiscoveryInput(value);
-
 export function admitBrowserRunUrl(raw){
- if(typeof raw!=='string'||!raw||raw.length>2048||/[\u0000-\u0020\u007f\\]/.test(raw)||secretLikeDiscoveryInput(raw))fail('BROWSER_URL');
- let u;try{u=new URL(raw);}catch{fail('BROWSER_URL');}
- const host=u.hostname.toLowerCase();
- if(u.protocol!=='https:'||u.username||u.password||u.port||!host||host.length>253||host.startsWith('[')||ipv4(host)||!host.includes('.')||host.endsWith('.')||blockedHost(host))fail('BROWSER_URL');
- if(!host.split('.').every(x=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(x)))fail('BROWSER_URL');
- if(u.searchParams.size>16)fail('BROWSER_URL');
- for(const [key,value] of u.searchParams){
-  if(!/^[A-Za-z0-9._~-]{1,80}$/.test(key)||suspiciousQuery(value))fail('BROWSER_URL');
- }
- u.hash='';
- return u.href;
+ try{return admitPublicResearchUrl(raw);}catch(e){fail('BROWSER_URL');}
 }
 
 export function browserRunConfigured(env={}){
