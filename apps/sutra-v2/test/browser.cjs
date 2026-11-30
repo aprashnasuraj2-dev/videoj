@@ -68,6 +68,9 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
    const hero=await pivot.locator('.pivot-mast').evaluate(el=>({width:el.clientWidth,scrollWidth:el.scrollWidth}));
    assert.ok(hero.scrollWidth<=hero.width+1,'Pivot hero overflow at '+width);
   }
+  await pivot.locator('.eh-nav-directory > summary').evaluate(el=>{if(!el.parentElement.open)el.click();});
+  await pivot.locator('#pivot-developer-route').click();
+  assert.equal(await pivot.locator('#pivot-core-explorer').evaluate(el=>el.open),true);
   assert.deepEqual(pivotErrors,[]);assert.deepEqual(pivotExternal,[]);
   await pivot.close();
 

@@ -229,11 +229,12 @@ test('built local Core contract matches the existing browser runtime and execute
  const api=await import(pathToFileURL(resolve(app,'dist/knowledge-runtime.js')).href);
  const contract=JSON.parse(await readFile(resolve(app,'dist/sutra-core-contract.json'),'utf8'));
  assert.deepEqual(contract,api.coreContract);assert.equal(contract.profile,'sutra-core/v1');
+ assert.equal(await readFile(resolve(app,'dist/knowledge-runtime.d.ts'),'utf8'),await readFile(resolve(app,'../../packages/sutra-knowledge/public-core.d.ts'),'utf8'));
  const graphText=JSON.stringify({schemaVersion:1,nodes:[{id:'x',kind:'input',value:'4',dimension:[0,0,0],basis:'synthetic declared input'}]});
  const result=await api.executeCore(JSON.stringify({profile:contract.profile,operation:'evaluate_graph',input:{graphText}}));
  assert.equal(result.status,'completed');assert.equal(result.result.report.receipts[0].outcome.value,'4/1');assert.equal(result.authority,'NONE');
  const headers=await readFile(resolve(app,'dist/_headers'),'utf8');
- for(const route of ['/knowledge-runtime.js','/sutra-core-contract.json']){
+ for(const route of ['/knowledge-runtime.js','/sutra-core-contract.json','/knowledge-runtime.d.ts']){
   const block=headers.trim().split(/\r?\n\r?\n/).find(x=>x.startsWith(route+'\n'));
   assert.ok(block?.includes('Access-Control-Allow-Origin: *'));
  }

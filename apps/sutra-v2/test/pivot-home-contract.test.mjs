@@ -64,3 +64,12 @@ test('developer samples execute all eighteen existing operations, including educ
  }
  await assert.rejects(()=>buildCoreSample('fetch'),/CORE_SAMPLE_OPERATION/);
 });
+
+import {workspaceCommands,workspaceGroups} from '../src/event-horizon/workspace-navigation.js';
+test('seven product areas reuse every existing workspace view and one developer console',()=>{
+ const ids=['runtime','composition','knowledge','computation','atlas','batch','proof','designer','scenarios','archive','notebook'];
+ const commands=workspaceCommands(ids.map(id=>({id,name:id})));
+ assert.equal(commands.length,ids.length);assert.equal(new Set(commands.map(c=>c.id)).size,ids.length);
+ assert.deepEqual(workspaceGroups.map(g=>g.name),['Explore','Investigate','Experiment','Compare','Connect','Library']);
+ assert.match(read('../src/pivot-home.js'),/Developer Studio/);assert.match(read('../src/pivot-home.js'),/focusTarget\(studio\)/);
+});

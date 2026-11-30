@@ -69,14 +69,21 @@ export function mountPivotHome(root){
  const developer=E('aside',undefined,'pivot-developer');
  const devCopy=E('div');devCopy.append(E('p','FOR DEVELOPERS','pivot-kicker'),E('h3','Build on the open web'),E('p','Inspect the published agent network and existing runtime. The candidate local Core contract exposes bounded deterministic operations. Public release qualification is tracked in the pivot checklist.'));
  const links=E('div',undefined,'pivot-dev-links');
- for(const [label,href] of [['Agent manifest','./agents/agent-manifest.json'],['Browser runtime','./runtime.js'],['Core contract','./sutra-core-contract.json'],['Source & pivot checklist','https://github.com/aprashnasuraj2-dev/videoj/blob/main/docs/sutra-v2/PIVOT-CHECKLIST.md']]){
+ for(const [label,href] of [['Agent manifest','./agents/agent-manifest.json'],['Browser runtime','./runtime.js'],['Core contract','./sutra-core-contract.json'],['TypeScript SDK declarations','./knowledge-runtime.d.ts'],['Source & pivot checklist','https://github.com/aprashnasuraj2-dev/videoj/blob/main/docs/sutra-v2/PIVOT-CHECKLIST.md']]){
   const a=E('a',label);a.href=href;links.append(a);
  }
  const atlas=E('button','Open Agent Atlas','pivot-dev-button');atlas.type='button';atlas.addEventListener('click',()=>{if(!openView(root,'atlas','eh-atlas'))status.textContent='Agent Atlas is not available in this build.';});
  links.append(atlas);developer.append(devCopy,links);
  // Keep the real objective and primary actions ahead of the capability directory.
  // The directory remains available in every workspace mode.
- section.append(diagram(),grid);const journey=mountPivotJourney(section);section.append(developer);mountCoreExplorer(section);section.append(status);root.append(section);
+ section.append(diagram(),grid);const journey=mountPivotJourney(section);section.append(developer);const studio=mountCoreExplorer(section);section.append(status);root.append(section);
+ // Existing workspace directory's seventh product area is this same console.
+ const nav=root.querySelector('.eh-nav-directory');
+ if(nav){
+  const group=E('div',undefined,'eh-nav-group');group.append(E('span','Developer Studio','eh-nav-label'));
+  const button=E('button','Open Core console');button.type='button';button.id='pivot-developer-route';button.addEventListener('click',()=>focusTarget(studio));
+  group.append(button);nav.querySelector('.eh-nav-groups')?.append(group);
+ }
  const shortcut=E('a','Capabilities & developers','pivot-directory-link');shortcut.href='#pivot-capabilities';
  shortcut.addEventListener('click',event=>{event.preventDefault();focusTarget(section);});
  root.querySelector('.orb-entry-actions')?.append(shortcut);

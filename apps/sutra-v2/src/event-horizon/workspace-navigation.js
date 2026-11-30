@@ -1,8 +1,11 @@
 // Navigation over existing registered workspace views, never an execution router.
 export const workspaceGroups=Object.freeze([
- Object.freeze({name:'Investigate',ids:Object.freeze(['runtime','composition','knowledge','notebook'])}),
- Object.freeze({name:'Compute & verify',ids:Object.freeze(['computation','batch','proof','scenarios'])}),
- Object.freeze({name:'Agentic web',ids:Object.freeze(['atlas','designer','archive'])})
+ Object.freeze({name:'Explore',ids:Object.freeze(['composition'])}),
+ Object.freeze({name:'Investigate',ids:Object.freeze(['runtime','knowledge'])}),
+ Object.freeze({name:'Experiment',ids:Object.freeze(['computation','batch'])}),
+ Object.freeze({name:'Compare',ids:Object.freeze(['scenarios','proof'])}),
+ Object.freeze({name:'Connect',ids:Object.freeze(['atlas','designer'])}),
+ Object.freeze({name:'Library',ids:Object.freeze(['notebook','archive'])})
 ]);
 const descriptions=Object.freeze({
  runtime:'Observe actual execution and recorded dependencies',

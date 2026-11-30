@@ -102,3 +102,9 @@ Existing eight operation IDs and their input/result shapes remain unchanged. Ten
 | verify_proof_capsule | verifyProofCapsule | Existing deterministic replay, not a general capsule or external source certification. |
 
 The shared sample modules reuse existing tests' synthetic fixtures. The browser developer console loads all 18 examples on demand. New source regressions compare actual returned results to each canonical function, reject stale pins and extra authority, compare all five reviewed pathways, verify host-held one-shot approval/refusal, and pass actual Core-produced capsule bytes to the independent Python verifier. The private workspace still holds execution and model credential authority; these operations do not change that boundary. The 18-operation candidate requires fresh checks.
+
+### SDK distribution and three-surface parity candidate
+
+The existing build now copies the exact Core TypeScript declarations to `knowledge-runtime.d.ts`, alongside the generated contract and stable JavaScript module. This is a candidate public build artifact, not npm publication or a deployed HTTPS assertion. CORS and ingress inventories admit exactly that declaration path, not a general text or arbitrary asset glob.
+
+The neutral browser integration takes six actual workspace-generated requests, one per capability family, and compares exact responses from the local console, a separate-origin direct module import and the existing read-only bridge action. It records actual UTF-8 request/result byte lengths and refuses oversized samples rather than relaxing bridge limits. The comparison proves local integration parity, not independent ownership or live provider qualification. The existing workspace directory groups the same views into Explore, Investigate, Experiment, Compare, Connect and Library, and adds a route to the single existing Developer Studio console. No new runtime or state store.

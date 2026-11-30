@@ -79,6 +79,7 @@ const types={'.html':'text/html','.js':'text/javascript','.json':'application/js
    await page.screenshot({path:path.join(screenshots,'orbit-pivot-journey-'+width+'.png')});
   }
   await page.locator('#pivot-core-explorer > summary').click();
+  const familyCases=new Map(),familyOperations=new Map([['compile_reviewed_pathway','Understand'],['challenge_claim','Challenge'],['plan_observations','Acquire'],['evaluate_graph','Compute'],['fork_investigation','Revise'],['replay_graph','Replay']]);
   for(const operation of await page.locator('#pivot-core-operation option').evaluateAll(options=>options.map(o=>o.value))){
    await page.locator('#pivot-core-operation').selectOption(operation);
    await page.locator('#pivot-core-load').click();
@@ -87,6 +88,11 @@ const types={'.html':'text/html','.js':'text/javascript','.json':'application/js
    await page.waitForFunction(()=>document.querySelector('#pivot-core-status').textContent.startsWith('Completed'));
    const result=JSON.parse(await page.locator('#pivot-core-response').inputValue());
    assert.equal(result.operation,operation);assert.equal(result.authority,'NONE');
+   if(familyOperations.has(operation)){
+    const requestText=await page.locator('#pivot-core-request').inputValue(),requestBytes=Buffer.byteLength(requestText),responseBytes=Buffer.byteLength(JSON.stringify(result));
+    assert.ok(requestBytes<=12000,operation+' exceeds bridge request budget');assert.ok(responseBytes<=48000,operation+' exceeds bridge response budget');
+    familyCases.set(familyOperations.get(operation),{operation,requestText,result,requestBytes,responseBytes});
+   }
    if(operation==='evaluate_graph')assert.equal(result.result.report.receipts.find(r=>r.id==='converted_value').outcome.value,'3/2');
    if(operation==='replay_graph')assert.equal(result.result,true);
   }
@@ -106,16 +112,20 @@ const types={'.html':'text/html','.js':'text/javascript','.json':'application/js
   await new Promise(r=>consumer.listen(0,'127.0.0.1',r));
   try{
    const other=await browser.newPage();await other.goto('http://127.0.0.1:'+consumer.address().port);
-   const receipt=await other.evaluate(async ({origin,artifact})=>{
+   assert.equal(familyCases.size,6);
+   const families=[...familyCases.entries()].map(([family,c])=>({family,...c}));
+   const receipt=await other.evaluate(async ({origin,artifact,families})=>{
     const {executeCore,coreContract}=await import(origin+'/knowledge-runtime.js');
     const {graphText,reportText}=artifact;
     const call=(operation,input)=>executeCore(JSON.stringify({profile:coreContract.profile,operation,input}));
     const a=await call('evaluate_graph',{graphText}),b=await call('replay_graph',{graphText,reportText});
-    return {a,b,noWorkspace:!document.querySelector('#sutra-orbit')};
-   },{origin,artifact});
+    const results=[];for(const c of families)results.push({family:c.family,result:await executeCore(c.requestText)});
+    return {a,b,results,noWorkspace:!document.querySelector('#sutra-orbit')};
+   },{origin,artifact,families});
    assert.equal(receipt.a.status,'completed');assert.equal(receipt.b.result,true);assert.equal(receipt.a.result.reportText,artifact.reportText);assert.equal(receipt.noWorkspace,true);
    // Actual cross-origin bridge handshake; no import of private action module into caller.
-   const bridged=await other.evaluate(async ({origin,graphText})=>{
+   assert.deepEqual(receipt.results,families.map(c=>({family:c.family,result:c.result})));
+   const bridged=await other.evaluate(async ({origin,graphText,families})=>{
     const frame=document.createElement('iframe'),protocol='nsdeploy-actions-v1';
     const port=await new Promise((resolve,reject)=>{
      const timeout=setTimeout(()=>reject(Error('Bridge readiness timeout')),10000);
@@ -127,10 +137,16 @@ const types={'.html':'text/html','.js':'text/javascript','.json':'application/js
     try{const catalog=await call({type:'catalog'}),requestText=JSON.stringify({profile:'sutra-core/v1',operation:'evaluate_graph',input:{graphText}});
      const evaluated=await call({type:'execute',name:'execute_core',requestId:'core-1',args:{requestText}});
      const invalid=await call({type:'execute',name:'execute_core',requestId:'core-2',args:{requestText:'{"invalid":true}'}});
-     return {catalog,evaluated,invalid};
+     const results=[];
+     // Same exact browser-produced requests, through the declared read-only action.
+     for(const c of families){const response=await call({type:'execute',name:'execute_core',requestId:'family-'+c.family,args:{requestText:c.requestText}});results.push({family:c.family,response});}
+     return {catalog,evaluated,invalid,results};
     }finally{port.close();frame.remove();}
-   },{origin,graphText:artifact.graphText});
-   assert.ok(bridged.catalog.ok);assert.ok(bridged.catalog.value.some(x=>x.name==='execute_core'&&x.effect==='read'));assert.ok(!bridged.catalog.value.some(x=>x.name==='read_workspace'));assert.ok(bridged.evaluated.ok);assert.deepEqual(bridged.evaluated.value,receipt.a);assert.equal(bridged.invalid.value.status,'refused');await other.close();
+   },{origin,graphText:artifact.graphText,families});
+   assert.ok(bridged.catalog.ok);assert.ok(bridged.catalog.value.some(x=>x.name==='execute_core'&&x.effect==='read'));assert.ok(!bridged.catalog.value.some(x=>x.name==='read_workspace'));assert.ok(bridged.evaluated.ok);assert.deepEqual(bridged.evaluated.value,receipt.a);assert.equal(bridged.invalid.value.status,'refused');
+   for(const [i,c] of families.entries()){const b=bridged.results[i];assert.equal(b.family,c.family);assert.equal(b.response.ok,true,c.family+' '+JSON.stringify(b.response));assert.deepEqual(b.response.value,c.result,c.family);}
+   fs.writeFileSync(path.join(screenshots,'orbit-pivot-core-family-parity.json'),JSON.stringify({families:families.map(c=>({family:c.family,operation:c.operation,requestBytes:c.requestBytes,responseBytes:c.responseBytes,workspaceSdkBridgeEqual:true})),noWorkspace:receipt.noWorkspace,qualification:'Two loopback origins, exact same declared inputs, local Core execution and read-only action transport; not independent deployment or provider adoption.'},null,2));
+   await other.close();
   }finally{await new Promise(r=>consumer.close(r));}
   assert.deepEqual(errors,[]);
   console.log('PASS public knowledge bridge operations challenge exact pinned artifacts, preview exact-parent revision impact, and refuse digest drift without workspace state.');
