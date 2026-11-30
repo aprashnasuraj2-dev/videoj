@@ -6,8 +6,9 @@ import {scanHtml} from './html-parser.js';
 import {parseUniqueJson} from '../sutra-consent/strict-json.js';
 import {pinnedPublicHttp} from './pinned-public-http.js';
 import {secretLike,digest,assertResearchAuthorization} from './research-session.js';
-import {ROBOTS_BYTES,robotsAllows} from './robots-policy.js';
-export {ROBOTS_BYTES,robotsAllows};
+import {ROBOTS_BYTES,robotsAllows as sharedRobotsAllows} from './robots-policy.js';
+// Preserve the original public API while sharing the implementation with Worker retrieval.
+export function robotsAllows(text,path){return sharedRobotsAllows(text,path);}
 const fail=code=>{throw Object.assign(Error('Research document refused: '+code),{code});};
 const DOCUMENT_BYTES=262144;
 const utf8=b=>new TextDecoder('utf-8',{fatal:true}).decode(b);
