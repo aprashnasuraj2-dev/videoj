@@ -69,7 +69,7 @@ test('robots policy fails closed before source contact on disallow, crawl-delay,
 test('robots 200 response requires an explicit text/plain media type',async()=>{
  let sourceCalls=0;
  await assert.rejects(retrieveWithWorkerFetch('https://www.example.org/report',{fetchImpl:async url=>{
-  if(String(url).endsWith('/robots.txt'))return new Response('User-agent: *\nAllow: /\n',{status:200});
+  if(String(url).endsWith('/robots.txt'))return new Response(new TextEncoder().encode('User-agent: *\nAllow: /\n'),{status:200});
   sourceCalls++;return html('<main>must not read</main>');
  }}),e=>e.code==='STATIC_ROBOTS_MEDIA');
  assert.equal(sourceCalls,0);
