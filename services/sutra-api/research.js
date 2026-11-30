@@ -217,7 +217,7 @@ export async function researchCapabilities(env={},origin='https://invalid.local'
   executionMode:'synchronous_worker',fullTextFetch:fetchEnabled,generalWeb,authority:'NONE',
   retrievalSecurity:fetchEnabled?Object.freeze({publicHttpsOnly:true,workerPublicInternetBoundary:staticEnabled,exactHostnameGuardrails:browserEnabled,crossOriginSubresources:false,callerJavascript:false,callerAuthentication:false,dnsIpPinning:false}):null,
   researchBudget:Object.freeze({dailySessions:limits.max,perClientDailySessions:limits.perClient,maxConcurrentSessions:limits.maxConcurrent,maxProviderFanout:WORKER_SEARCH_FANOUT}),
-  staticRetrievalBudget:staticEnabled?Object.freeze({maxBodyBytes:WORKER_FETCH_LIMITS.maxBodyBytes,maxRedirects:WORKER_FETCH_LIMITS.maxRedirects,maxDurationSeconds:Math.ceil(WORKER_FETCH_LIMITS.timeoutMs/1000)}):null,
+  staticRetrievalBudget:staticEnabled?Object.freeze({maxNetworkBytes:WORKER_FETCH_LIMITS.maxNetworkBytes,maxBodyBytes:WORKER_FETCH_LIMITS.maxBodyBytes,maxRobotsBytes:WORKER_FETCH_LIMITS.maxPolicyBytes,maxRedirects:WORKER_FETCH_LIMITS.maxRedirects,maxDurationSeconds:Math.ceil(WORKER_FETCH_LIMITS.timeoutMs/1000)}):null,
   browserBudget:browserEnabled?Object.freeze({dailyRetrievals:browserLimits.max,perClientDailyRetrievals:browserLimits.perClient,maxConcurrentRetrievals:browserLimits.maxConcurrent,minStartIntervalMs:browserLimits.minIntervalMs,maxScriptSeconds:Math.ceil(BROWSER_RUN_LIMITS.scriptTimeoutMs/1000)}):null,
   sessionToken:await hmacHex(secret,'sutra-research-session\0'+origin),
   qualification:(generalWeb?'Broad general-web discovery is configured; results are discovery candidates only.':'Only fixed public/scholarly discovery backends are configured; broad general-web search is not available.')+
