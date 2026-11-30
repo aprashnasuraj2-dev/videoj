@@ -190,5 +190,5 @@ test('public cross-site knowledge tools stay read-only, deterministic and backed
  assert.match(bridge,/effect:'read'/);assert.match(bridge,/callerOrigins:\['\*'\]/);
  assert.match(shared,/challengePortableKnowledge/);assert.match(shared,/previewPortableRevision/);assert.match(shared,/PIN_MISMATCH/);
  assert.doesNotMatch(shared,/localStorage|sessionStorage|document\.|__SUTRA_AGENT_ACTIONS__/);
- assert.ok(runtime.length>100);assert.match(runtime,/PORTABLE_KNOWLEDGE/);
+ assert.ok(runtime.length>50);assert.match(runtime,/\.\/assets\/portable-knowledge-operation-[A-Za-z0-9_-]+\.js/);
 });
