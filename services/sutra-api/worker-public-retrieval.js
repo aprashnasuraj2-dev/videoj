@@ -76,7 +76,7 @@ async function readRobotsFor(target,fetchImpl,signal){
   if(response.status===404||response.status===410){try{await response.body?.cancel();}catch{}return {status:response.status,text:'',bytes:0};}
   if(response.status!==200)fail('STATIC_ROBOTS_RESPONSE');
   const raw=(response.headers.get('content-type')??'').toLowerCase();
-  if(raw&&!raw.startsWith('text/plain'))fail('STATIC_ROBOTS_MEDIA');
+  if(!raw.startsWith('text/plain'))fail('STATIC_ROBOTS_MEDIA');
   const bytes=await boundedBody(response,signal,WORKER_FETCH_LIMITS.maxPolicyBytes);policyBytes=bytes.byteLength;
   let text;try{text=decoder.decode(bytes);}catch{fail('STATIC_ROBOTS_CHARSET');}
   return {status:200,text,bytes:policyBytes};
@@ -88,10 +88,10 @@ export async function retrieveWithWorkerFetch(raw,{fetchImpl=fetch,signal}={}){
  const combined=signal?AbortSignal.any([signal,timeout]):timeout;
  try{
   const robots=await readRobotsFor(requestedUrl,fetchImpl,combined);
-  const targetPath=new URL(requestedUrl).pathname+new URL(requestedUrl).search;
-  if(!robotsAllows(robots.text,targetPath))fail('STATIC_ROBOTS');
   for(;;){
    if(combined.aborted)fail(signal?.aborted?'CANCELLED':'STATIC_TIMEOUT');
+   const target=new URL(current),targetPath=target.pathname+target.search;
+   if(!robotsAllows(robots.text,targetPath))fail('STATIC_ROBOTS');
    response=await fetchImpl(current,{method:'GET',redirect:'manual',cache:'no-store',headers:{Accept:'text/html,application/xhtml+xml,text/plain,application/json;q=0.8'},signal:combined});
    if(!(response instanceof Response))fail('STATIC_RESPONSE');
    if(response.status>=300&&response.status<400){
