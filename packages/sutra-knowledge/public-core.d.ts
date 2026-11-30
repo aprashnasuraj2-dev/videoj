@@ -19,6 +19,16 @@ export interface CoreInputs {
  fork_investigation:{artifact:PortableInvestigation};
  replay_investigation:{artifact:PortableInvestigation};
  replay_graph:{graphText:string;reportText:string};
+ compile_reviewed_pathway:{pathway:'structured_table'|'template_rule'|'user_expression'|'document_extract'|'model_proposal';payloadText:string;payloadPin:Digest};
+ explain_investigation:{versionText:string;versionPin:Digest};
+ plan_clarifications:{versionText:string;versionPin:Digest;maxScenarios?:number;maxQuestions?:number};
+ plan_source_economics:{caseText:string;casePin:Digest;eventText:string;economicText:string;economicPin:Digest};
+ plan_robust_acquisition:{versionText:string;versionPin:Digest;gridText:string;gridPin:Digest;policyText:string;policyPin:Digest};
+ compare_scoped_quantities:{comparisonText:string};
+ export_evidence_revision:{versionText:string;versionPin:Digest;planText:string;planPin:Digest};
+ open_evidence_revision:{bundleText:string;snapshotPin:Digest;parentPin:Digest;planPin:Digest;childPin:Digest};
+ create_proof_capsule:{eventText:string};
+ verify_proof_capsule:{capsuleText:string;expectedDigest:Digest};
 }
 export type CoreOperation=keyof CoreInputs;
 export type CoreRequest<K extends CoreOperation=CoreOperation> = {[P in K]:{readonly profile:'sutra-core/v1';readonly operation:P;readonly input:CoreInputs[P]}}[K];
@@ -53,6 +63,16 @@ export interface CoreOutputs {
  fork_investigation:{readonly profile:'sutra-portable-fork/v1';readonly parentDigest:Digest;readonly childDigest:Digest;readonly artifact:PortableInvestigation;readonly decisionAuthority:Authority};
  replay_investigation:JsonObject & {readonly profile:'sutra-portable-replay/v1';readonly decisionAuthority:Authority};
  replay_graph:boolean;
+ compile_reviewed_pathway:JsonObject & {readonly contractPin:Digest;readonly proposalDigest:Digest;readonly decisionAuthority:Authority};
+ explain_investigation:JsonObject & {readonly versionDigest:Digest;readonly decisionAuthority:Authority};
+ plan_clarifications:JsonObject & {readonly versionDigest:Digest;readonly decisionAuthority:Authority};
+ plan_source_economics:JsonObject & {readonly version:'sutra-source-economics/v1'};
+ plan_robust_acquisition:JsonObject & {readonly decisionAuthority:Authority};
+ compare_scoped_quantities:JsonObject & {readonly graphText:string;readonly reportText:string};
+ export_evidence_revision:JsonObject & {readonly bundleText:string|null;readonly snapshotPin:Digest|null;readonly portable:boolean};
+ open_evidence_revision:JsonObject;
+ create_proof_capsule:{readonly format:'sutra-proof-capsule/v1';readonly capsuleText:string;readonly expectedDigest:Digest;readonly payloadDigest:Digest;readonly historyDigest:Digest};
+ verify_proof_capsule:JsonObject & {readonly status:'VERIFIED'|'REFUSED'};
 }
 export type CoreCompleted<K extends CoreOperation=CoreOperation> = {[P in K]:{readonly profile:'sutra-core-result/v1';readonly status:'completed';readonly operation:P;readonly result:CoreOutputs[P];readonly authority:Authority}}[K];
 export interface CoreRefused {
@@ -61,6 +81,7 @@ export interface CoreRefused {
 }
 export type CoreResponse=CoreCompleted|CoreRefused;
 export interface CoreDescriptor {
+ readonly id:CoreOperation;readonly permission:Authority;readonly provenance:string;readonly compatibility:string;readonly limits:JsonObject;
  readonly family:CapabilityFamily;readonly input:JsonObject;readonly outputSchema:JsonObject;readonly output:string;
  readonly scope:string;readonly execution:'deterministic-local';readonly authority:Authority;
 }

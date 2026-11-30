@@ -14,6 +14,8 @@ export async function buildCoreSample(operation){
   if(r.status!=='completed')throw Error('CORE_SAMPLE_COMPUTE');
   return request(operation,{graphText,reportText:r.result.reportText});
  }
+ const extension=await import('../../../packages/sutra-knowledge/examples/core-extended-samples.mjs');
+ if(extension.extendedOperations.includes(operation))return request(operation,await extension.extendedSample(operation));
  const {publicResearchVersion}=await import('../../../packages/sutra-knowledge/examples/public-research-journeys.mjs');
  const v=await publicResearchVersion('engineering',false),a=artifact(v);
  if(operation==='triage_reviewed'){

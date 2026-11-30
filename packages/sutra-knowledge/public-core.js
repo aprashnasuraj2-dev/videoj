@@ -3,6 +3,14 @@
 import {parseUniqueJson} from '../sutra-consent/strict-json.js';
 import {createVerifier,replayReport} from './index.js';
 import {evaluateFrontier} from './frontier.js';
+import {sealAndCompileSemanticPathway} from './semantic-pathway-sealing.js';
+import {renderInvestigationRoundtrip} from './controlled-roundtrip.js';
+import {planInvestigationClarifications} from './clarification-plan.js';
+import {sourceEconomicsExport} from './source-economics.js';
+import {planRobustAcquisition} from './robust-acquisition.js';
+import {compareScopedQuantities} from './scope.js';
+import {exportEvidenceRevision,openEvidenceRevision} from './evidence-revision-transaction.js';
+import {createProofCapsule,verifyProofCapsule} from './proof-capsule.js';
 import {triageReviewedInterpretations} from './semantic-triage.js';
 import {replayPortableKnowledge,challengePortableKnowledge,previewPortableRevision,forkPortableKnowledge} from './portable-knowledge-operation.js';
 
@@ -37,7 +45,20 @@ const resultSchemas={
  preview_revision:shape({profile:constant('sutra-portable-revision-preview/v1'),domain:str,parentDigest:pin,childDigest:pin,change:nullableString,sourceChanges:records,bindingChanges:records,candidates:records,triage:record,affectedDependencyNodes:strings,nextReview:strings,missing:records,decisionAuthority:none,qualification}),
  fork_investigation:shape({profile:constant('sutra-portable-fork/v1'),parentDigest:pin,childDigest:pin,artifact,decisionAuthority:none}),
  replay_investigation:shape({profile:constant('sutra-portable-replay/v1'),domain:str,title:str,versionDigest:pin,previousDigest:{oneOf:[pin,{type:'null'}]},triage:record,candidates:records,decisionAuthority:none,qualification}),
- replay_graph:boolean
+ replay_graph:boolean,
+ compile_reviewed_pathway:shape({version:constant('sutra-semantic-pathway-sealing/v1'),pathway:str,contractText:str,contractPin:pin,mode:str,operator:str,roles:record,expression:str,semanticSignature:str,proposalDigest:pin,targetStatus:str,pathwayProvenance:{enum:['UNTRUSTED_MODEL_PROPOSAL','CALLER_SUPPLIED_REVIEW_INPUT']},decisionAuthority:none}),
+ explain_investigation:shape({version:constant('sutra-controlled-roundtrip/v1'),versionDigest:pin,originalQuestion:str,candidates:records,differences:records,triage:str,decisionAuthority:none,qualification}),
+ plan_clarifications:shape({version:constant('sutra-clarification-plan/v1'),versionDigest:pin,triage:str,budget:record,reviewClasses:records,materialPairs:records,questions:records,uncoveredMaterialPairs:records,unresolved:records,agreementNotProven:records,reviewState:str,counts:record,witnessSearch:record,optimization:str,decisionAuthority:none,qualification}),
+ plan_source_economics:shape({version:constant('sutra-source-economics/v1'),caseText:str,eventText:str,economicText:str,caseDigest:pin,eventDigest:pin,economicDigest:pin,costUnit:str,initiallyAcquired:strings,availableObservationIds:strings,survivingWorlds:strings,result:record,comparison:record,qualification}),
+ plan_robust_acquisition:{oneOf:[
+ shape({version:constant('sutra-robust-acquisition/v1'),versionDigest:pin,gridDigest:pin,policyDigest:pin,status:constant('UNRESOLVED_OR_EXCESSIVE_GRID'),coverage:record,decisionAuthority:none,qualification}),
+ shape({version:constant('sutra-robust-acquisition/v1'),versionDigest:pin,gridDigest:pin,policyDigest:pin,status:constant('FINITE_DECLARED_POLICY'),coverage:record,costUnit:str,exposureUnit:str,exposureBudget:count,cells:records,availableActions:records,plan:record,noObservation:record,perfectInformationLowerBound:count,worstCaseImprovement:count,statesEvaluated:count,decisionAuthority:none,qualification})
+ ]},
+ compare_scoped_quantities:shape({status:{enum:['equal_declared_quantities','different_declared_quantities','incomparable_declared_scope']},differences:strings,left:outcome,right:outcome,graphText:str,reportText:str,report:record}),
+ export_evidence_revision:shape({revision:record,bundleText:nullableString,byteLength:count,portable:boolean,snapshotPin:{oneOf:[pin,{type:'null'}]},planDigest:pin}),
+ open_evidence_revision:shape({ancestor:record,planText:str,planPin:pin,exported:record}),
+ create_proof_capsule:shape({capsuleText:str,expectedDigest:pin,payloadDigest:pin,historyDigest:pin,format:constant('sutra-proof-capsule/v1')}),
+ verify_proof_capsule:{oneOf:[shape({status:constant('REFUSED'),reason:str}),shape({status:constant('VERIFIED'),capsuleDigest:pin,payloadDigest:pin,caseDigest:pin,historyDigest:pin,result:record,qualification})]}
 };
 const op=(family,input,scope,output)=>({family,input,scope,output,execution:'deterministic-local',authority:'NONE'});
 const operations={
@@ -48,9 +69,24 @@ const operations={
  preview_revision:op('Revise',shape({parent:artifact,child:artifact}),'Preview exact-parent revision impact without adopting it.','sutra-portable-revision-preview/v1'),
  fork_investigation:op('Revise',shape({artifact}),'Return a replayable child; parent remains unchanged; no adoption or publication.','sutra-portable-fork/v1'),
  replay_investigation:op('Replay',shape({artifact}),'Reproduce supported reviewed investigation from supplied pinned bytes; no source-truth assertion.','sutra-portable-replay/v1'),
- replay_graph:op('Replay',shape({graphText:str,reportText:str}),'Recompute exact quantity receipt and compare with caller-supplied report; matching is not independent empirical verification.','boolean')
+ replay_graph:op('Replay',shape({graphText:str,reportText:str}),'Recompute exact quantity receipt and compare with caller-supplied report; matching is not independent empirical verification.','boolean'),
+ compile_reviewed_pathway:op('Understand',shape({pathway:{enum:['structured_table','template_rule','user_expression','document_extract','model_proposal']},payloadText:str,payloadPin:pin}),'Seal reviewed evidence and compile a closed proposal. Model proposals remain untrusted; no model invocation or host approval.','sutra-semantic-pathway-sealing/v1'),
+ explain_investigation:op('Understand',shape({versionText:str,versionPin:pin}),'Reconstruct controlled language from a pinned reviewed investigation, not an equivalence oracle.','sutra-controlled-roundtrip/v1'),
+ plan_clarifications:op('Acquire',shape({versionText:str,versionPin:pin,maxScenarios:{type:'integer',minimum:1,maximum:8},maxQuestions:{type:'integer',minimum:1,maximum:13}},['versionText','versionPin']),'Rank questions over declared alternatives; neither answers nor evidence are acquired.','sutra-clarification-plan/v1'),
+ plan_source_economics:op('Acquire',shape({caseText:str,casePin:pin,eventText:str,economicText:str,economicPin:pin}),'Calculate finite declared shared-source and field-read cost policy; no spending or acquisition.','sutra-source-economics/v1'),
+ plan_robust_acquisition:op('Acquire',shape({versionText:str,versionPin:pin,gridText:str,gridPin:pin,policyText:str,policyPin:pin}),'Bounded finite-world minimax loss/cost/exposure policy including failed observations; no real evidence contact.','sutra-robust-acquisition/v1'),
+ compare_scoped_quantities:op('Compute',shape({comparisonText:str}),'Exact SI conversion and declared quantity-kind, condition and reference-frame compatibility.','scoped quantity comparison'),
+ export_evidence_revision:op('Revise',shape({versionText:str,versionPin:pin,planText:str,planPin:pin}),'Propose atomic correction or withdrawal with explicit replacement spans; export replayable transaction only within bounds. No adoption.','sutra-evidence-revision-transaction/v1 export'),
+ open_evidence_revision:op('Replay',shape({bundleText:str,snapshotPin:pin,parentPin:pin,planPin:pin,childPin:pin}),'Recompute exact transaction against independently supplied pins; import grants no permissions or adoption.','sutra-evidence-revision-transaction/v1 replay'),
+ create_proof_capsule:op('Replay',shape({eventText:str}),'Export the existing synthetic debugger capsule as exact UTF-8 JSON text and separate digest. Not a universal investigation format.','sutra-proof-capsule/v1'),
+ verify_proof_capsule:op('Replay',shape({capsuleText:str,expectedDigest:pin}),'Recompute an existing debugger capsule against a separately retained digest; no freshness or empirical truth.','sutra-proof-capsule/v1 verification')
 };
-for(const [name,definition] of Object.entries(operations))definition.outputSchema=resultSchemas[name];
+for(const [name,definition] of Object.entries(operations)){
+ definition.id=name;definition.outputSchema=resultSchemas[name];
+ definition.permission='NONE';definition.provenance='CALLER_SUPPLIED_DECLARATIONS_AND_CANONICAL_LOCAL_REPLAY';
+ definition.compatibility='sutra-core/v1 additive operation catalog; existing operation inputs and results unchanged';
+ definition.limits={requestBytes:MAX_BYTES,requestDepth:MAX_DEPTH,inner:'Canonical kernel-specific admission, numeric and output limits; bridge caps are tighter.'};
+}
 const refusalCodes=['REQUEST_LIMIT','REQUEST_SCHEMA','REQUEST_JSON','INPUT_SCHEMA','KERNEL_REFUSED'];
 const responseSchema={
  $schema:'https://json-schema.org/draft/2020-12/schema',
@@ -106,6 +142,22 @@ export async function executeCore(requestText){
    case 'fork_investigation':result=await forkPortableKnowledge(input.artifact);break;
    case 'replay_investigation':result=await replayPortableKnowledge(input.artifact);break;
    case 'replay_graph':result=await replayReport(input.graphText,input.reportText);break;
+   case 'compile_reviewed_pathway':result=await sealAndCompileSemanticPathway(input);break;
+   case 'explain_investigation':result=await renderInvestigationRoundtrip(input.versionText,input.versionPin);break;
+   case 'plan_clarifications':result=await planInvestigationClarifications(input.versionText,input.versionPin,{maxScenarios:input.maxScenarios??8,maxQuestions:input.maxQuestions??3});break;
+   case 'plan_source_economics':result=await sourceEconomicsExport(input.caseText,input.casePin,input.eventText,input.economicText,input.economicPin);break;
+   case 'plan_robust_acquisition':result=await planRobustAcquisition(input.versionText,input.versionPin,input.gridText,input.gridPin,input.policyText,input.policyPin);break;
+   case 'compare_scoped_quantities':result=await compareScopedQuantities(input.comparisonText);break;
+   case 'export_evidence_revision':result=await exportEvidenceRevision(input.versionText,input.versionPin,input.planText,input.planPin);break;
+   case 'open_evidence_revision':result=await openEvidenceRevision(input.bundleText,input.snapshotPin,input.parentPin,input.planPin,input.childPin);break;
+   case 'create_proof_capsule':{
+    const c=await createProofCapsule(input.eventText);
+    result={format:'sutra-proof-capsule/v1',capsuleText:new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(c.bytes),expectedDigest:c.expectedDigest,payloadDigest:c.payloadDigest,historyDigest:c.historyDigest};break;
+   }
+   case 'verify_proof_capsule':{
+    if(/[\ud800-\udfff]/u.test(input.capsuleText))return refusal(operation,'INPUT_SCHEMA');
+    result=await verifyProofCapsule(new TextEncoder().encode(input.capsuleText),input.expectedDigest);break;
+   }
    default:return refusal(null,'REQUEST_SCHEMA');
   }
   return freeze({profile:'sutra-core-result/v1',status:'completed',operation,result,authority:'NONE'});

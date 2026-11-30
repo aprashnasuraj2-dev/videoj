@@ -53,7 +53,7 @@ test('guided local graph/report import refuses tampering, duplicate keys and aut
 
 import {buildCoreSample} from '../src/pivot-core-explorer.js';
 import {coreContract} from '../../../packages/sutra-knowledge/public-core.js';
-test('developer samples execute all eight existing operations, including education and research fixtures',async()=>{
+test('developer samples execute all eighteen existing operations, including education and research fixtures',async()=>{
  for(const operation of Object.keys(coreContract.operations)){
   const response=await executeCore(await buildCoreSample(operation));
   assert.equal(response.status,'completed',operation+' '+JSON.stringify(response));

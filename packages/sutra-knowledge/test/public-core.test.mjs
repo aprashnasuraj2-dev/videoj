@@ -38,8 +38,8 @@ const graphText=JSON.stringify({schemaVersion:1,nodes:[
 ]});
 const artifact=(v,change)=>({profile:PORTABLE_INVESTIGATION_PROFILE,domain:'finance',title:'Public finance fixture',versionText:v.versionText,versionDigest:v.digest,qualification:'Fixture, not source truth.',...(change?{change}:{})});
 
-test('closed immutable contract advertises six families and eight canonical local operations',()=>{
- assert.equal(Object.keys(coreContract.operations).length,8);
+test('closed immutable contract advertises six families and eighteen canonical local operations',()=>{
+ assert.equal(Object.keys(coreContract.operations).length,18);
  assert.equal(new Set(Object.values(coreContract.operations).map(o=>o.family)).size,6);
  assert.ok(Object.isFrozen(coreContract.operations.evaluate_graph.input.properties.graphText));
  assert.ok(Object.values(coreContract.operations).every(o=>o.authority==='NONE'&&o.execution==='deterministic-local'));
@@ -120,4 +120,43 @@ test('advertised frontier output schema covers zero-cost, unresolved and impossi
  const impossible=JSON.parse(frontierCase());impossible.observations=[];
  const r=await call('plan_observations',{frontierText:JSON.stringify(impossible)});
  assert.equal(r.status,'insufficient_observations');assert.equal(r.witness.length,2);assert.equal(r.plan,null);
+});
+
+import {extendedOperations,extendedSample} from '../examples/core-extended-samples.mjs';
+import {sealAndCompileSemanticPathway} from '../semantic-pathway-sealing.js';
+import {renderInvestigationRoundtrip} from '../controlled-roundtrip.js';
+import {planInvestigationClarifications} from '../clarification-plan.js';
+import {sourceEconomicsExport} from '../source-economics.js';
+import {planRobustAcquisition} from '../robust-acquisition.js';
+import {compareScopedQuantities} from '../scope.js';
+import {exportEvidenceRevision,openEvidenceRevision} from '../evidence-revision-transaction.js';
+import {verifyProofCapsule,createProofCapsule} from '../proof-capsule.js';
+test('extended Core routes match the canonical engines and describe actual output',async()=>{
+ const direct={
+  compile_reviewed_pathway:i=>sealAndCompileSemanticPathway(i),
+  explain_investigation:i=>renderInvestigationRoundtrip(i.versionText,i.versionPin),
+  plan_clarifications:i=>planInvestigationClarifications(i.versionText,i.versionPin),
+  plan_source_economics:i=>sourceEconomicsExport(i.caseText,i.casePin,i.eventText,i.economicText,i.economicPin),
+  plan_robust_acquisition:i=>planRobustAcquisition(i.versionText,i.versionPin,i.gridText,i.gridPin,i.policyText,i.policyPin),
+  compare_scoped_quantities:i=>compareScopedQuantities(i.comparisonText),
+  export_evidence_revision:i=>exportEvidenceRevision(i.versionText,i.versionPin,i.planText,i.planPin),
+  open_evidence_revision:i=>openEvidenceRevision(i.bundleText,i.snapshotPin,i.parentPin,i.planPin,i.childPin),
+  create_proof_capsule:async i=>{const c=await createProofCapsule(i.eventText);return {format:'sutra-proof-capsule/v1',capsuleText:new TextDecoder().decode(c.bytes),expectedDigest:c.expectedDigest,payloadDigest:c.payloadDigest,historyDigest:c.historyDigest};},
+  verify_proof_capsule:i=>verifyProofCapsule(new TextEncoder().encode(i.capsuleText),i.expectedDigest)
+ };
+ for(const name of extendedOperations){
+  const input=await extendedSample(name),r=await call(name,input);assert.deepEqual(r,await direct[name](input),name);
+  assert.equal(coreContract.operations[name].id,name);assert.equal(coreContract.operations[name].permission,'NONE');
+  const bad=await executeCore(request(name,{...input,authority:'ALL'}));assert.equal(bad.code,'INPUT_SCHEMA');
+ }
+});
+test('extended operations reject stale pins, preserve untrusted status and refuse tampered capsule',async()=>{
+ const model=await extendedSample('compile_reviewed_pathway'),r=await call('compile_reviewed_pathway',model);
+ assert.equal(r.pathwayProvenance,'UNTRUSTED_MODEL_PROPOSAL');assert.equal(r.decisionAuthority,'NONE');
+ const badPin='sha256:'+'0'.repeat(64);
+ for(const [name,key] of [['compile_reviewed_pathway','payloadPin'],['explain_investigation','versionPin'],['plan_clarifications','versionPin'],['plan_source_economics','economicPin'],['plan_robust_acquisition','policyPin'],['export_evidence_revision','planPin'],['open_evidence_revision','childPin']]){
+  const input=await extendedSample(name);assert.equal((await executeCore(request(name,{...input,[key]:badPin}))).code,'KERNEL_REFUSED',name);
+ }
+ const cap=await extendedSample('verify_proof_capsule');assert.equal((await call('verify_proof_capsule',{...cap,capsuleText:cap.capsuleText+' '})).reason,'PIN_MISMATCH');
+ const scope=await call('compare_scoped_quantities',{comparisonText:(await import('../examples/scopes.mjs')).scopeFixture('torque_energy')});assert.equal(scope.status,'incomparable_declared_scope');
 });

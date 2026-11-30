@@ -79,7 +79,7 @@ const types={'.html':'text/html','.js':'text/javascript','.json':'application/js
    await page.screenshot({path:path.join(screenshots,'orbit-pivot-journey-'+width+'.png')});
   }
   await page.locator('#pivot-core-explorer > summary').click();
-  for(const operation of ['triage_reviewed','challenge_claim','plan_observations','evaluate_graph','preview_revision','fork_investigation','replay_investigation','replay_graph']){
+  for(const operation of await page.locator('#pivot-core-operation option').evaluateAll(options=>options.map(o=>o.value))){
    await page.locator('#pivot-core-operation').selectOption(operation);
    await page.locator('#pivot-core-load').click();
    await page.waitForFunction(()=>document.querySelector('#pivot-core-status').textContent.includes('request ready'));
