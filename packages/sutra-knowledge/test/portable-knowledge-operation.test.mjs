@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {publicResearchVersion} from '../examples/public-research-journeys.mjs';
-import {replayPortableKnowledge,challengePortableKnowledge,previewPortableRevision,PORTABLE_INVESTIGATION_PROFILE} from '../portable-knowledge-operation.js';
+import {replayPortableKnowledge,challengePortableKnowledge,previewPortableRevision,forkPortableKnowledge,PORTABLE_INVESTIGATION_PROFILE} from '../portable-knowledge-operation.js';
 
 const artifact=(domain,v,change)=>({profile:PORTABLE_INVESTIGATION_PROFILE,domain,title:domain+' public investigation',versionText:v.versionText,versionDigest:v.digest,qualification:'Reviewed public numerical transcription fixture; not source truth.',...(change?{change}:{})});
 test('finance portable investigation replays and challenge finds or exhaustively reports distinguishing search',async()=>{
@@ -23,4 +23,19 @@ test('engineering revision changes the admitted observation path and remains exa
  assert.equal(impact.triage.after,'DIVERGENT_CONDITIONAL_OUTCOMES');assert.ok(impact.nextReview.length>=1);
  const wrong=await publicResearchVersion('finance',true,base.digest);
  await assert.rejects(()=>previewPortableRevision(artifact('engineering',base),artifact('finance',wrong)),/PORTABLE_KNOWLEDGE_DOMAIN/);
+});
+
+test('portable fork seals a distinct exact-parent child and replays without changing admitted outcomes',async()=>{
+ const base=await publicResearchVersion('finance',false),parent=artifact('finance',base);
+ const before=JSON.stringify(parent),fork=await forkPortableKnowledge(parent);
+ assert.equal(JSON.stringify(parent),before);
+ assert.equal(fork.parentDigest,base.digest);
+ assert.notEqual(fork.childDigest,base.digest);
+ const child=await replayPortableKnowledge(fork.artifact),original=await replayPortableKnowledge(parent);
+ assert.equal(child.previousDigest,base.digest);
+ assert.deepEqual(child.candidates,original.candidates);
+ assert.equal(child.triage,original.triage);
+ assert.equal(fork.decisionAuthority,'NONE');
+ await assert.rejects(()=>forkPortableKnowledge({...parent,versionDigest:'sha256:'+'0'.repeat(64)}),/PORTABLE_KNOWLEDGE_PIN/);
+ await assert.rejects(()=>forkPortableKnowledge({...parent,profile:'sutra-portable-investigation/v1'}),/PORTABLE_KNOWLEDGE_IDENTITY/);
 });
