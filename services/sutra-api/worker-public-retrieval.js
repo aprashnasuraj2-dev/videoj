@@ -3,11 +3,14 @@
 import {scanHtmlCore} from '../../packages/sutra-research/html-parser-core.js';
 import {secretLikeDiscoveryInput} from '../../packages/sutra-research/provider-contract.js';
 import {admitPublicResearchUrl} from './public-url-policy.js';
+import {ROBOTS_BYTES,robotsAllows} from '../../packages/sutra-research/robots-policy.js';
 
 export const WORKER_FETCH_LIMITS=Object.freeze({
  timeoutMs:8000,
  maxRedirects:2,
  maxBodyBytes:768*1024,
+ maxPolicyBytes:ROBOTS_BYTES,
+ maxNetworkBytes:768*1024+ROBOTS_BYTES,
  maxExtractedChars:120000,
  maxLinks:40
 });
@@ -31,10 +34,10 @@ function mimeOf(response){
  return type;
 }
 
-async function boundedBody(response,signal){
+async function boundedBody(response,signal,maxBytes=WORKER_FETCH_LIMITS.maxBodyBytes){
  const declared=response.headers.get('content-length');
  if(declared!==null){
-  const n=Number(declared);if(!Number.isSafeInteger(n)||n<0||n>WORKER_FETCH_LIMITS.maxBodyBytes)fail('STATIC_BODY_LIMIT');
+  const n=Number(declared);if(!Number.isSafeInteger(n)||n<0||n>maxBytes)fail('STATIC_BODY_LIMIT');
  }
  if(!response.body)fail('STATIC_BODY');
  const reader=response.body.getReader(),parts=[];let total=0;
@@ -44,7 +47,7 @@ async function boundedBody(response,signal){
    const {done,value}=await reader.read();if(done)break;
    if(!(value instanceof Uint8Array))fail('STATIC_BODY');
    total+=value.byteLength;
-   if(total>WORKER_FETCH_LIMITS.maxBodyBytes){await reader.cancel();fail('STATIC_BODY_LIMIT');}
+   if(total>maxBytes){await reader.cancel();fail('STATIC_BODY_LIMIT');}
    parts.push(value);
   }
  }finally{reader.releaseLock?.();}
@@ -57,11 +60,36 @@ function normalizePlain(value){
  return {text,links:[],metadata:Object.freeze({})};
 }
 
+async function readRobotsFor(target,fetchImpl,signal){
+ const origin=new URL(target).origin;let current=new URL('/robots.txt',origin).href,redirects=0,policyBytes=0;
+ for(;;){
+  const response=await fetchImpl(current,{method:'GET',redirect:'manual',cache:'no-store',headers:{Accept:'text/plain'},signal});
+  if(!(response instanceof Response))fail('STATIC_ROBOTS_RESPONSE');
+  if(response.status>=300&&response.status<400){
+   if(redirects++>=WORKER_FETCH_LIMITS.maxRedirects)fail('STATIC_ROBOTS_REDIRECT_LIMIT');
+   const location=response.headers.get('location');if(!location)fail('STATIC_ROBOTS_REDIRECT');
+   const next=admitPublicResearchUrl(new URL(location,current).href);
+   if(new URL(next).origin!==origin)fail('STATIC_ROBOTS_REDIRECT_SCOPE');
+   try{await response.body?.cancel();}catch{}
+   current=next;continue;
+  }
+  if(response.status===404||response.status===410){try{await response.body?.cancel();}catch{}return {status:response.status,text:'',bytes:0};}
+  if(response.status!==200)fail('STATIC_ROBOTS_RESPONSE');
+  const raw=(response.headers.get('content-type')??'').toLowerCase();
+  if(raw&&!raw.startsWith('text/plain'))fail('STATIC_ROBOTS_MEDIA');
+  const bytes=await boundedBody(response,signal,WORKER_FETCH_LIMITS.maxPolicyBytes);policyBytes=bytes.byteLength;
+  let text;try{text=decoder.decode(bytes);}catch{fail('STATIC_ROBOTS_CHARSET');}
+  return {status:200,text,bytes:policyBytes};
+ }
+}
 export async function retrieveWithWorkerFetch(raw,{fetchImpl=fetch,signal}={}){
  const requestedUrl=admitPublicResearchUrl(raw);let current=requestedUrl,response=null,redirects=0;
  const timeout=AbortSignal.timeout(WORKER_FETCH_LIMITS.timeoutMs);
  const combined=signal?AbortSignal.any([signal,timeout]):timeout;
  try{
+  const robots=await readRobotsFor(requestedUrl,fetchImpl,combined);
+  const targetPath=new URL(requestedUrl).pathname+new URL(requestedUrl).search;
+  if(!robotsAllows(robots.text,targetPath))fail('STATIC_ROBOTS');
   for(;;){
    if(combined.aborted)fail(signal?.aborted?'CANCELLED':'STATIC_TIMEOUT');
    response=await fetchImpl(current,{method:'GET',redirect:'manual',cache:'no-store',headers:{Accept:'text/html,application/xhtml+xml,text/plain,application/json;q=0.8'},signal:combined});
@@ -97,7 +125,7 @@ export async function retrieveWithWorkerFetch(raw,{fetchImpl=fetch,signal}={}){
    requestedUrl,finalUrl:current,retrievalMode:'worker_public_fetch',rendered:false,retrievalTimestamp:new Date().toISOString(),
    mediaType,sourceBytes:bytes.byteLength,rawDigest,rawDigestKind:'retrieved_response_body',fullTextDigest,textDigest,extractedTextDigest:textDigest,
    text,textTruncated,links:Object.freeze((parsed.links??[]).slice(0,WORKER_FETCH_LIMITS.maxLinks)),metadata:Object.freeze(parsed.metadata??{}),
-   status:response.status,redirects,evidenceStatus:'RETRIEVED_UNVERIFIED',authority:'NONE',
+   status:response.status,redirects,robotsStatus:robots.status,policyBytes:robots.bytes,evidenceStatus:'RETRIEVED_UNVERIFIED',authority:'NONE',
    egressPolicy:Object.freeze({mode:'cloudflare_worker_public_http_proxy',publicInternetOnly:true,dnsIpPinning:false})
   });
  }catch(e){
