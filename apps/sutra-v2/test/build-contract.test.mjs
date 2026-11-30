@@ -10,6 +10,16 @@ import {assertNoSecret} from '../../../deploy/sutra-pages/candidate-fingerprint.
 const here=dirname(fileURLToPath(import.meta.url)),app=resolve(here,'..');
 const sha=b=>createHash('sha256').update(b).digest('hex');
 test('canonical built entry is SUTRA v2',async()=>{const html=await readFile(resolve(app,'dist/index.html'),'utf8');assert.match(html,/SUTRA/);assert.match(html,/Debugger for conclusions/);assert.match(html,/KNOWLEDGE COMPILER/);});
+test('V3 build metadata pins exact source identity without claiming runtime health',async()=>{
+ const info=JSON.parse(await readFile(resolve(app,'dist/build-info.json'),'utf8'));
+ assert.equal(info.schema,'sutra-build-info/v1');assert.equal(info.releaseTrack,'v3-ascension');
+ assert.match(info.releaseId,/^v3-[a-f0-9]{12}$/);assert.match(info.sourceCommit,/^[a-f0-9]{40}$/);
+ assert.match(info.buildTimestamp,/^\d{4}-\d{2}-\d{2}T/);assert.ok(['SOURCE_DATE_EPOCH','source-commit-time-fallback'].includes(info.timestampSource));
+ assert.equal(info.runtime.package,'@sutra/runtime');assert.match(info.runtime.version,/^\d+\.\d+\.\d+$/);
+ assert.equal(info.capabilities.liveInference,'requires-admitted-route');assert.equal(info.capabilities.generalWebResearch,'not-publicly-verified');assert.equal(info.capabilities.recall,'not-enabled');
+ assert.match(info.qualification,/does not prove/i);
+ const html=await readFile(resolve(app,'dist/index.html'),'utf8');assert.match(html,/id="build-info"/);assert.match(html,/Build information/);
+});
 test('V2 does not publish retired lesson or media fixtures',async()=>{for(const rel of ['content/content-profile.json','content/source-catalog.json','transcripts/synthetic-timing.txt','media/timing-fixture.mp4'])await assert.rejects(access(resolve(app,'dist',rel)),{code:'ENOENT'});});
 test('support wasm matches generated pin and browser egress is explicit HTTPS or loopback only',async()=>{const pin=(await readFile(resolve(app,'src/generated-support-pin.js'),'utf8')).match(/[a-f0-9]{64}/)?.[0];assert.ok(pin);assert.equal(sha(await readFile(resolve(app,'dist/support-lattice.wasm'))),pin);const headers=await readFile(resolve(app,'dist/_headers'),'utf8');assert.equal(rootStaticPolicy(assertV2StaticHeaders(headers)),V2_STATIC_CSP);assert.match(headers,/connect-src 'self' https: http:\/\/localhost:\* http:\/\/127\.0\.0\.1:\*;/);assert.doesNotMatch(headers,/Access-Control-Allow-Credentials/);});
 
