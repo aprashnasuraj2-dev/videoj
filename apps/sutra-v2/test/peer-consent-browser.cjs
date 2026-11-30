@@ -34,13 +34,13 @@ function modelReply(body){
  try{
   browser=await chromium.launch({headless:true});const page=await browser.newPage({viewport:{width:900,height:900}});
   const peerRequests=[],modelRequests=[],errors=[];page.on('pageerror',e=>errors.push(e.message));
-  page.on('request',r=>{if(r.url().startsWith('https://sutra-guide.aafnaipatro.com/'))peerRequests.push(r.url());if(r.url().startsWith('https://model.example/'))modelRequests.push(r.url());});
+  page.on('request',r=>{if(r.url().startsWith('https://sutra-guide-hul.pages.dev/'))peerRequests.push(r.url());if(r.url().startsWith('https://model.example/'))modelRequests.push(r.url());});
   await page.route('https://model.example/**',async route=>{
    const req=route.request();if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST,OPTIONS','Access-Control-Allow-Headers':'content-type,authorization'}});
    assert.equal(req.method(),'POST');const body=JSON.parse(req.postData()||'{}'),message=modelReply(body);
    return route.fulfill(json({choices:[{message}]}));
   });
-  await page.route('https://sutra-guide.aafnaipatro.com/agents/**',async route=>{
+  await page.route('https://sutra-guide-hul.pages.dev/agents/**',async route=>{
    const u=new URL(route.request().url()),name=path.basename(u.pathname),file=name==='agent-manifest.json'?path.join(peer,'agent-manifest.json'):name==='checklist.network.json'?path.join(peer,'checklist.network.json'):null;
    if(!file)return route.abort();return route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:fs.readFileSync(file,'utf8')});
   });
