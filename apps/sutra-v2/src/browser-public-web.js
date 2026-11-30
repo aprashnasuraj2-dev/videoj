@@ -38,6 +38,7 @@ function typeOf(response){
 async function get(url,{fetchImpl=fetch,signal,maxBytes=MAX_BYTES}={}){
  let response;try{response=await fetchImpl(url,{method:'GET',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',headers:{Accept:'application/json,text/plain,text/csv,text/html;q=0.8,*/*;q=0.1'},signal});}
  catch(error){if(signal?.aborted)fail('BROWSER_WEB_CANCELLED');fail('BROWSER_WEB_CORS_OR_NETWORK');}
+ if(response.redirected||response.url&&response.url!==url)fail('BROWSER_WEB_REDIRECT');
  const bytes=await boundedBytes(response,maxBytes);return {response,bytes};
 }
 export async function acquireBrowserPublicUrl(raw,{fetchImpl=fetch,signal}={}){
