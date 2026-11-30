@@ -13,7 +13,7 @@ test('exact per-network symbolic binding preserves input and cannot confer autho
 });
 test('missing wrong network or shadowed binding fails before contact',()=>{
  for(const [mutate,code] of [
-  [l=>{l.networks.linked_learner={guide_peer_extra:target};},'LINKS_UNRESOLVED'],
+  [l=>{l.networks.linked_learner={guide_peer_extra:target};},'LINKS_SCHEMA'],
   [l=>{l.networks.other=l.networks.linked_learner;delete l.networks.linked_learner;},'LINKS_UNRESOLVED'],
   [l=>{l.networks.linked_learner.evidence=target;},'LINKS_COLLISION'],
   [l=>{l.networks.linked_learner.unused=target;},'LINKS_SCHEMA'],
