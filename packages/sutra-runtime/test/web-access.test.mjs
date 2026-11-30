@@ -30,7 +30,7 @@ test('arbitrary, private-looking and undiscovered URLs never become read capabil
 
 test('web budget, duplicate queries, hostile accessor input and cancellation fail closed',async()=>{
  let calls=0;
- const c=createWebAccess(host({maxCalls:4,search:async()=>{calls++;return [{url,title:'Good'}];}}));
+ const c=createWebAccess(host({maxCalls:3,search:async()=>{calls++;return [{url,title:'Good'}];}}));
  await c.callTool('search_web',{query:'first'});await c.callTool('search_web',{query:'FIRST'});await c.callTool('read_web_source',{sourceId:'web-1'});
  assert.equal(parse(await c.callTool('search_web',{query:'second'})).code,'WEB_BUDGET');assert.equal(c.snapshot().providerCalls,2);assert.equal(calls,1);
  let getter=0;const hostile=createWebAccess(host({search:async()=>[{get url(){getter++;return url;},title:'Bad'}]}));
@@ -44,7 +44,7 @@ test('web budget, duplicate queries, hostile accessor input and cancellation fai
 
 const graph={metadata:{description:'Bounded research'},max_steps:4,tools:[{name:'researcher',function:{description:'Research',parameters:{type:'object',properties:{request:{type:'string'}},required:['request'],additionalProperties:false}},instructions:'Investigate only with explicitly offered read-only web tools.',tools:[{url:'/api/web-tools'}]}]};
 test('modern runtime requires an explicit host grant before model-directed search/read',async()=>{
- assert.throws(()=>compileNetwork(graph));assert.doesNotThrow(()=>compileNetwork(graph,{allowWebTools:true}));
+ assert.throws(()=>compileNetwork(graph,{name:'research',frontMan:'researcher'}));assert.doesNotThrow(()=>compileNetwork(graph,{name:'research',frontMan:'researcher',allowWebTools:true}));
  const networkCalls=[];
  const model={mode:'scripted-test',chat({messages,tools}){
   assert.deepEqual(tools.map(x=>x.function.name).sort(),['mcp_read_web_source','mcp_search_web']);
