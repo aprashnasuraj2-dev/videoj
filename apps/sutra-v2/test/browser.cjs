@@ -112,7 +112,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   await page.getByRole('dialog',{name:'Approve one public knowledge contact?'}).waitFor();
   await page.getByRole('button',{name:'Allow this GET once'}).click();
   await page.waitForFunction(()=>document.querySelector('#knowledge-status').dataset.state==='fork_preview');
-  assert.match(await page.locator('#knowledge-fork-result').innerText(),/heldout_route_capacity/);
+  assert.match(await page.locator('#knowledge-fork-result').textContent(),/heldout_route_capacity/);
   assert.equal(await page.getByRole('button',{name:'Export local fork'}).isDisabled(),true);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await page.locator('#engineering-labs > summary').click();
