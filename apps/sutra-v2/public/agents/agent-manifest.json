@@ -85,7 +85,9 @@
       "list_knowledge_links",
       "inspect_knowledge_link",
       "challenge_knowledge_link",
-      "preview_knowledge_revision"
+      "preview_knowledge_revision",
+      "get_core_contract",
+      "execute_core"
     ]
   },
   "knowledge": {
@@ -97,6 +99,13 @@
       "fork",
       "propose_revision"
     ],
+    "authority": "NONE"
+  },
+  "core": {
+    "profile": "sutra-core/v1",
+    "contract": "/sutra-core-contract.json",
+    "entry": "/knowledge-runtime.js",
+    "action": "execute_core",
     "authority": "NONE"
   }
 }

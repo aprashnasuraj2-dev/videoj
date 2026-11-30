@@ -1,4 +1,4 @@
-import {challengePublicKnowledge,previewPublicKnowledgeRevision} from './knowledge-actions.js';
+import {challengePublicKnowledge,previewPublicKnowledgeRevision,readCoreContract,executePublicCore,coreRequestSchema} from './knowledge-actions.js';
 // Sponsor-compatible SUTRA page actions. The page installs the trusted hook;
 // this module contains no credentials and does not persist visitor data.
 const empty={type:'object',properties:{},additionalProperties:false};
@@ -29,6 +29,8 @@ const publicCapabilities=async()=>{
  return {brand:String(manifest.brand||'SUTRA'),networks:(manifest.networks||[]).map(x=>String(x.name)).slice(0,16),runtime:String(manifest.deployment?.runtime||'/runtime.js'),directByok:manifest.deployment?.direct_byok===true,publicMcpFacade:manifest.deployment?.public_mcp_facade===true,knowledgeProfile:'sutra-knowledge-link/v1',knowledgeIndex:'/.well-known/sutra-knowledge.json',authority:'NONE'};
 };
 export function registerActions(actions){
+ actions.register({name:'get_core_contract',description:'Read the bounded deterministic SUTRA Core contract. No private state.',effect:'read',inputSchema:empty,execute:readCoreContract});
+ actions.register({name:'execute_core',description:'Execute a bounded local Core request from supplied JSON text only. No inference, retrieval, writes or source truth authority.',effect:'read',inputSchema:coreRequestSchema,execute:executePublicCore});
  actions.register({name:'read_workspace',description:'Read bounded non-secret state from the current SUTRA page. No API key, raw private source text, session secret or hidden model message is returned.',effect:'read',inputSchema:empty,execute:()=>hook().readWorkspace()});
  actions.register({name:'review_living_version',description:'Run SUTRA deterministic six-role living-knowledge review on the exact current evaluated version. This performs no model request and changes nothing.',effect:'read',inputSchema:empty,execute:()=>hook().reviewLivingVersion()});
  actions.register({name:'propose_question_revision',description:'Prepare a visible question-revision proposal only. This action never changes the investigation question itself; the visitor must confirm the exact proposal in SUTRA before the editable draft changes.',effect:'read',inputSchema:question,execute:args=>hook().proposeQuestion(args.question)});

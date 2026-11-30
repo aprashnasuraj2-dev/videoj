@@ -1,6 +1,7 @@
 // SUTRA pivot homepage. Navigation only: all computation, permission and
 // inference remain in the existing Event Horizon/reviewed-workspace controllers.
 import './pivot-home.css';
+import {mountPivotJourney} from './pivot-journey.js';
 const items=[
  {id:'understand',name:'Understand',detail:'Turn an objective into explicit questions and assumptions.',view:'composition',target:'eh-compose',x:180,y:40,color:'#7dd3fc'},
  {id:'challenge',name:'Challenge',detail:'Test competing interpretations and alternative assumptions.',view:'scenarios',target:'eh-scenarios',x:300,y:105,color:'#fca5a5'},
@@ -74,9 +75,10 @@ export function mountPivotHome(root){
  links.append(atlas);developer.append(devCopy,links);
  // Keep the real objective and primary actions ahead of the capability directory.
  // The directory remains available in every workspace mode.
- section.append(diagram(),grid,developer,status);root.append(section);
+ section.append(diagram(),grid);const journey=mountPivotJourney(section);section.append(developer,status);root.append(section);
  const shortcut=E('a','Capabilities & developers','pivot-directory-link');shortcut.href='#pivot-capabilities';
  shortcut.addEventListener('click',event=>{event.preventDefault();focusTarget(section);});
  root.querySelector('.orb-entry-actions')?.append(shortcut);
+ const guided=E('a','Try the guided investigation','pivot-directory-link');guided.href='#pivot-journey';guided.addEventListener('click',event=>{event.preventDefault();focusTarget(journey);});root.querySelector('.orb-entry-actions')?.append(guided);
  return true;
 }

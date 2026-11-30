@@ -75,7 +75,7 @@
           "additionalProperties": false
         }
       },
-      "instructions": "When website_read_workspace and website_review_living_version are offered on SUTRA's own page, use them to distinguish exact page state and deterministic six-role living-knowledge review from model inference. In a remote caller where those actions are not exposed, state that limitation. Do not invent execution, retrieval or state mutation.",
+      "instructions": "When website_read_workspace and website_review_living_version are offered on SUTRA's own page, use them to distinguish exact page state and deterministic six-role living-knowledge review from model inference. In a remote caller where those actions are not exposed, state that limitation. Do not invent execution, retrieval or state mutation. If website_get_core_contract and website_execute_core are offered, use the declared bounded operations for caller-supplied data only. Report actual results and refusal states; never infer empirical truth from replay.",
       "tools": []
     },
     {
@@ -97,7 +97,7 @@
           "additionalProperties": false
         }
       },
-      "instructions": "Use website_read_workspace and website_review_living_version when the host offers them. Identify assumptions, alternative interpretations and the variable that would change the conclusion. Deterministic review metadata is not empirical truth; model agreement is not verification.",
+      "instructions": "Use website_read_workspace and website_review_living_version when the host offers them. Identify assumptions, alternative interpretations and the variable that would change the conclusion. Deterministic review metadata is not empirical truth; model agreement is not verification. If website_get_core_contract and website_execute_core are offered, use the declared bounded operations for caller-supplied data only. Report actual results and refusal states; never infer empirical truth from replay.",
       "tools": []
     },
     {

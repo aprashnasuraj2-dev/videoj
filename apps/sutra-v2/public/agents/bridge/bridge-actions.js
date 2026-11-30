@@ -1,4 +1,4 @@
-import {challengePublicKnowledge,previewPublicKnowledgeRevision} from '../knowledge-actions.js';
+import {challengePublicKnowledge,previewPublicKnowledgeRevision,readCoreContract,executePublicCore,coreRequestSchema} from '../knowledge-actions.js';
 // Cross-site bridge deliberately exposes public read-only capability and knowledge metadata only.
 // Visitor workspace state, evidence, question drafts and writes never cross this bridge.
 const empty={type:'object',properties:{},additionalProperties:false};
@@ -21,6 +21,8 @@ async function inspectKnowledge({id}){
  return {profile:link.profile,id:link.id,title:link.title,claim:link.claim,dependsOn:(link.dependsOn||[]).slice(0,32),unresolved:(link.unresolved||[]).slice(0,32),operations:(link.operations||[]).slice(0,8),resource:url.href,authority:'NONE',qualification:'Public descriptor only. Digests and replay do not establish source truth, freshness or publisher identity.'};
 }
 export function registerActions(actions){
+ actions.register({name:'get_core_contract',description:'Read the bounded deterministic SUTRA Core contract. No private state.',effect:'read',availability:'bridge',callerOrigins:['*'],inputSchema:empty,execute:readCoreContract});
+ actions.register({name:'execute_core',description:'Execute a bounded local Core request from supplied JSON text only. No inference, retrieval, writes or source truth authority.',effect:'read',availability:'bridge',callerOrigins:['*'],inputSchema:coreRequestSchema,execute:executePublicCore});
  const bridge={effect:'read',availability:'bridge',callerOrigins:['*']};
  actions.register({name:'get_sutra_capabilities',description:'Read SUTRA public agent-network and browser-runtime capabilities. Public metadata only; no visitor or workspace state.',...bridge,inputSchema:empty,execute:readPublicCapabilities});
  actions.register({name:'list_knowledge_links',description:'List public SUTRA challengeable-knowledge descriptors. Public metadata only; no visitor or workspace state.',...bridge,inputSchema:empty,execute:readKnowledgeIndex});

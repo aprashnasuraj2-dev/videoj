@@ -1,4 +1,4 @@
-import {admitKnowledgeLinkText,challengePortableKnowledge,previewPortableRevision,parseUniqueJson} from '../knowledge-runtime.js';
+import {admitKnowledgeLinkText,challengePortableKnowledge,previewPortableRevision,parseUniqueJson,coreContract,executeCore} from '../knowledge-runtime.js';
 
 const MAX_LINK=32768,MAX_RESOURCE=262144,HASH=/^sha256:[a-f0-9]{64}$/;
 const encoder=new TextEncoder();
@@ -38,4 +38,14 @@ export async function previewPublicKnowledgeRevision({id}={}){
  const {url,link}=await descriptor(id);if(!link.revision)fail('NO_REVISION');
  const [parent,child]=await Promise.all([pinned(url,link.investigation),pinned(url,link.revision)]),result=await previewPortableRevision(parent,child);
  return {profile:'sutra-public-knowledge-revision-preview/v1',descriptorId:id,descriptorUrl:url.href,result,authority:'NONE',qualification:'Exact-parent deterministic revision preview over pinned public artifacts. No revision is adopted or published and no source truth is established.'};
+}
+
+// Bridge transport remains bounded more tightly than the local Core SDK.
+export const coreRequestSchema={type:'object',properties:{requestText:{type:'string',minLength:2,maxLength:12000}},required:['requestText'],additionalProperties:false};
+export async function readCoreContract(){return coreContract;}
+export async function executePublicCore(args){
+ if(!args||Object.keys(args).length!==1||typeof args.requestText!=='string'||encoder.encode(args.requestText).byteLength>12000)fail('CORE_REQUEST_LIMIT');
+ const result=await executeCore(args.requestText);
+ if(encoder.encode(JSON.stringify(result)).byteLength>48000)fail('CORE_RESPONSE_LIMIT');
+ return result;
 }

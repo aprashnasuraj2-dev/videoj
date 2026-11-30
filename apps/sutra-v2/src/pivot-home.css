@@ -62,3 +62,15 @@
 #sutra-orbit[data-mode=universe] .pivot-mast .orb-top-actions{flex:0 0 auto;max-width:190px}
 #sutra-orbit[data-mode=universe] .pivot-capabilities .pivot-orbit-map{display:block;max-width:260px;margin:10px auto}
 @media(max-width:760px){#sutra-orbit[data-mode=universe] .pivot-mast{display:block}#sutra-orbit[data-mode=universe] .pivot-mast .orb-top-actions{max-width:none}}
+
+/* Compact desktop empty state: keep real primary controls in the initial viewport. */
+@media(min-width:1000px){
+ #eh-workspace #eh-runtime[data-empty=true] .eh-empty{min-height:112px;padding:8px;align-content:start;gap:2px}
+ #eh-workspace #eh-runtime[data-empty=true] .eh-empty-glyph{font-size:1.35rem}
+ #eh-workspace #eh-runtime[data-empty=true] .eh-canvas{min-height:112px}
+ #eh-workspace #eh-runtime[data-empty=true] .eh-empty-actions{margin-top:3px}
+ #sutra-orbit[data-mode=universe] .pivot-mast .pivot-identity{margin:2px 0}
+}
+#sutra-orbit .pivot-journey{padding:16px;margin:16px 0;border:1px solid #314c65;border-radius:10px;background:#14253a}
+#sutra-orbit .pivot-journey textarea{width:100%;max-width:100%;font:12px ui-monospace,monospace;color:#e2e8f0;background:#0d1828;border:1px solid #526e8c;resize:vertical}
+#sutra-orbit .pivot-journey button{color:#e2e8f0;background:#193450;border-color:#526e8c}
