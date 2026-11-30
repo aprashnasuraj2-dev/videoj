@@ -1,10 +1,10 @@
 import {createConsentInspector} from '../../../packages/sutra-consent/index.js';
 import {loadKnowledgeLink,loadPinnedKnowledgeResource} from '../../../packages/sutra-knowledge/knowledge-link.js';
-import {replayPortableKnowledge,challengePortableKnowledge,previewPortableRevision} from '../../../packages/sutra-knowledge/portable-knowledge-operation.js';
+import {replayPortableKnowledge,challengePortableKnowledge,previewPortableRevision,forkPortableKnowledge,PORTABLE_INVESTIGATION_PROFILE} from '../../../packages/sutra-knowledge/portable-knowledge-operation.js';
 
 const by=id=>document.getElementById(id);
 const dialog=by('knowledge-consent');
-let pendingDecision=null,current=null,busy=false;
+let pendingDecision=null,current=null,busy=false,localFork=null;
 const localInspector=createConsentInspector({decide:()=>({decision:'allow',scope:'once'})});
 const externalInspector=createConsentInspector({decide:contact=>new Promise(resolve=>{
  if(pendingDecision)pendingDecision({decision:'deny',scope:'once'});
@@ -36,6 +36,7 @@ function supports(id){
 }
 function setBusy(value){
  busy=value;
+ by('knowledge-fork-export').disabled=value||!localFork;
  for(const id of ['knowledge-load-finance','knowledge-load-engineering','knowledge-load-external',...actionIds]){
   const el=by(id);if(el)el.disabled=value||(actionIds.includes(id)&&!supports(id));
  }
@@ -53,7 +54,7 @@ function card(dep,index){
  article.append(head,scope,digest,button);return article;
 }
 function render(loaded){
- current=loaded;const link=loaded.link,u=new URL(loaded.resource);
+ localFork=null;current=loaded;const link=loaded.link,u=new URL(loaded.resource);
  by('knowledge-investigation-verify').textContent='Verify investigation bytes';delete by('knowledge-investigation-verify').dataset.state;
  by('knowledge-claim-label').textContent=link.claim.label;
  by('knowledge-claim-state').textContent=link.claim.status;by('knowledge-claim-state').dataset.state=link.claim.status;
@@ -70,7 +71,7 @@ function render(loaded){
  setBusy(false);
 }
 async function load(url,external){
- if(busy)return;setBusy(true);current=null;operation('No operation executed.');state('loading','Loading exact knowledge descriptor…');
+ if(busy)return;localFork=null;setBusy(true);current=null;operation('No operation executed.');state('loading','Loading exact knowledge descriptor…');
  try{
   const absolute=new URL(url,location.href).href;
   const loaded=await loadKnowledgeLink({url:absolute,inspector:external?externalInspector:localInspector});
@@ -132,10 +133,31 @@ by('knowledge-revision').onclick=async()=>{
  }catch(error){operation({status:'REFUSED',code:error?.message??String(error)});state('refused','Revision preview refused because the candidate did not satisfy the exact-parent/version contract.');}
  finally{setBusy(false);}
 };
-by('knowledge-fork').onclick=()=>{
- if(!current||busy)return;
- const fork={profile:'sutra-knowledge-fork-preview/v1',parentLinkId:current.link.id,parentResourceDigest:current.resourceDigest,claimId:current.link.claim.id,status:'local_preview',authority:'NONE'};
- by('knowledge-fork-result').textContent=JSON.stringify(fork,null,2);operation(fork);
- state('forked','Local fork preview prepared. The parent is unchanged; this preview has no publication or evidence authority.');
+by('knowledge-fork').onclick=async()=>{
+ if(!current||busy||!supports('knowledge-fork'))return;
+ localFork=null;by('knowledge-fork-export').disabled=true;
+ const loaded=current;
+ const result=await pinned(loaded.link.investigation,'fork parent');
+ if(!result||current!==loaded)return;
+ setBusy(true);
+ try{
+  if(result.value.profile!==PORTABLE_INVESTIGATION_PROFILE){
+   const preview={profile:'sutra-knowledge-fork-preview/v1',parentLinkId:loaded.link.id,parentResourceDigest:loaded.resourceDigest,claimId:loaded.link.claim.id,status:'local_preview',authority:'NONE'};
+   by('knowledge-fork-result').textContent=JSON.stringify(preview,null,2);operation(preview);
+   state('fork_preview','Only a preview is available: this parent has no supported replayable investigation version. No child was created.');
+   return;
+  }
+  const fork=await forkPortableKnowledge(result.value);
+  localFork=fork.artifact;
+  const summary={profile:fork.profile,parentLinkId:loaded.link.id,parentResourceDigest:loaded.resourceDigest,parentDigest:fork.parentDigest,childDigest:fork.childDigest,decisionAuthority:'NONE'};
+  by('knowledge-fork-result').textContent=JSON.stringify(summary,null,2);operation(summary);
+  state('forked','Replayable local child sealed. Export the portable investigation to retain it. Evidence and semantics are unchanged; no publication or factual verification occurred.');
+ }catch(error){operation({status:'REFUSED',code:error?.message??String(error)});state('refused','Fork refused: parent failed replay or child could not be sealed.');}
+ finally{setBusy(false);}
+};
+by('knowledge-fork-export').onclick=()=>{
+ if(!localFork||busy)return;
+ const url=URL.createObjectURL(new Blob([JSON.stringify(localFork)],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download='sutra-local-fork.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
 setBusy(false);
