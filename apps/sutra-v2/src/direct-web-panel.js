@@ -14,12 +14,12 @@ function link(url){
 }
 const reason=e=>typeof e?.message==='string'&&/^[A-Z_]{1,60}$/.test(e.message)?e.message:'HOST_UNAVAILABLE';
 export function createDirectWebPanel(root,{saveFile,stageSource}={}){
- let token=null,cap=null,preview=null,session=null,report=null,timer=null,epoch=0,busy=false,running=false,closed=false;
+ let token=null,cap=null,preview=null,session=null,report=null,timer=null,epoch=0,busy=false,running=false,closed=false,hostAvailable=null;
  const box=E('details',undefined,'orb-event');box.id='orb-direct-web';
- box.append(E('summary','Automatic public web tools — no model required'));
- const intro=E('p','Fetch an exact public HTTPS source or search for candidate links. This uses the local trusted host, not a browser proxy. Within the configured public-web capability, Sutra dispatches automatically. Manual exact approval remains available as an advanced option.','orb-muted');
+ box.append(E('summary','Host research tools — require a deployed SUTRA research service'));
+ const intro=E('p','When this origin has the trusted research service, it can fetch exact public HTTPS sources and search configured research providers. Static Pages alone does not provide this host service; the browser-only section below remains available with narrower coverage.','orb-muted');
  const mode=E('select');mode.id='orb-direct-web-mode';
- for(const [value,label] of [['fetch','Read a public URL'],['search','Search the web']]){const option=E('option',label);option.value=value;mode.append(option);}
+ for(const [value,label] of [['fetch','Read a public URL through host service'],['search','Search configured research providers']]){const option=E('option',label);option.value=value;mode.append(option);}
  const resource=E('input');resource.id='orb-direct-web-resource';resource.type='text';resource.maxLength=1200;resource.placeholder='https://example.org/public-report';
  const backend=E('select');backend.id='orb-direct-web-backend';
  const render=E('input');render.type='checkbox';render.id='orb-direct-web-render';
@@ -81,9 +81,9 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
  browserExport.onclick=()=>{if(browserResult&&saveFile)saveFile(JSON.stringify(browserResult,null,2),browserResult.schema==='sutra-browser-source/v1'?'sutra-browser-source.json':'sutra-browser-discovery.json');};
  browserSync();
  function sync(){
-  const fetchMode=mode.value==='fetch';backend.parentElement.hidden=fetchMode;renderField.hidden=!fetchMode||cap?.jsRendering!=='local_experimental';
-  prepare.disabled=busy||running||!resource.value.trim();auto.disabled=prepare.disabled;start.disabled=busy||running||!preview||!approve.checked;cancel.disabled=!running;
-  download.disabled=!report;mode.disabled=busy||running;resource.disabled=busy||running;backend.disabled=busy||running;render.disabled=busy||running;approve.disabled=busy||running||!preview;
+  const fetchMode=mode.value==='fetch',hostReady=hostAvailable===true;backend.parentElement.hidden=fetchMode;renderField.hidden=!fetchMode||cap?.jsRendering!=='local_experimental';
+  prepare.disabled=!hostReady||busy||running||!resource.value.trim();auto.disabled=prepare.disabled;start.disabled=!hostReady||busy||running||!preview||!approve.checked;cancel.disabled=!running;
+  download.disabled=!report;mode.disabled=!hostReady||busy||running;resource.disabled=!hostReady||busy||running;backend.disabled=!hostReady||busy||running;render.disabled=!hostReady||busy||running;approve.disabled=!hostReady||busy||running||!preview;
  }
  function reset(){
   if(running||busy)return;
@@ -96,6 +96,17 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
    ...(data?{body:JSON.stringify(data)}:{})});
   if(!response.headers.get('content-type')?.includes('application/json'))throw Error('HOST_UNAVAILABLE');
   const out=await response.json();if(!response.ok)throw Error(out?.error??'HOST_UNAVAILABLE');return out;
+ }
+ async function probeHost(){
+  try{
+   const discovered=await call('capabilities',{publicCall:true});
+   if(discovered?.schema!=='sutra-web-access-capabilities/v1'||!/^[0-9a-f]{64}$/.test(discovered.sessionToken))throw Error('HOST_UNAVAILABLE');
+   if(closed)return;cap=discovered;token=discovered.sessionToken;hostAvailable=true;backend.replaceChildren();
+   for(const id of discovered.searchBackends??[]){const option=E('option',id);option.value=id;backend.append(option);}
+   status.textContent=discovered.searchBackends?.length?'Host research service available. Configured search providers: '+discovered.searchBackends.join(', ')+'.':'Host research service available for direct reads; no search provider is configured.';
+  }catch{
+   if(closed)return;hostAvailable=false;cap=null;token=null;status.textContent='Host research service is not deployed on this origin. Use the browser-only public web section below; its search coverage is explicitly limited.';
+  }finally{if(!closed)sync();}
  }
  function showPlan(p){
   plan.hidden=false;plan.replaceChildren(E('h3','Exact web contact approval'),
@@ -215,6 +226,6 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
   catch(e){status.textContent='Cancellation status unknown: '+reason(e);}
  };
  download.onclick=()=>{if(report&&saveFile)saveFile(JSON.stringify(report,null,2),'sutra-approved-web-access.json');};
- sync();
+ sync();void probeHost();
  return Object.freeze({element:box,close(){closed=true;clearTimeout(timer);browserController?.abort();browserEpoch++;epoch++;}});
 }
