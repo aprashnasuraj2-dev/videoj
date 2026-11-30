@@ -205,7 +205,23 @@ test('public cross-site knowledge tools stay read-only, deterministic and backed
  assert.match(bridge,/effect:'read'/);assert.match(bridge,/callerOrigins:\['\*'\]/);
  assert.match(shared,/challengePortableKnowledge/);assert.match(shared,/previewPortableRevision/);assert.match(shared,/PIN_MISMATCH/);
  assert.doesNotMatch(shared,/localStorage|sessionStorage|document\.|__SUTRA_AGENT_ACTIONS__/);
- assert.ok(runtime.length>50);assert.match(runtime,/\.\/assets\/portable-knowledge-operation-[A-Za-z0-9_-]+\.js/);
+ assert.ok(runtime.length>50);
+ // Rollup may group the portable operations with other shared modules; prove
+ // the actual exported behavior and local generated assets, not a chunk label.
+ const imports=[...runtime.matchAll(/from\s*["'](\.\/assets\/[A-Za-z0-9_-]+\.js)["']/g)];
+ assert.ok(imports.length>0);
+ for(const [,file] of imports)await access(resolve(app,'dist',file));
+ const parent=JSON.parse(await readFile(resolve(app,'dist/knowledge/cash-flow.investigation.json'),'utf8'));
+ const child=JSON.parse(await readFile(resolve(app,'dist/knowledge/cash-flow.revision.json'),'utf8'));
+ const replay=await runtimeApi.replayPortableKnowledge(parent);
+ assert.equal(replay.versionDigest,parent.versionDigest);
+ const challenge=await runtimeApi.challengePortableKnowledge(parent,{maxScenarios:8});
+ assert.equal(challenge.versionDigest,parent.versionDigest);
+ assert.equal(challenge.decisionAuthority,'NONE');
+ const preview=await runtimeApi.previewPortableRevision(parent,child);
+ assert.equal(preview.parentDigest,parent.versionDigest);
+ assert.equal(preview.childDigest,child.versionDigest);
+ assert.equal(preview.decisionAuthority,'NONE');
 });
 
 
