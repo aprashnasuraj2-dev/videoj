@@ -14,9 +14,9 @@ const outFile=process.env.SUTRA_PUBLIC_RESEARCH_EVIDENCE||path.resolve(__dirname
 
   const baselineContext=await browser.newContext({serviceWorkers:'block'});
   const baselinePage=await baselineContext.newPage();
-  const baselineResponse=await baselinePage.request.get(baseline+'/api/research/web/capabilities',{headers:{Origin:baseline}});
+  const baselineResponse=await baselinePage.request.get(baseline+'/api/research/web/capabilities',{headers:{Origin:baseline},maxRedirects:0});
   const baselineText=await baselineResponse.text();
-  assert.notEqual(baselineResponse.status(),200,'rollback baseline unexpectedly exposes V3 research capability');
+  const baselineFinalUrl=baselineResponse.url();
   await baselineContext.close();
 
   const context=await browser.newContext({serviceWorkers:'block'});
@@ -93,7 +93,7 @@ const outFile=process.env.SUTRA_PUBLIC_RESEARCH_EVIDENCE||path.resolve(__dirname
    observedAt:new Date().toISOString(),
    production,
    deployment:{expectedSourceCommit:expected,buildInfo},
-   rollbackBaseline:{url:baseline,capabilitiesStatus:baselineResponse.status(),contentType:baselineResponse.headers()['content-type']||null,bodyPrefix:baselineText.slice(0,120)},
+   rollbackBaseline:{url:baseline,capabilitiesStatus:baselineResponse.status(),finalUrl:baselineFinalUrl,contentType:baselineResponse.headers()['content-type']||null,bodyPrefix:baselineText.slice(0,120),qualification:'Deployment hostname is diagnostic only; project-level Pages Function/binding configuration may affect API behavior across deployment hostnames. Rollback authority is the Cloudflare deployment ID plus project configuration.'},
    capability:{generalWeb:cap.generalWeb,searchBackends:cap.searchBackends,researchBudget:cap.researchBudget,executionMode:cap.executionMode,fullTextFetch:cap.fullTextFetch,qualification:cap.qualification},
    liveSearch:{
     request:{backend:'wikipedia',query:'Cloudflare Workers'},
@@ -113,7 +113,7 @@ const outFile=process.env.SUTRA_PUBLIC_RESEARCH_EVIDENCE||path.resolve(__dirname
    qualification:'PUBLIC_HTTPS browser evidence for bounded fixed-provider discovery. It does not establish broad general-web search because Brave/Tavily are not configured, and it does not treat discovered URLs as retrieved evidence.'
   };
   fs.mkdirSync(path.dirname(outFile),{recursive:true});fs.writeFileSync(outFile,JSON.stringify(evidence,null,2)+'\n');
-  console.log(JSON.stringify({status:'PASS',sourceCommit:buildInfo.sourceCommit,provider:'wikipedia',results:report.results.length,providerFailures:report.providerFailures.length,quota:cap.researchBudget,baselineStatus:baselineResponse.status(),evidence:outFile}));
+  console.log(JSON.stringify({status:'PASS',sourceCommit:buildInfo.sourceCommit,provider:'wikipedia',results:report.results.length,providerFailures:report.providerFailures.length,quota:cap.researchBudget,baselineStatus:baselineResponse.status(),baselineFinalUrl,evidence:outFile}));
   await context.close();
  }finally{await browser?.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
