@@ -40,6 +40,8 @@ jobs:
       - run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
       - name: Verify zero-server consented public discovery and read in Chromium
         run: node apps/sutra-v2/test/browser-public-web.cjs
+      - name: Verify search-only Worker research contract and synchronous result in Chromium
+        run: node apps/sutra-v2/test/worker-research-browser.cjs
       - name: Verify cross-site public knowledge challenge and revision operations in Chromium
         run: node apps/sutra-v2/test/public-knowledge-actions.cjs
       - name: Verify fresh manifest and graph consent in browser agent UI
