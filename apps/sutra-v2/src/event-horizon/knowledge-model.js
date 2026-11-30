@@ -44,12 +44,16 @@ export async function replayedKnowledgeProjection(workspace){
   const impact=await compareInvestigationVersions(workspace.baseline.versionText,workspace.baseline.digest,workspace.current.versionText,workspace.current.digest);
   const parent=await projectInvestigationObjectGraph(workspace.baseline.versionText,workspace.baseline.digest);
   const before=new Map(parent.graph.nodes.map(n=>[n.id,n])),after=new Map(replay.graph.nodes.map(n=>[n.id,n]));
-  const roots=new Set([...new Set([...before.keys(),...after.keys()])].filter(id=>JSON.stringify(before.get(id))!==JSON.stringify(after.get(id))));
+  // Every canonical node carries its enclosing versionDigest. That context
+  // changes on every revision but does not change the node's content identity.
+  const intrinsic=n=>{if(!n)return null;const {versionDigest,...object}=n;return object;};
+  const roots=new Set([...new Set([...before.keys(),...after.keys()])].filter(id=>JSON.stringify(intrinsic(before.get(id)))!==JSON.stringify(intrinsic(after.get(id)))));
   const edgeKey=e=>JSON.stringify([e.dependency,e.dependent,e.relation,e.executable,e.authority]);
   const oldEdges=new Set(parent.graph.edges.map(edgeKey)),newEdges=new Set(replay.graph.edges.map(edgeKey));
   for(const e of parent.graph.edges)if(e.executable&&!newEdges.has(edgeKey(e)))roots.add(e.dependent);
   for(const e of replay.graph.edges)if(e.executable&&!oldEdges.has(edgeKey(e)))roots.add(e.dependent);
-  const left=incrementalKnowledgeInvalidation(parent.graph,[...roots].filter(id=>before.has(id))),right=incrementalKnowledgeInvalidation(replay.graph,[...roots].filter(id=>after.has(id)));
+  const invalidation=(graph,ids)=>ids.length?incrementalKnowledgeInvalidation(graph,ids):{affected:[]};
+  const left=invalidation(parent.graph,[...roots].filter(id=>before.has(id))),right=invalidation(replay.graph,[...roots].filter(id=>after.has(id)));
   model.revisionImpact={parentDigest:workspace.baseline.digest,childDigest:workspace.current.digest,affected:[...new Set([...left.affected,...right.affected])].sort(),semanticAffected:impact.affectedDependencyNodes,qualification:'Typed graph structural invalidation from exact parent and child; '+impact.qualification};
  }
  return model;
