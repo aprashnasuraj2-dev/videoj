@@ -7,6 +7,8 @@ import {parseUniqueJson} from '../sutra-consent/strict-json.js';
 import {pinnedPublicHttp} from './pinned-public-http.js';
 import {secretLike,digest,assertResearchAuthorization} from './research-session.js';
 import {ROBOTS_BYTES,robotsAllows} from './robots-policy.js';
+// Preserve the original reader API while sharing the policy with Worker retrieval.
+export {robotsAllows} from './robots-policy.js';
 const fail=code=>{throw Object.assign(Error('Research document refused: '+code),{code});};
 const DOCUMENT_BYTES=262144;
 const utf8=b=>new TextDecoder('utf-8',{fatal:true}).decode(b);
