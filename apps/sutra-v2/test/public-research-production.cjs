@@ -54,7 +54,7 @@ const outFile=process.env.SUTRA_PUBLIC_RESEARCH_EVIDENCE||path.resolve(__dirname
   const cap=capEvent.body;
   assert.equal(cap.generalWeb,false);
   assert.deepEqual(cap.researchBudget,{dailySessions:200,perClientDailySessions:20,maxConcurrentSessions:2,maxProviderFanout:3});
-  assert.ok(cap.searchBackends.includes('wikipedia'));assert.ok(!cap.searchBackends.includes('brave'));assert.ok(!cap.searchBackends.includes('tavily'));
+  assert.ok(!cap.searchBackends.includes('brave'));assert.ok(!cap.searchBackends.includes('tavily'));
 
   assert.deepEqual(cap.searchBackends,['auto','crossref','europepmc'],'production must advertise only public-verified backends');
   assert.equal(cap.searchBackends.includes('wikipedia'),false);
