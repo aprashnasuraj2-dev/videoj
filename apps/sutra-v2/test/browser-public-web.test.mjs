@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {acquireBrowserPublicUrl,searchBrowserWikipedia,readBrowserWikipedia,BROWSER_PUBLIC_WEB_CAPABILITIES,previewBrowserWebContact} from '../src/browser-public-web.js';
 import {prepareBrowserWebSourceCandidate} from '../src/browser-web-source-handoff.js';
 
-const json=(value,url='')=>{const r=new Response(JSON.stringify(value),{status:200,headers:{'Content-Type':'application/json'}});Object.defineProperty(r,'url',{value});return r;};
+const json=(value,url='')=>{const r=new Response(JSON.stringify(value),{status:200,headers:{'Content-Type':'application/json'}});Object.defineProperty(r,'url',{value:url});return r;};
 test('exact browser acquisition is bounded, credentialless, redirect-refusing and separates raw/extracted digests',async()=>{
  const calls=[];const fetchImpl=async(url,init)=>{calls.push({url,init});return new Response('<html><body><h1>Public report</h1><script>throw 1</script><p>Measured value 42.</p></body></html>',{status:200,headers:{'Content-Type':'text/html'}});};
  const r=await acquireBrowserPublicUrl('https://data.example.org/report',{fetchImpl});
