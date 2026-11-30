@@ -299,7 +299,7 @@ async function executeFetch(input,env,{signal,fetchImpl=fetch,staticRetriever=re
   fullTextDigest:d.fullTextDigest??(d.textTruncated?null:d.textDigest),rawDigest:d.rawDigest,rawDigestKind:d.rawDigestKind,extractionTruncated:d.textTruncated,
   verificationStatus:'unverified_public_extraction',links:d.links,metadata:d.metadata,
   parser:rendered?'browser-run-readable/v1':(d.mediaType==='text/html'||d.mediaType==='application/xhtml+xml'?'worker-bounded-html/v1':'worker-bounded-text/v1'),
-  retrievedAt:d.retrievalTimestamp,retrievalMode:d.retrievalMode,rendered,sourceBytes:d.sourceBytes,
+  retrievedAt:d.retrievalTimestamp,retrievalMode:d.retrievalMode,rendered,sourceBytes:d.sourceBytes,policyBytes:d.policyBytes??0,robotsStatus:d.robotsStatus??null,
   extractedTextDigest:d.extractedTextDigest,evidenceStatus:d.evidenceStatus,egressPolicy:d.egressPolicy,
   discoveryProvider:discovery?.provider??null,discoveryQuery:discovery?.query??null,candidateUrl:discovery?.candidateUrl??d.requestedUrl,
   ...(rendered?{render:Object.freeze({status:'rendered_unverified',engine:'cloudflare_browser_run',secondNavigation:false,subresourceBytesMetered:d.browserSubresourceBytesMeasured,
