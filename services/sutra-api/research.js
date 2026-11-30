@@ -43,9 +43,18 @@ function credentials(env={}){
  }
  return Object.freeze(out);
 }
+function admittedBackendIds(env={}){
+ const raw=env.SUTRA_RESEARCH_BACKENDS;
+ if(raw===undefined)return DISCOVERY_BACKENDS;
+ if(typeof raw!=='string'||!raw||raw.length>256||raw.trim()!==raw)fail('RESEARCH_CONFIG');
+ const ids=raw.split(',');
+ if(ids.some(id=>!id||id.trim()!==id||!DISCOVERY_BACKENDS.includes(id))||new Set(ids).size!==ids.length)fail('RESEARCH_CONFIG');
+ return ids;
+}
 export function configuredResearchBackends(env={}){
- const c=credentials(env);
- return Object.freeze(DISCOVERY_BACKENDS.filter(id=>PUBLIC.has(id)||typeof c[id]==='string'));
+ const c=credentials(env),requested=admittedBackendIds(env),available=requested.filter(id=>PUBLIC.has(id)||typeof c[id]==='string');
+ if(env.SUTRA_RESEARCH_BACKENDS!==undefined&&!available.length)fail('RESEARCH_CONFIG');
+ return Object.freeze(available);
 }
 function researchSecret(env={}){
  const value=env.SUTRA_RESEARCH_APPROVAL_SECRET;

@@ -8,7 +8,7 @@ test('private Worker config does not expose workers.dev or activate inference',a
  const pages=JSON.parse(await readFile(new URL('./wrangler.jsonc',import.meta.url)));
  assert.equal(cfg.workers_dev,false);assert.equal(cfg.preview_urls,false);assert.equal(cfg.vars.SUTRA_ENABLE_INFERENCE,'false');assert.equal(cfg.assets,undefined);assert.equal(cfg.vars.SUTRA_PEER_ORIGINS,'https://sutra-guide-hul.pages.dev');
  assert.deepEqual(pages.services,[{binding:'SUTRA_API',service:cfg.name}]);assert.equal(cfg.durable_objects.bindings[0].class_name,'InferenceQuota');
- assert.deepEqual({daily:cfg.vars.SUTRA_MAX_DAILY_RESEARCH_SEARCHES,client:cfg.vars.SUTRA_MAX_CLIENT_RESEARCH_SEARCHES,concurrent:cfg.vars.SUTRA_MAX_CONCURRENT_RESEARCH},{daily:'200',client:'20',concurrent:'2'});
+ assert.deepEqual({daily:cfg.vars.SUTRA_MAX_DAILY_RESEARCH_SEARCHES,client:cfg.vars.SUTRA_MAX_CLIENT_RESEARCH_SEARCHES,concurrent:cfg.vars.SUTRA_MAX_CONCURRENT_RESEARCH,backends:cfg.vars.SUTRA_RESEARCH_BACKENDS},{daily:'200',client:'20',concurrent:'2',backends:'crossref,europepmc'});
 });
 test('status and synthetic MCP use real Worker handler with original URL and headers',async()=>{
  let calls=0;const env={SUTRA_API:{fetch:r=>{calls++;return worker.fetch(r,{SUTRA_ENABLE_INFERENCE:'false'});}}};
@@ -31,15 +31,15 @@ test('Pages service binding exposes only the bounded Worker research search cont
   SUTRA_ENABLE_INFERENCE:'false',SUTRA_ALLOWED_ORIGIN:base,
   SUTRA_RESEARCH_APPROVAL_SECRET:'r'.repeat(48),SUTRA_CLIENT_HASH_SECRET:'c'.repeat(48),
   SUTRA_MAX_DAILY_RESEARCH_SEARCHES:'200',SUTRA_MAX_CLIENT_RESEARCH_SEARCHES:'20',SUTRA_MAX_CONCURRENT_RESEARCH:'2',
-  SUTRA_QUOTA:quota
+  SUTRA_RESEARCH_BACKENDS:'crossref,europepmc',SUTRA_QUOTA:quota
  };
  let calls=0;const pages={SUTRA_API:{fetch:r=>{calls++;return worker.fetch(r,workerEnv);}}};
  const capabilities=await onRequest({request:req('/api/research/web/capabilities',{headers:{Origin:base}}),env:pages});
  assert.equal(capabilities.status,200);const cap=await capabilities.json();
  assert.equal(cap.schema,'sutra-web-access-capabilities/v1');assert.equal(cap.generalWeb,false);
  assert.deepEqual(cap.researchBudget,{dailySessions:200,perClientDailySessions:20,maxConcurrentSessions:2,maxProviderFanout:3});
- assert.ok(cap.searchBackends.includes('wikipedia'));assert.equal(cap.searchBackends.includes('brave'),false);assert.equal(cap.searchBackends.includes('tavily'),false);
- const input={operation:'search',resource:'bounded public research',backend:'wikipedia',render:false};
+ assert.deepEqual(cap.searchBackends,['auto','crossref','europepmc']);assert.equal(cap.searchBackends.includes('brave'),false);assert.equal(cap.searchBackends.includes('tavily'),false);
+ const input={operation:'search',resource:'bounded public research',backend:'crossref',render:false};
  const preview=await onRequest({request:req('/api/research/web/preview',{method:'POST',headers:{Origin:base,'Content-Type':'application/json','X-Sutra-Session':cap.sessionToken},body:JSON.stringify(input)}),env:pages});
  assert.equal(preview.status,200);const plan=await preview.json();assert.equal(plan.schema,'sutra-web-access-preview/v1');assert.equal(plan.request.resource,input.resource);
  assert.equal(plan.budget.maxSearches,3);assert.equal(plan.budget.maxDocuments,0);assert.equal(calls,2);

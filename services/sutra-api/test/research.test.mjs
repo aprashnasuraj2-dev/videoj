@@ -42,11 +42,26 @@ test('research is disabled unless secret, client HMAC, quota limits and Durable 
  }
 });
 
-test('general-web capability appears only when a valid server-side provider key is configured',async()=>{
- const base=await researchCapabilities(env,origin),paid=await researchCapabilities({...env,SUTRA_SEARCH_BRAVE:'B'.repeat(32)},origin);
- assert.equal(base.generalWeb,false);assert.equal(paid.generalWeb,true);assert.ok(paid.searchBackends.includes('brave'));
- assert.doesNotMatch(JSON.stringify(paid),/BBBBBBBB/);
- assert.throws(()=>configuredResearchBackends({...env,SUTRA_SEARCH_BRAVE:'bad'}),e=>e.code==='RESEARCH_CONFIG');
+test('deployment backend allowlist advertises only explicitly admitted healthy routes',async()=>{
+ const admitted={...env,SUTRA_RESEARCH_BACKENDS:'crossref,europepmc'};
+ assert.deepEqual(configuredResearchBackends(admitted),['crossref','europepmc']);
+ const cap=await researchCapabilities(admitted,origin);
+ assert.deepEqual(cap.searchBackends,['auto','crossref','europepmc']);assert.equal(cap.generalWeb,false);
+ for(const bad of ['',',crossref','crossref,','crossref,crossref','unknown',' crossref','crossref ']){
+  assert.throws(()=>configuredResearchBackends({...env,SUTRA_RESEARCH_BACKENDS:bad}),e=>e.code==='RESEARCH_CONFIG',bad);
+ }
+});
+
+test('general-web capability requires both explicit admission and a valid server-side provider key',async()=>{
+ const key='B'.repeat(32);
+ const notAdmitted=await researchCapabilities({...env,SUTRA_SEARCH_BRAVE:key,SUTRA_RESEARCH_BACKENDS:'crossref'},origin);
+ assert.equal(notAdmitted.generalWeb,false);assert.equal(notAdmitted.searchBackends.includes('brave'),false);
+ const admitted=await researchCapabilities({...env,SUTRA_SEARCH_BRAVE:key,SUTRA_RESEARCH_BACKENDS:'brave,crossref'},origin);
+ assert.equal(admitted.generalWeb,true);assert.ok(admitted.searchBackends.includes('brave'));
+ assert.doesNotMatch(JSON.stringify(admitted),/BBBBBBBB/);
+ const noKey=await researchCapabilities({...env,SUTRA_RESEARCH_BACKENDS:'brave,crossref'},origin);
+ assert.deepEqual(noKey.searchBackends,['auto','crossref']);assert.equal(noKey.generalWeb,false);
+ assert.throws(()=>configuredResearchBackends({...env,SUTRA_SEARCH_BRAVE:'bad',SUTRA_RESEARCH_BACKENDS:'brave,crossref'}),e=>e.code==='RESEARCH_CONFIG');
 });
 
 test('synchronous worker search reserves quota, contacts only the fixed provider endpoint, rejects redirects and releases',async()=>{
