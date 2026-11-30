@@ -176,7 +176,7 @@ export async function researchCapabilities(env={},origin='https://invalid.local'
   schema:'sutra-web-access-capabilities/v1',actors:['user'],operations:['search'],searchBackends:['auto',...available],
   staticHttp:'fixed_provider_https_only',jsRendering:'unavailable',maxConcurrentOperations:1,pdfExtraction:'unavailable',
   executionMode:'synchronous_worker',fullTextFetch:false,generalWeb,authority:'NONE',
-  sessionToken:await sha256Hex('sutra-research-session\0'+secret+'\0'+origin),
+  sessionToken:await hmacHex(secret,'sutra-research-session\0'+origin),
   qualification:generalWeb?'Broad general-web discovery is configured; results are discovery candidates only.':'Only fixed public/scholarly discovery backends are configured; broad general-web search is not available.'
  });
 }
