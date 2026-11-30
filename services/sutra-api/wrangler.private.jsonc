@@ -3,7 +3,7 @@
   "main": "worker.js",
   "compatibility_date": "2026-11-23",
   "workers_dev": false,
-  "preview_urls": false,
+  "preview_urls": false,\n  "browser": {"binding": "SUTRA_BROWSER"},
   "vars": {
     "SUTRA_ENABLE_INFERENCE": "false",
     "SUTRA_ALLOWED_ORIGIN": "https://sutra-c70.pages.dev",
@@ -24,7 +24,7 @@
     "SUTRA_MAX_DAILY_RESEARCH_SEARCHES": "200",
     "SUTRA_MAX_CLIENT_RESEARCH_SEARCHES": "20",
     "SUTRA_MAX_CONCURRENT_RESEARCH": "2",
-    "SUTRA_RESEARCH_BACKENDS": "crossref"
+    "SUTRA_RESEARCH_BACKENDS": "crossref",\n    "SUTRA_ENABLE_BROWSER_RETRIEVAL": "false"
   },
   "durable_objects": {
     "bindings": [
