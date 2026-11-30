@@ -1,5 +1,8 @@
 # SUTRA1 checklist — retired execution queue
 
+> **SUPERSEDED 2026-11-30 — HISTORICAL EVIDENCE ONLY.** The sole active execution authority is [SUTRA Open Core + Workspace pivot checklist](../sutra-v2/PIVOT-CHECKLIST.md). Any previous checklist/cursor/roadmap/authority statement below is retained as historical context and must not select new work. Preserve the old acceptance IDs and machine audit history; do not resume this queue. “Continue with SUTRA” means the new pivot.
+
+
 > **Retired by user direction on 2026-11-26.** The 379 remaining unchecked SUTRA1 tasks were removed from the active checklist files. SUTRA1 is now historical evidence and reusable implementation only. **Do not select work from this checklist when the user says “continue with SUTRA”.** Use [SUTRA V2 remaining-work checklist](../sutra-v2/CHECKLIST.md).
 
 [Historical progress](PROGRESS.md) | [Historical machine state](progress.json) | [Legacy continuation boundary](CONTINUE.md) | [Active SUTRA V2](../sutra-v2/README.md)

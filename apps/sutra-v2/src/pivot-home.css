@@ -1,0 +1,38 @@
+/* Pivot hero uses existing orbital identity, with a restrained observatory palette.
+   Layout is local to the landing section; runtime and legacy tools retain styling. */
+#sutra-orbit .pivot-mast{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(250px,.9fr);grid-template-areas:"copy map" "prefs prefs";gap:14px 36px;align-items:center;background:radial-gradient(ellipse at 77% 44%,#163552 0%,#0b1b2e 47%,#080e19 86%);border-bottom:1px solid #28445e;color:#f1f5f9;padding:clamp(20px,4vw,48px)}
+#sutra-orbit .pivot-mast>div:first-child{grid-area:copy;min-width:0}
+#sutra-orbit .pivot-mast .orb-kicker{color:#93c5fd!important;letter-spacing:.14em}
+#sutra-orbit .pivot-mast #orb-title{font-size:clamp(2.15rem,4.3vw,4.5rem);font-family:system-ui,sans-serif;line-height:1.04;font-weight:650;letter-spacing:-.05em;color:#f1f5f9;max-width:15ch;overflow-wrap:normal}
+#sutra-orbit .pivot-mast #orb-title span{color:#7dd3fc}
+#sutra-orbit .pivot-mast .orb-lede{font-size:clamp(.95rem,1.3vw,1.12rem);max-width:55ch;color:#c5d7e9;line-height:1.6}
+#sutra-orbit .pivot-mast .pivot-identity{font-size:.84rem;font-weight:650;line-height:1.55;color:#a5c8ee;margin:12px 0}
+#sutra-orbit .pivot-mast .orb-entry-actions{margin-top:18px}
+#sutra-orbit .pivot-mast #orb-explore{background:#93c5fd;color:#081827;border:1px solid #bfdbfe;padding:12px 18px;border-radius:8px}
+#sutra-orbit .pivot-mast .orb-fixture-link{color:#dbeafe;text-decoration:underline;text-underline-offset:4px}
+#sutra-orbit .pivot-mast .orb-top-actions{grid-area:prefs;max-width:none;justify-self:end;color:#c5d7e9}
+#sutra-orbit .pivot-mast #orb-preferences{color:#c5d7e9}
+#sutra-orbit .pivot-orbit-map{grid-area:map;max-width:420px;width:100%;justify-self:center;margin:0}
+#sutra-orbit .pivot-orbit-map svg{display:block;width:100%;height:auto}
+#sutra-orbit .pivot-orbit-map figcaption{text-align:center;font-size:.73rem;color:#a5bbd2;letter-spacing:.015em}
+#sutra-orbit .pivot-capabilities{padding:clamp(18px,3vw,32px);background:#0d1828;color:#e2e8f0;border-bottom:1px solid #28445e}
+#sutra-orbit .pivot-capabilities h2,#sutra-orbit .pivot-capabilities h3{font-family:system-ui,sans-serif;font-weight:600;letter-spacing:-.02em;color:#f1f5f9;margin:5px 0}
+#sutra-orbit .pivot-capabilities p{color:#b9cbe0}
+#sutra-orbit .pivot-kicker{font-size:.68rem!important;letter-spacing:.13em;font-weight:750;color:#93c5fd!important}
+#sutra-orbit .pivot-lead{max-width:80ch;font-size:.9rem}
+#sutra-orbit .pivot-capability-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:17px 0}
+#sutra-orbit .pivot-capability{display:flex;flex-direction:column;text-align:left;align-items:flex-start;gap:7px;min-height:118px;padding:14px;background:#14253a;border:1px solid #314c65;color:#e2e8f0;border-radius:8px;font-weight:400}
+#sutra-orbit .pivot-capability:hover:not(:disabled){border-color:#93c5fd;background:#1a3049}
+#sutra-orbit .pivot-capability strong{font-size:1rem;font-weight:650;color:#e8f3ff}
+#sutra-orbit .pivot-capability span{font-size:.81rem;line-height:1.45;color:#c3d5e7}
+#sutra-orbit .pivot-capability small{margin-top:auto;font-size:.72rem;color:#93c5fd;font-weight:650}
+#sutra-orbit .pivot-developer{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;padding:15px;border:1px solid #304b67;border-radius:8px;background:#111f31;align-items:center}
+#sutra-orbit .pivot-developer p{font-size:.83rem;margin:4px 0}
+#sutra-orbit .pivot-dev-links{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+#sutra-orbit .pivot-dev-links a{font-size:.82rem;color:#b9dcff;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+#sutra-orbit .pivot-dev-button{background:#193450;color:#dbeafe;border-color:#526e8c;border-radius:6px;font-size:.8rem}
+#sutra-orbit .pivot-mast :focus-visible,#sutra-orbit .pivot-capabilities :focus-visible{outline:3px solid #fcd34d;outline-offset:3px}
+#sutra-orbit .pivot-status:empty{display:none}
+@media(max-width:850px){#sutra-orbit .pivot-mast{grid-template-columns:minmax(0,1fr) minmax(0,.85fr);gap:12px}#sutra-orbit .pivot-capability-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){#sutra-orbit .pivot-mast{grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "map" "prefs";padding:20px 15px;gap:12px}#sutra-orbit .pivot-mast #orb-title{max-width:18ch}#sutra-orbit .pivot-orbit-map{max-width:300px}#sutra-orbit .pivot-developer{grid-template-columns:minmax(0,1fr)}#sutra-orbit .pivot-capability-grid{gap:7px}#sutra-orbit .pivot-capability{padding:10px;min-height:135px}}
+@media(max-width:360px){#sutra-orbit .pivot-capability-grid{grid-template-columns:minmax(0,1fr)}}

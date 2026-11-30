@@ -1,5 +1,8 @@
 # SUTRA — EVENT HORIZON V2: adaptive frontend enhancement register
 
+> **SUPERSEDED 2026-11-30 — HISTORICAL EVIDENCE ONLY.** The sole active execution authority is [SUTRA Open Core + Workspace pivot checklist](PIVOT-CHECKLIST.md). Any previous checklist/cursor/roadmap/authority statement below is retained as historical context and must not select new work. Preserve the old acceptance IDs and machine audit history; do not resume this queue. “Continue with SUTRA” means the new pivot.
+
+
 > **UI IDEA INVENTORY, NOT A PARALLEL QUEUE.** Preserve its strongest visual and interaction concepts through [MASTER-CHECKLIST.md](MASTER-CHECKLIST.md) section E; do not trade UI quality for checklist simplification.
 
 **Created:** 2026-11-28. **Integration baseline:** PR #66, `2dfd08284d101ea809facef065672729ad1851a3` (not released). **Status:** 24 enhancement gates accepted for engineering scope (EH-A01–A12, EH-B01–B12); 76 remain open. **Acceptance head:** `71ab53b634ced6ac09398fd0c0f96b3dc642108f`, 16/16 PR workflows green. **Production decision:** unchanged NO-GO.

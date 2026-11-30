@@ -1,5 +1,8 @@
 # SUTRA — Devpost pre-release evidence register
 
+> **SUPERSEDED 2026-11-30 — HISTORICAL EVIDENCE ONLY.** The sole active execution authority is [SUTRA Open Core + Workspace pivot checklist](PIVOT-CHECKLIST.md). Any previous checklist/cursor/roadmap/authority statement below is retained as historical context and must not select new work. Preserve the old acceptance IDs and machine audit history; do not resume this queue. “Continue with SUTRA” means the new pivot.
+
+
 > **HISTORICAL RELEASE AUDIT, NOT AN EXECUTION QUEUE.** Current Devpost conformance, judging, UI and submission work is compiled in [MASTER-CHECKLIST.md](MASTER-CHECKLIST.md). Retain this document for detailed threat/evidence history and exact prior observations; do not create a second active checklist from it.
 
 **Audit date:** 2026-11-27. **Decision: NO-GO for production connection/cutover.**

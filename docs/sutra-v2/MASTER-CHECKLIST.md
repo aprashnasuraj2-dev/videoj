@@ -1,5 +1,8 @@
 # SUTRA V3 — Project Ascension Master Product, Engineering & Devpost Checklist
 
+> **SUPERSEDED 2026-11-30 — HISTORICAL EVIDENCE ONLY.** The sole active execution authority is [SUTRA Open Core + Workspace pivot checklist](PIVOT-CHECKLIST.md). Any previous checklist/cursor/roadmap/authority statement below is retained as historical context and must not select new work. Preserve the old acceptance IDs and machine audit history; do not resume this queue. “Continue with SUTRA” means the new pivot.
+
+
 **Canonical execution checklist.** This file supersedes the earlier structure of this same master checklist; it does **not** create a competing roadmap. `docs/sutra-v2/CHECKLIST.md` remains the detailed machine/evidence ledger until migrated. `EVENT-HORIZON.md` remains the detailed UI enhancement register. Historical Phase-2 documents remain evidence, not release authority.
 
 **V3 is an integration/recovery release, not a rewrite.** The production code may continue to live under `apps/sutra-v2` while V3 is assembled. A directory rename is not a product milestone. Existing runtime, knowledge, research, consent, provider, proof, recovery and Event Horizon work must be reused through one coherent execution path.

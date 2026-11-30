@@ -1,5 +1,8 @@
 # SUTRA — detailed acceptance and evidence ledger
 
+> **SUPERSEDED 2026-11-30 — HISTORICAL EVIDENCE ONLY.** The sole active execution authority is [SUTRA Open Core + Workspace pivot checklist](PIVOT-CHECKLIST.md). Any previous checklist/cursor/roadmap/authority statement below is retained as historical context and must not select new work. Preserve the old acceptance IDs and machine audit history; do not resume this queue. “Continue with SUTRA” means the new pivot.
+
+
 > **NOT THE HUMAN PRODUCT ROADMAP.** The single product execution authority is [MASTER-CHECKLIST.md](MASTER-CHECKLIST.md). This file is retained because existing CI, progress registers and historical evidence bind to its V2 acceptance IDs. Do not select new product work merely because an item appears here. New work must advance the [Corrigible Knowledge Web](CORRIGIBLE-KNOWLEDGE-WEB.md) and map back to this ledger only when an existing acceptance obligation is affected.
 
 > **UI preservation:** Event Horizon remains an idea/evidence inventory. Its strongest orbital, accessibility, responsive, theme and progressive-disclosure concepts are mandatory in MASTER-CHECKLIST section E; the product must not regress to a generic chat shell.

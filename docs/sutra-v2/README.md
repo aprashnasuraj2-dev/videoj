@@ -1,5 +1,8 @@
 # SUTRA — current engineering workspace
 
+> **SUPERSEDED 2026-11-30 — HISTORICAL EVIDENCE ONLY.** The sole active execution authority is [SUTRA Open Core + Workspace pivot checklist](PIVOT-CHECKLIST.md). Any previous checklist/cursor/roadmap/authority statement below is retained as historical context and must not select new work. Preserve the old acceptance IDs and machine audit history; do not resume this queue. “Continue with SUTRA” means the new pivot.
+
+
 This directory contains the current SUTRA mandate, execution contract, checklist, roadmap, security model and verification evidence. Its `sutra-v2` path is historical naming only; there is no separate V1/V2 product split in active development.
 
 ## Event Horizon frontend enhancement (2026-11-28)

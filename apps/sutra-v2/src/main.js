@@ -1,4 +1,5 @@
 import './build-info.js';
+import {mountPivotHome} from './pivot-home.js';
 import './style.css';
 import {createVerifier,replayReport} from '../../../packages/sutra-knowledge/index.js';
 import {beamGraph} from '../../../packages/sutra-knowledge/examples/beam.mjs';
@@ -156,3 +157,6 @@ if(new URL(location.href).searchParams.get('surface')==='debugger')document.getE
 // status stays visible instead of presenting partially bound controls.
 const bootMain=document.querySelector('main[data-sutra-boot=pending]');
 if(bootMain){document.getElementById('sutra-boot')?.remove();bootMain.removeAttribute('data-sutra-boot');}
+
+// Presentation-only pivot entry; the existing orbital workspace owns execution.
+mountPivotHome(document.getElementById('sutra-orbit'));
