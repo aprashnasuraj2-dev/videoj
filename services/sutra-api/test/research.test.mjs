@@ -163,3 +163,24 @@ test('discovery success remains visible truth while a later retrieval failure pr
  const failed=await handleResearchWeb(new Request(origin+'/api/research/web/start',{method:'POST',headers,body:JSON.stringify(approved)}),e,'/api/research/web/start',{browserRetriever:async()=>{throw Object.assign(Error('unavailable'),{code:'BROWSER_UNAVAILABLE'});}});
  assert.equal(failed.status,503);assert.equal((await failed.json()).error,'BROWSER_UNAVAILABLE');
 });
+
+
+test('browser budget denial blocks Browser Run acquisition and releases the research lease',async()=>{
+ const events=[];const q=quotaNamespace(async url=>{
+  const p=new URL(url).pathname;events.push(p);
+  if(p==='/research-reserve')return Response.json({allowed:true,lease});
+  if(p==='/browser-reserve')return Response.json({allowed:false,reason:'daily'},{status:429});
+  if(p==='/research-release')return Response.json({released:true});
+  if(p==='/browser-release')return Response.json({released:true});
+  return new Response('',{status:404});
+ });
+ const e={...environment(q),SUTRA_ENABLE_BROWSER_RETRIEVAL:'true',SUTRA_BROWSER:{acquire(){},script(){},closeSession(){}}},cap=await researchCapabilities(e,origin);
+ const headers={Origin:origin,'Content-Type':'application/json','X-Sutra-Session':cap.sessionToken};
+ const input={operation:'fetch',resource:'https://www.example.org/article',backend:null,render:true};
+ const preview=await (await handleResearchWeb(new Request(origin+'/api/research/web/preview',{method:'POST',headers,body:JSON.stringify(input)}),e,'/api/research/web/preview')).json();
+ const approved={planPin:preview.planPin,requestPin:preview.requestPin,approvalId:preview.approvalId,approvePublicContact:true,approveEstimatedCost:true};
+ let retrievals=0;
+ const response=await handleResearchWeb(new Request(origin+'/api/research/web/start',{method:'POST',headers,body:JSON.stringify(approved)}),e,'/api/research/web/start',{browserRetriever:async()=>{retrievals++;throw Error('must not run');}});
+ assert.equal(response.status,429);assert.equal((await response.json()).error,'BROWSER_QUOTA');assert.equal(retrievals,0);
+ assert.deepEqual(events,['/research-reserve','/browser-reserve','/research-release']);
+});
