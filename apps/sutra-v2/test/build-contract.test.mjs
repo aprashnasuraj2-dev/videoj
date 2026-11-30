@@ -153,3 +153,15 @@ test('release inventory pins every distributable byte and bundled license declar
  assert.ok(ocr.packages.every(x=>typeof x.version==='string'&&typeof x.license==='string'&&x.license.length>0));
  assert.match(inventory.qualification,/Byte inventory/);
 });
+
+
+test('release pins the observed Open Agentic Web MVP 0.3 basis and required public surfaces',async()=>{
+ const pin=JSON.parse(await readFile(resolve(app,'dist/conformance/agentic-web-upstream.json'),'utf8'));
+ assert.equal(pin.schema,'sutra-upstream-conformance-pin/v1');assert.equal(pin.upstream.specification.profile,'0.3');
+ assert.equal(pin.upstream.commit,'90d561d6185d3b5625f9d8055da4d259074af745');assert.equal(pin.upstream.specification.blobSha,'b72fcdf433e323e30a6052e9e0c0718b835672c1');
+ const manifest=JSON.parse(await readFile(resolve(app,'dist/agents/agent-manifest.json'),'utf8'));
+ const network=manifest.networks.find(x=>x.name==='sutra');assert.equal(network.front_man,'planner');assert.equal(network.hocon,'./sutra.network.json');
+ assert.equal(manifest.deployment.self_contained_runtime,true);assert.equal(manifest.deployment.browser_mock,false);assert.equal(manifest.deployment.direct_byok,true);
+ assert.equal(manifest.peer_policy.mode,'closed');assert.ok(manifest.allowed_peers.length>=1);
+ for(const rel of ['runtime.js','agents/links.json','agents/bridge/action-bridge.html'])await access(resolve(app,'dist',rel));
+});
