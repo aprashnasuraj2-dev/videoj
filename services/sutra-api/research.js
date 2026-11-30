@@ -305,14 +305,14 @@ async function executeFetch(input,env,{signal,fetchImpl=fetch,staticRetriever=re
   ...(rendered?{render:Object.freeze({status:'rendered_unverified',engine:'cloudflare_browser_run',secondNavigation:false,subresourceBytesMetered:d.browserSubresourceBytesMeasured,
    requests:d.requests,blockedRequests:d.blockedRequests,egressPolicy:d.egressPolicy,textTruncated:d.textTruncated})}:{})
  });
- const reservedBytes=rendered?BROWSER_RUN_LIMITS.maxObservedNetworkBytes:WORKER_FETCH_LIMITS.maxBodyBytes;
+ const reservedBytes=rendered?BROWSER_RUN_LIMITS.maxObservedNetworkBytes:WORKER_FETCH_LIMITS.maxNetworkBytes;
  return {
   schema:'sutra-web-access-result/v1',actor:'user',operation:'fetch',request:input,results:[],documents:[document],searchedBackends:[],providerFailures:[],
   qualification:rendered
    ?'Actual rendered page text retrieved through an exact-host guarded Browser Run session. Extraction is unverified and is not evidence until explicit review/admission.'
    :'Actual source bytes retrieved through the Cloudflare Worker public-Internet fetch boundary and parsed without page JavaScript. Extraction is unverified and is not evidence until explicit review/admission.',
   usage:{searches:0,documents:1,reservedBytes,reservedCostMicros:0},
-  metrics:{durationMs:null,reservedResponseBytes:reservedBytes,actualNetworkBytes:d.sourceBytes,cacheStatus:'not_used',browserSubresourceBytesMeasured:rendered&&d.browserSubresourceBytesMeasured===true},
+  metrics:{durationMs:null,reservedResponseBytes:reservedBytes,actualNetworkBytes:d.sourceBytes+(d.policyBytes??0),cacheStatus:'not_used',browserSubresourceBytesMeasured:rendered&&d.browserSubresourceBytesMeasured===true},
   retrievedAt:d.retrievalTimestamp,authority:'NONE'
  };
 }
@@ -357,13 +357,13 @@ export async function handleResearchWeb(request,env={},path=new URL(request.url)
     ?{maxSearches:WORKER_SEARCH_FANOUT,maxDocuments:0,maxLinkDepth:0,maxDurationSeconds:30,maxDownloadBytes:WORKER_SEARCH_FANOUT*SEARCH_BYTES,maxCostMicros:WORKER_SEARCH_FANOUT*5000}
     :input.render
      ?{maxSearches:0,maxDocuments:1,maxLinkDepth:0,maxDurationSeconds:Math.ceil(BROWSER_RUN_LIMITS.scriptTimeoutMs/1000),maxDownloadBytes:BROWSER_RUN_LIMITS.maxObservedNetworkBytes,maxRequests:BROWSER_RUN_LIMITS.maxRequests,maxExtractedChars:BROWSER_RUN_LIMITS.maxExtractedChars,maxCostMicros:0}
-     :{maxSearches:0,maxDocuments:1,maxLinkDepth:0,maxDurationSeconds:Math.ceil(WORKER_FETCH_LIMITS.timeoutMs/1000),maxDownloadBytes:WORKER_FETCH_LIMITS.maxBodyBytes,maxRedirects:WORKER_FETCH_LIMITS.maxRedirects,maxExtractedChars:WORKER_FETCH_LIMITS.maxExtractedChars,maxCostMicros:0};
+     :{maxSearches:0,maxDocuments:1,maxLinkDepth:0,maxDurationSeconds:Math.ceil(WORKER_FETCH_LIMITS.timeoutMs/1000),maxDownloadBytes:WORKER_FETCH_LIMITS.maxNetworkBytes,maxDocumentBytes:WORKER_FETCH_LIMITS.maxBodyBytes,maxRobotsBytes:WORKER_FETCH_LIMITS.maxPolicyBytes,maxRedirects:WORKER_FETCH_LIMITS.maxRedirects,maxExtractedChars:WORKER_FETCH_LIMITS.maxExtractedChars,maxCostMicros:0};
    const plan={schema:'sutra-worker-research-plan/v1',request:input,providers:selected,budget,authority:'NONE'};
    const planPin=await digest(JSON.stringify(plan)),expiresAt=Date.now()+120000,secret=researchSecret(env);
    const approvalId=await signApproval(secret,{v:1,exp:expiresAt,request:input,requestPin,planPin});
    const fetching=input.operation==='fetch';
    return json({schema:'sutra-web-access-preview/v1',actor:'user',request:input,planPin,requestPin,approvalId,expiresAt,scope:{publicWeb:true,queryDisclosureAllowed:!fetching,allowPrivateNetworks:false,allowAuthentication:false,allowExternalWrites:false,privateEvidenceDisclosureAllowed:false},budget:plan.budget,
-    disclosure:fetching?(input.render?'Exact public HTTPS hostname and URL disclosed to a fresh Cloudflare Browser Run session with exact-host guardrails.':'Exact public HTTPS URL disclosed through the Cloudflare Worker outbound HTTP path after approval.'):'Public query disclosed only to the selected fixed search providers.',
+    disclosure:fetching?(input.render?'Exact public HTTPS hostname and URL disclosed to a fresh Cloudflare Browser Run session with exact-host guardrails.':'Approved public HTTPS hostname is contacted first for /robots.txt and then for the exact source URL through the Cloudflare Worker outbound HTTP path.'):'Public query disclosed only to the selected fixed search providers.',
     caveat:fetching?(input.render?'Browser Run is hostname-guardrailed and blocks caller JS/auth/cross-origin subresources, but it does not provide SUTRA Node host DNS/IP pinning. Retrieved text remains unverified.':'Static retrieval executes no page JavaScript, sends no caller authentication or cookies, refuses cross-host redirects, and remains unverified until review.'):'Search results are discovery metadata only; returned pages are not fetched by this Worker.',authority:'NONE'});
   }
   if(path==='/api/research/web/start'){
