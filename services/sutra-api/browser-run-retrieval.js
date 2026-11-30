@@ -116,9 +116,13 @@ export async function retrieveWithBrowserRun(raw,{binding,signal}={}){
   const observed=Number.isSafeInteger(result.observedNetworkBytes)&&result.observedNetworkBytes>=0?result.observedNetworkBytes:null;
   if(observed!==null&&observed>BROWSER_RUN_LIMITS.maxObservedNetworkBytes)fail('BROWSER_NETWORK_LIMIT');
   const textDigest=await sha256(result.text);
+  // Browser Run does not expose the original response bytes through this bounded extraction path.
+  // Preserve a digest of the exact rendered extraction record instead of mislabelling it as wire bytes.
+  const rawDigest=await sha256(JSON.stringify({schema:'sutra-rendered-extraction-record/v1',requestedUrl,finalUrl,status:result.status,
+   mediaType:String(result.mediaType).toLowerCase(),metadata:result.metadata??{},text:result.text,textTruncated:result.textTruncated===true,links:result.links}));
   return Object.freeze({
    requestedUrl,finalUrl,retrievalMode:'cloudflare_browser_run',rendered:true,retrievalTimestamp:new Date().toISOString(),
-   mediaType:String(result.mediaType).toLowerCase(),sourceBytes:observed,extractedTextDigest:textDigest,textDigest,
+   mediaType:String(result.mediaType).toLowerCase(),sourceBytes:observed,extractedTextDigest:textDigest,textDigest,rawDigest,rawDigestKind:'rendered_extraction_record',
    text:result.text,links:Object.freeze(result.links),metadata:Object.freeze(result.metadata&&typeof result.metadata==='object'?result.metadata:{}),
    textTruncated:result.textTruncated===true,requests:result.requests,blockedRequests:Number.isSafeInteger(result.blockedRequests)?result.blockedRequests:null,
    browserSubresourceBytesMeasured:observed!==null&&result.measuredEntries>0,
