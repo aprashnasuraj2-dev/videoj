@@ -202,10 +202,10 @@ export async function previewComputationalRevision(parentText,parentPin,changeTe
 // trusted parent on adoption, not a digest read from an imported artifact.
 export function createComputationalRevisionHost({decide,currentPin}={}){
  if(typeof decide!=='function'||typeof currentPin!=='function')failV2('HOST');
- const previews=new WeakSet(),tokens=new WeakMap();let generation=0;
+ const previews=new WeakMap(),tokens=new WeakMap();let generation=0;
  return Object.freeze({
-  async preview(text,pin,change){const g=generation;if(currentPin()!==pin)failV2('STALE_PARENT');const p=await previewComputationalRevision(text,pin,change);if(g!==generation||currentPin()!==pin)failV2('STALE_PARENT');previews.add(p);return p;},
-  async approve(p){if(!previews.delete(p)||currentPin()!==p.parentDigest)failV2('APPROVAL');const g=generation;const allowed=await decide(p);if(g!==generation||currentPin()!==p.parentDigest)failV2('STALE_PARENT');if(allowed!=='allow')return null;const token=Object.freeze({});tokens.set(token,{p,g});return token;},
+  async preview(text,pin,change){const g=generation;if(currentPin()!==pin)failV2('STALE_PARENT');const p=await previewComputationalRevision(text,pin,change);if(g!==generation||currentPin()!==pin)failV2('STALE_PARENT');previews.set(p,g);return p;},
+  async approve(p){if(previews.get(p)!==generation||currentPin()!==p.parentDigest)failV2('APPROVAL');previews.delete(p);const g=generation;const allowed=await decide(p);if(g!==generation||currentPin()!==p.parentDigest)failV2('STALE_PARENT');if(allowed!=='allow')return null;const token=Object.freeze({});tokens.set(token,{p,g});return token;},
   apply(token){const a=tokens.get(token);if(!a)failV2('APPROVAL');tokens.delete(token);if(a.g!==generation||currentPin()!==a.p.parentDigest)failV2('STALE_PARENT');generation++;return a.p.child;},
   revoke(){generation++;}
  });

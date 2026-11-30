@@ -233,6 +233,8 @@ test('built local Core contract matches the existing browser runtime and execute
  const graphText=JSON.stringify({schemaVersion:1,nodes:[{id:'x',kind:'input',value:'4',dimension:[0,0,0],basis:'synthetic declared input'}]});
  const result=await api.executeCore(JSON.stringify({profile:contract.profile,operation:'evaluate_graph',input:{graphText}}));
  assert.equal(result.status,'completed');assert.equal(result.result.report.receipts[0].outcome.value,'4/1');assert.equal(result.authority,'NONE');
+ const capsule=await api.createComputationalCapsule(JSON.stringify({kind:'exact_graph',graphText})),replayed=await api.verifyComputationalCapsule(capsule.capsuleText,capsule.expectedDigest);
+ assert.equal(replayed.status,'VERIFIED');assert.equal(replayed.state.result.reportText,result.result.reportText);
  const headers=await readFile(resolve(app,'dist/_headers'),'utf8');
  for(const route of ['/knowledge-runtime.js','/sutra-core-contract.json','/knowledge-runtime.d.ts']){
   const block=headers.trim().split(/\r?\n\r?\n/).find(x=>x.startsWith(route+'\n'));

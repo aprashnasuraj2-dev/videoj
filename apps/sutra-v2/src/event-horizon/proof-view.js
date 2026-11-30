@@ -1,6 +1,7 @@
 import {arithmetic,comparisons,PROOF_LIMITS,createProofSession,makeInput,makeOperation,formatDimension,proofProjection,dependencyTrace,outcomeSummary,exportProof,inspectProofArchive,parseGraph} from './proof-model.js';
 import {layoutGraph} from './layout.js';
 import {mountGuidedJourney} from './guided-journey.js';
+import {mountCapsuleView} from './capsule-view.js';
 
 const E=(tag,text,cls)=>{
  const e=document.createElement(tag);
@@ -513,8 +514,9 @@ export function mountProofView(root,{onScenario=()=>{}}={}){
   renderNodes();
   renderDiff();
   renderHistory();
-  sync();
+  sync();capsule.sync();
  }
+ const capsule=mountCapsuleView(section,{snapshot:()=>({...session.snapshot(),busy:busy||session.snapshot().busy}),stage(text){if(busy)return;session.replace(parseGraph(text).nodes);selected=null;editing=null;resetEditor();status.textContent='Verified capsule declarations staged as draft.';render();}});
  resetEditor();
  render();
  return section;

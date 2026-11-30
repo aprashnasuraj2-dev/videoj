@@ -1,4 +1,4 @@
-import {prepareScenarios,runScenarios,parseAxisValues,summarizeScenarios,resultMatrix,exportScenarioCase,exportScenarioSummary,SCENARIO_LIMITS} from './scenario-model.js';
+import {prepareScenarios,runScenarios,parseAxisValues,summarizeScenarios,resultMatrix,exportScenarioCase,exportScenarioSummary,compareScenarioCases,SCENARIO_LIMITS} from './scenario-model.js';
 import {starterGraph,graphText,parseGraph,formatDimension} from './proof-model.js';
 
 const E=(tag,text,cls)=>{
@@ -175,7 +175,19 @@ export function mountScenarioView(root){
  const resultPanel=E('div',undefined,'eh-scenario-results');
  resultPanel.append(matrix,inspector);
  const qualification=E('p','','eh-copy');
- section.append(source,reset,importPanel,form,actions,status,preview,metrics,resultPanel,qualification);
+ const comparison=E('section',undefined,'eh-scenario-comparison');comparison.id='eh-scenario-comparison';
+ const left=E('select'),right=E('select'),compareResult=E('div');compareResult.setAttribute('role','status');
+ const compare=button('Compare retained cases',()=>{
+  try{
+   const r=compareScenarioCases(result,left.value,right.value);compareResult.replaceChildren(E('p',r.closure.affected.length+' affected nodes · '+r.closure.unaffected.length+' unaffected','eh-state'));
+   for(const side of [r.left,r.right])compareResult.append(E('p',side.id+' · '+Object.entries(side.changes).map(([k,v])=>k+' = '+v).join(', ')+' · '+display(side.outcome),'eh-copy'));
+   for(const c of r.changes)compareResult.append(E('p',c.id+' · '+c.relation.replaceAll('_',' ')+' · '+display(c.before)+' → '+display(c.after),'eh-copy'));
+   compareResult.append(E('p',r.qualification,'eh-copy'));
+  }catch{compareResult.textContent='Choose two distinct completed cases.';}
+ });
+ comparison.append(E('h3','Side-by-side branch comparison'),field('Left retained case',left),field('Right retained case',right),compare,compareResult);
+ left.onchange=right.onchange=()=>{compareResult.textContent='Selection changed; compare explicitly.';};
+ section.append(source,reset,importPanel,form,actions,status,preview,metrics,resultPanel,comparison,qualification);
  root.append(section);
  function sync(){
   const busy=!!controller||reading;
@@ -244,7 +256,9 @@ export function mountScenarioView(root){
  function renderResults(){
   metrics.replaceChildren();
   matrix.replaceChildren();
-  qualification.textContent='';
+  qualification.textContent='';compareResult.replaceChildren();comparison.hidden=!result||result.outcomes.length<2;
+  const cases=(result?.outcomes??[]).map(x=>[x.id,x.id+' · '+Object.entries(x.changes).map(([k,v])=>k+'='+v).join(', ')]);
+  options(left,cases,cases[0]?.[0]);options(right,cases,cases.at(-1)?.[0]);
   if(!result){
    matrix.append(E('p','No retained scenario result.','eh-copy'));
    renderInspector();

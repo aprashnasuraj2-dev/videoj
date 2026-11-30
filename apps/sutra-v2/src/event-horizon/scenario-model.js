@@ -1,6 +1,6 @@
 import {createVerifier,replayReport} from '../../../../packages/sutra-knowledge/index.js';
 import {exactMagnitude} from './local-computation.js';
-import {parseGraph,graphText,starterGraph} from './proof-model.js';
+import {parseGraph,graphText,starterGraph,compareProofs} from './proof-model.js';
 
 export const SCENARIO_LIMITS=Object.freeze({axisValues:12,cases:36,nodeCases:2048});
 const fail=code=>{throw Error(code);};
@@ -139,4 +139,11 @@ export function exportScenarioSummary(result){
   qualification:result.qualification
  };
  return JSON.stringify(data,null,2);
+}
+
+export function compareScenarioCases(result,leftId,rightId){
+ const a=result.outcomes.find(x=>x.id===leftId),b=result.outcomes.find(x=>x.id===rightId);
+ if(!a||!b||a===b)fail('SCENARIO_COMPARISON');
+ const proof=x=>({graphText:x.graphText,report:JSON.parse(x.reportText)});
+ return freeze({left:{id:a.id,changes:a.changes,outcome:a.receipt.outcome},right:{id:b.id,changes:b.changes,outcome:b.receipt.outcome},...compareProofs(proof(a),proof(b)),qualification:'Comparison of retained replayed cases under supplied assumptions; not a probability or causal claim.'});
 }
