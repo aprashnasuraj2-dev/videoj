@@ -170,6 +170,8 @@ export function createBoundProviderTransport({origin,approvedContract,fetchImpl=
   finally{finished=true;}
  };
 }
+// Keep the learner's separately approved ceiling stable even when shared runtime defaults grow.
+export const LEARNER_PROVIDER_LIMITS=Object.freeze({maxModelCalls:8});
 export async function runProviderLesson({origin,approvedContract,loadedContent,question,fetchImpl=fetch,signal,onModelStart=()=>{}}={}){
  approvedContract=snapshotApprovedContract(approvedContract);
  const model=approvedContract.model;
@@ -201,7 +203,7 @@ export async function runProviderLesson({origin,approvedContract,loadedContent,q
   catch(error){if(controller.signal.aborted||error?.code==='CONTENT_CHANGED')throw error;throw contractError();}
   if(fresh.state!=='configured'||!same(fresh.contract,approvedContract))throw contractError();
   controller.signal.throwIfAborted();
-  const result=await runNetwork({...fresh.published,request:question,model:measured,signal:controller.signal,sourceTools:{origin,sources:loadedContent.sources,fetchImpl:boundFetch,onReceipt:receipt=>receiptCollector.add(receipt)}});
+  const result=await runNetwork({...fresh.published,request:question,model:measured,limits:LEARNER_PROVIDER_LIMITS,signal:controller.signal,sourceTools:{origin,sources:loadedContent.sources,fetchImpl:boundFetch,onReceipt:receipt=>receiptCollector.add(receipt)}});
   if(contractRejected)throw Error('Inference configuration precondition rejected.');
   if(catalogRejected)throw Error('Catalog precondition rejected.');
   const evidence=receiptCollector.snapshot();
