@@ -454,7 +454,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   assert.equal(await page.locator('#quiz-export').isDisabled(),true);
   await page.getByRole('button',{name:'Read decisive subgroup evidence'}).click();
   await page.waitForFunction(()=>document.querySelector('#quiz-status').dataset.state==='conditional_question_resolved');
-  assert.deepEqual(errors,[]);assert.equal(peerRequests.length,6);
+  assert.deepEqual(errors,[]);assert.equal(peerRequests.length,peerObservationBase+6);
   console.log('PASS: withdrawal restores two indistinguishable worlds, archives historical evidence, restore requires new read.');
   // Refuse the transition if the locally built module cannot load. No JS fallback.
   await page.route('**/support-lattice.wasm',route=>route.abort());
@@ -1938,7 +1938,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   console.log('PASS: 12-action guided challenge from fresh state, all real computations/downloads, keyboard start, first-viewport primary action and zero external requests; automated elapsed '+guideElapsed+' ms.');
   console.log('PASS: conclusion debugger critical and irrelevant withdrawal, ten declared-copy artifacts, conflict, repair and decisive observation; actual state exports.');
   console.log('PASS: actual Rust WASM support lattice, alternate minimum conflicts, copied-source conditional supports, withdrawal removes both, refuted support after fresh read; blocked or digest-mismatched module fails closed.');
-  assert.deepEqual(errors,[]);assert.equal(peerRequests.length,6);
+  assert.deepEqual(errors,[]);assert.equal(peerRequests.length,peerObservationBase+6);
   console.log('PASS: browser conflict, minimum witness, declared lineage withdrawal and restoration, resolved after new observation.');
   await page.screenshot({path:path.join(output,'subgroup-investigation.png'),fullPage:true});
   console.log('PASS: consent-denied zero traffic, actual two-origin data-only scripted adviser, cheaper local policy 6→2, redundant and forged peers, exact standardized reversal, transfer, actual export.');
