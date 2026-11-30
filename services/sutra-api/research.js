@@ -9,6 +9,7 @@ import {selectResearchBackends} from '../../packages/sutra-research/research-sou
 import {researchQuotaLimits,admissionWindow,ADMISSION_MS} from './quota.js';
 import {readQuotaReply} from './quota-transport.js';
 import {clientKeyForRequest} from './inference.js';
+import {admitBrowserRunUrl,browserRunConfigured,retrieveWithBrowserRun,BROWSER_RUN_LIMITS} from './browser-run-retrieval.js';
 
 const fail=code=>{throw Object.assign(Error('Worker research refused: '+code),{code});};
 const EXACT=(value,keys)=>value!==null&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length===keys.length&&keys.every(k=>Object.hasOwn(value,k));
@@ -156,9 +157,17 @@ async function fixedFetch(id,query,c,{signal,fetchImpl=fetch}={}){
  }catch(e){if(controller.signal.aborted)fail(signal?.aborted?'CANCELLED':'PROVIDER_TIMEOUT');throw e;}
  finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);}
 }
-function requestInput(input,available){
- if(!EXACT(input,['operation','resource','backend','render'])||input.operation!=='search'||input.render!==false||typeof input.resource!=='string'||input.resource.length>1000||!['auto',...available].includes(input.backend))fail('WEB_CAPABILITY');
- validateDiscoveryQuery(input.resource);return Object.freeze({...input});
+function requestInput(input,available,{browserEnabled=false}={}){
+ if(!EXACT(input,['operation','resource','backend','render'])||typeof input.resource!=='string'||input.resource.length>2048)fail('WEB_CAPABILITY');
+ if(input.operation==='search'){
+  if(input.render!==false||!['auto',...available].includes(input.backend)||input.resource.length>1000)fail('WEB_CAPABILITY');
+  validateDiscoveryQuery(input.resource);return Object.freeze({...input});
+ }
+ if(input.operation==='fetch'){
+  if(!browserEnabled||input.backend!==null||input.render!==true)fail('WEB_CAPABILITY');
+  return Object.freeze({...input,resource:admitBrowserRunUrl(input.resource)});
+ }
+ fail('WEB_CAPABILITY');
 }
 async function sha256Hex(value){const bytes=await crypto.subtle.digest('SHA-256',utf8.encode(value));return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,'0')).join('');}
 async function digest(value){return 'sha256:'+await sha256Hex(value);}
@@ -189,14 +198,15 @@ function researchRuntime(env={}){
  return {secret,limits};
 }
 export async function researchCapabilities(env={},origin='https://invalid.local'){
- const {secret,limits}=researchRuntime(env),available=configuredResearchBackends(env),generalWeb=available.includes('brave')||available.includes('tavily');
+ const {secret,limits}=researchRuntime(env),available=configuredResearchBackends(env),generalWeb=available.includes('brave')||available.includes('tavily'),browserEnabled=browserRunConfigured(env);
  return Object.freeze({
-  schema:'sutra-web-access-capabilities/v1',actors:['user'],operations:['search'],searchBackends:['auto',...available],
-  staticHttp:'fixed_provider_https_only',jsRendering:'unavailable',maxConcurrentOperations:limits.maxConcurrent,pdfExtraction:'unavailable',
-  executionMode:'synchronous_worker',fullTextFetch:false,generalWeb,authority:'NONE',
+  schema:'sutra-web-access-capabilities/v1',actors:['user'],operations:browserEnabled?['search','fetch']:['search'],searchBackends:['auto',...available],
+  staticHttp:'fixed_provider_https_only',jsRendering:browserEnabled?'browser_run_guarded':'unavailable',maxConcurrentOperations:limits.maxConcurrent,pdfExtraction:'unavailable',
+  executionMode:'synchronous_worker',fullTextFetch:browserEnabled,generalWeb,authority:'NONE',
+  retrievalSecurity:browserEnabled?Object.freeze({publicHttpsOnly:true,exactHostnameGuardrails:true,crossOriginSubresources:false,callerJavascript:false,callerAuthentication:false,dnsIpPinning:false}):null,
   researchBudget:Object.freeze({dailySessions:limits.max,perClientDailySessions:limits.perClient,maxConcurrentSessions:limits.maxConcurrent,maxProviderFanout:WORKER_SEARCH_FANOUT}),
   sessionToken:await hmacHex(secret,'sutra-research-session\0'+origin),
-  qualification:generalWeb?'Broad general-web discovery is configured; results are discovery candidates only.':'Only fixed public/scholarly discovery backends are configured; broad general-web search is not available.'
+  qualification:(generalWeb?'Broad general-web discovery is configured; results are discovery candidates only.':'Only fixed public/scholarly discovery backends are configured; broad general-web search is not available.')+(browserEnabled?' Guarded Browser Run exact-URL retrieval is enabled; retrieved text remains unverified and is not DNS/IP pinned like the Node research host.':'')
  });
 }
 async function reserveResearchSession(request,env){
@@ -241,11 +251,28 @@ async function executeSearch(request,env,{signal,fetchImpl=fetch}={}){
  };
  return Object.freeze(report);
 }
-async function closedResult(input,env,{request,signal=request?.signal,fetchImpl=fetch}={}){
+async function executeFetch(input,env,{signal,browserRetriever=retrieveWithBrowserRun}={}){
+ const d=await browserRetriever(input.resource,{binding:env.SUTRA_BROWSER,signal});
+ const document=Object.freeze({
+  id:'document_1',url:d.requestedUrl,finalUrl:d.finalUrl,mediaType:d.mediaType,text:d.text,textDigest:d.textDigest,links:d.links,metadata:d.metadata,
+  parser:'browser-run-readable/v1',retrievedAt:d.retrievalTimestamp,retrievalMode:d.retrievalMode,rendered:true,sourceBytes:d.sourceBytes,
+  extractedTextDigest:d.extractedTextDigest,evidenceStatus:d.evidenceStatus,
+  render:Object.freeze({status:'rendered_unverified',engine:'cloudflare_browser_run',secondNavigation:false,subresourceBytesMetered:d.browserSubresourceBytesMeasured,
+   requests:d.requests,blockedRequests:d.blockedRequests,egressPolicy:d.egressPolicy,textTruncated:d.textTruncated})
+ });
+ return {
+  schema:'sutra-web-access-result/v1',actor:'user',operation:'fetch',request:input,results:[],documents:[document],searchedBackends:[],providerFailures:[],
+  qualification:'Actual rendered page text retrieved through an exact-host guarded Browser Run session. Extraction is unverified and is not evidence until explicit review/admission.',
+  usage:{searches:0,documents:1,reservedBytes:BROWSER_RUN_LIMITS.maxObservedNetworkBytes,reservedCostMicros:0},
+  metrics:{durationMs:null,reservedResponseBytes:BROWSER_RUN_LIMITS.maxObservedNetworkBytes,actualNetworkBytes:d.sourceBytes,cacheStatus:'not_used',browserSubresourceBytesMeasured:d.browserSubresourceBytesMeasured},
+  retrievedAt:d.retrievalTimestamp,authority:'NONE'
+ };
+}
+async function closedResult(input,env,{request,signal=request?.signal,fetchImpl=fetch,browserRetriever=retrieveWithBrowserRun}={}){
  if(!request)fail('WEB_REQUEST');
  const started=performance.now(),requestPin=await digest(JSON.stringify(input)),reservation=await reserveResearchSession(request,env);
  try{
-  const report=await executeSearch(input,env,{signal,fetchImpl});
+  const report=input.operation==='search'?await executeSearch(input,env,{signal,fetchImpl}):await executeFetch(input,env,{signal,browserRetriever});
   report.metrics.durationMs=Math.max(0,Math.round(performance.now()-started));
   const reportPin=await digest(JSON.stringify(report));
   return Object.freeze({sessionId:'web_'+crypto.randomUUID(),requestPin,planPin:null,state:'closed',report,reportPin});
@@ -259,7 +286,7 @@ async function readJsonBounded(request,max=8192){
  try{return JSON.parse(decoder.decode(bytes));}catch{fail('PAYLOAD');}
 }
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
-export async function handleResearchWeb(request,env={},path=new URL(request.url).pathname,{fetchImpl=fetch}={}){
+export async function handleResearchWeb(request,env={},path=new URL(request.url).pathname,{fetchImpl=fetch,browserRetriever=retrieveWithBrowserRun}={}){
  try{
   const origin=new URL(request.url).origin,cap=await researchCapabilities(env,origin);
   if(path==='/api/research/web/capabilities'){
@@ -268,27 +295,36 @@ export async function handleResearchWeb(request,env={},path=new URL(request.url)
   }
   if(request.method!=='POST')return json({error:'METHOD'},405);
   if(request.headers.get('Origin')!==origin||request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()!=='application/json'||request.headers.get('X-Sutra-Session')!==cap.sessionToken)return json({error:'ORIGIN_OR_SESSION'},403);
-  const body=await readJsonBounded(request),available=cap.searchBackends.slice(1);
+  const body=await readJsonBounded(request),available=cap.searchBackends.slice(1),browserEnabled=cap.operations.includes('fetch');
   if(path==='/api/research/web/auto/start'){
-   const input=requestInput(body,available),result=await closedResult(input,env,{request,signal:request.signal,fetchImpl});return json(result);
+   const input=requestInput(body,available,{browserEnabled});
+   if(input.operation!=='search')return json({error:'APPROVAL_REQUIRED'},400);
+   const result=await closedResult(input,env,{request,signal:request.signal,fetchImpl,browserRetriever});return json(result);
   }
   if(path==='/api/research/web/preview'){
-   const input=requestInput(body,available),requestPin=await digest(JSON.stringify(input)),selected=input.backend==='auto'?selectResearchBackends(input.resource,available,{max:WORKER_SEARCH_FANOUT}).providers:[input.backend];
-   const plan={schema:'sutra-worker-research-plan/v1',request:input,providers:selected,budget:{maxSearches:WORKER_SEARCH_FANOUT,maxDocuments:0,maxLinkDepth:0,maxDurationSeconds:30,maxDownloadBytes:WORKER_SEARCH_FANOUT*SEARCH_BYTES,maxCostMicros:WORKER_SEARCH_FANOUT*5000},authority:'NONE'};
+   const input=requestInput(body,available,{browserEnabled}),requestPin=await digest(JSON.stringify(input));
+   const selected=input.operation==='search'?(input.backend==='auto'?selectResearchBackends(input.resource,available,{max:WORKER_SEARCH_FANOUT}).providers:[input.backend]):[];
+   const budget=input.operation==='search'
+    ?{maxSearches:WORKER_SEARCH_FANOUT,maxDocuments:0,maxLinkDepth:0,maxDurationSeconds:30,maxDownloadBytes:WORKER_SEARCH_FANOUT*SEARCH_BYTES,maxCostMicros:WORKER_SEARCH_FANOUT*5000}
+    :{maxSearches:0,maxDocuments:1,maxLinkDepth:0,maxDurationSeconds:Math.ceil(BROWSER_RUN_LIMITS.scriptTimeoutMs/1000),maxDownloadBytes:BROWSER_RUN_LIMITS.maxObservedNetworkBytes,maxRequests:BROWSER_RUN_LIMITS.maxRequests,maxExtractedChars:BROWSER_RUN_LIMITS.maxExtractedChars,maxCostMicros:0};
+   const plan={schema:'sutra-worker-research-plan/v1',request:input,providers:selected,budget,authority:'NONE'};
    const planPin=await digest(JSON.stringify(plan)),expiresAt=Date.now()+120000,secret=researchSecret(env);
    const approvalId=await signApproval(secret,{v:1,exp:expiresAt,request:input,requestPin,planPin});
-   return json({schema:'sutra-web-access-preview/v1',actor:'user',request:input,planPin,requestPin,approvalId,expiresAt,scope:{publicWeb:true,queryDisclosureAllowed:true,allowPrivateNetworks:false,allowAuthentication:false,allowExternalWrites:false,privateEvidenceDisclosureAllowed:false},budget:plan.budget,disclosure:'Public query disclosed only to the selected fixed search providers.',caveat:'Search results are discovery metadata only; returned pages are not fetched by this Worker.',authority:'NONE'});
+   const fetching=input.operation==='fetch';
+   return json({schema:'sutra-web-access-preview/v1',actor:'user',request:input,planPin,requestPin,approvalId,expiresAt,scope:{publicWeb:true,queryDisclosureAllowed:!fetching,allowPrivateNetworks:false,allowAuthentication:false,allowExternalWrites:false,privateEvidenceDisclosureAllowed:false},budget:plan.budget,
+    disclosure:fetching?'Exact public HTTPS hostname and URL disclosed to a fresh Cloudflare Browser Run session with exact-host guardrails.':'Public query disclosed only to the selected fixed search providers.',
+    caveat:fetching?'Browser Run is hostname-guardrailed and blocks caller JS/auth/cross-origin subresources, but it does not provide SUTRA Node host DNS/IP pinning. Retrieved text remains unverified.':'Search results are discovery metadata only; returned pages are not fetched by this Worker.',authority:'NONE'});
   }
   if(path==='/api/research/web/start'){
    if(!EXACT(body,['planPin','requestPin','approvalId','approvePublicContact','approveEstimatedCost'])||body.approvePublicContact!==true||body.approveEstimatedCost!==true)return json({error:'APPROVAL'},400);
    const payload=await verifyApproval(researchSecret(env),body.approvalId);
    if(payload.planPin!==body.planPin||payload.requestPin!==body.requestPin)return json({error:'APPROVAL'},400);
-   const input=requestInput(payload.request,available),result=await closedResult(input,env,{request,signal:request.signal,fetchImpl});
+   const input=requestInput(payload.request,available,{browserEnabled}),result=await closedResult(input,env,{request,signal:request.signal,fetchImpl,browserRetriever});
    return json({...result,planPin:body.planPin,requestPin:body.requestPin});
   }
   return json({error:'NOT_FOUND'},404);
  }catch(e){
-  const code=safeCode(e),status=code==='RESEARCH_NOT_CONFIGURED'||code==='RESEARCH_CONFIG'||code==='RESEARCH_QUOTA_UNAVAILABLE'?503:code==='RESEARCH_QUOTA'?429:code==='CANCELLED'?499:code==='WEB_SEARCH_UNAVAILABLE'?502:400;
+  const code=safeCode(e),status=code==='RESEARCH_NOT_CONFIGURED'||code==='RESEARCH_CONFIG'||code==='RESEARCH_QUOTA_UNAVAILABLE'||code==='BROWSER_NOT_CONFIGURED'||code==='BROWSER_UNAVAILABLE'?503:code==='RESEARCH_QUOTA'||code==='BROWSER_RATE_LIMIT'?429:code==='CANCELLED'?499:code==='BROWSER_TIMEOUT'?504:code==='WEB_SEARCH_UNAVAILABLE'||code==='BROWSER_EXECUTION'||code==='BROWSER_HTTP'||code==='BROWSER_NETWORK_LIMIT'?502:400;
   return json({error:code},status);
  }
 }
