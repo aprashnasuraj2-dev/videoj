@@ -146,6 +146,62 @@ const types={'.html':'text/html','.js':'text/javascript','.json':'application/js
    assert.ok(bridged.catalog.ok);assert.ok(bridged.catalog.value.some(x=>x.name==='execute_core'&&x.effect==='read'));assert.ok(!bridged.catalog.value.some(x=>x.name==='read_workspace'));assert.ok(bridged.evaluated.ok);assert.deepEqual(bridged.evaluated.value,receipt.a);assert.equal(bridged.invalid.value.status,'refused');
    for(const [i,c] of families.entries()){const b=bridged.results[i];assert.equal(b.family,c.family);assert.equal(b.response.ok,true,c.family+' '+JSON.stringify(b.response));assert.deepEqual(b.response.value,c.result,c.family);}
    fs.writeFileSync(path.join(screenshots,'orbit-pivot-core-family-parity.json'),JSON.stringify({families:families.map(c=>({family:c.family,operation:c.operation,requestBytes:c.requestBytes,responseBytes:c.responseBytes,workspaceSdkBridgeEqual:true})),noWorkspace:receipt.noWorkspace,qualification:'Two loopback origins, exact same declared inputs, local Core execution and read-only action transport; not independent deployment or provider adoption.'},null,2));
+   // Two actual independently addressed fixture publishers; no route mocking.
+   const {coreObservationFiles}=await import('../../../tools/sutra-knowledge-publisher/core-observation.mjs');
+   const publishers=[];
+   try{
+    for(const alternate of [false,true]){
+     const files=await coreObservationFiles({alternate}),requests=[];
+     const host=http.createServer((req,res)=>{requests.push({path:req.url,method:req.method,authorization:req.headers.authorization??null,cookie:req.headers.cookie??null,referer:req.headers.referer??null});const body=files[req.url];if(req.method!=='GET'||!body){res.writeHead(404);res.end();return;}res.writeHead(200,{'Content-Type':'application/json','Access-Control-Allow-Origin':'*','Cache-Control':'no-store'});res.end(body);});
+     await new Promise(r=>host.listen(0,'127.0.0.1',r));publishers.push({host,requests,url:'http://127.0.0.1:'+host.address().port+'/agents/agent-manifest.json'});
+    }
+    const urls=publishers.map(p=>p.url);
+    const neutral=await other.evaluate(async ({origin,urls,graphText})=>{
+     const {inspectCoreProvider,createComputationalCapsule,createComputationalRevisionHost,verifyComputationalCapsule,executeCore}=await import(origin+'/knowledge-runtime.js');
+     const approvals=[],results=[];let current=await createComputationalCapsule(JSON.stringify({kind:'exact_graph',graphText}));
+     for(const url of urls){
+      const p=await inspectCoreProvider({manifestUrl:url,decide:c=>{approvals.push(c.resource);return 'allow';}});
+      const observation=await p.readObservation('grouped_breakdown','support-resolution/synthetic/v1');
+      // Independent caller builds its own simple claim from admitted counts.
+      const nodes=[...observation.inputs,{id:'urban_before',kind:'derive',op:'div',args:['bu_ok','bu_total']},{id:'urban_after',kind:'derive',op:'div',args:['au_ok','au_total']},{id:'difference',kind:'derive',op:'sub',args:['urban_after','urban_before']}];
+      const next=JSON.stringify({schemaVersion:1,nodes}),h=createComputationalRevisionHost({currentPin:()=>current.expectedDigest,decide:()=> 'allow'});
+      const preview=await h.preview(current.capsuleText,current.expectedDigest,JSON.stringify({kind:'correct',graphText:next}));
+      const previous=current;current=h.apply(await h.approve(preview));
+      const v=await verifyComputationalCapsule(current.capsuleText,current.expectedDigest);
+      const r=await executeCore(JSON.stringify({profile:'sutra-core/v1',operation:'evaluate_graph',input:{graphText:next}}));
+      results.push({observation,previous,current,verified:v.status,graph:next,report:r.result.reportText,value:r.result.report.receipts.find(x=>x.id==='difference').outcome.value});p.revoke();
+     }
+     return {approvals,results,noWorkspace:!document.querySelector('#sutra-orbit')};
+    },{origin,urls,graphText:baselineArtifact.graphText});
+    assert.equal(neutral.noWorkspace,true);assert.equal(neutral.approvals.length,6);assert.deepEqual(neutral.results.map(r=>r.value),['-1/20','1/10']);assert.ok(neutral.results.every(r=>r.verified==='VERIFIED'));
+    const dialogs=[];page.on('dialog',async d=>{dialogs.push(d.message());await d.accept();});
+    await page.locator('#pivot-journey-start').click();await page.waitForFunction(()=>document.querySelector('#pivot-journey-status').textContent.includes('aggregate improvement'));
+    await page.locator('#pivot-provider > summary').click();
+    const before=await page.locator('#pivot-journey-artifact').inputValue();
+    for(const [i,url] of urls.entries()){
+     await page.locator('#pivot-provider-url').fill(url);await page.locator('#pivot-provider-inspect').click();
+     await page.waitForFunction(()=>document.querySelector('#pivot-provider-status').textContent.includes('Compatible provider inspected'));
+     const prior=await page.locator('#pivot-journey-artifact').inputValue();
+     await page.locator('#pivot-provider-fetch').click();await page.waitForFunction(()=>document.querySelector('#pivot-provider-status').textContent.includes('correction preview ready'));
+     assert.equal(await page.locator('#pivot-journey-artifact').inputValue(),prior);assert.equal(await page.locator('#pivot-provider-adopt').isDisabled(),true);
+     await page.locator('#pivot-provider-approve').check();await page.locator('#pivot-provider-adopt').click();
+     await page.waitForFunction(()=>document.querySelector('#pivot-provider-status').textContent.includes('Approved child capsule'));
+     assert.match(await page.locator('#pivot-journey-result').innerText(),i===0?/-4\.50/:/10\.50/);
+    }
+    const getDownload=async id=>{const p=page.waitForEvent('download');await page.locator(id).click();return fs.readFileSync(await (await p).path(),'utf8');};
+    const capsuleText=await getDownload('#pivot-provider-capsule'),pin=(await getDownload('#pivot-provider-pin')).trim(),records=JSON.parse(await getDownload('#pivot-provider-receipts'));
+    const {verifyComputationalCapsule}=await import('../../../packages/sutra-knowledge/proof-capsule.js');
+    const verified=await verifyComputationalCapsule(capsuleText,pin);assert.equal(verified.status,'VERIFIED');assert.equal(records.length,2);assert.equal(records[1].childDigest,pin);assert.equal(records[0].childDigest,records[1].parentDigest);assert.equal(verified.parentDigest,records[1].parentDigest);
+    const original=JSON.parse(before),after=JSON.parse(await page.locator('#pivot-journey-artifact').inputValue());
+    const cases=[{id:'original',graph:original.graphText,report:original.reportText,expected:true},{id:'corrected',graph:after.graphText,report:after.reportText,expected:true},{id:'stale',graph:after.graphText,report:original.reportText,expected:false},...neutral.results.map((r,i)=>({id:'neutral_'+i,graph:r.graph,report:r.report,expected:true}))];
+    for(const [i,r] of records.entries()){const source=await verifyComputationalCapsule(r.observation.capsuleText,r.observation.resourceDigest);assert.equal(source.status,'VERIFIED');assert.equal(source.state.kind,'exact_graph');}
+    const bundle=path.join(screenshots,'orbit-pivot-observation-replay.json');fs.writeFileSync(bundle,JSON.stringify({cases}));
+    const independent=JSON.parse(require('node:child_process').execFileSync('python3',[path.resolve(__dirname,'../../../packages/sutra-knowledge/reference/verify.py'),bundle],{encoding:'utf8'}));assert.equal(independent.cases.length,5);
+    assert.ok(publishers.every(p=>p.requests.length===6&&p.requests.every(r=>r.method==='GET'&&!r.authorization&&!r.cookie&&!r.referer)));
+    assert.equal(dialogs.filter(x=>x.includes('credentialless GET')).length,6);
+    fs.writeFileSync(path.join(screenshots,'orbit-pivot-observation-receipts.json'),JSON.stringify({records,neutral:neutral.results,independent,requests:publishers.map(p=>p.requests),qualification:'Actual distinct loopback origins, same-owner synthetic fixture, no independent deployment/adoption.'},null,2));
+    console.log('PIVOT_PROVIDER_BROWSER_PASS '+JSON.stringify({origins:urls,approvals:6,neutral:neutral.results.map(r=>r.value),independent:independent.cases,requests:publishers.map(p=>p.requests.length)}));
+   }finally{await Promise.all(publishers.map(p=>new Promise(r=>p.host.close(r))));}
    await other.close();
   }finally{await new Promise(r=>consumer.close(r));}
   assert.deepEqual(errors,[]);

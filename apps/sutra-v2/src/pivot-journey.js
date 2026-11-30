@@ -36,7 +36,7 @@ export function mountPivotJourney(parent){
  const detail=E('p');detail.id='pivot-journey-observations';
  const buttons=E('div');buttons.className='pivot-dev-links';
  const btn=(id,label,fn,where=buttons)=>{const el=E('button',label);el.id=id;el.type='button';el.addEventListener('click',fn);where.append(el);return el;};
- let snapshot=null,baseline=null,referenceGrouped=null,busy=false,provider=null,externalParent=null,externalPreview=null,externalController=null;
+ let snapshot=null,baseline=null,referenceGrouped=null,busy=false,provider=null,externalParent=null,externalPreview=null,externalController=null,externalReceipts=[];
  const external=E('details');external.id='pivot-provider';external.append(E('summary','Connect a compatible observation publisher'));
  const controls=E('fieldset');controls.id='pivot-journey-controls';controls.hidden=true;controls.append(E('legend','Compare declared scenarios'));
  const mixLabel=E('label','Common urban share (%)');mixLabel.htmlFor='pivot-journey-mix';
@@ -114,10 +114,10 @@ export function mountPivotJourney(parent){
  const approvalLabel=E('label','I approve retaining the exact previewed correction');approvalLabel.htmlFor=providerApproval.id;
  const providerButtons=E('div');providerButtons.className='pivot-dev-links';
  const host=createComputationalRevisionHost({currentPin:()=>externalParent?.expectedDigest??null,decide:()=>providerApproval.checked?'allow':'deny'});
- function resetExternal(){host.revoke();externalParent=null;externalPreview=null;providerApproval.checked=false;}
+ function resetExternal(){host.revoke();externalParent=null;externalPreview=null;externalReceipts=[];providerApproval.checked=false;}
  function clearProvider(){externalController?.abort();provider?.revoke();provider=null;externalPreview=null;host.revoke();providerApproval.checked=false;providerInfo.textContent='';}
  function syncProvider(){
-  providerUrl.disabled=busy;inspectProvider.disabled=busy||!providerUrl.value.trim();fetchObservation.disabled=busy||!provider||!baseline;approveCorrection.disabled=busy||!externalPreview||!providerApproval.checked;providerApproval.disabled=busy||!externalPreview;cancelProvider.disabled=!externalController;downloadCapsule.disabled=downloadCapsulePin.disabled=busy||!externalParent;
+  providerUrl.disabled=busy;inspectProvider.disabled=busy||!providerUrl.value.trim();fetchObservation.disabled=busy||!provider||!baseline;approveCorrection.disabled=busy||!externalPreview||!providerApproval.checked;providerApproval.disabled=busy||!externalPreview;cancelProvider.disabled=!externalController;downloadCapsule.disabled=downloadCapsulePin.disabled=busy||!externalParent;downloadReceipts.disabled=busy||!externalReceipts.length;
  }
  async function externalWork(fn){
   if(busy)return;busy=true;externalController=new AbortController();const controller=externalController;sync();
@@ -133,7 +133,7 @@ export function mountPivotJourney(parent){
  const fetchObservation=btn('pivot-provider-fetch','Fetch grouped observation and preview',()=>externalWork(async signal=>{
   if(!baseline||!provider||mix.value===''||!mix.checkValidity())throw Error('SUPPORT_SCOPE');
   externalPreview=null;host.revoke();providerApproval.checked=false;
-  const receipt=await provider.readObservation('grouped_breakdown',SUPPORT_SCOPE),nodes=admitSupportObservation(receipt);
+  const receipt=await provider.readObservation('grouped_breakdown',SUPPORT_SCOPE,{signal}),nodes=admitSupportObservation(receipt);
   if(signal.aborted)throw Error('CANCELLED');
   const graphText=supportGraph(true,false,Number(mix.value),nodes),candidate=await evaluate(graphText);
   for(const id of ['before_ok','before_total','after_ok','after_total','aggregate_change'])if(quantity(candidate.report,id)!==quantity(baseline.report,id))throw Error('AGGREGATE_MISMATCH');
@@ -148,7 +148,7 @@ export function mountPivotJourney(parent){
   const x=externalPreview;if(!x||!providerApproval.checked)throw Error('APPROVAL');
   const token=await host.approve(x.p);if(!token||signal.aborted)throw Error('APPROVAL');
   const child=host.apply(token),verified=await verifyComputationalCapsule(child.capsuleText,child.expectedDigest);if(verified.status!=='VERIFIED'||signal.aborted)throw Error('CAPSULE');
-  externalParent=child;externalPreview=null;providerApproval.checked=false;const previous=snapshot;snapshot=x.candidate;
+  externalReceipts.push({parentDigest:externalParent.expectedDigest,childDigest:child.expectedDigest,observation:x.receipt,qualification:'Local explicit correction; source identity and truth not established.'});externalParent=child;externalPreview=null;providerApproval.checked=false;const previous=snapshot;snapshot=x.candidate;
   result.textContent='Aggregate change: '+percent(baseline.report,'aggregate_change')+' percentage points | Standardized change: '+percent(snapshot.report,'adjusted_change')+' percentage points.';
   detail.textContent='Approved external synthetic grouped observation · '+x.receipt.origin+' · '+x.receipt.resourceDigest+'. Conditional standardization only; no actual ISP or causal claim.';
   comparison.hidden=true;referenceGrouped=previous;renderImpact(snapshot);
@@ -158,6 +158,7 @@ export function mountPivotJourney(parent){
  const cancelProvider=btn('pivot-provider-cancel','Cancel provider operation',()=>{externalController?.abort();provider?.revoke();provider=null;externalPreview=null;host.revoke();providerApproval.checked=false;},providerButtons);
  const downloadCapsule=btn('pivot-provider-capsule','Download retained capsule',()=>{if(!externalParent||busy||!window.confirm('This capsule includes declared graph data. Review before sharing. Download exact bytes?'))return;const url=URL.createObjectURL(new Blob([externalParent.capsuleText],{type:'application/json'})),a=E('a');a.href=url;a.download='sutra-support-capsule.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);},providerButtons);
  const downloadCapsulePin=btn('pivot-provider-pin','Download capsule digest',()=>{if(!externalParent||busy)return;const url=URL.createObjectURL(new Blob([externalParent.expectedDigest+'\n'],{type:'text/plain'})),a=E('a');a.href=url;a.download='sutra-support-capsule.sha256';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);},providerButtons);
+ const downloadReceipts=btn('pivot-provider-receipts','Download observation receipts',()=>{if(busy||!externalReceipts.length||!window.confirm('Download the retained synthetic source receipts and revision pins?'))return;const url=URL.createObjectURL(new Blob([JSON.stringify(externalReceipts)],{type:'application/json'})),a=E('a');a.href=url;a.download='sutra-support-observation-receipts.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);},providerButtons);
  providerUrl.addEventListener('input',()=>{clearProvider();providerStatus.textContent='Manifest changed. Inspect again.';sync();});
  providerApproval.addEventListener('change',sync);mix.addEventListener('input',()=>{externalPreview=null;host.revoke();providerApproval.checked=false;sync();});
  external.append(E('p','Fixed synthetic grouped counts only. No customer-level data, arbitrary filtering or privacy guarantee. Each GET needs fresh consent; a separate explicit approval retains the correction. Unknown providers are not pretrusted.'),providerLabel,providerUrl,providerButtons,providerInfo,approvalLabel,providerApproval,providerStatus);

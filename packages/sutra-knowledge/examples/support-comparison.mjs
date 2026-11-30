@@ -8,7 +8,7 @@ export function supportObservationNodes(alternate=false){return (alternate?[14,2
 export function admitSupportObservation(receipt){
  if(receipt?.scope!==SUPPORT_SCOPE||receipt.authority!=='NONE'||!Array.isArray(receipt.inputs)||receipt.inputs.length!==8)throw Error('SUPPORT_SCOPE');
  const map=new Map(receipt.inputs.map(n=>[n.id,n]));
- const counts=SUPPORT_IDS.map(id=>{const n=map.get(id);if(!n||n.kind!=='input'||n.basis!==SUPPORT_BASIS||JSON.stringify(n.dimension)!=='[0,0,0]'||typeof n.value!=='string'||!/^(?:0|[1-9][0-9]{0,5})$/.test(n.value))throw Error('SUPPORT_INPUT');return Number(n.value);});
+ const counts=SUPPORT_IDS.map(id=>{const n=map.get(id);if(!n||Object.keys(n).sort().join(',')!=='basis,dimension,id,kind,value'||n.kind!=='input'||n.basis!==SUPPORT_BASIS||JSON.stringify(n.dimension)!=='[0,0,0]'||typeof n.value!=='string'||!/^(?:0|[1-9][0-9]{0,5})$/.test(n.value))throw Error('SUPPORT_INPUT');return Number(n.value);});
  for(let i=0;i<8;i+=2)if(counts[i]>counts[i+1]||counts[i+1]<20)throw Error('SUPPORT_CELL');
  if(counts[0]+counts[2]!==83||counts[1]+counts[3]!==120||counts[4]+counts[6]!==120||counts[5]+counts[7]!==150)throw Error('SUPPORT_AGGREGATE_MISMATCH');
  return SUPPORT_IDS.map((id,i)=>input(id,counts[i]));

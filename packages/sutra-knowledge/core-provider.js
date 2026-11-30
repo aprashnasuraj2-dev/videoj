@@ -39,17 +39,18 @@ export async function inspectCoreProvider({manifestUrl,decide,fetchImpl=fetch,si
  let revoked=false,inFlight=false;
  return Object.freeze({description,
   revoke(){revoked=true;inspector.clearSession();},
-  async readObservation(id,expectedScope){
-   if(revoked||inFlight||signal?.aborted)fail('STATE');
+  async readObservation(id,expectedScope,{signal:readSignal}={}){
+   const activeSignal=signal&&readSignal?AbortSignal.any([signal,readSignal]):readSignal??signal;
+   if(revoked||inFlight||activeSignal?.aborted)fail('STATE');
    const d=observations.find(o=>o.id===id);if(!d||d.scope!==expectedScope)fail('SCOPE');
    inFlight=true;
    try{
-    const response=await loadPinnedKnowledgeResource({url:d.url,expectedDigest:d.digest,inspector,fetchImpl,signal,timeoutMs});
-    if(revoked||signal?.aborted)fail('STATE');
+    const response=await loadPinnedKnowledgeResource({url:d.url,expectedDigest:d.digest,inspector,fetchImpl,signal:activeSignal,timeoutMs});
+    if(revoked||activeSignal?.aborted)fail('STATE');
     // Existing capsule producer emits exact canonical wire JSON. Re-encoding
     // must still match the observed digest: noncanonical/tampered bytes refuse.
     const capsuleText=JSON.stringify(response.value),verified=await verifyComputationalCapsule(capsuleText,d.digest);
-    if(revoked||signal?.aborted||verified.status!=='VERIFIED'||verified.state.kind!=='exact_graph'||verified.parentDigest!==null||verified.changes.length)fail('CAPSULE');
+    if(revoked||activeSignal?.aborted||verified.status!=='VERIFIED'||verified.state.kind!=='exact_graph'||verified.parentDigest!==null||verified.changes.length)fail('CAPSULE');
     const graph=parseUniqueJson(verified.state.graphText,{maxChars:65536,maxDepth:12});
     if(graph.nodes.some(n=>n.kind!=='input'))fail('INPUT_ONLY');
     return freeze({profile:'sutra-core-observation-receipt/v1',origin,manifestDigest:description.manifestDigest,contractDigest:description.contractDigest,observationId:id,scope:d.scope,resource:d.url,resourceDigest:d.digest,bytes:response.bytes,capsuleText,inputs:graph.nodes,authority:'NONE',qualification:'Pinned input-only capsule replayed locally. Admission into an investigation requires separate exact review.'});
