@@ -55,6 +55,14 @@
   Cache-Control: public, max-age=0, must-revalidate
   Access-Control-Allow-Origin: *
 
+/knowledge-runtime.js
+  Cache-Control: public, max-age=0, must-revalidate
+  Access-Control-Allow-Origin: *
+
+/sutra-core-contract.json
+  Cache-Control: public, max-age=0, must-revalidate
+  Access-Control-Allow-Origin: *
+
 /agents/v/*
   Cache-Control: public, max-age=31536000, immutable
 

@@ -207,3 +207,18 @@ test('public cross-site knowledge tools stay read-only, deterministic and backed
  assert.doesNotMatch(shared,/localStorage|sessionStorage|document\.|__SUTRA_AGENT_ACTIONS__/);
  assert.ok(runtime.length>50);assert.match(runtime,/\.\/assets\/portable-knowledge-operation-[A-Za-z0-9_-]+\.js/);
 });
+
+
+test('built local Core contract matches the existing browser runtime and executes real exact computation',async()=>{
+ const api=await import(pathToFileURL(resolve(app,'dist/knowledge-runtime.js')).href);
+ const contract=JSON.parse(await readFile(resolve(app,'dist/sutra-core-contract.json'),'utf8'));
+ assert.deepEqual(contract,api.coreContract);assert.equal(contract.profile,'sutra-core/v1');
+ const graphText=JSON.stringify({schemaVersion:1,nodes:[{id:'x',kind:'input',value:'4',dimension:[0,0,0],basis:'synthetic declared input'}]});
+ const result=await api.executeCore(JSON.stringify({profile:contract.profile,operation:'evaluate_graph',input:{graphText}}));
+ assert.equal(result.status,'completed');assert.equal(result.result.report.receipts[0].outcome.value,'4/1');assert.equal(result.authority,'NONE');
+ const headers=await readFile(resolve(app,'dist/_headers'),'utf8');
+ for(const route of ['/knowledge-runtime.js','/sutra-core-contract.json']){
+  const block=headers.trim().split(/\r?\n\r?\n/).find(x=>x.startsWith(route+'\n'));
+  assert.ok(block?.includes('Access-Control-Allow-Origin: *'));
+ }
+});

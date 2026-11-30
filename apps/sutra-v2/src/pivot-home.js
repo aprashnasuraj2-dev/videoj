@@ -52,7 +52,7 @@ export function mountPivotHome(root){
  lede.textContent='Bring an objective. Explore evidence, test assumptions and use supported computational capabilities from the open web. Your model, your choices, your investigation.';
  const identity=E('p','Intelligence belongs to everyone. Capabilities belong to the open web.','pivot-identity');
  lede.after(identity);
- mast.append(diagram());
+ // The real objective remains above the fold; the capability map belongs to the directory.
  const section=E('section',undefined,'pivot-capabilities');section.id='pivot-capabilities';section.setAttribute('aria-labelledby','pivot-capability-title');
  const heading=E('h2','One computational foundation. Six ways to explore.');heading.id='pivot-capability-title';
  section.append(E('p','SUTRA CORE / WORKSPACE PATHWAYS','pivot-kicker'),heading,E('p','Open a real workspace tool below. Specialized computations and live connections depend on the supported model, data and permissions.','pivot-lead'));
@@ -65,16 +65,16 @@ export function mountPivotHome(root){
   grid.append(button);
  }
  const developer=E('aside',undefined,'pivot-developer');
- const devCopy=E('div');devCopy.append(E('p','FOR DEVELOPERS','pivot-kicker'),E('h3','Build on the open web'),E('p','Inspect the published agent network and existing runtime. Public computational SDK qualification is tracked in the pivot checklist.'));
+ const devCopy=E('div');devCopy.append(E('p','FOR DEVELOPERS','pivot-kicker'),E('h3','Build on the open web'),E('p','Inspect the published agent network and existing runtime. The candidate local Core contract exposes bounded deterministic operations. Public release qualification is tracked in the pivot checklist.'));
  const links=E('div',undefined,'pivot-dev-links');
- for(const [label,href] of [['Agent manifest','./agents/agent-manifest.json'],['Browser runtime','./runtime.js'],['Source & pivot checklist','https://github.com/aprashnasuraj2-dev/videoj/blob/main/docs/sutra-v2/PIVOT-CHECKLIST.md']]){
+ for(const [label,href] of [['Agent manifest','./agents/agent-manifest.json'],['Browser runtime','./runtime.js'],['Core contract','./sutra-core-contract.json'],['Source & pivot checklist','https://github.com/aprashnasuraj2-dev/videoj/blob/main/docs/sutra-v2/PIVOT-CHECKLIST.md']]){
   const a=E('a',label);a.href=href;links.append(a);
  }
  const atlas=E('button','Open Agent Atlas','pivot-dev-button');atlas.type='button';atlas.addEventListener('click',()=>{if(!openView(root,'atlas','eh-atlas'))status.textContent='Agent Atlas is not available in this build.';});
  links.append(atlas);developer.append(devCopy,links);
  // Keep the real objective and primary actions ahead of the capability directory.
  // The directory remains available in every workspace mode.
- section.append(grid,developer,status);root.append(section);
+ section.append(diagram(),grid,developer,status);root.append(section);
  const shortcut=E('a','Capabilities & developers','pivot-directory-link');shortcut.href='#pivot-capabilities';
  shortcut.addEventListener('click',event=>{event.preventDefault();focusTarget(section);});
  root.querySelector('.orb-entry-actions')?.append(shortcut);

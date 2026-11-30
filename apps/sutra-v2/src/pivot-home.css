@@ -55,3 +55,10 @@
  #sutra-orbit[data-mode=universe] .pivot-mast .pivot-directory-link{display:none}
  #sutra-orbit[data-mode=universe] .pivot-mast .orb-kicker{font-size:.62rem!important;letter-spacing:.06em}
 }
+
+/* Keep the existing first-screen objective/runtime geometry on desktop too.
+   The capability orbit is displayed in the directory, never above live controls. */
+#sutra-orbit[data-mode=universe] .pivot-mast{display:flex;align-items:flex-start;justify-content:space-between;gap:8px 18px}
+#sutra-orbit[data-mode=universe] .pivot-mast .orb-top-actions{flex:0 0 auto;max-width:190px}
+#sutra-orbit[data-mode=universe] .pivot-capabilities .pivot-orbit-map{display:block;max-width:260px;margin:10px auto}
+@media(max-width:760px){#sutra-orbit[data-mode=universe] .pivot-mast{display:block}#sutra-orbit[data-mode=universe] .pivot-mast .orb-top-actions{max-width:none}}
