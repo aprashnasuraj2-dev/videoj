@@ -121,3 +121,44 @@ test('review/start binding is stateless, signed, exact-request scoped; quota is 
  const refused=await handleResearchWeb(new Request(origin+'/api/research/web/start',{method:'POST',headers,body:JSON.stringify(tampered)}),e,'/api/research/web/start',{fetchImpl});
  assert.equal(refused.status,400);assert.equal(calls,1);assert.deepEqual(events,['/research-reserve','/research-release']);
 });
+
+
+test('guarded Browser Run fetch is capability-gated and cannot bypass exact preview approval',async()=>{
+ let quota=0;
+ const q=quotaNamespace(async url=>{quota++;const p=new URL(url).pathname;return p==='/research-reserve'?Response.json({allowed:true,lease}):Response.json({released:true});});
+ const e={...environment(q),SUTRA_ENABLE_BROWSER_RETRIEVAL:'true',SUTRA_BROWSER:{acquire(){},script(){},closeSession(){}}};
+ const cap=await researchCapabilities(e,origin);
+ assert.deepEqual(cap.operations,['search','fetch']);assert.equal(cap.fullTextFetch,true);assert.equal(cap.jsRendering,'browser_run_guarded');
+ assert.equal(cap.retrievalSecurity.exactHostnameGuardrails,true);assert.equal(cap.retrievalSecurity.dnsIpPinning,false);
+ const headers={Origin:origin,'Content-Type':'application/json','X-Sutra-Session':cap.sessionToken};
+ const input={operation:'fetch',resource:'https://www.example.org/article?id=7',backend:null,render:true};
+ const automatic=await handleResearchWeb(new Request(origin+'/api/research/web/auto/start',{method:'POST',headers,body:JSON.stringify(input)}),e,'/api/research/web/auto/start');
+ assert.equal(automatic.status,400);assert.equal((await automatic.json()).error,'APPROVAL_REQUIRED');assert.equal(quota,0);
+ const previewResponse=await handleResearchWeb(new Request(origin+'/api/research/web/preview',{method:'POST',headers,body:JSON.stringify(input)}),e,'/api/research/web/preview');
+ assert.equal(previewResponse.status,200);const preview=await previewResponse.json();assert.equal(preview.request.resource,input.resource);assert.equal(preview.budget.maxDocuments,1);assert.equal(preview.budget.maxRequests,64);assert.equal(quota,0);
+ const approved={planPin:preview.planPin,requestPin:preview.requestPin,approvalId:preview.approvalId,approvePublicContact:true,approveEstimatedCost:true};
+ let retrievals=0;
+ const browserRetriever=async resource=>{retrievals++;assert.equal(resource,input.resource);return {
+  requestedUrl:resource,finalUrl:resource,retrievalMode:'cloudflare_browser_run',rendered:true,retrievalTimestamp:'2026-11-30T06:00:00.000Z',
+  mediaType:'text/html',sourceBytes:4096,extractedTextDigest:'sha256:'+'a'.repeat(64),textDigest:'sha256:'+'a'.repeat(64),
+  text:'Actual rendered source fixture',links:[],metadata:{title:'Fixture'},textTruncated:false,requests:4,blockedRequests:2,browserSubresourceBytesMeasured:true,
+  egressPolicy:{mode:'browser_run_guardrails_exact_host',allowedDomains:['www.example.org'],dnsIpPinning:false},evidenceStatus:'RETRIEVED_UNVERIFIED',authority:'NONE'
+ };};
+ const done=await handleResearchWeb(new Request(origin+'/api/research/web/start',{method:'POST',headers,body:JSON.stringify(approved)}),e,'/api/research/web/start',{browserRetriever});
+ assert.equal(done.status,200);const body=await done.json();assert.equal(body.state,'closed');assert.equal(body.report.operation,'fetch');assert.equal(body.report.documents.length,1);
+ assert.equal(body.report.documents[0].retrievalMode,'cloudflare_browser_run');assert.equal(body.report.documents[0].evidenceStatus,'RETRIEVED_UNVERIFIED');assert.match(body.report.qualification,/not evidence until explicit review/i);
+ assert.equal(retrievals,1);assert.equal(quota,2,'one reserve and one release only after approved start');
+});
+
+test('discovery success remains visible truth while a later retrieval failure produces no fabricated document',async()=>{
+ const e={...env,SUTRA_ENABLE_BROWSER_RETRIEVAL:'true',SUTRA_BROWSER:{acquire(){},script(){},closeSession(){}}},cap=await researchCapabilities(e,origin);
+ const headers={Origin:origin,'Content-Type':'application/json','X-Sutra-Session':cap.sessionToken};
+ const search={operation:'search',resource:'retrieval counterexample',backend:'wikipedia',render:false};
+ const found=await handleResearchWeb(new Request(origin+'/api/research/web/auto/start',{method:'POST',headers,body:JSON.stringify(search)}),e,'/api/research/web/auto/start',{fetchImpl:async()=>new Response(JSON.stringify({query:{search:[{title:'Candidate source'}]}}),{headers:{'content-type':'application/json'}})});
+ assert.equal(found.status,200);const discovery=await found.json();assert.equal(discovery.report.results.length,1);assert.equal(discovery.report.documents.length,0);
+ const input={operation:'fetch',resource:'https://www.example.org/article',backend:null,render:true};
+ const preview=await (await handleResearchWeb(new Request(origin+'/api/research/web/preview',{method:'POST',headers,body:JSON.stringify(input)}),e,'/api/research/web/preview')).json();
+ const approved={planPin:preview.planPin,requestPin:preview.requestPin,approvalId:preview.approvalId,approvePublicContact:true,approveEstimatedCost:true};
+ const failed=await handleResearchWeb(new Request(origin+'/api/research/web/start',{method:'POST',headers,body:JSON.stringify(approved)}),e,'/api/research/web/start',{browserRetriever:async()=>{throw Object.assign(Error('unavailable'),{code:'BROWSER_UNAVAILABLE'});}});
+ assert.equal(failed.status,503);assert.equal((await failed.json()).error,'BROWSER_UNAVAILABLE');
+});
