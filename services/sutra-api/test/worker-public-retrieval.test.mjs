@@ -39,6 +39,15 @@ test('same-host document redirects are bounded while cross-host redirects requir
  let calls=0;
  await assert.rejects(retrieveWithWorkerFetch('https://www.example.org/start',{fetchImpl:async url=>{calls++;return String(url).endsWith('/robots.txt')?robots():new Response('',{status:302,headers:{location:'https://other.example.org/final'}});}}),e=>e.code==='STATIC_REDIRECT_SCOPE');
  assert.equal(calls,2);
+
+ let redirectedContacts=0;
+ await assert.rejects(retrieveWithWorkerFetch('https://www.example.org/start',{fetchImpl:async url=>{
+  const s=String(url);
+  if(s.endsWith('/robots.txt'))return robots('User-agent: *\nAllow: /start\nDisallow: /private\n');
+  redirectedContacts++;
+  return s.endsWith('/start')?new Response('',{status:302,headers:{location:'/private/final'}}):html('<main>must not contact</main>');
+ }}),e=>e.code==='STATIC_ROBOTS');
+ assert.equal(redirectedContacts,1,'redirect target must be robots-checked before its network contact');
 });
 
 test('robots policy fails closed before source contact on disallow, crawl-delay, malformed or oversized policy',async()=>{
@@ -55,6 +64,15 @@ test('robots policy fails closed before source contact on disallow, crawl-delay,
   }}),e=>/^STATIC_(?:ROBOTS|BODY_LIMIT)$/.test(e.code));
   assert.equal(sourceCalls,0);
  }
+});
+
+test('robots 200 response requires an explicit text/plain media type',async()=>{
+ let sourceCalls=0;
+ await assert.rejects(retrieveWithWorkerFetch('https://www.example.org/report',{fetchImpl:async url=>{
+  if(String(url).endsWith('/robots.txt'))return new Response('User-agent: *\nAllow: /\n',{status:200});
+  sourceCalls++;return html('<main>must not read</main>');
+ }}),e=>e.code==='STATIC_ROBOTS_MEDIA');
+ assert.equal(sourceCalls,0);
 });
 
 test('missing robots policy is permissive but policy redirects may not change origin',async()=>{
