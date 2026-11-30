@@ -1,9 +1,9 @@
 {
   "preview_origin": "http://127.0.0.1:4185",
   "production_origin": "https://sutra-guide-hul.pages.dev",
-  "caller_production_origin": null,
-  "production_status": "candidate_unverified_not_deployed",
+  "caller_production_origin": "https://sutra-c70.pages.dev",
+  "production_status": "public_https_browser_verified",
   "ownership": "same_project_owner_not_independent_adoption",
-  "production_evidence": "Configured hostname only; release requires retained HTTPS/CORS and cross-origin execution evidence.",
+  "production_evidence": "Observed 2026-11-30 in Cloudflare Browser Run (Chrome 152/Playwright): separate one-time manifest and graph approvals, exact public HTTPS guide GETs, zero Authorization/cookie to peer, local checklist/source_select execution, completed result handoff.",
   "caller_pages_candidate": "https://sutra-c70.pages.dev"
 }

@@ -16,8 +16,8 @@ test('build output is a self-contained static publication',()=>{
  for(const p of ['dist/index.html','dist/peer.config.json','dist/src/main.js','dist/src/style.css','dist/agents/agent-manifest.json','dist/agents/checklist.network.json','dist/agents/links.json','dist/.well-known/sutra-knowledge.json','dist/knowledge/route-capacity.knowledge.json','dist/knowledge/route-capacity.investigation.json','dist/knowledge/route-capacity.source.json'])assert.ok(fs.statSync(path.join(root,p)).isFile(),p);
  const built=read('dist/agents/agent-manifest.json');assert.equal(built.networks[0].name,'checklist');
 });
-test('origin configuration labels the guide hostname as an unverified candidate, not deployment evidence',()=>{
- const c=read('peer.config.json');assert.equal(c.preview_origin,'http://127.0.0.1:4185');assert.equal(c.production_status,'candidate_unverified_not_deployed');assert.equal(c.production_origin,'https://sutra-guide-hul.pages.dev');assert.match(c.production_evidence,/requires retained HTTPS\/CORS/i);assert.equal(c.caller_production_origin,null);assert.equal(c.caller_pages_candidate,'https://sutra-c70.pages.dev');assert.equal(c.ownership,'same_project_owner_not_independent_adoption');
+test('origin configuration records observed public browser interoperability without claiming independent adoption',()=>{
+ const c=read('peer.config.json');assert.equal(c.preview_origin,'http://127.0.0.1:4185');assert.equal(c.production_status,'public_https_browser_verified');assert.equal(c.production_origin,'https://sutra-guide-hul.pages.dev');assert.match(c.production_evidence,/Cloudflare Browser Run/i);assert.equal(c.caller_production_origin,'https://sutra-c70.pages.dev');assert.equal(c.caller_pages_candidate,'https://sutra-c70.pages.dev');assert.equal(c.ownership,'same_project_owner_not_independent_adoption');
 });
 
 test('Pages guide candidate has scoped public JSON CORS and no functions',()=>{

@@ -22,7 +22,7 @@
       "name": "peer_investigation",
       "front_man": "planner",
       "hocon": "./peer-investigation.network.json",
-      "description": "Consult the configured checklist-guide candidate for a critique after explicit contact approval. Public deployment/independent adoption of that peer is a separate release gate."
+      "description": "Consult the configured checklist guide after explicit per-resource contact approval. Public HTTPS cross-origin execution has been browser-observed; same-owner hosting is not independent adoption."
     }
   ],
   "allowed_peers": [
@@ -31,8 +31,8 @@
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "The configured guide origin is a release candidate only. Contact requires visitor approval; no public deployment, CORS availability, or independent adoption is claimed until separately observed over HTTPS.",
-    "verification": "candidate_unverified"
+    "note": "Public HTTPS browser interoperability with the configured guide origin was observed on 2026-11-30 using separate one-time approvals for the manifest and graph. Same-owner hosting is not independent adoption; peer/model output remains candidate information.",
+    "verification": "public_https_browser_observed"
   },
   "deployment": {
     "mode": "static",

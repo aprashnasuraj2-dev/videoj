@@ -1,0 +1,56 @@
+{
+  "schema": "sutra-public-interop-evidence/v1",
+  "observedAt": "2026-11-30",
+  "testedRevision": "c75a38aa3d3212b8f2952df28078f1e405906949",
+  "caller": {
+    "origin": "https://sutra-c70.pages.dev",
+    "deploymentId": "e8074319-f20d-4624-8c1a-7ec75eed7734"
+  },
+  "peer": {
+    "origin": "https://sutra-guide-hul.pages.dev",
+    "sameOwner": true,
+    "independentAdoption": false
+  },
+  "browser": {
+    "provider": "Cloudflare Browser Run",
+    "engine": "Chrome 152.0.7977.64",
+    "automation": "Playwright"
+  },
+  "modelFixture": {
+    "origin": "https://sutra-browser-fixture.aprashna-suraj.workers.dev",
+    "model": "fixture/public-v1",
+    "apiKeyEntered": false,
+    "purpose": "deterministic OpenAI-compatible protocol fixture; not live-provider evidence"
+  },
+  "observed": {
+    "preparedBeforePeerContact": true,
+    "guideRequestsBeforeRun": 0,
+    "firstConsent": {
+      "contactKind": "peer_manifest",
+      "scope": "once",
+      "resource": "https://sutra-guide-hul.pages.dev/agents/agent-manifest.json"
+    },
+    "secondConsent": {
+      "contactKind": "peer_graph",
+      "scope": "once",
+      "resource": "https://sutra-guide-hul.pages.dev/agents/checklist.network.json"
+    },
+    "guideManifestGets": 1,
+    "guideGraphGets": 1,
+    "guideAuthorizationHeader": false,
+    "guideCookieHeader": false,
+    "finalState": "completed",
+    "peerAgentsExecuted": [
+      "checklist",
+      "source_select"
+    ],
+    "pageErrors": [],
+    "consoleErrors": []
+  },
+  "artifactDigests": {
+    "peerManifest": "4b95623e2b87434187c324d20215d3b6731e224bf67f9e125a955e0989e4da9e",
+    "peerGraph": "ff5a4c5000453b66905df54e3d38ba72218621c0076b332bb29eb25bbc265876"
+  },
+  "authority": "NONE",
+  "qualification": "Proves stable public HTTPS/CORS cross-origin browser composition, explicit per-resource consent, credential isolation and local peer execution. Does not prove live model-provider quality, factual truth, independent publisher adoption or community reputation."
+}

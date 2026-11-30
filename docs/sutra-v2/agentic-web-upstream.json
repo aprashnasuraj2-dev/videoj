@@ -10,7 +10,13 @@
       "profile": "0.3",
       "dated": "2026-11-18"
     },
-    "note": "Repository README states challenge accepts MVP Profile 0.2 or 0.3; SUTRA targets the pinned 0.3 document."
+    "note": "Repository README states challenge accepts MVP Profile 0.2 or 0.3; SUTRA targets the pinned 0.3 document.",
+    "launchWindowPin": {
+      "lastSpecCommitBeforeChallengeStart": "fd872b9221aeb8ff762b75a5badbf84b23c133cc",
+      "committedAt": "2026-11-10T15:50:31Z",
+      "specificationBlobSha": "7a09be795cc3eee47f601f1a6bc7dc26d408f7a9",
+      "comparisonToPinnedCurrent": "519-line documents; observed normative/core requirement set materially unchanged. Differences found were reference-link/wording cleanup and a converter note, not a weaker portability/browser/peer/BYOK model."
+    }
   },
   "devpost": {
     "rules": "https://cognizant-agenticweb.devpost.com/rules",

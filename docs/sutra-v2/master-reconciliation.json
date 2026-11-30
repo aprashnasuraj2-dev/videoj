@@ -33,7 +33,7 @@
         "apps/sutra-peer/test/publication.test.mjs"
       ],
       "conflictResolution": "PR #48 refused to treat a configured same-owner hostname as independent production evidence. Master retains the configured guide candidate for closed-policy composition but now marks it candidate_unverified and requires retained public HTTPS/CORS/cross-origin evidence before release credit.",
-      "status": "accounted_pending_exact_head_ci"
+      "status": "accounted_exact_head_ci_passed_at_c75a38aa"
     },
     {
       "pr": 49,
@@ -57,7 +57,7 @@
         "apps/sutra-v2/test/browser-public-web.cjs"
       ],
       "conflictResolution": "The old learner-specific provider-web UI is retired from the canonical product. Its shared web-access behavior was restored into the modern runtime and extended with a static-Pages browser-only CORS mode; no arbitrary credential-forwarding proxy was revived.",
-      "status": "accounted_pending_exact_head_ci"
+      "status": "accounted_exact_head_ci_passed_at_c75a38aa"
     },
     {
       "pr": 63,
@@ -76,7 +76,7 @@
         "apps/sutra-v2/test/durable-recovery.cjs",
         "apps/sutra-v2/test/history-host.test.mjs"
       ],
-      "status": "accounted_pending_exact_head_ci"
+      "status": "accounted_exact_head_ci_passed_at_c75a38aa"
     },
     {
       "pr": 65,
@@ -94,7 +94,7 @@
         "packages/sutra-knowledge/council-scheduler.js",
         "packages/sutra-knowledge/approved-expression-council.js"
       ],
-      "status": "accounted_pending_exact_head_ci"
+      "status": "accounted_exact_head_ci_passed_at_c75a38aa"
     },
     {
       "pr": 67,
@@ -112,7 +112,7 @@
         "packages/sutra-knowledge/reference/verify_alias_intent.py",
         "apps/sutra-v2/src/semantic-intake.js"
       ],
-      "status": "accounted_pending_exact_head_ci"
+      "status": "accounted_exact_head_ci_passed_at_c75a38aa"
     },
     {
       "pr": 71,
@@ -128,7 +128,7 @@
         "packages/sutra-knowledge/test/semantic-gap-review-plan.test.mjs",
         "docs/sutra-v2/evaluation/SEMANTIC-HUMAN-GAP-REVIEW-PLAN.md"
       ],
-      "status": "accounted_pending_exact_head_ci"
+      "status": "accounted_exact_head_ci_passed_at_c75a38aa"
     },
     {
       "pr": 75,
@@ -150,7 +150,7 @@
         "packages/sutra-consent/index.js"
       ],
       "conflictResolution": "Earlier byte comparison found 120/136 PR #75 paths identical and documented 16 intentional differences. Master subsequently added Corrigible Knowledge, actual portable forking, zero-server browser web access, release inventory and pinned conformance evidence; #75 is not merged wholesale.",
-      "status": "accounted_pending_exact_head_ci"
+      "status": "accounted_exact_head_ci_passed_at_c75a38aa"
     }
   ],
   "currentMasterAdditions": {
@@ -178,8 +178,8 @@
   "unresolved": [
     {
       "id": "PUBLIC_INTEROP",
-      "status": "external_evidence_required",
-      "detail": "Configured guide hostname is not retained as verified public deployment evidence. Actual separately hosted HTTPS discovery, consented execution and result handoff remain required."
+      "status": "resolved_same_owner_public_browser_observed",
+      "detail": "Cloudflare Browser Run observed the stable public caller loading the stable public guide over HTTPS after distinct one-time manifest and graph approvals, then executing checklist/source_select locally and returning a completed result. Same-owner hosting is not independent adoption."
     },
     {
       "id": "BROWSER_PDF",
@@ -193,8 +193,30 @@
     },
     {
       "id": "FINAL_MERGE",
-      "status": "blocked_on_exact_head_ci",
-      "detail": "Historical PR closure and master merge must wait for exact-head applicable workflows."
+      "status": "pending_new_exact_head_ci_after_evidence_commit",
+      "detail": "The pre-evidence executable head c75a38aa passed all 14 exact-head workflows. The BYOK trace/evidence head must pass its own applicable checks before merge."
     }
-  ]
+  ],
+  "publicInteropEvidence": {
+    "observedAt": "2026-11-30",
+    "caller": "https://sutra-c70.pages.dev",
+    "peer": "https://sutra-guide-hul.pages.dev",
+    "browser": "Cloudflare Browser Run Chrome 152 via Playwright",
+    "testedRevision": "c75a38aa3d3212b8f2952df28078f1e405906949",
+    "result": "completed",
+    "consent": [
+      "peer_manifest allow once",
+      "peer_graph allow once"
+    ],
+    "peerRequests": [
+      "GET https://sutra-guide-hul.pages.dev/agents/agent-manifest.json",
+      "GET https://sutra-guide-hul.pages.dev/agents/checklist.network.json"
+    ],
+    "peerCredentialHeaders": false,
+    "peerAgents": [
+      "checklist",
+      "source_select"
+    ],
+    "qualification": "Deterministic OpenAI-compatible fixture exercised the browser protocol with no API key. This proves public HTTPS/CORS composition and local peer execution, not live-provider quality or independent community adoption."
+  }
 }
