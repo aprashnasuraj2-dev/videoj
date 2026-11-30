@@ -40,6 +40,8 @@ jobs:
       - run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
       - name: Verify zero-server consented public discovery and read in Chromium
         run: node apps/sutra-v2/test/browser-public-web.cjs
+      - name: Verify cross-site public knowledge challenge and revision operations in Chromium
+        run: node apps/sutra-v2/test/public-knowledge-actions.cjs
       - name: Verify real lazy local OCR image to reviewed question and evidence in Chromium
         run: node apps/sutra-v2/test/ocr-browser.cjs
       - name: Verify mobile emulation, offline OCR asset reuse, cancellation and image replacement
