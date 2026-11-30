@@ -148,10 +148,12 @@ function requestInput(input,available){
 }
 async function sha256Hex(value){const bytes=await crypto.subtle.digest('SHA-256',utf8.encode(value));return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,'0')).join('');}
 async function digest(value){return 'sha256:'+await sha256Hex(value);}
+const hexBytes=bytes=>[...bytes].map(x=>x.toString(16).padStart(2,'0')).join('');
 async function hmacBytes(secret,value){
  const key=await crypto.subtle.importKey('raw',utf8.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  return new Uint8Array(await crypto.subtle.sign('HMAC',key,utf8.encode(value)));
 }
+async function hmacHex(secret,value){return hexBytes(await hmacBytes(secret,value));}
 const b64url=bytes=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 function unb64url(value){if(typeof value!=='string'||!/^[-_A-Za-z0-9]+$/.test(value))fail('APPROVAL');const raw=atob(value.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(value.length/4)*4,'='));return Uint8Array.from(raw,c=>c.charCodeAt(0));}
 async function signApproval(secret,payload){

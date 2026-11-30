@@ -386,7 +386,8 @@
         "docs/sutra-v2/evaluation/ocr-npm-metadata.json",
         "docs/sutra-v2/agentic-web-upstream.json",
         "docs/sutra-v2/master-reconciliation.json",
-        "docs/sutra-v2/evidence/PUBLIC-INTEROP-2026-11-30.json"
+        "docs/sutra-v2/evidence/PUBLIC-INTEROP-2026-11-30.json",
+        "docs/sutra-v2/V3-INCORPORATION.json"
       ],
       "requiredWorkflows": [
         "Validate SUTRA knowledge kernel"

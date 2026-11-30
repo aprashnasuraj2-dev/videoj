@@ -277,3 +277,11 @@ test('conformance, reconciliation and dated public interop evidence are exact-ma
  assert.deepEqual(classifyChangedFiles(['docs/sutra-v2/conformance-unreviewed.json'],map).unmapped,['docs/sutra-v2/conformance-unreviewed.json']);
  assert.deepEqual(classifyChangedFiles(['docs/sutra-v2/evidence/public-interop-unreviewed.json'],map).unmapped,['docs/sutra-v2/evidence/public-interop-unreviewed.json']);
 });
+
+
+test('V3 incorporation ledger is exact-mapped without waiving adjacent V3 JSON',()=>{
+ const r=classifyChangedFiles(['docs/sutra-v2/V3-INCORPORATION.json'],map);
+ assert.deepEqual(r.unmapped,[]);assert.deepEqual(r.affectedSuites,['v2-knowledge-verification']);
+ assert.ok(r.requiredWorkflows.includes('Validate SUTRA knowledge kernel'));
+ assert.deepEqual(classifyChangedFiles(['docs/sutra-v2/V3-unreviewed.json'],map).unmapped,['docs/sutra-v2/V3-unreviewed.json']);
+});

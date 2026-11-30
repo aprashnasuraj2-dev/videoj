@@ -101,9 +101,16 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
   try{
    const discovered=await call('capabilities',{publicCall:true});
    if(discovered?.schema!=='sutra-web-access-capabilities/v1'||!/^[0-9a-f]{64}$/.test(discovered.sessionToken))throw Error('HOST_UNAVAILABLE');
-   if(closed)return;cap=discovered;token=discovered.sessionToken;hostAvailable=true;backend.replaceChildren();
+   if(closed)return;cap=discovered;token=discovered.sessionToken;
+   const allowedOps=new Set(discovered.operations??[]);
+   for(const option of [...mode.options])option.disabled=!allowedOps.has(option.value);
+   if(!allowedOps.has(mode.value))mode.value=allowedOps.has('search')?'search':allowedOps.has('fetch')?'fetch':mode.value;
+   hostAvailable=allowedOps.has(mode.value);backend.replaceChildren();
    for(const id of discovered.searchBackends??[]){const option=E('option',id);option.value=id;backend.append(option);}
-   status.textContent=discovered.searchBackends?.length?'Host research service available. Configured search providers: '+discovered.searchBackends.join(', ')+'.':'Host research service available for direct reads; no search provider is configured.';
+   resource.placeholder=mode.value==='search'?'Search terms for public sources':'https://example.org/public-report';
+   status.textContent=discovered.generalWeb===false
+    ?'Host research service available with fixed public/scholarly discovery providers. Broad general-web search is not configured on this deployment.'
+    :discovered.searchBackends?.length?'Host research service available. Configured search providers: '+discovered.searchBackends.join(', ')+'.':'Host research service available; no search provider is configured.';
   }catch{
    if(closed)return;hostAvailable=false;cap=null;token=null;status.textContent='Host research service is not deployed on this origin. Use the browser-only public web section below; its search coverage is explicitly limited.';
   }finally{if(!closed)sync();}
@@ -156,6 +163,14 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
   for(const f of r.providerFailures??[])output.append(E('p','Discovery provider '+f.provider+' unavailable: '+f.code+'. Coverage incomplete.','orb-muted'));
   output.append(E('small','Result SHA-256: '+pin,'mono'));
  }
+ function acceptStarted(started,ticket,runningMessage){
+  if(ticket!==epoch||closed)return;
+  session=started;
+  if(started?.state==='closed'&&started.report&&started.reportPin){
+   running=false;renderResult(started.report,started.reportPin);status.textContent='Public research search completed. Results remain discovery-only and unverified.';sync();return;
+  }
+  running=true;status.textContent=runningMessage;void poll(ticket);
+ }
  async function poll(ticket){
   if(ticket!==epoch||!session||closed)return;
   try{
@@ -190,7 +205,7 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
    if(type==='search'&&!chosen)throw Error('SEARCH_UNAVAILABLE');
    const run=await call('auto/start',{data:{operation:type,resource:resource.value.trim(),backend:chosen,render:type==='fetch'&&cap.jsRendering==='local_experimental'&&render.checked}});
    if(ticket!==epoch)return;
-   session=run;running=true;status.textContent='Trusted Sutra runtime dispatched public web request automatically.';void poll(ticket);
+   acceptStarted(run,ticket,'Trusted Sutra runtime dispatched public web request automatically.');
   }catch(e){if(ticket===epoch)status.textContent='Automatic web operation refused: '+reason(e)+'. No completed result claimed.';}
   finally{if(ticket===epoch){busy=false;sync();}}
  };
@@ -216,7 +231,7 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
    if(Date.now()>=p.expiresAt)throw Error('APPROVAL_EXPIRED');
    const started=await call('start',{data:{planPin:p.planPin,requestPin:p.requestPin,approvalId:p.approvalId,approvePublicContact:true,approveEstimatedCost:true}});
    if(ticket!==epoch)return;
-   preview=null;session=started;running=true;status.textContent='Approved public web operation started.';void poll(ticket);
+   preview=null;acceptStarted(started,ticket,'Approved public web operation started.');
   }catch(e){if(ticket===epoch){preview=null;status.textContent='Web start refused or status unknown: '+reason(e);}}
   finally{if(ticket===epoch){busy=false;sync();}}
  };

@@ -105,13 +105,13 @@ Official sources: Devpost rules and `cognizant-ai-labs/agentic-web`. Rules verif
 ## 5. Real web research — replace the dead/search-lab experience with an operational capability
 
 - [x] **WEB-001** Keep Wikipedia-only browser search labeled narrowly; current browser-only panel explicitly states encyclopedia-only coverage and “not general web search.”
-- [ ] **WEB-002** Inventory existing adapters for Brave, Tavily, OpenAlex, Crossref, Europe PMC, Semantic Scholar, arXiv, Wikipedia, Obscura, MCP and direct URLs.
+- [x] **WEB-002** Inventory existing adapters for Brave, Tavily, OpenAlex, Crossref, Europe PMC, Semantic Scholar, arXiv, Wikipedia, Obscura, MCP and direct URLs. V3 branch now separates the portable provider contract from Node-only acquisition and records the fixed Worker discovery set.
 - [ ] **WEB-003** For each adapter record auth requirement, free tier/terms, current API availability, browser CORS behavior, rate limit and supported source types.
 - [ ] **WEB-004** Select at least one legitimate general-web discovery route usable by the public product.
-- [ ] **WEB-005** Select at least one academic/scientific discovery route.
+- [~] **WEB-005** Select at least one academic/scientific discovery route. Worker adapter supports fixed zero-key OpenAlex, Crossref, Europe PMC, Semantic Scholar, arXiv and Wikipedia discovery; public deployment evidence is still pending.
 - [ ] **WEB-006** Support direct public-URL retrieval with bounded size/type checks.
 - [ ] **WEB-007** Support browser-native direct acquisition where permitted.
-- [ ] **WEB-008** Where CORS/server restrictions prevent browser acquisition, use only explicit narrowly scoped host-mediated research; no unrestricted anonymous fetch relay.
+- [~] **WEB-008** Where CORS/server restrictions prevent browser acquisition, use only explicit narrowly scoped host-mediated research; no unrestricted anonymous fetch relay. V3 Worker code contacts only fixed provider origins/paths and exposes search only; deployment proof remains open.
 - [ ] **WEB-009** Never use `no-cors`, public CORS proxies, disabled browser security or fabricated results as a workaround.
 - [ ] **WEB-010** Natural-language objective → generated research questions → provider selection → queries → discovered URLs → ranked candidates.
 - [ ] **WEB-011** Retrieve selected documents and retain exact URL/title/metadata/retrieval status.
@@ -119,7 +119,7 @@ Official sources: Devpost rules and `cognizant-ai-labs/agentic-web`. Rules verif
 - [ ] **WEB-013** Identify contradictions and missing evidence.
 - [ ] **WEB-014** Generate targeted follow-up queries from unresolved obligations.
 - [ ] **WEB-015** Admit supporting evidence into the living investigation with explicit provenance.
-- [ ] **WEB-016** Support cancellation, timeout, retry policy, resource budget and partial results.
+- [~] **WEB-016** Support cancellation, timeout, retry policy, resource budget and partial results. Worker provider calls have bounded 8 s timeouts, 256 KiB/provider response caps, fixed provider budgets and partial-result reporting; retry policy and deployed cancellation evidence remain open.
 - [ ] **WEB-017** Routine read-only actions inside a user-approved bounded investigation may proceed without repeated redundant consent; sensitive/resource-changing actions retain exact approval.
 - [ ] **WEB-018** Model/runtime cannot expand its own research permissions.
 - [ ] **WEB-019** HTML/JSON/CSV/text/PDF/OCR processing advertises the real processing location.
