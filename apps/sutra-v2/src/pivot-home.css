@@ -74,3 +74,5 @@
 #sutra-orbit .pivot-journey{padding:16px;margin:16px 0;border:1px solid #314c65;border-radius:10px;background:#14253a}
 #sutra-orbit .pivot-journey textarea{width:100%;max-width:100%;font:12px ui-monospace,monospace;color:#e2e8f0;background:#0d1828;border:1px solid #526e8c;resize:vertical}
 #sutra-orbit .pivot-journey button{color:#e2e8f0;background:#193450;border-color:#526e8c}
+
+@media(max-width:760px){#sutra-orbit[data-mode=universe] .pivot-mast .pivot-guided-link{display:inline-flex;min-height:44px;align-items:center}}

@@ -7,7 +7,7 @@ const types={'.html':'text/html','.js':'text/javascript','.json':'application/js
  const server=http.createServer((req,res)=>{try{
   const pathname=new URL(req.url,'http://localhost').pathname,file=pathname==='/'?path.join(dist,'index.html'):path.resolve(dist,'.'+decodeURIComponent(pathname));
   if(!file.startsWith(dist+path.sep)||!fs.statSync(file).isFile())throw Error('missing');
-  res.writeHead(200,{'Content-Type':types[path.extname(file)]??'application/octet-stream','Cache-Control':'no-store','Access-Control-Allow-Origin':'*'});res.end(fs.readFileSync(file));
+  const headers={'Content-Type':types[path.extname(file)]??'application/octet-stream','Cache-Control':'no-store'};if(pathname.startsWith('/assets/')||pathname==='/knowledge-runtime.js'||pathname==='/sutra-core-contract.json')headers['Access-Control-Allow-Origin']='*';res.writeHead(200,headers);res.end(fs.readFileSync(file));
  }catch{res.writeHead(404);res.end();}});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
  let browser;
@@ -30,27 +30,45 @@ const types={'.html':'text/html','.js':'text/javascript','.json':'application/js
   });
   const refusal=await page.evaluate(async id=>{try{const api=await import('./agents/knowledge-actions.js');await api.challengePublicKnowledge({id});return 'accepted';}catch(e){return String(e?.message||e);}},result.id);
   assert.match(refusal,/PUBLIC_KNOWLEDGE_PIN_MISMATCH/);
-  // An isolated consumer origin imports the same built Core without the flagship.
-  const consumer=http.createServer((req,res)=>{res.writeHead(200,{'Content-Type':'text/html'});res.end('<!doctype html><title>Neutral consumer fixture</title>');});
-  await new Promise(r=>consumer.listen(0,'127.0.0.1',r));
-  try{
-   const other=await browser.newPage();await other.goto('http://127.0.0.1:'+consumer.address().port);
-   const receipt=await other.evaluate(async origin=>{
-    const {executeCore,coreContract}=await import(origin+'/knowledge-runtime.js');
-    const graphText=JSON.stringify({schemaVersion:1,nodes:[{id:'a',kind:'input',value:'7',dimension:[0,0,0],basis:'consumer fixture'}]});
-    const call=(operation,input)=>executeCore(JSON.stringify({profile:coreContract.profile,operation,input}));
-    const a=await call('evaluate_graph',{graphText}),b=await call('replay_graph',{graphText,reportText:a.result.reportText});
-    const api=await import(origin+'/agents/knowledge-actions.js'),requestText=JSON.stringify({profile:coreContract.profile,operation:'evaluate_graph',input:{graphText}});
-    return {a,b,viaAction:await api.executePublicCore({requestText}),noWorkspace:!document.querySelector('#sutra-orbit')};
-   },origin);
-   assert.equal(receipt.a.status,'completed');assert.equal(receipt.b.result,true);assert.deepEqual(receipt.viaAction,receipt.a);assert.equal(receipt.noWorkspace,true);await other.close();
-  }finally{await new Promise(r=>consumer.close(r));}
   await page.locator('#pivot-journey-start').click();
   await page.waitForFunction(()=>document.querySelector('#pivot-journey-result').textContent.includes('10.83'));
+  assert.match(await page.locator('#pivot-journey-observations').innerText(),/Exact frontier/);
   await page.locator('#pivot-journey-adjust').click();
   await page.waitForFunction(()=>document.querySelector('#pivot-journey-result').textContent.includes('-4.50'));
   await page.locator('#pivot-journey-replay').click();
   await page.waitForFunction(()=>document.querySelector('#pivot-journey-status').textContent.includes('replay matched'));
+  const artifact=JSON.parse(await page.locator('#pivot-journey-artifact').inputValue());
+  // An isolated consumer imports the published module and replays actual exported bytes.
+  const consumer=http.createServer((req,res)=>{res.writeHead(200,{'Content-Type':'text/html'});res.end('<!doctype html><title>Neutral consumer fixture</title>');});
+  await new Promise(r=>consumer.listen(0,'127.0.0.1',r));
+  try{
+   const other=await browser.newPage();await other.goto('http://127.0.0.1:'+consumer.address().port);
+   const receipt=await other.evaluate(async ({origin,artifact})=>{
+    const {executeCore,coreContract}=await import(origin+'/knowledge-runtime.js');
+    const {graphText,reportText}=artifact;
+    const call=(operation,input)=>executeCore(JSON.stringify({profile:coreContract.profile,operation,input}));
+    const a=await call('evaluate_graph',{graphText}),b=await call('replay_graph',{graphText,reportText});
+    return {a,b,noWorkspace:!document.querySelector('#sutra-orbit')};
+   },{origin,artifact});
+   assert.equal(receipt.a.status,'completed');assert.equal(receipt.b.result,true);assert.equal(receipt.a.result.reportText,artifact.reportText);assert.equal(receipt.noWorkspace,true);
+   // Actual cross-origin bridge handshake; no import of private action module into caller.
+   const bridged=await other.evaluate(async ({origin,graphText})=>{
+    const frame=document.createElement('iframe'),protocol='nsdeploy-actions-v1';
+    const port=await new Promise((resolve,reject)=>{
+     const timeout=setTimeout(()=>reject(Error('Bridge readiness timeout')),10000);
+     function ready(event){if(event.origin!==origin||event.source!==frame.contentWindow||event.data?.protocol!==protocol||event.data?.type!=='ready')return;clearTimeout(timeout);removeEventListener('message',ready);const channel=new MessageChannel();frame.contentWindow.postMessage({protocol,type:'connect'},origin,[channel.port2]);resolve(channel.port1);}
+     addEventListener('message',ready);frame.src=origin+'/agents/bridge/action-bridge.html';document.body.append(frame);
+    });
+    let id=0;
+    const call=data=>new Promise((resolve,reject)=>{const key=++id;const timeout=setTimeout(()=>reject(Error('Bridge call timeout')),10000);port.onmessage=event=>{if(event.data?.id===key){clearTimeout(timeout);resolve(event.data);}};port.postMessage({...data,id:key});});
+    try{const catalog=await call({type:'catalog'}),requestText=JSON.stringify({profile:'sutra-core/v1',operation:'evaluate_graph',input:{graphText}});
+     const evaluated=await call({type:'execute',name:'execute_core',requestId:'core-1',args:{requestText}});
+     const invalid=await call({type:'execute',name:'execute_core',requestId:'core-2',args:{requestText:'{"invalid":true}'}});
+     return {catalog,evaluated,invalid};
+    }finally{port.close();frame.remove();}
+   },{origin,graphText:artifact.graphText});
+   assert.ok(bridged.catalog.ok);assert.ok(bridged.catalog.value.some(x=>x.name==='execute_core'&&x.effect==='read'));assert.ok(!bridged.catalog.value.some(x=>x.name==='read_workspace'));assert.ok(bridged.evaluated.ok);assert.deepEqual(bridged.evaluated.value,receipt.a);assert.equal(bridged.invalid.value.status,'refused');await other.close();
+  }finally{await new Promise(r=>consumer.close(r));}
   assert.deepEqual(errors,[]);
   console.log('PASS public knowledge bridge operations challenge exact pinned artifacts, preview exact-parent revision impact, and refuse digest drift without workspace state.');
  }finally{await browser?.close();await new Promise(r=>server.close(r));}

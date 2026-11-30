@@ -79,6 +79,6 @@ export function mountPivotHome(root){
  const shortcut=E('a','Capabilities & developers','pivot-directory-link');shortcut.href='#pivot-capabilities';
  shortcut.addEventListener('click',event=>{event.preventDefault();focusTarget(section);});
  root.querySelector('.orb-entry-actions')?.append(shortcut);
- const guided=E('a','Try the guided investigation','pivot-directory-link');guided.href='#pivot-journey';guided.addEventListener('click',event=>{event.preventDefault();focusTarget(journey);});root.querySelector('.orb-entry-actions')?.append(guided);
+ const guided=E('a','Try the guided investigation','pivot-directory-link pivot-guided-link');guided.href='#pivot-journey';guided.addEventListener('click',event=>{event.preventDefault();focusTarget(journey);});root.querySelector('.orb-entry-actions')?.append(guided);
  return true;
 }
