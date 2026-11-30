@@ -19,9 +19,13 @@ if(process.env.SUTRA_PROVIDER_SMOKE==='1'){
    assert.equal(x.state,'closed');assert.ok(report);assert.deepEqual(report.searchedBackends,[backend]);assert.deepEqual(report.providerFailures,[],'provider failures: '+JSON.stringify(report.providerFailures));assert.ok(report.results.length>0);assert.ok(report.results.every(y=>y.provider===backend&&/^https:\/\//.test(y.url)));assert.deepEqual(report.documents,[]);assert.equal(report.authority,'NONE');return {results:report.results.length,bytes:report.metrics.actualNetworkBytes,discoveryOnly:true};
   });
   await check('wrong_session',async()=>{const r=await req('/api/research/web/auto/start',{method:'POST',headers:{'Content-Type':'application/json','X-Sutra-Session':'0'.repeat(64)},body:JSON.stringify({operation:'search',resource:'must not run',backend:'tavily',render:false})});assert.equal(r.status,403);return {http:r.status};});
+  if(process.env.SUTRA_SKIP_LLM==='1'){
+   await check('inference_disabled',async()=>{const r=await req('/api/status');assert.equal(r.status,200);const x=await r.json();assert.equal(x.inference,'disabled');return {inference:'disabled',liveModelTest:'not run'};});
+  }else{
   let status;
   await check('inference_status',async()=>{const r=await req('/api/status');assert.equal(r.status,200);status=await r.json();assert.equal(status.inference,'configured');assert.equal(status.provider,'gemini');assert.equal(status.model,'gemini-3.5-flash-lite');return {provider:status.provider,model:status.model};});
   await check('gemini',async()=>{assert.ok(status?.model);const r=await req('/api/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:status.model,messages:[{role:'user',content:'Reply with only the word SUTRA.'}],stream:true})});assert.equal(r.status,200,'inference HTTP '+r.status);assert.match(r.headers.get('content-type')||'',/^text\/event-stream/i);const body=await r.text();assert.match(body,/data: \[DONE\]/,'missing terminal event');assert.ok(!body.includes('"error"'),'stream error');const frames=body.split('\n').filter(l=>l.startsWith('data: {')).map(l=>JSON.parse(l.slice(6)));const answer=frames.flatMap(f=>f.choices||[]).map(c=>c.delta?.content||'').join('');assert.match(answer,/SUTRA/i,'no expected model content');return {http:r.status,terminal:true,answerMatches:true};});
+  }
   receipt.status=Object.values(receipt.tests).every(t=>t.status==='PASS')?'PASS':'FAIL';
   fs.mkdirSync(path.dirname(output),{recursive:true});fs.writeFileSync(output,JSON.stringify(receipt,null,2)+'\n');console.log(JSON.stringify(receipt));if(receipt.status!=='PASS')process.exitCode=1;
  })().catch(e=>{console.error('Provider smoke harness failed');process.exitCode=1;});

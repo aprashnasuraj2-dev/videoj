@@ -63,3 +63,7 @@ Browser Run also now has an independent admission budget (20/day, 3/client/day, 
 ### Subsequent hardening and release gate
 
 The rendered candidate uses a fresh context with service workers/downloads disabled, HTTPS exact-origin GET/HEAD routing, credential/header and resource restrictions, WebSocket denial, and redirect observations. The candidate remains disabled: Playwright request interception cannot establish pinned DNS/IP or guaranteed pre-transfer byte accounting, and live positive/negative acceptance is still required. Existing production discovery passed fresh Chromium; the candidate has not been deployed. See `evidence/V3-TIER-A-QUALIFICATION-BLOCKED-2026-11-30.json`.
+
+## Live provider update — 2026-11-30
+
+Public HTTPS API smoke run 46371350450 verified Tavily (10 results), Crossref (8 results) and wrong-session rejection (403). The earlier Crossref-only statements are historical. Gemini HTTP 200 did not yield a complete valid stream and was disabled. Production remains discovery-only; the operator requested main promotion with live LLM omitted. Static and rendered host retrieval remain separate unaccepted capabilities.

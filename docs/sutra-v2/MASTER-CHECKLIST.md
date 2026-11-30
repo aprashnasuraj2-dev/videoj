@@ -106,7 +106,7 @@ Official sources: Devpost rules and `cognizant-ai-labs/agentic-web`. Rules verif
 
 **Layered V3 research truth — each layer is independent and cannot satisfy another layer's checkbox:**
 - [x] **Provider discovery:** deployed Crossref path is PUBLIC_HTTPS verified; other fixed providers remain admission/health dependent.
-- [ ] **Broad general-web discovery:** Brave/Tavily or another legitimate broad mechanism is not configured in production.
+- [x] **Broad general-web discovery:** Tavily returned 10 live discovery rows through the public HTTPS API in run 46371350450; Crossref returned 8. This is discovery, not source admission.
 - [~] **Exact URL retrieval:** browser-direct CORS retrieval is public and the Node pinned transport exists locally; the static Worker candidate is enabled in source configuration but not deployed; guarded Browser Run remains disabled pending live acceptance. See `evidence/V3-TIER-A-QUALIFICATION-BLOCKED-2026-11-30.json`.
 - [~] **Browser-rendered retrieval:** guarded Browser Run implementation/tests exist on V3, but the production Worker has no accepted enabled Tier-A browser path yet.
 - [~] **Source extraction/provenance:** implemented for browser-direct, Node host and Browser Run candidate paths; public host-rendered acceptance remains pending.
@@ -115,7 +115,7 @@ Official sources: Devpost rules and `cognizant-ai-labs/agentic-web`. Rules verif
 - [x] **WEB-001** Keep Wikipedia-only browser search labeled narrowly; current browser-only panel explicitly states encyclopedia-only coverage and “not general web search.”
 - [x] **WEB-002** Inventory existing adapters for Brave, Tavily, OpenAlex, Crossref, Europe PMC, Semantic Scholar, arXiv, Wikipedia, Obscura, MCP and direct URLs. V3 branch now separates the portable provider contract from Node-only acquisition and records the fixed Worker discovery set.
 - [ ] **WEB-003** For each adapter record auth requirement, free tier/terms, current API availability, browser CORS behavior, rate limit and supported source types.
-- [ ] **WEB-004** Select at least one legitimate general-web discovery route usable by the public product.
+- [x] **WEB-004** Tavily enabled and verified via public HTTPS smoke, run 46371350450 (10 results).
 - [x] **WEB-005** Select at least one academic/scientific discovery route. Crossref is deployed, advertised, and PUBLIC_HTTPS verified through the judge-default `auto` path; other compiled routes are disabled pending requalification.
 - [~] **WEB-006** Support direct public-URL retrieval with bounded size/type checks. Tier C browser-direct CORS retrieval and the stronger Node pinned reader exist; guarded Browser Run host retrieval is implemented behind a disabled deployment flag and still requires live public acceptance.
 - [x] **WEB-007** Support browser-native direct acquisition where permitted. The static Pages browser path performs credentialless exact public HTTPS/CORS acquisition with redirect refusal, response bounds, SHA-256 provenance and explicit approval.
@@ -358,7 +358,7 @@ Official sources: Devpost rules and `cognizant-ai-labs/agentic-web`. Rules verif
 
 ## 16. Deployment engineering and public health
 
-- [x] **DEP-001** Identify authoritative Cloudflare account/project/Worker architecture before release changes. CloudflareB owns `sutra` + `sutra-guide`; `sutra` production uses Pages Functions with a same-account `SUTRA_API` service binding to private `sutra-api-private`. Workers.dev and preview URLs are disabled; current production research is Crossref discovery-only. A Browser Run binding/flag candidate exists in source but is not yet accepted/enabled publicly.
+- [x] **DEP-001** Identify authoritative Cloudflare account/project/Worker architecture before release changes. CloudflareB owns `sutra` + `sutra-guide`; `sutra` production uses Pages Functions with a same-account `SUTRA_API` service binding to private `sutra-api-private`. Workers.dev and preview URLs are disabled; current production research is Tavily and Crossref discovery-only (25 sessions/day, 5/client/day). A Browser Run binding/flag candidate exists in source but is not yet accepted/enabled publicly.
 - [ ] **DEP-002** Public product must not advertise infrastructure-dependent features whose service is absent.
 - [ ] **DEP-003** Prefer existing Pages/Workers/research/PostgreSQL/durable-state/direct-browser architecture where it satisfies security/cost/function.
 - [ ] **DEP-004** No secrets in frontend bundles.
@@ -414,7 +414,7 @@ Official sources: Devpost rules and `cognizant-ai-labs/agentic-web`. Rules verif
 
 ## 20. Final definition of done
 
-V3 remains **NO-GO** until all Stage-One mandatory items and the complete public journeys are verified at their required evidence class.
+V3 competition qualification remains **NO-GO** until all Stage-One mandatory items and the complete public journeys are verified at their required evidence class. Operator authorized a direct main deployment on 2026-11-30 with live LLM excluded; this is a feature-limited product release, not a declaration of completed competition qualification.
 
 - [ ] **DONE-001** Public website works in a normal browser.
 - [ ] **DONE-002** Applicable spec conformance is pinned and passing.

@@ -57,7 +57,7 @@ jobs:
       - name: Verify Corrigible Knowledge publication and publisher checker
         run: |
           node --test tools/sutra-knowledge-publisher/check.test.mjs
-          node apps/sutra-v2/build.mjs
+          npm run build:pages
           node tools/sutra-knowledge-publisher/check.mjs apps/sutra-v2/dist > "$RUNNER_TEMP/sutra-knowledge-publication-check.json"
           cat "$RUNNER_TEMP/sutra-knowledge-publication-check.json"
       - name: Execute matched independent arithmetic baseline
