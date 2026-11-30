@@ -41,7 +41,7 @@ test('browser source handoff retains exact acquisition provenance without admitt
 });
 test('contact previews bind exact destination and distinguish limited discovery from source read',()=>{
  const s=previewBrowserWebContact({operation:'search',resource:'sutra knowledge'});
- assert.equal(s.destination,'https://en.wikipedia.org');assert.match(s.resource,/origin=%2A/);assert.match(s.disclosure,/not general web/i);
+ assert.equal(s.destination,'https://en.wikipedia.org');assert.equal(new URL(s.resource).searchParams.get('origin'),'*');assert.match(s.disclosure,/not general web/i);
  const r=previewBrowserWebContact({operation:'read',source:{provider:'wikipedia',pageId:42,url:'https://en.wikipedia.org/wiki/Sutra'}});
  assert.match(r.resource,/pageids=42/);
  const f=previewBrowserWebContact({operation:'fetch',resource:'https://example.org/data.json'});
