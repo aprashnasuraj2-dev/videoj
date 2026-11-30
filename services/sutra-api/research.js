@@ -9,7 +9,9 @@ import {selectResearchBackends} from '../../packages/sutra-research/research-sou
 import {researchQuotaLimits,browserQuotaLimits,admissionWindow,ADMISSION_MS} from './quota.js';
 import {readQuotaReply} from './quota-transport.js';
 import {clientKeyForRequest} from './inference.js';
-import {admitBrowserRunUrl,browserRunConfigured,retrieveWithBrowserRun,BROWSER_RUN_LIMITS} from './browser-run-retrieval.js';
+import {browserRunConfigured,retrieveWithBrowserRun,BROWSER_RUN_LIMITS} from './browser-run-retrieval.js';
+import {admitPublicResearchUrl} from './public-url-policy.js';
+import {workerStaticConfigured,retrieveWithWorkerFetch,WORKER_FETCH_LIMITS} from './worker-public-retrieval.js';
 
 const fail=code=>{throw Object.assign(Error('Worker research refused: '+code),{code});};
 const EXACT=(value,keys)=>value!==null&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length===keys.length&&keys.every(k=>Object.hasOwn(value,k));
@@ -157,7 +159,7 @@ async function fixedFetch(id,query,c,{signal,fetchImpl=fetch}={}){
  }catch(e){if(controller.signal.aborted)fail(signal?.aborted?'CANCELLED':'PROVIDER_TIMEOUT');throw e;}
  finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);}
 }
-function requestInput(input,available,{browserEnabled=false}={}){
+function requestInput(input,available,{browserEnabled=false,staticEnabled=false}={}){
  if(!input||typeof input!=='object'||Array.isArray(input)||typeof input.resource!=='string'||input.resource.length>2048||
    !['operation','resource','backend','render'].every(k=>Object.hasOwn(input,k))||Object.keys(input).some(k=>!['operation','resource','backend','render','discovery'].includes(k)))fail('WEB_CAPABILITY');
  if(input.operation==='search'){
@@ -165,16 +167,16 @@ function requestInput(input,available,{browserEnabled=false}={}){
   validateDiscoveryQuery(input.resource);return Object.freeze({operation:'search',resource:input.resource,backend:input.backend,render:false});
  }
  if(input.operation==='fetch'){
-  if(!browserEnabled||input.backend!==null||input.render!==true)fail('WEB_CAPABILITY');
-  const resource=admitBrowserRunUrl(input.resource);let discovery;
+  if(input.backend!==null||typeof input.render!=='boolean'||(input.render?!browserEnabled:!staticEnabled))fail('WEB_CAPABILITY');
+  const resource=admitPublicResearchUrl(input.resource);let discovery;
   if(input.discovery!==undefined){
    const d=input.discovery;
    if(!EXACT(d,['provider','query','candidateUrl'])||!DISCOVERY_BACKENDS.includes(d.provider)||typeof d.query!=='string'||typeof d.candidateUrl!=='string')fail('WEB_CAPABILITY');
-   validateDiscoveryQuery(d.query);const candidateUrl=admitBrowserRunUrl(d.candidateUrl);
+   validateDiscoveryQuery(d.query);const candidateUrl=admitPublicResearchUrl(d.candidateUrl);
    if(candidateUrl!==resource)fail('WEB_CAPABILITY');
    discovery=Object.freeze({provider:d.provider,query:d.query,candidateUrl});
   }
-  return Object.freeze({operation:'fetch',resource,backend:null,render:true,...(discovery?{discovery}:{})});
+  return Object.freeze({operation:'fetch',resource,backend:null,render:input.render,...(discovery?{discovery}:{})});
  }
  fail('WEB_CAPABILITY');
 }
@@ -207,16 +209,20 @@ function researchRuntime(env={}){
  return {secret,limits};
 }
 export async function researchCapabilities(env={},origin='https://invalid.local'){
- const {secret,limits}=researchRuntime(env),available=configuredResearchBackends(env),generalWeb=available.includes('brave')||available.includes('tavily'),browserLimits=browserQuotaLimits(env),browserEnabled=browserRunConfigured(env)&&!!browserLimits;
+ const {secret,limits}=researchRuntime(env),available=configuredResearchBackends(env),generalWeb=available.includes('brave')||available.includes('tavily'),browserLimits=browserQuotaLimits(env);
+ const staticEnabled=workerStaticConfigured(env),browserEnabled=browserRunConfigured(env)&&!!browserLimits,fetchEnabled=staticEnabled||browserEnabled;
  return Object.freeze({
-  schema:'sutra-web-access-capabilities/v1',actors:['user'],operations:browserEnabled?['search','fetch']:['search'],searchBackends:['auto',...available],
-  staticHttp:'fixed_provider_https_only',jsRendering:browserEnabled?'browser_run_guarded':'unavailable',maxConcurrentOperations:limits.maxConcurrent,pdfExtraction:'unavailable',
-  executionMode:'synchronous_worker',fullTextFetch:browserEnabled,generalWeb,authority:'NONE',
-  retrievalSecurity:browserEnabled?Object.freeze({publicHttpsOnly:true,exactHostnameGuardrails:true,crossOriginSubresources:false,callerJavascript:false,callerAuthentication:false,dnsIpPinning:false}):null,
+  schema:'sutra-web-access-capabilities/v1',actors:['user'],operations:fetchEnabled?['search','fetch']:['search'],searchBackends:['auto',...available],
+  staticHttp:staticEnabled?'worker_public_fetch_guarded':'unavailable',jsRendering:browserEnabled?'browser_run_guarded':'unavailable',maxConcurrentOperations:limits.maxConcurrent,pdfExtraction:'unavailable',
+  executionMode:'synchronous_worker',fullTextFetch:fetchEnabled,generalWeb,authority:'NONE',
+  retrievalSecurity:fetchEnabled?Object.freeze({publicHttpsOnly:true,workerPublicInternetBoundary:staticEnabled,exactHostnameGuardrails:browserEnabled,crossOriginSubresources:false,callerJavascript:false,callerAuthentication:false,dnsIpPinning:false}):null,
   researchBudget:Object.freeze({dailySessions:limits.max,perClientDailySessions:limits.perClient,maxConcurrentSessions:limits.maxConcurrent,maxProviderFanout:WORKER_SEARCH_FANOUT}),
+  staticRetrievalBudget:staticEnabled?Object.freeze({maxBodyBytes:WORKER_FETCH_LIMITS.maxBodyBytes,maxRedirects:WORKER_FETCH_LIMITS.maxRedirects,maxDurationSeconds:Math.ceil(WORKER_FETCH_LIMITS.timeoutMs/1000)}):null,
   browserBudget:browserEnabled?Object.freeze({dailyRetrievals:browserLimits.max,perClientDailyRetrievals:browserLimits.perClient,maxConcurrentRetrievals:browserLimits.maxConcurrent,minStartIntervalMs:browserLimits.minIntervalMs,maxScriptSeconds:Math.ceil(BROWSER_RUN_LIMITS.scriptTimeoutMs/1000)}):null,
   sessionToken:await hmacHex(secret,'sutra-research-session\0'+origin),
-  qualification:(generalWeb?'Broad general-web discovery is configured; results are discovery candidates only.':'Only fixed public/scholarly discovery backends are configured; broad general-web search is not available.')+(browserEnabled?' Guarded Browser Run exact-URL retrieval is enabled under a separate browser budget; retrieved text remains unverified and is not DNS/IP pinned like the Node research host.':'')
+  qualification:(generalWeb?'Broad general-web discovery is configured; results are discovery candidates only.':'Only fixed public/scholarly discovery backends are configured; broad general-web search is not available.')+
+   (staticEnabled?' Bounded exact public-URL retrieval is available through the Cloudflare Worker public-Internet fetch boundary; extracted content remains unverified.':'')+
+   (browserEnabled?' Guarded Browser Run rendering is available as a separate approved mode under a browser budget; it is not DNS/IP pinned like the Node research host.':'')
  });
 }
 async function reserveResearchSession(request,env){
@@ -283,33 +289,39 @@ async function executeSearch(request,env,{signal,fetchImpl=fetch}={}){
  };
  return Object.freeze(report);
 }
-async function executeFetch(input,env,{signal,browserRetriever=retrieveWithBrowserRun}={}){
- const d=await browserRetriever(input.resource,{binding:env.SUTRA_BROWSER,signal});
- const discovery=input.discovery??null;
+async function executeFetch(input,env,{signal,fetchImpl=fetch,staticRetriever=retrieveWithWorkerFetch,browserRetriever=retrieveWithBrowserRun}={}){
+ const d=input.render
+  ?await browserRetriever(input.resource,{binding:env.SUTRA_BROWSER,signal})
+  :await staticRetriever(input.resource,{fetchImpl,signal});
+ const discovery=input.discovery??null,rendered=d.rendered===true;
  const document=Object.freeze({
   id:'source_1',url:d.requestedUrl,finalUrl:d.finalUrl,retrievedUrl:d.finalUrl,mediaType:d.mediaType,text:d.text,textDigest:d.textDigest,
-  fullTextDigest:d.textTruncated?null:d.textDigest,rawDigest:d.rawDigest,rawDigestKind:d.rawDigestKind,extractionTruncated:d.textTruncated,
+  fullTextDigest:d.fullTextDigest??(d.textTruncated?null:d.textDigest),rawDigest:d.rawDigest,rawDigestKind:d.rawDigestKind,extractionTruncated:d.textTruncated,
   verificationStatus:'unverified_public_extraction',links:d.links,metadata:d.metadata,
-  parser:'browser-run-readable/v1',retrievedAt:d.retrievalTimestamp,retrievalMode:d.retrievalMode,rendered:true,sourceBytes:d.sourceBytes,
-  extractedTextDigest:d.extractedTextDigest,evidenceStatus:d.evidenceStatus,
+  parser:rendered?'browser-run-readable/v1':(d.mediaType==='text/html'||d.mediaType==='application/xhtml+xml'?'worker-bounded-html/v1':'worker-bounded-text/v1'),
+  retrievedAt:d.retrievalTimestamp,retrievalMode:d.retrievalMode,rendered,sourceBytes:d.sourceBytes,
+  extractedTextDigest:d.extractedTextDigest,evidenceStatus:d.evidenceStatus,egressPolicy:d.egressPolicy,
   discoveryProvider:discovery?.provider??null,discoveryQuery:discovery?.query??null,candidateUrl:discovery?.candidateUrl??d.requestedUrl,
-  render:Object.freeze({status:'rendered_unverified',engine:'cloudflare_browser_run',secondNavigation:false,subresourceBytesMetered:d.browserSubresourceBytesMeasured,
-   requests:d.requests,blockedRequests:d.blockedRequests,egressPolicy:d.egressPolicy,textTruncated:d.textTruncated})
+  ...(rendered?{render:Object.freeze({status:'rendered_unverified',engine:'cloudflare_browser_run',secondNavigation:false,subresourceBytesMetered:d.browserSubresourceBytesMeasured,
+   requests:d.requests,blockedRequests:d.blockedRequests,egressPolicy:d.egressPolicy,textTruncated:d.textTruncated})}:{})
  });
+ const reservedBytes=rendered?BROWSER_RUN_LIMITS.maxObservedNetworkBytes:WORKER_FETCH_LIMITS.maxBodyBytes;
  return {
   schema:'sutra-web-access-result/v1',actor:'user',operation:'fetch',request:input,results:[],documents:[document],searchedBackends:[],providerFailures:[],
-  qualification:'Actual rendered page text retrieved through an exact-host guarded Browser Run session. Extraction is unverified and is not evidence until explicit review/admission.',
-  usage:{searches:0,documents:1,reservedBytes:BROWSER_RUN_LIMITS.maxObservedNetworkBytes,reservedCostMicros:0},
-  metrics:{durationMs:null,reservedResponseBytes:BROWSER_RUN_LIMITS.maxObservedNetworkBytes,actualNetworkBytes:d.sourceBytes,cacheStatus:'not_used',browserSubresourceBytesMeasured:d.browserSubresourceBytesMeasured},
+  qualification:rendered
+   ?'Actual rendered page text retrieved through an exact-host guarded Browser Run session. Extraction is unverified and is not evidence until explicit review/admission.'
+   :'Actual source bytes retrieved through the Cloudflare Worker public-Internet fetch boundary and parsed without page JavaScript. Extraction is unverified and is not evidence until explicit review/admission.',
+  usage:{searches:0,documents:1,reservedBytes,reservedCostMicros:0},
+  metrics:{durationMs:null,reservedResponseBytes:reservedBytes,actualNetworkBytes:d.sourceBytes,cacheStatus:'not_used',browserSubresourceBytesMeasured:rendered&&d.browserSubresourceBytesMeasured===true},
   retrievedAt:d.retrievalTimestamp,authority:'NONE'
  };
 }
-async function closedResult(input,env,{request,signal=request?.signal,fetchImpl=fetch,browserRetriever=retrieveWithBrowserRun}={}){
+async function closedResult(input,env,{request,signal=request?.signal,fetchImpl=fetch,staticRetriever=retrieveWithWorkerFetch,browserRetriever=retrieveWithBrowserRun}={}){
  if(!request)fail('WEB_REQUEST');
  const started=performance.now(),requestPin=await digest(JSON.stringify(input)),reservation=await reserveResearchSession(request,env);let browserReservation=null;
  try{
-  if(input.operation==='fetch')browserReservation=await reserveBrowserSession(request,env);
-  const report=input.operation==='search'?await executeSearch(input,env,{signal,fetchImpl}):await executeFetch(input,env,{signal,browserRetriever});
+  if(input.operation==='fetch'&&input.render)browserReservation=await reserveBrowserSession(request,env);
+  const report=input.operation==='search'?await executeSearch(input,env,{signal,fetchImpl}):await executeFetch(input,env,{signal,fetchImpl,staticRetriever,browserRetriever});
   report.metrics.durationMs=Math.max(0,Math.round(performance.now()-started));
   const reportPin=await digest(JSON.stringify(report));
   return Object.freeze({sessionId:'web_'+crypto.randomUUID(),requestPin,planPin:null,state:'closed',report,reportPin});
@@ -323,7 +335,7 @@ async function readJsonBounded(request,max=8192){
  try{return JSON.parse(decoder.decode(bytes));}catch{fail('PAYLOAD');}
 }
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
-export async function handleResearchWeb(request,env={},path=new URL(request.url).pathname,{fetchImpl=fetch,browserRetriever=retrieveWithBrowserRun}={}){
+export async function handleResearchWeb(request,env={},path=new URL(request.url).pathname,{fetchImpl=fetch,staticRetriever=retrieveWithWorkerFetch,browserRetriever=retrieveWithBrowserRun}={}){
  try{
   const origin=new URL(request.url).origin,cap=await researchCapabilities(env,origin);
   if(path==='/api/research/web/capabilities'){
@@ -332,36 +344,38 @@ export async function handleResearchWeb(request,env={},path=new URL(request.url)
   }
   if(request.method!=='POST')return json({error:'METHOD'},405);
   if(request.headers.get('Origin')!==origin||request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()!=='application/json'||request.headers.get('X-Sutra-Session')!==cap.sessionToken)return json({error:'ORIGIN_OR_SESSION'},403);
-  const body=await readJsonBounded(request),available=cap.searchBackends.slice(1),browserEnabled=cap.operations.includes('fetch');
+  const body=await readJsonBounded(request),available=cap.searchBackends.slice(1),staticEnabled=cap.staticHttp==='worker_public_fetch_guarded',browserEnabled=cap.jsRendering==='browser_run_guarded';
   if(path==='/api/research/web/auto/start'){
-   const input=requestInput(body,available,{browserEnabled});
+   const input=requestInput(body,available,{browserEnabled,staticEnabled});
    if(input.operation!=='search')return json({error:'APPROVAL_REQUIRED'},400);
-   const result=await closedResult(input,env,{request,signal:request.signal,fetchImpl,browserRetriever});return json(result);
+   const result=await closedResult(input,env,{request,signal:request.signal,fetchImpl,staticRetriever,browserRetriever});return json(result);
   }
   if(path==='/api/research/web/preview'){
-   const input=requestInput(body,available,{browserEnabled}),requestPin=await digest(JSON.stringify(input));
+   const input=requestInput(body,available,{browserEnabled,staticEnabled}),requestPin=await digest(JSON.stringify(input));
    const selected=input.operation==='search'?(input.backend==='auto'?selectResearchBackends(input.resource,available,{max:WORKER_SEARCH_FANOUT}).providers:[input.backend]):[];
    const budget=input.operation==='search'
     ?{maxSearches:WORKER_SEARCH_FANOUT,maxDocuments:0,maxLinkDepth:0,maxDurationSeconds:30,maxDownloadBytes:WORKER_SEARCH_FANOUT*SEARCH_BYTES,maxCostMicros:WORKER_SEARCH_FANOUT*5000}
-    :{maxSearches:0,maxDocuments:1,maxLinkDepth:0,maxDurationSeconds:Math.ceil(BROWSER_RUN_LIMITS.scriptTimeoutMs/1000),maxDownloadBytes:BROWSER_RUN_LIMITS.maxObservedNetworkBytes,maxRequests:BROWSER_RUN_LIMITS.maxRequests,maxExtractedChars:BROWSER_RUN_LIMITS.maxExtractedChars,maxCostMicros:0};
+    :input.render
+     ?{maxSearches:0,maxDocuments:1,maxLinkDepth:0,maxDurationSeconds:Math.ceil(BROWSER_RUN_LIMITS.scriptTimeoutMs/1000),maxDownloadBytes:BROWSER_RUN_LIMITS.maxObservedNetworkBytes,maxRequests:BROWSER_RUN_LIMITS.maxRequests,maxExtractedChars:BROWSER_RUN_LIMITS.maxExtractedChars,maxCostMicros:0}
+     :{maxSearches:0,maxDocuments:1,maxLinkDepth:0,maxDurationSeconds:Math.ceil(WORKER_FETCH_LIMITS.timeoutMs/1000),maxDownloadBytes:WORKER_FETCH_LIMITS.maxBodyBytes,maxRedirects:WORKER_FETCH_LIMITS.maxRedirects,maxExtractedChars:WORKER_FETCH_LIMITS.maxExtractedChars,maxCostMicros:0};
    const plan={schema:'sutra-worker-research-plan/v1',request:input,providers:selected,budget,authority:'NONE'};
    const planPin=await digest(JSON.stringify(plan)),expiresAt=Date.now()+120000,secret=researchSecret(env);
    const approvalId=await signApproval(secret,{v:1,exp:expiresAt,request:input,requestPin,planPin});
    const fetching=input.operation==='fetch';
    return json({schema:'sutra-web-access-preview/v1',actor:'user',request:input,planPin,requestPin,approvalId,expiresAt,scope:{publicWeb:true,queryDisclosureAllowed:!fetching,allowPrivateNetworks:false,allowAuthentication:false,allowExternalWrites:false,privateEvidenceDisclosureAllowed:false},budget:plan.budget,
-    disclosure:fetching?'Exact public HTTPS hostname and URL disclosed to a fresh Cloudflare Browser Run session with exact-host guardrails.':'Public query disclosed only to the selected fixed search providers.',
-    caveat:fetching?'Browser Run is hostname-guardrailed and blocks caller JS/auth/cross-origin subresources, but it does not provide SUTRA Node host DNS/IP pinning. Retrieved text remains unverified.':'Search results are discovery metadata only; returned pages are not fetched by this Worker.',authority:'NONE'});
+    disclosure:fetching?(input.render?'Exact public HTTPS hostname and URL disclosed to a fresh Cloudflare Browser Run session with exact-host guardrails.':'Exact public HTTPS URL disclosed through the Cloudflare Worker outbound HTTP path after approval.'):'Public query disclosed only to the selected fixed search providers.',
+    caveat:fetching?(input.render?'Browser Run is hostname-guardrailed and blocks caller JS/auth/cross-origin subresources, but it does not provide SUTRA Node host DNS/IP pinning. Retrieved text remains unverified.':'Static retrieval executes no page JavaScript, sends no caller authentication or cookies, refuses cross-host redirects, and remains unverified until review.'):'Search results are discovery metadata only; returned pages are not fetched by this Worker.',authority:'NONE'});
   }
   if(path==='/api/research/web/start'){
    if(!EXACT(body,['planPin','requestPin','approvalId','approvePublicContact','approveEstimatedCost'])||body.approvePublicContact!==true||body.approveEstimatedCost!==true)return json({error:'APPROVAL'},400);
    const payload=await verifyApproval(researchSecret(env),body.approvalId);
    if(payload.planPin!==body.planPin||payload.requestPin!==body.requestPin)return json({error:'APPROVAL'},400);
-   const input=requestInput(payload.request,available,{browserEnabled}),result=await closedResult(input,env,{request,signal:request.signal,fetchImpl,browserRetriever});
+   const input=requestInput(payload.request,available,{browserEnabled,staticEnabled}),result=await closedResult(input,env,{request,signal:request.signal,fetchImpl,staticRetriever,browserRetriever});
    return json({...result,planPin:body.planPin,requestPin:body.requestPin});
   }
   return json({error:'NOT_FOUND'},404);
  }catch(e){
-  const code=safeCode(e),status=code==='RESEARCH_NOT_CONFIGURED'||code==='RESEARCH_CONFIG'||code==='RESEARCH_QUOTA_UNAVAILABLE'||code==='BROWSER_QUOTA_UNAVAILABLE'||code==='BROWSER_NOT_CONFIGURED'||code==='BROWSER_UNAVAILABLE'?503:code==='RESEARCH_QUOTA'||code==='BROWSER_QUOTA'||code==='BROWSER_RATE_LIMIT'?429:code==='CANCELLED'?499:code==='BROWSER_TIMEOUT'?504:code==='WEB_SEARCH_UNAVAILABLE'||code==='BROWSER_EXECUTION'||code==='BROWSER_HTTP'||code==='BROWSER_NETWORK_LIMIT'?502:400;
+  const code=safeCode(e),status=code==='RESEARCH_NOT_CONFIGURED'||code==='RESEARCH_CONFIG'||code==='RESEARCH_QUOTA_UNAVAILABLE'||code==='BROWSER_QUOTA_UNAVAILABLE'||code==='BROWSER_NOT_CONFIGURED'||code==='BROWSER_UNAVAILABLE'||code==='STATIC_UNAVAILABLE'?503:code==='RESEARCH_QUOTA'||code==='BROWSER_QUOTA'||code==='BROWSER_RATE_LIMIT'?429:code==='CANCELLED'?499:code==='BROWSER_TIMEOUT'||code==='STATIC_TIMEOUT'?504:code==='WEB_SEARCH_UNAVAILABLE'||code==='BROWSER_EXECUTION'||code==='BROWSER_HTTP'||code==='BROWSER_NETWORK_LIMIT'||code.startsWith('STATIC_')?502:400;
   return json({error:code},status);
  }
 }
