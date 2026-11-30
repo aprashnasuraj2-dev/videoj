@@ -293,3 +293,11 @@ test('V3 public research release evidence is exact-mapped without waiving adjace
  assert.ok(r.requiredWorkflows.includes('Validate SUTRA knowledge kernel'));assert.deepEqual(r.invalidatedMetrics,[]);
  assert.deepEqual(classifyChangedFiles(['docs/sutra-v2/evidence/V3-PUBLIC-RESEARCH-unreviewed.json'],map).unmapped,['docs/sutra-v2/evidence/V3-PUBLIC-RESEARCH-unreviewed.json']);
 });
+
+
+test('blocked V3 qualification receipt is explicitly mapped without granting release authority',()=>{
+ const r=classifyChangedFiles(['docs/sutra-v2/evidence/V3-TIER-A-QUALIFICATION-BLOCKED-2026-11-30.json'],map);
+ assert.deepEqual(r.unmapped,[]);assert.deepEqual(r.affectedSuites,['v2-knowledge-verification']);
+ assert.ok(r.requiredWorkflows.includes('Validate SUTRA knowledge kernel'));assert.deepEqual(r.invalidatedMetrics,[]);
+ assert.deepEqual(classifyChangedFiles(['docs/sutra-v2/evidence/V3-TIER-A-QUALIFICATION-unreviewed.json'],map).unmapped,['docs/sutra-v2/evidence/V3-TIER-A-QUALIFICATION-unreviewed.json']);
+});
