@@ -6,10 +6,36 @@ on:
       - 'apps/sutra-v2/test/public-research-production.cjs'
       - '.github/workflows/sutra-public-research-production.yml'
   workflow_dispatch:
+    inputs:
+      profile:
+        description: 'Live provider smoke or original Crossref-only baseline'
+        type: choice
+        options: [providers, crossref-baseline]
+        default: providers
 permissions:
   contents: read
 jobs:
+  provider-smoke:
+    if: github.event_name == 'push' || inputs.profile == 'providers'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Minimal public Tavily, Crossref and Gemini request
+        env:
+          SUTRA_PROVIDER_SMOKE: '1'
+          SUTRA_PUBLIC_URL: https://sutra-c70.pages.dev
+          SUTRA_EXPECTED_DEPLOYED_SHA: a7000ace191c2e364ceee3e461c08f59da2aa4ce
+        run: node apps/sutra-v2/test/public-research-production.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sutra-live-provider-smoke
+          path: apps/sutra-v2/test-output/public-research-production.json
+          if-no-files-found: error
+          retention-days: 90
   public-research:
+    if: github.event_name == 'workflow_dispatch' && inputs.profile == 'crossref-baseline'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
