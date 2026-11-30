@@ -48,20 +48,35 @@ async function boundedJson(response,max=300000){
 
 function extractionScript(url){
  const target=JSON.stringify(url),host=JSON.stringify(new URL(url).hostname.toLowerCase()),limits=JSON.stringify(BROWSER_RUN_LIMITS);
- return `async ({page})=>{
-  const target=${target},allowedHost=${host},limits=${limits};
-  let requests=0,blocked=0;
-  page.setDefaultNavigationTimeout(limits.navigationTimeoutMs);
-  page.setDefaultTimeout(Math.min(limits.navigationTimeoutMs,6000));
-  await page.route('**/*',async route=>{
-   const req=route.request(),type=req.resourceType(),raw=req.url();
+ return `async ({browser})=>{
+  const target=${target},allowedHost=${host},limits=${limits},allowedOrigin=new URL(target).origin;
+  let requests=0,blocked=0,redirectScopeViolation=false;
+  // A dedicated context prevents inherited cookies and disables service workers;
+  // context-wide interception covers popup requests that page.route alone misses.
+  const context=await browser.newContext({serviceWorkers:'block',acceptDownloads:false});
+  try{
+  const inScope=req=>{
+   let u;try{u=new URL(req.url());}catch{return false;}
+   return u.protocol==='https:'&&u.origin===allowedOrigin&&u.hostname.toLowerCase()===allowedHost&&!u.username&&!u.password&&!u.port&&['GET','HEAD'].includes(req.method());
+  };
+  // The guardrail is still the provider network boundary. Playwright redirect
+  // interception is not equivalent to a pinned, pre-transfer egress proxy.
+  context.on('request',req=>{if(req.redirectedFrom()&&!inScope(req))redirectScopeViolation=true;});
+  if(typeof context.routeWebSocket!=='function')throw Error('WebSocket interception unavailable');
+  await context.routeWebSocket('**/*',ws=>ws.close({code:1008,reason:'Read-only retrieval'}));
+  await context.route('**/*',async route=>{
+   const req=route.request(),type=req.resourceType();
    requests++;
-   if(requests>limits.maxRequests||['image','media','font','websocket','eventsource'].includes(type)){blocked++;await route.abort();return;}
-   let u;try{u=new URL(raw);}catch{blocked++;await route.abort();return;}
-   if((u.protocol==='http:'||u.protocol==='https:')&&(u.protocol!=='https:'||u.hostname.toLowerCase()!==allowedHost)){blocked++;await route.abort();return;}
+   if(requests>limits.maxRequests||!inScope(req)||!['document','script','stylesheet','xhr','fetch','other'].includes(type)){blocked++;await route.abort();return;}
+   let headers;try{headers=await req.allHeaders();}catch{blocked++;await route.abort();return;}
+   if(headers.authorization||headers['proxy-authorization']||headers.cookie){blocked++;await route.abort();return;}
    await route.continue();
   });
+  const page=await context.newPage();
+  page.setDefaultNavigationTimeout(limits.navigationTimeoutMs);
+  page.setDefaultTimeout(Math.min(limits.navigationTimeoutMs,6000));
   page.on('download',download=>{void download.cancel().catch(()=>{});});
+  page.on('popup',popup=>{void popup.close().catch(()=>{});});
   const response=await page.goto(target,{waitUntil:'domcontentloaded',timeout:limits.navigationTimeoutMs});
   const result=await page.evaluate(({maxExtractedChars,maxLinks})=>{
    const clean=s=>String(s??'').replace(/\\s+/g,' ').trim();
@@ -72,7 +87,8 @@ function extractionScript(url){
    let observed=0,measured=0;for(const e of entries){const n=Number(e.transferSize);if(Number.isFinite(n)&&n>0){observed+=n;measured++;}}
    return {finalUrl:location.href,mediaType:document.contentType||'text/html',text:text.slice(0,maxExtractedChars),textTruncated:text.length>maxExtractedChars,links,metadata,observedNetworkBytes:observed,measuredEntries:measured};
   },{maxExtractedChars:limits.maxExtractedChars,maxLinks:limits.maxLinks});
-  return {...result,status:response?.status()??0,requests,blockedRequests:blocked};
+  return {...result,status:response?.status()??0,requests,blockedRequests:blocked,redirectScopeViolation};
+  }finally{await context.close();}
  }`;
 }
 
@@ -94,11 +110,12 @@ export async function retrieveWithBrowserRun(raw,{binding,signal}={}){
   if(!result||typeof result!=='object'||Array.isArray(result))fail('BROWSER_OUTPUT');
   const finalUrl=admitBrowserRunUrl(result.finalUrl);
   if(new URL(finalUrl).hostname.toLowerCase()!==host)fail('BROWSER_REDIRECT_SCOPE');
-  if(!Number.isInteger(result.status)||result.status<200||result.status>=400)fail('BROWSER_HTTP');
+  if(result.redirectScopeViolation===true)fail('BROWSER_REDIRECT_SCOPE');
+  if(!Number.isInteger(result.status)||result.status<200||result.status>=300)fail('BROWSER_HTTP');
   if(!['text/html','application/xhtml+xml'].includes(String(result.mediaType).toLowerCase()))fail('BROWSER_MEDIA');
   if(typeof result.text!=='string'||!result.text.trim()||result.text.length>BROWSER_RUN_LIMITS.maxExtractedChars)fail('BROWSER_OUTPUT');
   if(!Array.isArray(result.links)||result.links.length>BROWSER_RUN_LIMITS.maxLinks||result.links.some(x=>typeof x!=='string'||x.length>2048))fail('BROWSER_OUTPUT');
-  if(!Number.isSafeInteger(result.requests)||result.requests<1||result.requests>BROWSER_RUN_LIMITS.maxRequests+1)fail('BROWSER_OUTPUT');
+  if(!Number.isSafeInteger(result.requests)||result.requests<1||result.requests>BROWSER_RUN_LIMITS.maxRequests)fail('BROWSER_OUTPUT');
   const observed=Number.isSafeInteger(result.observedNetworkBytes)&&result.observedNetworkBytes>=0?result.observedNetworkBytes:null;
   if(observed!==null&&observed>BROWSER_RUN_LIMITS.maxObservedNetworkBytes)fail('BROWSER_NETWORK_LIMIT');
   const textDigest=await sha256(result.text);
