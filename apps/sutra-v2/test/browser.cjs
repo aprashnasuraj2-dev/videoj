@@ -40,6 +40,29 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
  try{
   browser=await chromium.launch({headless:true});
   await require('./master.cjs').testMaster(browser,origin,assert);
+  // Open Core pivot: actual built homepage and real existing navigation.
+  // Local browser qualification only; no public deployment or human claim.
+  const pivot=await browser.newPage({viewport:{width:1440,height:900}}),pivotErrors=[],pivotExternal=[];
+  pivot.on('pageerror',e=>pivotErrors.push(e.message));
+  pivot.on('request',r=>{const u=new URL(r.url());if(u.protocol!=='blob:'&&u.origin!==origin)pivotExternal.push(r.url());});
+  await pivot.goto(origin);
+  await pivot.locator('#pivot-capabilities').waitFor();
+  assert.match(await pivot.locator('#orb-title').innerText(),/Explore, challenge and solve what matters/);
+  assert.equal(await pivot.locator('[data-pivot-capability]').count(),6);
+  for(const [cap,target] of [['understand','eh-compose'],['challenge','eh-scenarios'],['acquire','eh-atlas'],['compute','eh-compute'],['revise','eh-knowledge'],['replay','eh-proof']]){
+   await pivot.locator('[data-pivot-capability="'+cap+'"]').click();
+   await pivot.locator('#'+target).waitFor({state:'visible'});
+  }
+  for(const width of [320,360,768,1440]){
+   await pivot.setViewportSize({width,height:900});
+   const layout=await pivot.locator('#pivot-capabilities').evaluate(el=>({width:el.clientWidth,scrollWidth:el.scrollWidth}));
+   assert.ok(layout.scrollWidth<=layout.width+1,'Pivot capability layout overflow at '+width);
+   const hero=await pivot.locator('.pivot-mast').evaluate(el=>({width:el.clientWidth,scrollWidth:el.scrollWidth}));
+   assert.ok(hero.scrollWidth<=hero.width+1,'Pivot hero overflow at '+width);
+  }
+  assert.deepEqual(pivotErrors,[]);assert.deepEqual(pivotExternal,[]);
+  await pivot.close();
+
   const probe=await browser.newPage();
   for(const [suffix,expected] of [['v1',{wasm:false,js:false}],['v2',{wasm:true,js:false}]]){
    await probe.goto(origin+'/__csp_probe_'+suffix);

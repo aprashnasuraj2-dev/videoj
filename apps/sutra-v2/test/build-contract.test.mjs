@@ -9,7 +9,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {assertNoSecret} from '../../../deploy/sutra-pages/candidate-fingerprint.mjs';
 const here=dirname(fileURLToPath(import.meta.url)),app=resolve(here,'..');
 const sha=b=>createHash('sha256').update(b).digest('hex');
-test('canonical built entry is SUTRA v2',async()=>{const html=await readFile(resolve(app,'dist/index.html'),'utf8');assert.match(html,/SUTRA/);assert.match(html,/Debugger for conclusions/);assert.match(html,/KNOWLEDGE COMPILER/);});
+test('canonical built entry is SUTRA Open Core workspace',async()=>{const html=await readFile(resolve(app,'dist/index.html'),'utf8');assert.match(html,/SUTRA/);assert.match(html,/Explore, challenge and solve what matters/);assert.match(html,/KNOWLEDGE COMPILER/);});
 test('V3 build metadata pins exact source identity without claiming runtime health',async()=>{
  const info=JSON.parse(await readFile(resolve(app,'dist/build-info.json'),'utf8'));
  assert.equal(info.schema,'sutra-build-info/v1');assert.equal(info.releaseTrack,'v3-ascension');
