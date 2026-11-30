@@ -57,7 +57,7 @@ function modelReply(body){
   assert.match(await page.locator('#bac-peer-resource').innerText(),/checklist\.network\.json$/);assert.equal(peerRequests.filter(x=>x.includes('agent-manifest.json')).length,1);assert.equal(peerRequests.filter(x=>x.includes('checklist.network.json')).length,0,'graph fetch must wait for a second approval');
   await page.locator('#bac-peer-allow').click();await page.waitForFunction(()=>document.querySelector('#bac-status')?.dataset.state==='completed');
   assert.equal(peerRequests.filter(x=>x.includes('agent-manifest.json')).length,1);assert.equal(peerRequests.filter(x=>x.includes('checklist.network.json')).length,1);assert.ok(modelRequests.length>=2);assert.deepEqual(errors,[]);
-  const result=await page.locator('#bac-result').innerText();assert.match(result,/peer guidance remains unverified/i);assert.match(result,/peerArtifacts/);
+  const result=await page.locator('#bac-result').textContent();assert.match(result,/peer guidance remains unverified/i);assert.match(result,/peerArtifacts/);
   console.log('PASS browser agent UI requires separate one-time approvals before peer manifest and graph GETs, then runs peer locally with caller-owned inference.');
  }finally{await browser?.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
