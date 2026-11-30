@@ -46,8 +46,16 @@ Do not allow one provider-search test to satisfy all layers. Track independently
 6. evidence review/admission.
 
 The prior narrow closure of V3-D001 for bounded public discovery does not close the broader research target. The product may claim only what the deployed layers actually support.
-\n## Post-audit implementation update — 2026-11-30
+
+## Post-audit implementation update — 2026-11-30
 
 The audit was intentionally committed before modification. After that gate, V3 added a **guarded Cloudflare Browser Run Tier-A candidate** in `services/sutra-api/browser-run-retrieval.js`, integrated through `services/sutra-api/research.js`, with unit coverage and a Chromium approval-UX fixture. It is gated by both a Browser binding and `SUTRA_ENABLE_BROWSER_RETRIEVAL=true`; the checked-in private Worker config leaves that flag **false**.
 
 The candidate is narrower than the Node/Obscura host: it uses exact-host Browser Run guardrails, blocks cross-host subresources and heavy resource classes, accepts no caller JavaScript/authentication, caps requests/extracted text/observed transfer, records final URL + digest + retrieval mode, and emits `RETRIEVED_UNVERIFIED`. It does **not** claim Node-equivalent DNS/IP pinning. A live Browser Run session could not be acquired during this continuation because Cloudflare returned HTTP 429 with a long retry interval; therefore no public Tier-A acceptance or enablement credit is taken.
+
+A second, narrower Tier-A candidate now exists for **static exact-URL retrieval**: `services/sutra-api/worker-public-retrieval.js` performs an approved HTTPS GET through the Cloudflare Worker outbound HTTP path, refuses credentials, non-HTTPS targets, IP literals/private-like hostnames, cross-host redirects and unsupported media, caps response bodies at 768 KiB, parses HTML without executing page JavaScript, and records the actual retrieved response-body digest plus extracted-text digests. This path reuses the mature shared HTML parser and the same `source_1` unverified evidence-handoff contract.
+
+The static Worker path is architecturally distinct from the Node pinned reader. Its egress policy records `publicInternetOnly:true` and `dnsIpPinning:false`; it must not be described as Node-equivalent DNS rebinding protection. It is currently gated by `SUTRA_ENABLE_STATIC_RETRIEVAL=false` in the checked-in private Worker configuration. Unit/integration coverage is present, including static-first UI behavior and an explicit static-failure → separately reviewed Browser Run fallback. Public deployment/HTTPS acceptance credit is **not** taken until exact-head CI and release acceptance pass.
+
+Browser Run also now has an independent admission budget (20/day, 3/client/day, 1 concurrent, 20 s minimum starts in the candidate config) rather than sharing the 200/day search budget. This prevents the rendered fallback from consuming browser capacity at the same structural rate as metadata discovery.
+
