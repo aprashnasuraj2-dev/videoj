@@ -3,7 +3,6 @@
 import {snapshotContactConfig} from './external-mcp.js';
 import {snapshotDataRecord,snapshotDataArray} from '../sutra-evidence/index.js';
 import {validateData} from './vendor/nsdeploy/actions.js';
-import {abortableOperation} from './abortable-operation.js';
 import {parseUniqueJson} from './strict-json.js';
 
 const schema=(properties,required=Object.keys(properties))=>({type:'object',properties,required,additionalProperties:false});
@@ -56,8 +55,9 @@ export function createWebAccess(input,{signal}={}){
   signal?.addEventListener('abort',cancel,{once:true});if(signal?.aborted)cancel();
   const timer=setTimeout(cancel,12000);
   try{
+   let rejectAbort;const stopped=new Promise((_,reject)=>{rejectAbort=()=>reject(Object.assign(Error('WEB_CANCELLED'),{code:'WEB_CANCELLED'}));controller.signal.addEventListener('abort',rejectAbort,{once:true});});stopped.catch(()=>{});
    const promise=Promise.resolve().then(()=>{if(controller.signal.aborted)fail('WEB_CANCELLED');return fn(...args,{signal:controller.signal});});
-   const result=await abortableOperation(promise,controller.signal);check();return result;
+   try{const result=await Promise.race([promise,stopped]);check();return result;}finally{controller.signal.removeEventListener('abort',rejectAbort);}
   }catch(error){
    check();
    fail(controller.signal.aborted?'WEB_TIMEOUT':safeErrors.has(error?.code)?error.code:'WEB_UNAVAILABLE');
