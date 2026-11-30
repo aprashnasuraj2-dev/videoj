@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {acquireBrowserPublicUrl,searchBrowserWikipedia,readBrowserWikipedia,BROWSER_PUBLIC_WEB_CAPABILITIES} from '../src/browser-public-web.js';
+import {acquireBrowserPublicUrl,searchBrowserWikipedia,readBrowserWikipedia,BROWSER_PUBLIC_WEB_CAPABILITIES,previewBrowserWebContact} from '../src/browser-public-web.js';
+import {prepareBrowserWebSourceCandidate} from '../src/browser-web-source-handoff.js';
 
 const json=(value,url='')=>{const r=new Response(JSON.stringify(value),{status:200,headers:{'Content-Type':'application/json'}});Object.defineProperty(r,'url',{value});return r;};
 test('exact browser acquisition is bounded, credentialless, redirect-refusing and separates raw/extracted digests',async()=>{
@@ -27,4 +28,22 @@ test('Wikipedia discovery is explicitly limited-domain and read requires a disco
 });
 test('browser capability descriptor never claims comprehensive search or credentials',()=>{
  assert.equal(BROWSER_PUBLIC_WEB_CAPABILITIES.credentials,'none');assert.equal(BROWSER_PUBLIC_WEB_CAPABILITIES.discovery[0].generalWeb,false);assert.equal(BROWSER_PUBLIC_WEB_CAPABILITIES.authority,'NONE');
+});
+
+test('browser source handoff retains exact acquisition provenance without admitting a claim',async()=>{
+ const fetchImpl=async()=>new Response('Measured public value: 42',{status:200,headers:{'Content-Type':'text/plain'}});
+ const source=await acquireBrowserPublicUrl('https://data.example.org/value.txt',{fetchImpl});
+ const candidate=await prepareBrowserWebSourceCandidate(source);
+ assert.equal(candidate.text,source.text);assert.equal(candidate.sourceDigest,source.textDigest);assert.equal(candidate.provenance.rawDigest,source.rawDigest);
+ assert.equal(candidate.provenance.requestedUrl,source.requestedUrl);assert.equal(candidate.provenance.finalUrl,source.finalUrl);
+ assert.equal(candidate.truthStatus,'UNVERIFIED');assert.equal(candidate.adoption,'NONE');assert.equal(candidate.lineage,'unverified_external');
+ assert.match(candidate.reportPin,/^sha256:[a-f0-9]{64}$/);
+});
+test('contact previews bind exact destination and distinguish limited discovery from source read',()=>{
+ const s=previewBrowserWebContact({operation:'search',resource:'sutra knowledge'});
+ assert.equal(s.destination,'https://en.wikipedia.org');assert.match(s.resource,/origin=%2A/);assert.match(s.disclosure,/not general web/i);
+ const r=previewBrowserWebContact({operation:'read',source:{provider:'wikipedia',pageId:42,url:'https://en.wikipedia.org/wiki/Sutra'}});
+ assert.match(r.resource,/pageids=42/);
+ const f=previewBrowserWebContact({operation:'fetch',resource:'https://example.org/data.json'});
+ assert.equal(f.destination,'https://example.org');assert.equal(f.resource,'https://example.org/data.json');
 });
