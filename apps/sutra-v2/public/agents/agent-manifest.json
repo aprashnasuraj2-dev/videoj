@@ -83,7 +83,9 @@
       "propose_question_revision",
       "get_sutra_capabilities",
       "list_knowledge_links",
-      "inspect_knowledge_link"
+      "inspect_knowledge_link",
+      "challenge_knowledge_link",
+      "preview_knowledge_revision"
     ]
   },
   "knowledge": {
