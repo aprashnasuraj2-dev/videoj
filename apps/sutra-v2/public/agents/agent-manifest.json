@@ -22,7 +22,7 @@
       "name": "peer_investigation",
       "front_man": "planner",
       "hocon": "./peer-investigation.network.json",
-      "description": "Consult the independently published checklist guide for a candidate investigation critique; no private evidence or external factual verification."
+      "description": "Consult the configured checklist-guide candidate for a critique after explicit contact approval. Public deployment/independent adoption of that peer is a separate release gate."
     }
   ],
   "allowed_peers": [
@@ -31,7 +31,8 @@
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Calls only the published guide peer after visitor approval; page-local and bridge actions remain owned by SUTRA."
+    "note": "The configured guide origin is a release candidate only. Contact requires visitor approval; no public deployment, CORS availability, or independent adoption is claimed until separately observed over HTTPS.",
+    "verification": "candidate_unverified"
   },
   "deployment": {
     "mode": "static",
