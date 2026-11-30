@@ -48,7 +48,7 @@ function requirePublication(files,manifest,expected,html,caller){
   assert.equal(manifest.brand,'SUTRA');
   assert.equal(manifest.peer_policy?.mode,'closed');
   assert.deepEqual(manifest.deployment,{mode:'static',self_contained_runtime:true,browser_mock:false,direct_byok:true,direct_mcp_requires_cors:true,public_mcp_facade:false});
-  assert.deepEqual(manifest.actions,{version:1,module:'./site-actions.js',bridge:'./bridge/action-bridge.html',agentTools:['read_workspace','review_living_version','propose_question_revision','get_sutra_capabilities','list_knowledge_links','inspect_knowledge_link']});
+  assert.deepEqual(manifest.actions,{version:1,module:'./site-actions.js',bridge:'./bridge/action-bridge.html',agentTools:['read_workspace','review_living_version','propose_question_revision','get_sutra_capabilities','list_knowledge_links','inspect_knowledge_link','challenge_knowledge_link','preview_knowledge_revision']});
   assert.deepEqual(manifest.knowledge,{profile:'sutra-knowledge-link/v1',index:'/.well-known/sutra-knowledge.json',operations:['replay','challenge','fork','propose_revision'],authority:'NONE'});
   assert.deepEqual(manifest.agent_mcp,{protocol:'nsdeploy-agent-mcp/v1',network:'sutra',front_man:'planner',available:false,reason:manifest.agent_mcp.reason});
   assert.equal(manifest.linking?.protocol,'nsdeploy-link/v1');
