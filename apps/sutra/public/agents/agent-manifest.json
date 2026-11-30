@@ -15,7 +15,7 @@
     {
       "name": "linked_learner",
       "front_man": "learner",
-      "hocon": "./v/bcf648decc4f80ab57279b4fa72dae0c80b26923/linked_learner.network.json",
+      "hocon": "./v/b8be47d048779115a8faaa6e1b57be01bfce41e5/linked_learner.network.json",
       "description": "Opt-in symbolic guide link; closed default policy, no deployed peer asserted."
     }
   ],
