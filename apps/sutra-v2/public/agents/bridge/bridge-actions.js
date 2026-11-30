@@ -1,3 +1,4 @@
+import {challengePublicKnowledge,previewPublicKnowledgeRevision} from '../knowledge-actions.js';
 // Cross-site bridge deliberately exposes public read-only capability and knowledge metadata only.
 // Visitor workspace state, evidence, question drafts and writes never cross this bridge.
 const empty={type:'object',properties:{},additionalProperties:false};
@@ -24,4 +25,6 @@ export function registerActions(actions){
  actions.register({name:'get_sutra_capabilities',description:'Read SUTRA public agent-network and browser-runtime capabilities. Public metadata only; no visitor or workspace state.',...bridge,inputSchema:empty,execute:readPublicCapabilities});
  actions.register({name:'list_knowledge_links',description:'List public SUTRA challengeable-knowledge descriptors. Public metadata only; no visitor or workspace state.',...bridge,inputSchema:empty,execute:readKnowledgeIndex});
  actions.register({name:'inspect_knowledge_link',description:'Inspect one public SUTRA knowledge-link descriptor by ID. Read only; no visitor or workspace state.',...bridge,inputSchema:knowledgeId,execute:inspectKnowledge});
+ actions.register({name:'challenge_knowledge_link',description:'Run a bounded deterministic challenge over one exact pinned public SUTRA knowledge link. Public artifacts only; no visitor workspace state or model.',...bridge,inputSchema:knowledgeId,execute:challengePublicKnowledge});
+ actions.register({name:'preview_knowledge_revision',description:'Replay one public SUTRA exact-parent revision candidate and return dependency impact without adopting or publishing it.',...bridge,inputSchema:knowledgeId,execute:previewPublicKnowledgeRevision});
 }
