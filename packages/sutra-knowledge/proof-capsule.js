@@ -2,7 +2,6 @@
 // No signer, timestamp, physical-truth, independence, or freshness claim.
 import {parseUniqueJson} from '../sutra-consent/strict-json.js';
 import {KERNEL,createVerifier,revisionDependencyClosure} from './index.js';
-import {casePin} from './pinned-investigation.js';
 import {openInvestigationHistory} from './investigation-history.js';
 import {exportEvidenceRevision} from './evidence-revision-transaction.js';
 import {DEBUGGER_VERSION,debuggerFixture,evaluateConclusionDebugger} from './conclusion-debugger.js';

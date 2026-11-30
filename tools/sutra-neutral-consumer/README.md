@@ -8,3 +8,26 @@ Consent is separate for manifest and graph GETs. Denial is terminal. Exact names
 
 When run with `--v2-dist`, the harness also records a neutral-interoperability pair: the byte-pinned, unmodified upstream `link_demo_airline.hocon` example and the separately authored V2 `investigation.network.json` publication. The same `consumer.js` digest is used for both; the V2 graph is rejected by the test if its graph bytes depend on SUTRA/AafnaiPatro/videoj/Event-Horizon names. This is still same-owner loopback compatibility evidence, not independent public adoption or production HTTPS.
 
+
+## Open Core SDK — versioned public source candidate
+
+This repository is public. For a reproducible source distribution, clone the exact reviewed revision of the pivot branch and retain its commit SHA. The package remains private to the workspace (not an npm package). The existing repository LICENSE and NOTICE apply; do not omit them when redistributing the build. The supported stable source entry is `packages/sutra-knowledge/public-core.js`, with `public-core.d.ts`; the generated entry is `knowledge-runtime.js` alongside `knowledge-runtime.d.ts`, `sutra-core-contract.json` and referenced hashed chunks under `assets/`. Use the same exact candidate's files, never mix release chunks.
+
+```sh
+# Node 22.12+; no installation, network or model needed after checkout:
+node tools/sutra-neutral-consumer/core-sdk.mjs
+
+# Build the existing distribution and test the actual built SDK:
+npm ci --prefix apps/sutra-v2
+npm run build --prefix apps/sutra-v2
+node tools/sutra-neutral-consumer/core-sdk.mjs apps/sutra-v2/dist/knowledge-runtime.js
+
+# Optional local strict type qualification with TypeScript 5.8.3 installed:
+mkdir -p /tmp/sutra-core-typecheck
+cp apps/sutra-v2/dist/knowledge-runtime.d.ts /tmp/sutra-core-typecheck/
+cp tools/sutra-neutral-consumer/core-sdk-consumer.mts /tmp/sutra-core-typecheck/
+printf '{"type":"module"}\n' > /tmp/sutra-core-typecheck/package.json
+(cd /tmp/sutra-core-typecheck && tsc --strict --noEmit --target ES2022 --module NodeNext --moduleResolution NodeNext core-sdk-consumer.mts)
+```
+
+The fixture checks exact graph calculation, generalized capsule creation, correction preview, explicit local approval, verification and tamper refusal. Its expected conclusion changes from constraint refuted to satisfied, affecting the input and its claim while retaining the threshold. The TypeScript fixture includes deliberate compile-time negatives and must not be executed as a real application. Public source and generated candidate are distinct from a production HTTPS release; no npm publication or deployed new version is asserted.

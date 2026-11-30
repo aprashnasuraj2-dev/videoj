@@ -43,3 +43,16 @@ test('reviewed history carries actual source pins and supports canonical branch 
  const c=await previewComputationalRevision(branch.child.capsuleText,branch.child.expectedDigest,JSON.stringify({kind:'correct',branch:'alternate',expectedHead:v.digest,planText,planPin:await casePin(planText)}));
  const b=await verify(c.child);assert.equal(b.status,'VERIFIED');assert.equal(b.state.result.versions.length,2);assert.equal(b.state.result.branches.find(x=>x.name==='main').head,v.digest);assert.ok(b.state.obligations.some(x=>x.status==='BLOCKED_MISSING_INPUT'));
 });
+
+import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {spawnSync} from 'node:child_process';
+test('actual generalized graph capsule receipts replay with independent Python Fraction/hashlib verifier',async()=>{
+ const parent=await createComputationalCapsule(root(2)),child=(await previewComputationalRevision(parent.capsuleText,parent.expectedDigest,correct(4))).child;
+ const a=await verify(parent),b=await verify(child);
+ const cases=[{id:'original',graph:a.state.graphText,report:a.state.result.reportText,expected:true},{id:'revised',graph:b.state.graphText,report:b.state.result.reportText,expected:true},{id:'stale',graph:b.state.graphText,report:a.state.result.reportText,expected:false}];
+ const dir=mkdtempSync(join(tmpdir(),'sutra-computational-capsule-'));
+ try{const path=join(dir,'cases.json');writeFileSync(path,JSON.stringify({cases}));const p=spawnSync('python3',[fileURLToPath(new URL('../reference/verify.py',import.meta.url)),path],{encoding:'utf8',timeout:30000,maxBuffer:1048576});assert.equal(p.status,0,p.stderr||String(p.error));assert.deepEqual(JSON.parse(p.stdout).cases.map(x=>x.accepted),[true,true,false]);}finally{rmSync(dir,{recursive:true,force:true});}
+});

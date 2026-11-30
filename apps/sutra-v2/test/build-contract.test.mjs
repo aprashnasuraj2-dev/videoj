@@ -241,3 +241,9 @@ test('built local Core contract matches the existing browser runtime and execute
   assert.ok(block?.includes('Access-Control-Allow-Origin: *'));
  }
 });
+
+test('standalone consumer executes actual generated Core SDK with no flagship UI',()=>{
+ const script=resolve(app,'../../tools/sutra-neutral-consumer/core-sdk.mjs'),entry=resolve(app,'dist/knowledge-runtime.js');
+ const p=spawnSync(process.execPath,[script,entry],{encoding:'utf8',timeout:30000,maxBuffer:1048576});assert.equal(p.status,0,p.stderr||String(p.error));
+ const r=JSON.parse(p.stdout);assert.equal(r.operations,18);assert.equal(r.original,'constraint_refuted');assert.equal(r.revised,'constraint_satisfied');assert.deepEqual(r.unaffected,['threshold']);assert.equal(r.authority,'NONE');
+});

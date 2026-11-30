@@ -516,7 +516,7 @@ export function mountProofView(root,{onScenario=()=>{}}={}){
   renderHistory();
   sync();capsule.sync();
  }
- const capsule=mountCapsuleView(section,{snapshot:()=>({...session.snapshot(),busy:busy||session.snapshot().busy}),stage(text){if(busy)return;session.replace(parseGraph(text).nodes);selected=null;editing=null;resetEditor();status.textContent='Verified capsule declarations staged as draft.';render();}});
+ const capsule=mountCapsuleView(section,{snapshot:()=>({...session.snapshot(),busy:busy||session.snapshot().busy}),stage(text){if(busy)return false;session.replace(parseGraph(text).nodes);selected=null;editing=null;resetEditor();status.textContent='Verified capsule declarations staged as draft.';render();}});
  resetEditor();
  render();
  return section;

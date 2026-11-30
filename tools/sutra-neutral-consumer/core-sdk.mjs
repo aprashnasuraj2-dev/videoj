@@ -1,0 +1,23 @@
+// Standalone, keyless consumer of the existing SDK. No flagship UI or server.
+import assert from 'node:assert/strict';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+const entry=process.argv[2]?pathToFileURL(resolve(process.argv[2])).href:new URL('../../packages/sutra-knowledge/public-core.js',import.meta.url).href;
+const {coreContract,executeCore,createComputationalCapsule,verifyComputationalCapsule,previewComputationalRevision,createComputationalRevisionHost}=await import(entry);
+const graph=n=>JSON.stringify({schemaVersion:1,nodes:[{id:'x',kind:'input',value:String(n),dimension:[0,0,0],basis:'declared fixture'},{id:'threshold',kind:'input',value:'3',dimension:[0,0,0],basis:'declared threshold'},{id:'claim',kind:'constraint',op:'gt',args:['x','threshold']}]});
+const graphText=graph(2);
+const r=await executeCore(JSON.stringify({profile:coreContract.profile,operation:'evaluate_graph',input:{graphText}}));
+assert.equal(r.status,'completed');assert.equal(r.authority,'NONE');
+const parent=await createComputationalCapsule(JSON.stringify({kind:'exact_graph',graphText}));
+const v=await verifyComputationalCapsule(parent.capsuleText,parent.expectedDigest);
+assert.equal(v.status,'VERIFIED');assert.equal(v.state.result.reportText,r.result.reportText);
+const change=JSON.stringify({kind:'correct',graphText:graph(4)});
+const preview=await previewComputationalRevision(parent.capsuleText,parent.expectedDigest,change);
+const host=createComputationalRevisionHost({currentPin:()=>parent.expectedDigest,decide:()=> 'allow'});
+const token=await host.approve(await host.preview(parent.capsuleText,parent.expectedDigest,change));
+const child=host.apply(token);
+assert.equal(child.expectedDigest,preview.child.expectedDigest);
+assert.equal((await verifyComputationalCapsule(child.capsuleText,child.expectedDigest)).status,'VERIFIED');
+assert.equal((await verifyComputationalCapsule(child.capsuleText+' ',child.expectedDigest)).reason,'PIN_MISMATCH');
+assert.equal(typeof globalThis.document,'undefined');
+console.log(JSON.stringify({profile:coreContract.profile,operations:Object.keys(coreContract.operations).length,authority:r.authority,original:JSON.parse(preview.before.reportText).receipts.find(x=>x.id==='claim').outcome.status,revised:JSON.parse(preview.after.reportText).receipts.find(x=>x.id==='claim').outcome.status,affected:preview.impact.affected,unaffected:preview.impact.unaffected,parentDigest:parent.expectedDigest,childDigest:child.expectedDigest,qualification:'Standalone Node consumer of exact local SDK, synthetic inputs, no provider or external contact.'},null,2));

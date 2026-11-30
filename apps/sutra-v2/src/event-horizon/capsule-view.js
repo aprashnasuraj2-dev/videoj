@@ -35,7 +35,7 @@ export function mountCapsuleView(parent,{snapshot,stage}){
  const discard=button('Discard preview',()=>{invalidate();status.textContent='Preview discarded; parent unchanged.';render();});
  const download=button('Download capsule bytes',()=>{if(retained&&disclosure.checked)save('sutra-computational-capsule.json',retained.capsuleText);});
  const downloadPin=button('Download independent digest',()=>{if(retained)save('sutra-computational-capsule.sha256',retained.expectedDigest+'\n');});
- const use=button('Stage verified graph as draft',()=>{if(verified?.state.kind==='exact_graph'&&!busy){stage(verified.state.graphText);status.textContent='Verified declarations staged only; no permissions or current evaluation restored.';}});
+ const use=button('Stage verified graph as draft',()=>{if(verified?.state.kind==='exact_graph'&&!busy){if(stage(verified.state.graphText)!==false)status.textContent='Verified declarations staged only; no permissions or current evaluation restored.';else status.textContent='Workbench busy; declarations unchanged.';}});
  confirm.onchange=sync;disclosure.onchange=sync;
  section.append(create,field('Capsule file',file),field('Independently retained digest',pin),inspect,details,fork,correct,field('I approve retaining the exact previewed child',confirm),approve,discard,field('I reviewed the exact retained capsule data and sharing rights',disclosure),download,downloadPin,use,status);parent.append(section);render();
  return Object.freeze({sync(){if(previewRevision&&snapshot().current!==previewRevision){invalidate();status.textContent='Proof changed; previous correction preview revoked.';render();}else sync();}});
