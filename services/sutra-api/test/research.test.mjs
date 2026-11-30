@@ -131,7 +131,7 @@ test('guarded Browser Run fetch is capability-gated and cannot bypass exact prev
  assert.deepEqual(cap.operations,['search','fetch']);assert.equal(cap.fullTextFetch,true);assert.equal(cap.jsRendering,'browser_run_guarded');
  assert.equal(cap.retrievalSecurity.exactHostnameGuardrails,true);assert.equal(cap.retrievalSecurity.dnsIpPinning,false);
  const headers={Origin:origin,'Content-Type':'application/json','X-Sutra-Session':cap.sessionToken};
- const input={operation:'fetch',resource:'https://www.example.org/article?id=7',backend:null,render:true};
+ const input={operation:'fetch',resource:'https://www.example.org/article?id=7',backend:null,render:true,discovery:{provider:'crossref',query:'guarded retrieval provenance',candidateUrl:'https://www.example.org/article?id=7'}};
  const automatic=await handleResearchWeb(new Request(origin+'/api/research/web/auto/start',{method:'POST',headers,body:JSON.stringify(input)}),e,'/api/research/web/auto/start');
  assert.equal(automatic.status,400);assert.equal((await automatic.json()).error,'APPROVAL_REQUIRED');assert.equal(quota,0);
  const previewResponse=await handleResearchWeb(new Request(origin+'/api/research/web/preview',{method:'POST',headers,body:JSON.stringify(input)}),e,'/api/research/web/preview');
@@ -140,13 +140,13 @@ test('guarded Browser Run fetch is capability-gated and cannot bypass exact prev
  let retrievals=0;
  const browserRetriever=async resource=>{retrievals++;assert.equal(resource,input.resource);return {
   requestedUrl:resource,finalUrl:resource,retrievalMode:'cloudflare_browser_run',rendered:true,retrievalTimestamp:'2026-11-30T06:00:00.000Z',
-  mediaType:'text/html',sourceBytes:4096,extractedTextDigest:'sha256:'+'a'.repeat(64),textDigest:'sha256:'+'a'.repeat(64),
+  mediaType:'text/html',sourceBytes:4096,extractedTextDigest:'sha256:'+'a'.repeat(64),textDigest:'sha256:'+'a'.repeat(64),rawDigest:'sha256:'+'b'.repeat(64),rawDigestKind:'rendered_extraction_record',
   text:'Actual rendered source fixture',links:[],metadata:{title:'Fixture'},textTruncated:false,requests:4,blockedRequests:2,browserSubresourceBytesMeasured:true,
   egressPolicy:{mode:'browser_run_guardrails_exact_host',allowedDomains:['www.example.org'],dnsIpPinning:false},evidenceStatus:'RETRIEVED_UNVERIFIED',authority:'NONE'
  };};
  const done=await handleResearchWeb(new Request(origin+'/api/research/web/start',{method:'POST',headers,body:JSON.stringify(approved)}),e,'/api/research/web/start',{browserRetriever});
  assert.equal(done.status,200);const body=await done.json();assert.equal(body.state,'closed');assert.equal(body.report.operation,'fetch');assert.equal(body.report.documents.length,1);
- assert.equal(body.report.documents[0].retrievalMode,'cloudflare_browser_run');assert.equal(body.report.documents[0].evidenceStatus,'RETRIEVED_UNVERIFIED');assert.match(body.report.qualification,/not evidence until explicit review/i);
+ assert.equal(body.report.documents[0].retrievalMode,'cloudflare_browser_run');assert.equal(body.report.documents[0].evidenceStatus,'RETRIEVED_UNVERIFIED');assert.equal(body.report.documents[0].id,'source_1');assert.equal(body.report.documents[0].verificationStatus,'unverified_public_extraction');assert.equal(body.report.documents[0].discoveryProvider,'crossref');assert.equal(body.report.documents[0].discoveryQuery,'guarded retrieval provenance');assert.equal(body.report.documents[0].candidateUrl,input.resource);assert.equal(body.report.documents[0].retrievedUrl,input.resource);assert.match(body.report.qualification,/not evidence until explicit review/i);
  assert.equal(retrievals,1);assert.equal(quota,2,'one reserve and one release only after approved start');
 });
 
