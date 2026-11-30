@@ -46,7 +46,7 @@ Evidence classes: `UNIT` · `INTEGRATION` · `LOCAL_BROWSER` · `FIXTURE` · `LI
 - [ ] **INC-021** PR #75 salvage group G: research recovery/PostgreSQL authority changes; inspect schema conflicts before adoption.
 - [~] **INC-022** Current main already contains the PR #75 reproducible-build/evaluation tooling; run it at V3 exact head. Historical salvage group H: evaluation/reproducible-build/evidence-delta tooling.
 - [ ] **INC-023** Audit PRs #48/#49/#63/#65/#67/#71 for unique work not already present in current main or PR #75.
-- [ ] **INC-024** Produce a machine-readable V3 incorporation ledger with source branch/commit, destination path, decision, test and limitation.
+- [~] **INC-024** Produce and maintain machine-readable V3 incorporation ledger (`V3-INCORPORATION.json`) with source branch/commit, destination path, decision, test and limitation.
 
 ## 2. Devpost Stage One — mandatory pass/fail conformance
 
@@ -77,7 +77,7 @@ Official sources: Devpost rules and `cognizant-ai-labs/agentic-web`. Rules verif
 
 - [ ] **REC-001** Test `https://sutra-c70.pages.dev` in a fresh browser profile with no credentials/cookies/local services/security exemptions.
 - [ ] **REC-002** Test `https://sutra-guide-hul.pages.dev` separately; do not infer one origin from the other.
-- [ ] **REC-003** Record deployed source/build identity if discoverable; otherwise mark provenance unknown.
+- [x] **REC-003** Record deployed source/build identity. Cloudflare production `sutra` and `sutra-guide` both resolve to `main` commit `92cd97299a4d23372d3d0dfb7374d52379c99939`; production deployment/build metadata inspected 2026-11-30.
 - [ ] **REC-004** Reproduce reported non-functioning web search with exact objective, clicks, requests and visible result.
 - [ ] **REC-005** Reproduce reported unusable browser agent-network journey with exact steps.
 - [ ] **REC-006** Capture console errors, failed requests, response bodies, CSP/CORS/preflight issues and asset/module failures.
@@ -96,7 +96,7 @@ Official sources: Devpost rules and `cognizant-ai-labs/agentic-web`. Rules verif
 - [~] **PROV-002** Generate public `build-info.json` with source commit, release ID, build timestamp, runtime version and enabled capability classes; never include secrets.
 - [~] **PROV-003** Add an unobtrusive in-product build-information surface that reads `build-info.json`.
 - [ ] **PROV-004** Build info must identify capability state, not merely list compiled modules: live, deterministic, replay, rehearsal or unavailable.
-- [ ] **PROV-005** Confirm exact public deployment commit against current main/integration branch and generated bundle.
+- [~] **PROV-005** Confirm exact public deployment commit against current main/integration branch and generated bundle. Commit identity is verified (`92cd972…` production vs baseline main); byte/bundle parity remains to prove.
 - [ ] **PROV-006** Version public assets and deliberately invalidate caches on release.
 - [ ] **PROV-007** Ensure stale service workers cannot silently pin visitors to a prior broken version.
 - [ ] **PROV-008** Record build artifact hashes, deployment identifier, public acceptance evidence and rollback procedure per release.
@@ -104,7 +104,7 @@ Official sources: Devpost rules and `cognizant-ai-labs/agentic-web`. Rules verif
 
 ## 5. Real web research — replace the dead/search-lab experience with an operational capability
 
-- [ ] **WEB-001** Keep Wikipedia-only browser search labeled narrowly; never market it as general web search.
+- [x] **WEB-001** Keep Wikipedia-only browser search labeled narrowly; current browser-only panel explicitly states encyclopedia-only coverage and “not general web search.”
 - [ ] **WEB-002** Inventory existing adapters for Brave, Tavily, OpenAlex, Crossref, Europe PMC, Semantic Scholar, arXiv, Wikipedia, Obscura, MCP and direct URLs.
 - [ ] **WEB-003** For each adapter record auth requirement, free tier/terms, current API availability, browser CORS behavior, rate limit and supported source types.
 - [ ] **WEB-004** Select at least one legitimate general-web discovery route usable by the public product.
@@ -350,7 +350,7 @@ Official sources: Devpost rules and `cognizant-ai-labs/agentic-web`. Rules verif
 
 ## 16. Deployment engineering and public health
 
-- [ ] **DEP-001** Identify authoritative Cloudflare account/project/Worker architecture before release changes.
+- [~] **DEP-001** Identify authoritative Cloudflare account/project/Worker architecture before release changes. CloudflareB owns `sutra` + `sutra-guide`; both are Git-connected Pages projects on `main`; SUTRA production is static Pages (`uses_functions=false`). Separate Worker code exists but public research/inference service remains unproven.
 - [ ] **DEP-002** Public product must not advertise infrastructure-dependent features whose service is absent.
 - [ ] **DEP-003** Prefer existing Pages/Workers/research/PostgreSQL/durable-state/direct-browser architecture where it satisfies security/cost/function.
 - [ ] **DEP-004** No secrets in frontend bundles.
