@@ -241,6 +241,8 @@ export function createDirectWebPanel(root,{saveFile,stageSource}={}){
   catch(e){status.textContent='Cancellation status unknown: '+reason(e);}
  };
  download.onclick=()=>{if(report&&saveFile)saveFile(JSON.stringify(report,null,2),'sutra-approved-web-access.json');};
- sync();void probeHost();
+ let hostProbeStarted=false;
+ box.addEventListener('toggle',()=>{if(box.open&&!hostProbeStarted&&!closed){hostProbeStarted=true;void probeHost();}});
+ sync();
  return Object.freeze({element:box,close(){closed=true;clearTimeout(timer);browserController?.abort();browserEpoch++;epoch++;}});
 }
