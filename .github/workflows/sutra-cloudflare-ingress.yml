@@ -28,7 +28,7 @@ jobs:
           node-version: '22'
       - run: node --test deploy/sutra-pages/ingress.test.mjs deploy/sutra-pages/check-public.test.mjs deploy/sutra-pages/candidate-fingerprint.test.mjs
       - name: Validate strict quota wire boundary
-        run: node --test services/sutra-api/test/quota-wire.test.mjs services/sutra-api/test/inference.test.mjs services/sutra-api/test/research.test.mjs services/sutra-api/test/browser-run-retrieval.test.mjs services/sutra-api/test/browser-quota.test.mjs services/sutra-api/test/worker-public-retrieval.test.mjs services/sutra-api/test/workerd-load-report.test.mjs
+        run: node --test services/sutra-api/test/quota-wire.test.mjs services/sutra-api/test/quota-transport.test.mjs services/sutra-api/test/inference.test.mjs services/sutra-api/test/research.test.mjs services/sutra-api/test/browser-run-retrieval.test.mjs services/sutra-api/test/browser-quota.test.mjs services/sutra-api/test/worker-public-retrieval.test.mjs services/sutra-api/test/workerd-load-report.test.mjs
       - name: Verify local Workerd SQLite quota admission and lost-response lease expiry
         shell: bash
         run: |
