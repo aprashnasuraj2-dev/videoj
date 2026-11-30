@@ -1,9 +1,6 @@
-# SUTRA API candidate — not deployed
+# SUTRA API — private edge service
 
-This is a separate SUTRA Worker. The checked-in configuration **disables live
-inference**, disables workers.dev and assigns no production route. The proposed
-`https://sutra-c70.pages.dev` origin is configuration intent, not an observed
-public release. Existing AafnaiPatro/player routes have not been changed.
+This is a separate private SUTRA Worker. Live inference remains **disabled** and workers.dev/preview URLs remain off. The bounded research-search subset is deployed behind the same-origin `https://sutra-c70.pages.dev` Pages Function service binding; it is not exposed as a standalone public Worker route. The current production research backend allowlist is Crossref only, with `generalWeb=false`. Existing unrelated routes have not been changed.
 
 ## Endpoints
 

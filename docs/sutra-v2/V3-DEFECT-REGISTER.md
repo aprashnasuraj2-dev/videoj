@@ -2,24 +2,29 @@
 
 This register records observed architectural/deployment defects separately from feature ideas. A defect is not closed by source code alone.
 
-## V3-D001 — host “Search the web” path is not deployed on the public Pages origin
+## V3-D001 — host research path was absent from the public Pages origin
 
 **Severity:** P0 judged-core capability  
-**Status:** source-side recovery implementation active; public deployment and clean-browser acceptance still required  
-**Evidence class:** repository + Cloudflare deployment metadata
+**Status:** **closed 2026-11-30 for deployed bounded public research**  
+**Evidence class:** PUBLIC_HTTPS + Cloudflare deployment metadata + Cloudflare Worker telemetry  
+**Evidence record:** `docs/sutra-v2/evidence/V3-PUBLIC-RESEARCH-2026-11-30.json`
 
-Observed facts:
-- Production `sutra-c70.pages.dev` is a static Cloudflare Pages deployment with `uses_functions=false`.
-- Its current production source is `main` commit `92cd97299a4d23372d3d0dfb7374d52379c99939`.
-- The host panel calls same-origin `/api/research/web/*`.
-- The richer research stack exists in `packages/sutra-research` and supports Brave, Tavily, OpenAlex, Crossref, Europe PMC, Semantic Scholar, arXiv and Wikipedia.
-- The static browser fallback implements exact CORS URL reads plus English Wikipedia search only and explicitly says it is not general web search.
-- The checked-in SUTRA Worker is a separate service; inference is disabled by default and it does not make the static Pages project a deployed research host.
-- V3 branch commit `2ce96618767cffb13d4d3443eb5011192f1e286d` adds a Worker-safe search-only adapter around the shared provider/router contract. It uses fixed provider origins/paths, bounded responses/timeouts, server-side optional Brave/Tavily credentials, zero-key scholarly/public providers, and no arbitrary URL relay. This is source implementation, not public evidence. The V3 adapter also reuses the existing Durable Object authority for server-enforced research-session quota, caps automatic fan-out at three providers, fails closed when quota governance is absent, and uses non-following manual redirect handling compatible with Workerd.
+Verified recovery:
+- Public Pages deployment `dfecdb42-5157-4350-b229-27261e3761b6` serves V3 static build `a7000ace191c2e364ceee3e461c08f59da2aa4ce` with `uses_functions=true`.
+- Same-origin Pages Functions expose only the four exact research routes and bind privately to `sutra-api-private`; Workers.dev and preview URLs are disabled.
+- Private Worker release source is `021b9657b96e741a0e06936855fa7128b1250424`; inference remains disabled.
+- Production research budget is 200 sessions/day global, 20/client/day, 2 concurrent sessions, max provider fan-out 3.
+- No Brave/Tavily credential exists. `generalWeb=false`; broad general-web discovery is **not** claimed.
+- A public Chromium run used the visible default `auto` path with query `machine learning`, selected release-qualified Crossref, returned three real DOI discovery rows, recorded 2,192 upstream bytes, and completed with no provider failure or browser console error.
+- Cloudflare trace `56e87032203e5bea7de766d7949b09a0` binds the accepted browser operation to `/research-reserve` 200 → `/api/research/web/auto/start` 200 → `/research-release` 200.
+- Wrong-session and arbitrary-fetch negative controls returned 403 and 400 respectively without quota subcalls.
+- Earlier public diagnostics are retained rather than hidden: Wikipedia/Semantic Scholar/OpenAlex failed; arXiv returned no rows; Europe PMC later timed out in a multi-provider default run. Those routes are not advertised in the production release.
 
-**Mechanism:** the UI exposes a host research control whose required same-origin service is absent from the deployed static Pages architecture. The browser fallback is intentionally limited, so it cannot satisfy the “broad web search” product claim.
+**Original mechanism:** the UI exposed a same-origin host research control while the production Pages deployment had no `/api/research/web/*` service. The browser-only fallback was intentionally narrower.
 
-**Acceptance:** a clean public browser completes a real supported search through a deployed, bounded research service or the product removes/changes the host claim until such service exists; returned URLs and passages must be actually retrieved and logged.
+**Closure boundary:** D001 is closed because a clean public browser now completes a real bounded search through the deployed service and receives logged provider-returned URLs. This does **not** close `WEB-004` (broad general-web discovery), direct target-document retrieval, passage extraction, or live-model inference. Crossref results are discovery metadata, not retrieved/verified target evidence.
+
+**Rollback:** prior production deployment is `83ccd5ba-e9c3-44ea-b5d3-8df083191b60` at source `92cd97299a4d23372d3d0dfb7374d52379c99939`; use deployment ID plus project configuration as rollback authority rather than assuming a deployment hostname alone is immutable API evidence.
 
 ## V3-D002 — live inference is not yet a public judge-usable capability
 

@@ -75,19 +75,19 @@ Official sources: Devpost rules and `cognizant-ai-labs/agentic-web`. Rules verif
 
 ## 3. Phase Zero — reproduce the deployed product failures before adding optional scope
 
-- [ ] **REC-001** Test `https://sutra-c70.pages.dev` in a fresh browser profile with no credentials/cookies/local services/security exemptions.
+- [x] **REC-001** Test `https://sutra-c70.pages.dev` in a fresh browser profile with no credentials/cookies/local services/security exemptions. PUBLIC_HTTPS Chromium acceptance passed 2026-11-30 against build `a7000ace…` and private Worker release `021b9657…`.
 - [ ] **REC-002** Test `https://sutra-guide-hul.pages.dev` separately; do not infer one origin from the other.
 - [x] **REC-003** Record deployed source/build identity. Cloudflare production `sutra` and `sutra-guide` both resolve to `main` commit `92cd97299a4d23372d3d0dfb7374d52379c99939`; production deployment/build metadata inspected 2026-11-30.
-- [ ] **REC-004** Reproduce reported non-functioning web search with exact objective, clicks, requests and visible result.
+- [x] **REC-004** Reproduce reported non-functioning web search with exact objective, clicks, requests and visible result. Root cause was absent same-origin research service; recovery was then proven with the default `auto` search returning live Crossref rows.
 - [ ] **REC-005** Reproduce reported unusable browser agent-network journey with exact steps.
-- [ ] **REC-006** Capture console errors, failed requests, response bodies, CSP/CORS/preflight issues and asset/module failures.
+- [x] **REC-006** Capture console errors, failed requests, response bodies, CSP/CORS/preflight issues and asset/module failures for the research defect. Final browser run had zero console errors; prequalification provider failures and negative-control responses are retained in `evidence/V3-PUBLIC-RESEARCH-2026-11-30.json`.
 - [ ] **REC-007** Verify manifest discovery, network fetch, graph validation and runtime load on public HTTPS.
 - [ ] **REC-008** Verify model endpoint connectivity and authentication behavior from an ordinary browser.
-- [ ] **REC-009** Verify search adapter behavior and distinguish unsupported provider from broken implementation.
+- [x] **REC-009** Verify search adapter behavior and distinguish unsupported provider from broken implementation. Public diagnostics separated healthy Crossref from failing/intermittent zero-key adapters; production now advertises only release-qualified Crossref.
 - [ ] **REC-010** Verify site-action invocation and actual website-state mutation/proposal behavior.
 - [ ] **REC-011** Verify service worker/cache behavior and whether stale assets can retain broken releases.
-- [ ] **REC-012** Create defect register entries with severity, reproduction, root cause, owner, regression test and acceptance condition.
-- [ ] **REC-013** Do not mark a root cause until evidence identifies frontend/runtime/deployment/config/provider/auth/CORS/state/backend/external-service mechanism.
+- [x] **REC-012** Create defect register entries with severity, reproduction, root cause, regression test and acceptance condition; V3-D001 now links to dated PUBLIC_HTTPS release evidence.
+- [x] **REC-013** D001 root cause and recovery are evidence-backed: static Pages lacked `/api/research/web/*`; final Pages Function → private Worker service-binding path and provider behavior are independently observed.
 - [ ] **REC-014** P0 release blocker: no optional Recall/community work may outrank a reproducible broken judged core capability.
 
 ## 4. Deployment provenance and build identity
@@ -99,8 +99,8 @@ Official sources: Devpost rules and `cognizant-ai-labs/agentic-web`. Rules verif
 - [~] **PROV-005** Confirm exact public deployment commit against current main/integration branch and generated bundle. Commit identity is verified (`92cd972…` production vs baseline main); byte/bundle parity remains to prove.
 - [ ] **PROV-006** Version public assets and deliberately invalidate caches on release.
 - [ ] **PROV-007** Ensure stale service workers cannot silently pin visitors to a prior broken version.
-- [ ] **PROV-008** Record build artifact hashes, deployment identifier, public acceptance evidence and rollback procedure per release.
-- [ ] **PROV-009** Production release is not accepted because CI is green; exact public browser smoke must pass.
+- [x] **PROV-008** Record build/deployment identity, public acceptance evidence and rollback procedure for the research recovery release in `evidence/V3-PUBLIC-RESEARCH-2026-11-30.json`.
+- [x] **PROV-009** Exact public browser smoke passed on production after deployment; CI alone was not used as acceptance.
 
 ## 5. Real web research — replace the dead/search-lab experience with an operational capability
 
@@ -108,10 +108,10 @@ Official sources: Devpost rules and `cognizant-ai-labs/agentic-web`. Rules verif
 - [x] **WEB-002** Inventory existing adapters for Brave, Tavily, OpenAlex, Crossref, Europe PMC, Semantic Scholar, arXiv, Wikipedia, Obscura, MCP and direct URLs. V3 branch now separates the portable provider contract from Node-only acquisition and records the fixed Worker discovery set.
 - [ ] **WEB-003** For each adapter record auth requirement, free tier/terms, current API availability, browser CORS behavior, rate limit and supported source types.
 - [ ] **WEB-004** Select at least one legitimate general-web discovery route usable by the public product.
-- [~] **WEB-005** Select at least one academic/scientific discovery route. Worker adapter supports fixed zero-key OpenAlex, Crossref, Europe PMC, Semantic Scholar, arXiv and Wikipedia discovery; public deployment evidence is still pending.
+- [x] **WEB-005** Select at least one academic/scientific discovery route. Crossref is deployed, advertised, and PUBLIC_HTTPS verified through the judge-default `auto` path; other compiled routes are disabled pending requalification.
 - [ ] **WEB-006** Support direct public-URL retrieval with bounded size/type checks.
 - [ ] **WEB-007** Support browser-native direct acquisition where permitted.
-- [~] **WEB-008** Where CORS/server restrictions prevent browser acquisition, use only explicit narrowly scoped host-mediated research; no unrestricted anonymous fetch relay. V3 Worker code contacts only fixed provider origins/paths and exposes search only; deployment proof remains open.
+- [x] **WEB-008** Where CORS/server restrictions prevent browser acquisition, use only explicit narrowly scoped host-mediated research; no unrestricted anonymous fetch relay. Production exposes only four exact research routes through Pages Functions; unsupported `fetch` returns HTTP 400 before quota/provider contact.
 - [ ] **WEB-009** Never use `no-cors`, public CORS proxies, disabled browser security or fabricated results as a workaround.
 - [ ] **WEB-010** Natural-language objective → generated research questions → provider selection → queries → discovered URLs → ranked candidates.
 - [ ] **WEB-011** Retrieve selected documents and retain exact URL/title/metadata/retrieval status.
