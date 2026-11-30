@@ -53,6 +53,8 @@ const outFile=process.env.SUTRA_PUBLIC_RESEARCH_EVIDENCE||path.resolve(__dirname
   assert.ok(capEvent?.body,'capabilities response missing');
   const cap=capEvent.body;
   assert.equal(cap.generalWeb,false);
+  assert.equal(cap.fullTextFetch,false,'baseline production must not advertise unaccepted source retrieval');
+  assert.equal(cap.jsRendering,'unavailable');
   assert.deepEqual(cap.researchBudget,{dailySessions:200,perClientDailySessions:20,maxConcurrentSessions:2,maxProviderFanout:3});
   assert.ok(!cap.searchBackends.includes('brave'));assert.ok(!cap.searchBackends.includes('tavily'));
 
@@ -72,12 +74,16 @@ const outFile=process.env.SUTRA_PUBLIC_RESEARCH_EVIDENCE||path.resolve(__dirname
   const report=runEvent.body.report;
   assert.equal(runEvent.body.state,'closed');assert.equal(report.operation,'search');assert.equal(report.authority,'NONE');
   assert.deepEqual(report.searchedBackends,['crossref']);assert.equal(report.usage.searches,1);
+  assert.equal(report.usage.documents,0);
+  assert.deepEqual(report.documents,[],'production search must not admit extracted documents');
   assert.deepEqual(report.providerFailures,[],'release-qualified Crossref route must complete');
   assert.ok(report.metrics.actualNetworkBytes>0,'provider response bytes were not measured');
   assert.ok(Array.isArray(report.results)&&report.results.length>0,'auto discovery returned no rows');
   assert.ok(report.results.some(row=>row.provider==='crossref'),'auto result lacks Crossref evidence');
   for(const row of report.results){assert.equal(row.provider,'crossref');assert.match(row.url,/^https:\/\//);}
   assert.equal(apiRequests.some(x=>x.authorization),false,'browser sent Authorization to same-origin research ingress');
+  assert.equal(apiRequests.some(x=>x.cookie),false,'fresh browser sent cookies to research ingress');
+  assert.equal(apiRequests.some(x=>x.path.includes('/status')),false,'synchronous Worker discovery must not poll host status');
 
   const wrongSession=await page.evaluate(async()=>{
    const r=await fetch('/api/research/web/auto/start',{method:'POST',headers:{'Content-Type':'application/json','X-Sutra-Session':'0'.repeat(64)},body:JSON.stringify({operation:'search',resource:'must not run',backend:'wikipedia',render:false})});
