@@ -94,7 +94,8 @@
       ],
       "reason": "Client/runtime/media changes can alter behavior across Chromium, Firefox and WebKit.",
       "exact": [
-        "apps/sutra/index.html"
+        "apps/sutra/index.html",
+        "apps/sutra-v2/test/product-maturity.cjs"
       ]
     },
     {
