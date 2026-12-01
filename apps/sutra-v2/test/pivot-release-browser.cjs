@@ -3,7 +3,7 @@
 // responses, calls an inference endpoint, deploys, or marks conformance accepted.
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto'),assert=require('node:assert/strict'),{execFileSync}=require('node:child_process');
 const {chromium}=require('playwright');
-const root=path.resolve(__dirname,'../../..'),app=path.resolve(__dirname,'..'),out=path.join(app,'test-output/pivot-release-preflight');
+const root=path.resolve(__dirname,'../../..'),app=path.resolve(__dirname,'..'),out=path.join(app,'test-output/pivot-release-preflight',process.argv[2]==='--public'?'public':'local');
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const head=()=>execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
 const args=process.argv.slice(2),isPublic=args[0]==='--public';
@@ -52,12 +52,13 @@ function replay(id,pair,expected=true){
   report.origins={caller:origin,guide:peer};
   // Check current deployed identity before opening any public browser UI.
   if(isPublic){
-   for(const [base,entries,names] of [[origin,p,required.filter(n=>!n.endsWith('.d.ts'))],[peer,g,['index.html',...Array.from(guideArtifacts,n=>n.slice(1))]]]){
+   for(const [base,entries,names] of [[origin,p,required],[peer,g,['index.html',...Array.from(guideArtifacts,n=>n.slice(1))]]]){
     for(const name of names){
      const url=base+(name==='index.html'?'/':'/'+name),expected=entries.get(name);
      const res=await fetch(url,{method:'GET',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',headers:{Origin:'https://neutral-check.invalid'},signal:AbortSignal.timeout(10000)});
      assert.equal(res.status,200);assert.equal(res.url,url);assert.ok(!res.headers.has('access-control-allow-credentials'));
-     if(base===peer&&name!=='index.html'||base===origin&&['runtime.js','knowledge-runtime.js','sutra-core-contract.json','agents/agent-manifest.json','agents/sutra.network.json','agents/links.json'].includes(name))assert.equal(res.headers.get('access-control-allow-origin'),'*');
+     if(base===peer&&name!=='index.html'||base===origin&&['runtime.js','knowledge-runtime.js','knowledge-runtime.d.ts','sutra-core-contract.json','agents/agent-manifest.json','agents/sutra.network.json','agents/links.json'].includes(name))assert.equal(res.headers.get('access-control-allow-origin'),'*');
+     const mimeType=String(res.headers.get('content-type')??'').toLowerCase();if(name.endsWith('.json'))assert.match(mimeType,/^application\/json\b/);else if(name.endsWith('.html'))assert.match(mimeType,/^text\/html\b/);else if(name.endsWith('.js'))assert.match(mimeType,/(?:javascript|ecmascript)/);assert.equal(res.headers.has('content-range'),false);
      const reader=res.body.getReader(),chunks=[];let total=0;try{for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;assert.ok(total<=expected.bytes,'Public response exceeds pin');chunks.push(value);}}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
      assert.equal(total,expected.bytes);assert.equal(sha(Buffer.concat(chunks)),expected.sha256,'Public artifact drift: '+name);
      report.checks.push({kind:'public_static',origin:base,path:name,sha256:expected.sha256});
@@ -104,7 +105,42 @@ function replay(id,pair,expected=true){
   const child=JSON.parse(await page.locator('#pivot-journey-artifact').inputValue());assert.equal(JSON.parse(child.reportText).receipts.find(r=>r.id==='adjusted_change').outcome.value,'-9/200');report.checks.push(replay('child',child),replay('stale',{graphText:child.graphText,reportText:parent.reportText},false));
   assert.deepEqual(guideGets.map(c=>c.path),['/agents/agent-manifest.json','/sutra-core-contract.json','/knowledge/grouped-breakdown.capsule.json']);assert.ok(guideGets.every(c=>!c.credential));report.approvals=approvals;report.contacts=guideGets;
   await page.screenshot({path:path.join(out,'03-approved-child.png')});
-  await Promise.all(pending);assert.deepEqual(errors,[]);assert.deepEqual(denied,[]);assert.ok(observations.some(x=>x.origin===origin&&x.path==='/agents/sutra.network.json'));report.browserObservations=observations;report.status='passed';save();console.log('PIVOT_KEYLESS_PREFLIGHT '+JSON.stringify({revision:report.revision,mode:report.mode,approvals,observations:observations.length,siteAction:action.action,independentReplays:3,liveModelExecution:report.liveModelExecution,status:report.status}));
+  stage='actual-browser-exports';
+  const exports=[];
+  async function download(id,name,confirm=false){
+   const d=confirm?dialog=>dialog.accept():null;if(d)page.once('dialog',d);
+   const [file]=await Promise.all([page.waitForEvent('download'),page.locator('#'+id).click()]);
+   const bytes=fs.readFileSync(await file.path());assert.ok(bytes.length>0&&bytes.length<=262144,'Bounded browser export');
+   fs.writeFileSync(path.join(out,name),bytes);exports.push({name,bytes:bytes.length,sha256:'sha256:'+sha(bytes)});return bytes;
+  }
+  const original=JSON.parse(await download('pivot-journey-original','04-original-graph-report.json'));
+  const corrected=JSON.parse(await download('pivot-journey-download','05-corrected-graph-report.json'));
+  for(const [actual,expected] of [[original,parent],[corrected,child]]){
+   assert.equal(actual.schema,'sutra-local-proof/v1');assert.equal(actual.graphText,expected.graphText);assert.equal(actual.reportText,expected.reportText);
+  }
+  report.checks.push(replay('exported-parent',original),replay('exported-child',corrected));
+  const capsule=await download('pivot-provider-capsule','06-child-capsule.json',true);
+  const capsulePin=(await download('pivot-provider-pin','06-child-capsule.sha256')).toString('utf8').trim();
+  assert.equal(capsulePin,'sha256:'+sha(capsule));
+  const receipts=JSON.parse(await download('pivot-provider-receipts','07-observation-receipts.json',true));
+  assert.equal(receipts.length,1);const receipt=receipts[0],observation=receipt.observation;
+  assert.equal(receipt.childDigest,capsulePin);assert.match(receipt.parentDigest,/^sha256:[a-f0-9]{64}$/);
+  assert.equal(observation.origin,peer);assert.equal(observation.scope,'support-resolution/synthetic/v1');assert.equal(observation.authority,'NONE');
+  assert.equal(observation.manifestDigest,'sha256:'+g.get('agents/agent-manifest.json').sha256);
+  assert.equal(observation.contractDigest,'sha256:'+g.get('sutra-core-contract.json').sha256);
+  assert.equal(observation.resourceDigest,'sha256:'+g.get('knowledge/grouped-breakdown.capsule.json').sha256);
+  assert.equal('sha256:'+sha(Buffer.from(observation.capsuleText,'utf8')),observation.resourceDigest);
+  const verified=await page.evaluate(async({text,pin})=>{
+   const {verifyComputationalCapsule}=await import('/knowledge-runtime.js');
+   const v=await verifyComputationalCapsule(text,pin),bad=await verifyComputationalCapsule(text+' ',pin);
+   return {status:v.status,parent:v.parentDigest,graph:v.state?.graphText,report:v.state?.result?.reportText,tamper:bad.reason};
+  },{text:capsule.toString('utf8'),pin:capsulePin});
+  assert.equal(verified.status,'VERIFIED');assert.equal(verified.parent,receipt.parentDigest);assert.equal(verified.graph,child.graphText);assert.equal(verified.report,child.reportText);assert.equal(verified.tamper,'PIN_MISMATCH');
+  report.exports=exports;report.capsule={parentDigest:receipt.parentDigest,childDigest:capsulePin,tamperRefused:true,verification:'canonical Core; independent Python replay covers graph/report, not entire capsule envelope'};
+  await page.locator('#pivot-journey-import').setInputFiles({name:'proof.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(corrected))});await page.locator('#pivot-journey-import-verify').click();
+  await page.waitForFunction(()=>document.querySelector('#pivot-journey-import-status')?.textContent.includes('replay matched'));
+  await page.screenshot({path:path.join(out,'08-import-replay.png')});
+  await Promise.all(pending);assert.deepEqual(errors,[]);assert.deepEqual(denied,[]);assert.ok(observations.some(x=>x.origin===origin&&x.path==='/agents/sutra.network.json'));report.browserObservations=observations;report.status='passed';save();console.log('PIVOT_KEYLESS_PREFLIGHT '+JSON.stringify({revision:report.revision,mode:report.mode,approvals,observations:observations.length,siteAction:action.action,independentReplays:5,exportedFiles:report.exports.length,capsuleTamperRefused:report.capsule.tamperRefused,liveModelExecution:report.liveModelExecution,status:report.status}));
  }catch(e){report.stage=stage;report.failure=String(e?.message??e).slice(0,400);save();throw e;}
  finally{await browser?.close();for(const server of servers){server.closeAllConnections();await new Promise(r=>server.close(r));}}
 })().catch(e=>{console.error(e);process.exitCode=1;});

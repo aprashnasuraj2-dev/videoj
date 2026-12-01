@@ -1,72 +1,199 @@
-# SUTRA Open Core — submission preparation, not release acceptance
+# SUTRA — competition submission dossier
 
-Date: 2026-12-01. Sole active queue: [PIVOT-CHECKLIST.md](PIVOT-CHECKLIST.md). This packet does not authorize publishing, model contact, legal declarations, merge or submission. It is a prepared script and evidence map, not a claim that the candidate is public or a score prediction.
+**Status: owner-review draft | 1 December 2026 | Cognizant Open Agentic Web Challenge**
 
-## Evidence snapshot: b3e41f1b59fbc0e579a69424c39476181ab773f5
+Single execution authority: [PIVOT-CHECKLIST.md](PIVOT-CHECKLIST.md). This dossier prepares the narrative, judge journey, proof and release handoff; it is not approval to publish or submit, a certification, or a judging score. The following copy is for use **only after final public qualification**. Replace evidence references with the actual released revision; do not present prior CI as exact final-release evidence.
 
-- [All 16 successful workflow runs](https://github.com/aprashnasuraj2-dev/videoj/commit/b3e41f1b59fbc0e579a69424c39476181ab773f5/checks); [108/108 first-attempt browser journeys](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46586472802), three engines, 320/390/1440 CSS px, fresh/restored. The screenshot artifacts belong to a locally built CI candidate, not a qualified public release.
-- [31 frozen adverse cases](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46586472823/job/142433490863) including stale consent, forged model authority, invalid arguments, cancellation, credential isolation, cache tamper, restored history and withdrawn evidence. This does not establish all vulnerability absence.
-- Prior [clean-room evidence](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46562659990/job/142353782759): 18 operations, 36 positive executions, 24 Core adverse cases, 17 provider/lifecycle cases, four isolated origins, strict typecheck; 5 isolated Python replay cases. Maintainer-authored consumers, not independent adoption. Fresh final-revision evidence required.
-- Prior [matched deterministic evaluation](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46564384843/job/142359556752): 30/30 pairs, 54 executed and 108 reused arithmetic nodes; median paired wall-time reduction 0.438%. No statistically established speed advantage. No model comparison or human productivity inference.
-- Pinned [sponsor MVP profile 0.2](https://github.com/cognizant-ai-labs/agentic-web/blob/4000e0af38d260d8385021d7470d54cb1c087c3e/docs/worldwide_agentic_web_mvp_spec.md) is the provisionally identified pre-opening spec, not independently established exact cutoff ancestry. Section 4 permits static BYOK and says publishing a default route is optional, but section 6 calls for actual execution using the published default where provided and BYOK where offered. A successful deterministic Core run and intercepted model response alone do not settle that conformance issue. Current manifest advertises an Otari endpoint; real route execution is unverified. Do not present default availability as established. Owner direction excludes mandatory funded inference. Resolve by actual bounded authorized qualification or organizer clarification, not checklist wording.
+## 1. Project identity and positioning
 
-## Flagship journey — recording script (115 seconds planned, English)
+**Name:** SUTRA — Open Core & Investigation Workspace
 
-The exact numbers are synthetic support comparison values exercised by the real candidate; record the actual result and do not replace a failed contact with edited footage or mislabel a fixture as live.
+**Tagline:** Publish knowledge. Challenge conclusions. Recompute with evidence.
 
-| Seconds | Shot / narration |
+**Elevator pitch:** SUTRA makes browser-based agentic investigations corrigible: data can be published by another website, reviewed and admitted by the caller, used in exact computation, revised without losing the original, and replayed by an independent implementation.
+
+**Primary audience:** researchers, analysts and technical decision-makers who must defend a changing conclusion, and developers who need portable computation and evidence exchange without handing execution or private credentials to another site.
+
+**Problem:** a plausible agent answer may be based on the wrong comparison, a missing observation or an unsupported assumption. Re-running a conversation can obscure exactly what changed. A correct arithmetic result also does not establish that its assumptions or sources are true. SUTRA preserves these distinctions.
+
+## 2. Devpost project story — copy-ready draft
+
+### Inspiration
+
+A decision often starts with a number that appears decisive. But the conclusion can reverse when the population, scope, or underlying evidence changes. Existing agent workflows can produce convincing answers without giving the next reader a reproducible chain from the observations to the result. We wanted the open agentic web to exchange more than responses: it should be able to exchange reviewable observations and computational evidence that other systems can independently challenge.
+
+### What it does
+
+SUTRA is a browser-first investigation workspace and versioned computational Core. Start with an objective, inspect declared observations, challenge an assumption, request missing evidence, compute exact quantities, review a proposed correction, and export a replayable result. The human remains responsible for admission and revision. In the flagship synthetic example, overall service resolution rises by 10.83 percentage points. At a common urban/rural mix, newly admitted grouped observations reveal a decline of 4.50 percentage points. Both results can be correct under different questions; the distinction matters.
+
+SUTRA Guide is a separate, same-owner observation publisher and agentic peer. Its machine-readable manifest describes a compatible data-only observation, its Core contract identifies the permitted operation scope, and a digest pins the capsule. The caller approves each retrieval separately. No peer can automatically execute code, acquire the model key or change the current result. The caller recomputes locally and explicitly retains the revised child while preserving the parent.
+
+### How we built it
+
+We integrated a portable Neuro SAN-style resolved JSON agent network with a browser runtime, scoped agent roles, registered site actions, a consent-aware peer loader and optional user-selected model routing. The computational Core exposes 18 operations across six capability families: Understand, Challenge, Acquire, Compute, Revise and Replay. Exact rational arithmetic, dependency receipts, bounded schemas and versioned artifacts provide a deterministic computation path separate from model suggestions.
+
+One engine serves the flagship UI, public SDK and independent consumer implementations. The Guide publishes observations rather than executing a caller's private query. The detached developer kit contains the actual SDK dependency closure, declarations, versioned contract, runnable example, inventory verifier and license notices. A separate Python implementation checks exported graph/report computations.
+
+### Challenges we addressed
+
+We had to make portable execution useful without confusing computational integrity with factual truth or granting external action authority. We separated acquisition approval from correction approval, handled refusal and revocation, preserved original conclusions, and bound outputs to exact release artifacts. Browser testing exposed mobile reflow and accessibility problems that ordinary functional tests missed; we corrected them and retained the failed evidence. Another challenge was packaging the same Core for independent consumers without duplicating the flagship or introducing mandatory hosted inference.
+
+### Accomplishments and limitations
+
+In controlled exact-build qualification, 108 named journeys across three browser engines, three viewport widths and fresh/restored states passed on their first recorded attempts. Thirty-one frozen adverse workspace cases passed. Two separately implemented consumers exercised all 18 operations with strict TypeScript and independent replay. A 30-case deterministic comparison reused 108 of 162 arithmetic-node outcomes (66.7%); it did not establish a meaningful wall-time speed advantage. This is a technical result, not a measured human-productivity, adoption or business-impact claim.
+
+The guided deterministic workflow does not require a key. Optional model-assisted execution depends on the visitor's approved route and provider availability; model-generated suggestions are not verified evidence. The Guide is a same-owner reference publisher, not an independent partner. Hashes establish byte identity against a trusted pin, not empirical truth, authorship or freshness.
+
+### What's next
+
+Make compatible evidence publishing easier for other developers, broaden the reviewed observation contracts, improve accessibility beyond automated checks, and qualify actual integrations with independent implementers. Evaluate impact in real research and technical workflows without claiming that the current synthetic tests establish causality or economic value.
+
+### Significant changes during the submission period
+
+The repository creation date is not proof of original product creation. The documented Nov 30–Dec 1 Open Core pivot integrated existing computation/replay capabilities into the flagship objective-first workspace and added the stable 18-operation contract, generated SDK types, explicit external observation admission, immutable correction, detached kit, and cross-engine maturity/negative tests. The Guide was extended into a data-only observation publisher using the canonical contract. Evidence: [pivot register](PIVOT-CHECKLIST.md), [continuation ledger](CONTINUE.md), [Core contract](OPEN-CORE-CONTRACT.md), [draft PR #78](https://github.com/aprashnasuraj2-dev/videoj/pull/78). Retain inherited source and attribution; owner must confirm actual authorship and rights.
+
+## 3. Judge walkthrough — 90 seconds, no model key for deterministic portion
+
+| Step | Actual interaction | What to observe |
+| --- | --- | --- |
+| 1 | Open qualified Workspace in a clean browser; select guided investigation, start | Aggregate +10.83 pp from declared synthetic counts |
+| 2 | Open compatible observation publisher; enter qualified Guide manifest URL; decline once | No contact/adoption; current result remains |
+| 3 | Inspect again and approve manifest and contract separately | Exact destination, compatible contract, no observation adopted |
+| 4 | Fetch grouped observation, approve its GET | Preview −4.50 pp; old result unchanged until review |
+| 5 | Check exact correction approval and retain child | Original aggregate preserved; conditional standardized result shown |
+| 6 | Download graph/report, capsule, digest and observation receipts; import selected proof | Actual replay matches; tampering/stale mismatch refused |
+| 7 | Inspect Developer Studio and public developer artifacts | Same Core and stable schema; no claim of outside adoption |
+
+This is an interaction guide, not a guarantee of actual duration. Current candidate receipts use local origins; the public URL path must pass the exact release rehearsal before recording.
+
+### Technical reviewer map (intended public origins; not verified for current candidate)
+
+| Artifact | Intended URL or source |
 | --- | --- |
-| 0–12 | **Open actual browser, show public origin and build.** “An answer can be correct for the evidence it has, and still mislead. SUTRA is a browser-first investigation workspace that makes evidence, computation and revisions independently checkable.” |
-| 12–29 | **Start guided support comparison.** “Here, the overall support metric appears to improve by 10.83 percentage points. The number is computed from declared synthetic data, not generated by a language model. But is the comparison meaningful?” |
-| 29–50 | **Inspect compatible observation provider on a genuinely separate public HTTPS origin. Show exact manifest and contract approvals.** “A compatible publisher describes its capabilities and offers an observation. SUTRA previews each contact. Nothing is fetched or admitted silently.” |
-| 50–72 | **Approve observation fetch, show correction preview and explicit adoption.** “The observation changes the group breakdown. At a common mix, the computed change is minus 4.50 percentage points. The parent is retained; the revised child shows which declarations changed. Neither result proves causality.” |
-| 72–91 | **Download current proof and independently replay the graph/report; show stale parent/report combination refused.** “Another system can replay the computation, and a mismatched report cannot pass. A digest protects identity relative to a trusted pin, not source truth.” |
-| 91–106 | **Developer Studio, stable SDK and graph/contract JSON.** “The same eighteen Core operations are available to browser and Node consumers. The portable agent network supports optional caller-owned model routing; deterministic work needs no key.” |
-| 106–115 | **Return to verified result.** “SUTRA helps turn an answer into an investigation you can challenge, revise and independently check. The goal is accountable reasoning, not more generated text.” |
+| Workspace | https://sutra-c70.pages.dev/ |
+| Published manifest | https://sutra-c70.pages.dev/agents/agent-manifest.json |
+| Canonical graph | https://sutra-c70.pages.dev/agents/sutra.network.json |
+| Browser runtime | https://sutra-c70.pages.dev/runtime.js |
+| Local action catalog | https://sutra-c70.pages.dev/agents/site-actions.js |
+| Peer bindings | https://sutra-c70.pages.dev/agents/links.json |
+| Core entry and contract | https://sutra-c70.pages.dev/knowledge-runtime.js ; https://sutra-c70.pages.dev/sutra-core-contract.json |
+| SDK types | https://sutra-c70.pages.dev/knowledge-runtime.d.ts |
+| Guide publisher | https://sutra-guide-hul.pages.dev/ |
+| Guide manifest and graph | https://sutra-guide-hul.pages.dev/agents/agent-manifest.json ; https://sutra-guide-hul.pages.dev/agents/checklist.network.json |
+| Guide input-only observation | https://sutra-guide-hul.pages.dev/knowledge/grouped-breakdown.capsule.json |
+| Source and reuse instructions | https://github.com/aprashnasuraj2-dev/videoj ; [SDK kit](../../tools/sutra-open-kit/CORE-KIT.md) ; [publisher starter](../../tools/sutra-knowledge-publisher/README.md) |
+| Final detached SDK public archive | **Pending:** owner-authorized immutable release asset with verified manifest digest and notices |
+| Final video | **Pending:** actual public YouTube URL |
 
-Do not claim a 115-second final file; verify actual narrated duration under 120 seconds. If the actual HTTPS publisher path is not qualified, stop and keep this as a draft. No third-party copyrighted audio, no credentials, no private customer information. Record entrant narration and actual browser footage; inspect permissions before YouTube publication. Retain final video URL only after public playback succeeds.
+## 4. Architecture in one diagram
 
-## Candidate description (copy-edit after public qualification)
-
-SUTRA is an objective-first investigation workspace and reusable computational Core. It helps analysts and researchers separate declared observations from interpretation, compare competing conclusions, request explicitly approved evidence, revise affected computations and export independently replayable proof. In the flagship synthetic example, an aggregate improvement reverses after a controlled comparison of group composition. The result is deterministic and conditional, not an empirical or causal certification. The browser hosts a published portable agent network, bounded tools and caller-controlled optional BYOK. The shared versioned Core exposes 18 operations across Understand, Challenge, Acquire, Compute, Revise and Replay, a typed SDK, generated contract and documented public provider interoperability. Model suggestions are candidate information only. The public keyless Core requires no credentials; optional model availability, provider terms and billing remain caller-dependent. All real public network and exact-release claims must be updated from the qualified deployment before submission.
-
-## Four judging criteria — evidence mapping
-
-| Criterion | Judge-visible demonstration | Supporting evidence and limitation |
-| --- | --- | --- |
-| Technological implementation (25%) | One actual approved correction, exact rational result, immutable parent, independent replay, stale rejection | Browser matrix, adversarial receipts, versioned public Core contract; real external model route and public released identity separate |
-| Product design (25%) | Objective-first guided journey, one clear next action, responsive controls and truthful error/approval states | 108/108 local first-attempt journeys; full severity-classified accessibility run pending; no measured human comprehension |
-| Potential impact (25%) | Repeatable revision for researchers/analysts; external consumer can integrate documented operations | 30/30 paired correctness cases and 66.7% arithmetic node reuse, but median time reduction only 0.438%; no external adoption or measured economic impact |
-| Quality of idea (25%) | Distinguish generated suggestions, admitted observations, exact conditional computation and portable proof | Public contract, counterexamples and retained parent/child graph; no universal novelty claim |
-
-Stage one eligibility/conformance is pass/fail before judging scores. Do not translate engineering counts into a judge score.
-
-## Release evidence and dry-run fields
-
-| Submission field / obligation | Prepared evidence | Must be supplied/verified before submission |
-| --- | --- | --- |
-| Public website | Current existing deployment is not the new candidate | Exact released HTTPS URL, build-info revision, inventory digest and independent clean-browser check |
-| Manifest, browser runtime, interface | agents/agent-manifest.json, runtime.js, published graph, Core and site actions in candidate | Actual HTTPS bytes/CORS/runtime invocation; scope real/default versus optional BYOK |
-| Public external provider | Candidate loopback U04 three credentialless GETs and approved correction | Exact public publisher/manifest/contract/observation receipts, no unauthorized egress, verified result |
-| Release evidence | Candidate CI and prior accepted gate references | Exact current 16-workflow/28-job validator, 108 positive, 31 adverse, accessibility receipts, security/distribution review, immutable artifact inventory; run node tools/sutra-evaluation/pivot-candidate-ci-cli.mjs HEAD runs-with-jobs.json |
-| Rollback | Existing known baseline and release inventory | Authorized restore deployment ID; before/after health check and exact-byte identity |
-| Developer quickstart | [Open Core contract](OPEN-CORE-CONTRACT.md) | Public stable entry/schema/declaration and independent consumer replay |
-| Screenshots | Matrix screenshots attached to candidate CI | Capture actual qualified public candidate: objective/start, approval + revision, proof replay; redact no data by modifying results, use synthetic sources |
-| Video | Script and shot list above | Entrant-recorded narration, real browser capture, <120 seconds, actual public YouTube link |
-| Eligibility / license | [PIVOT-005 evidence](PIVOT-ELIGIBILITY-EVIDENCE.md) | Entrant eligibility, original work and permissions, native/WASM/traineddata distribution review, third-party terms, free judge access through judging end |
-| Text description | Draft above | Verify every claim against actual released result; owner approval |
-| Deadline | [Official rules](https://cognizant-agenticweb.devpost.com/rules) | Jan 11, 2027, 16:00 UTC (21:45 Nepal); public free judge access through Jan 19, 2027 01:00 UTC (06:45 Nepal); recheck before submission |
-
-No public video URL, production deployment identifier, final inventory digest or owner declaration fabricated. Do not mark PIV-048–052 accepted from this packet. Screenshots and evidence retained by CI may expire; obtain approved final public bundle after qualification.
-
-## Updated qualified candidate snapshot
-### PIV-045 scoped acceptance and optional reuse verification — 2026-12-01
-Exact `826f3f6555d61a576e8a890c7e3d1681569ecf9a`: raw GitHub API run/job metadata verified 16/16 workflows and 28/28 named jobs, all exact head and successful, run attempt 1. [Browser matrix](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46592625672) logs 108/108 named first attempts, no critical/serious axe 4.11.1 violations, no unexpected contacts or page errors. Chromium job 142454273291 p50/p95 1971/2491ms, Firefox 142454273299 3522/4471ms, WebKit 142454273318 3305/4178ms; U01 first-action max 472/1511/1344ms respectively (six per engine). Retained structured case receipts and screenshots artifacts 15460945232, 15460705655, 15460536008. Moderate landmark findings and incomplete checks retained; no comprehensive WCAG/human/physical-device claim. [Workspace job 142453938196](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46592625593/job/142453938196) passed keyboard/reflow/reduced-motion and 31/31 frozen adverse cases, artifact 15460760922, inventory pin sha256:013e19e993f04c1ee674e5d0ebe2d7cd10c3f3658ee29282cd28187686d2284c, plan pin sha256:892bc112d835db287326cdd6426e64f30e04318a365efaa2596ac3654550d4e0. Independent Python graph/report replay assertions passed, scoped to actual local outputs. Prior failed revisions remain documented. PIV-045 accepted LOCAL_BROWSER + INTEGRATION + independent deterministic oracle. PIV-046 revalidated on same exact revision: 18 operations, 36 positive executions, 24 Core adverse, 17 provider/lifecycle, four origins, strict types and five independent replays; real built Guide bytes, 40-file detached SDK 486,665 bytes with tamper refusal, manifest pin sha256:387ff593c574e8b4c844f13602115f543bedced6a3010421e0cce27ba9bee19c, artifact 15459508097. [Ingress](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46592625630/job/142453937835) passed exact byte rebuild/restore (91 caller, 16 guide files; artifact 15460720760). Optional reuse scope qualified locally. **Register 45/52, active PIV-005.** Exact release and rights not qualified; no public deployment, owner secret use or submission.
-This replaces the earlier pending severity-audit status in the design row, without changing the draft-only submission status. The enhanced public Guide and detached SDK are not yet live. The distribution audit adds exact model licenses and a measured lineage comparison; rights remain open.
-
-## Exact keyless public release rehearsal (new candidate)
-After the retained candidate has been qualified and explicitly authorized for both public deployments, check out its exact revision and extract the trusted ingress artifact (pages, guide, worker, functions.mjs, policy.jsonc, fingerprint.json). Independently obtain the expected fingerprint SHA-256 from the exact candidate job; do not trust an unpinned file supplied by a publisher. With the pinned Playwright toolchain installed, run:
-```sh
-node apps/sutra-v2/test/pivot-release-browser.cjs --public /path/to/retained-candidate <40-char-revision> <64-char-fingerprint-sha256>
+```mermaid
+flowchart LR
+  U[Human objective and review] --> W[Workspace on caller origin]
+  W --> N[Portable agent network and browser runtime]
+  N --> A[Registered bounded site actions]
+  N -. optional approved route .-> M[Visitor-selected LLM]
+  W --> C[Explicit contact consent]
+  C --> G[Guide manifest / contract / pinned observation]
+  G --> R[Reviewed input admission]
+  R --> K[Canonical deterministic Core]
+  A --> K
+  K --> P[Parent and revised child]
+  P --> V[Portable proof and independent graph replay]
+  K --> S[Detached SDK for other developers]
 ```
-The command is read-only, fixed to the two configured HTTPS origins, rejects mismatched identity before the browser journey, verifies exact observed static bytes, loads/validates the actual published graph, dispatches a registered same-site read action, obtains three separate approvals for the external observation, confirms immutable parent and correct child, and independently replays parent/child while rejecting a stale report. It retains screenshots and receipt JSON; failures are retained. Ordinary CI uses the same code with actual built local Workspace and Guide bytes and **no** live-provider fixture or paid contact. The tool does not run a live model agent loop, so even a successful public report is not full sponsor conformance or PIV-006 acceptance. No release authorization, final legal declaration, or submission is implied.
+
+No arbitrary remote execution, shared provider credential, hidden write, or funded relay is implied by this architecture. The dotted model route is optional and unverified live. The deterministic path and model-agent conformance are distinct.
+
+## 5. Two-minute recording plan
+
+Target **110–115 seconds** including natural pauses. Entrant narrates personally (not AI narration). Use real, qualified HTTPS footage, clean browser, synthetic data only. Record the actual action, not a simulated result. The following narration is approximately 170 words before pauses.
+
+| Time | Frame | Narration |
+| --- | --- | --- |
+| 00–10 | Title over real Workspace, URL visible | “SUTRA makes agentic investigations open to challenge. A convincing result can still answer the wrong question.” |
+| 10–24 | Start the guided example, show +10.83 pp | “These synthetic support observations suggest an improvement of ten point eight three percentage points. But the comparison mixes different customer groups.” |
+| 24–43 | Separate Guide origin, manifest and contract approvals | “The Guide publishes a versioned observation contract. SUTRA asks permission for each contact; the publisher receives no private model credential.” |
+| 43–63 | Fetch, preview, explicitly approve correction | “After reviewing the grouped observation at a common mix, the result reverses: minus four point five points. The original remains intact. Neither calculation proves causality.” |
+| 63–81 | Proof download, actual import, independent replay output | “The revised result is a portable artifact. A separate implementation can reproduce the arithmetic, and stale or tampered evidence is refused.” |
+| 81–99 | Developer Studio, manifest/graph, SDK example | “Developers can reuse eighteen operations through the same versioned Core, with typed contracts and an executable quickstart. The browser hosts the portable agent network.” |
+| 99–113 | Return to corrected result, concise conclusion | “Deterministic computation needs no model key. SUTRA turns conclusions into knowledge that can be inspected, corrected and replayed.” |
+
+**Conformance footage requirement:** If genuine model-agent execution is qualified, allocate 10–15 seconds to showing the actual browser network, internal delegation and site action; shorten other shots to stay under two minutes. Do not depict a fixture as a live LLM response. If conformance remains unresolved, do not label this recording a qualified submission.
+
+**Recording setup:** 1920×1080 capture, 100% browser zoom, readable UI, close credentials/accounts/notifications, no unrelated trademarks or copyrighted audio. Use a silent background, consistent crop, simple cuts, spoken English and optional accurate captions. Verify playback and duration after export; publicly upload to YouTube only after approval. Do not record a real key.
+
+### Screenshot selection
+
+Use 4–5 clean frames from the actual public release. The new rehearsal retains aggregate, correction preview, approved child and import replay screenshots; capture a fifth Developer Studio/SDK screenshot manually. Avoid stitched or altered UI, invented figures, credentials, and unqualified local fixture labeling. Suggested captions:
+
+1. **A meaningful question, not just an answer** — initial synthetic support comparison.
+2. **Evidence crosses origins only with consent** — exact source and pending correction.
+3. **The conclusion changes; the original survives** — adjusted decline and preserved baseline.
+4. **A result another implementation can replay** — actual imported proof.
+5. **One Core, many consumers** — developer-facing contract and runnable SDK.
+
+## 6. Judging evidence, not predicted scores
+
+| Criterion | Main claim | Strongest evidence | Limitation |
+| --- | --- | --- | --- |
+| Technological implementation (25%) | Portable agent publication + exact conditional computation + approved revision | Actual graph loading/site action, separate origins, strict data contracts, independent graph replay, security/adverse tests | Genuine live-model network execution and final HTTPS release still separate |
+| Design (25%) | Coherent objective-to-proof journey and safe recovery | 108 first-attempt journeys, reflow and keyboard, zero critical/serious automated axe findings | Moderate/incomplete findings; no human comprehension or full accessibility certification |
+| Potential impact (25%) | Reusable tools for analysts, researchers and developers | 18 operations × 2 consumers, detached SDK, Guide, 30 matched deterministic cases | No independent adoption or real-world productivity result |
+| Quality of idea (25%) | Open web as an exchange of corrigible, replayable observations | Aggregate/standardized reversal, explicit assumption and scope, parent/child receipts | Not universal novelty, source truth or causal proof |
+
+Stage One is pass/fail conformance; Stage Two criteria cannot compensate for failing Stage One. The official rules permit judging solely from submission media; make the main narrative understandable without opening source.
+
+## 7. Evidence ledger (qualified local candidate, not final public release)
+
+Exact `9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1`: [all checks](https://github.com/aprashnasuraj2-dev/videoj/commit/9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1/checks), 16/16 workflows and 28/28 required jobs; raw GitHub API heads, PR #78, run/job IDs and run attempt 1 verified. [Machine-readable CI receipts](evidence/pivot-ci-9bfa608a.json) are a normalized snapshot of retrieved metadata, not a signature. [Browser matrix](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46594791059): 108/108 first attempts, zero serious/critical axe findings, moderate landmark findings/incomplete checks retained. Chromium median/p95 2372/2968ms; Firefox 2231/2945ms; WebKit 3016/3728ms. U01 max first meaningful result 506/1003/989ms respectively. [Workspace job](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46594790975/job/142461132954): 31/31 frozen adverse cases; 18 operations, 36 positive executions, 24 Core adverse and 17 provider/lifecycle cases, four origins, strict TypeScript and five independent Python replay cases. Detached kit 42 files / 510,170 bytes, manifest pin sha256:a2b1d02d2c9420fb99eb8dbefc912a7fe5a92773668a15b2f87fb09f590218e4; tamper refused. Keyless release rehearsal passed with 20 observed browser responses, 3 separate approvals, registered read_workspace, 3 independent graph/report replays; no live-model execution or public deployment. [Ingress](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46594791027/job/142461133025): 93 Workspace files, 16 Guide files, 114 retained component files / 19,690,816 bytes; exact rebuild/restore matched fingerprint 58331404ad7294200b021dce1c76ffbd5f7fa1bde7aa3da9d685fe9e52e63c91. Workspace inventory pin sha256:89dfa1888dc5922a5bf8da6a0b537f55c151925c183bf25c76c159dfcb7f0861. Actual installed/published OCR model matched upstream compressed blob 730a6a59010b9440e38dd85f9fe6b6bf0637e6eb, 2,952,873 bytes, SHA-256 45b4cb346724ac1774f1c36f42f182b887bcdb28ebe63e6fff90ac41f3fcff91. Native linkage and owner rights remain open.
+
+| Evidence | Retained artifact |
+| --- | --- |
+| Exact release fingerprint and build | [Candidate ZIP](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46594791027/artifacts/15461430877) |
+| Core SDK and clean-room results | [SDK and integration](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46594790975/artifacts/15460488560) |
+| Keyless local rehearsal | [Report/screenshots](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46594790975/artifacts/15460463743) |
+| Adverse workspace cases | [31-case evidence](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46594790975/artifacts/15461446138) |
+| Chromium, Firefox, WebKit | [Chromium](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46594791059/artifacts/15460818684) · [Firefox](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46594791059/artifacts/15460443632) · [WebKit](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46594791059/artifacts/15460639305) |
+| Earlier controlled matched evaluation | [30 distinct pairs](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46564384843) |
+
+CI downloads may require GitHub authentication and expire; preserve the exact approved final artifacts locally and publish only rights-cleared public proof/examples and SDK. Do not distribute private Worker bundles, CI tokens, raw source data or private configuration. CI evidence is not a public-facing testing prerequisite.
+
+Verify the normalized CI receipt snapshot offline:
+
+```sh
+node tools/sutra-evaluation/pivot-candidate-ci-cli.mjs 9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1 docs/sutra-v2/evidence/pivot-ci-9bfa608a.json
+```
+
+## 8. Conformance and release handoff
+
+Official [rules](https://cognizant-agenticweb.devpost.com/rules) and [overview](https://cognizant-agenticweb.devpost.com/) rechecked 2026-12-01. The specification at opening is [MVP 0.2 at main e4a8727](https://github.com/cognizant-ai-labs/agentic-web/blob/e4a8727d5c6807233b8976f28494bbdac7bc1c6e/docs/worldwide_agentic_web_mvp_spec.md), committed 2026-11-12 03:57:53 UTC, before 04:00 UTC opening. Exact spec blob 7a09be795cc3eee47f601f1a6bc7dc26d408f7a9 matches earlier pin and the existing upstream record. Current engineering also tests a pinned 0.3 validator. Sections 3/4/6 require portable browser execution and distinguish default inference and BYOK; the optional LLM configuration UI in Devpost does not establish that deterministic computation alone is conformance. The existing manifest contains Otari router metadata; no actual default-model availability, free judge use, or real provider response has been established. No provider keys are used by the automated qualification.
+
+**Release order** (no action authorized by the dossier):
+1. Owner confirms eligibility, rights and third-party terms; complete native-linkage review or choose an explicitly approved rights-cleared distribution. Confirm registration and sponsor conflict/support restrictions.
+2. Resolve actual agent execution/free judging access under the BYOK-only constraint. Use a genuinely authorized and bounded visitor route, or obtain written organizer clarification of what qualifies; do not silently remove or pretend to satisfy requirements.
+3. Freeze exact accepted revision and 16/28 CI receipts. Retrieve retained candidate and SDK. Verify expected fingerprint independently and retain prior production deployment IDs before any deployment. Review public-only artifact set, routes and disabled inference policy. Obtain explicit authorization for both releases.
+4. Publish exact Guide and Workspace artifacts via approved Cloudflare deployment path; inspect response headers, deployment IDs and rollback state; no new DNS or paid services implied. If either site drifts or a required check fails, stop promotion and use the separately approved restoration plan.
+5. From a clean browser run:
+```sh
+node apps/sutra-v2/test/pivot-release-browser.cjs --public /path/to/retained-candidate EXACT_REVISION EXPECTED_FINGERPRINT_SHA256
+```
+   This verifies observed public bytes and performs a deterministic browser rehearsal. It is not a real model execution test. Retain the report and actual UI exports/screenshots, then verify live conformance separately. Never use local-only receipts as public proof.
+6. Publish rights-cleared SDK release with checksum, notices and example; test download without a GitHub account if intended as a judge resource. Update all intended links to exact qualified release.
+7. Record and verify entrant-narrated YouTube video; attach actual screenshots, story, testing instructions and evidence links in Devpost draft. Owner approves actual final submission; no automatic submit.
+
+### Final dry-run record (empty until actual evidence)
+
+| Field | Required value | Status |
+| --- | --- | --- |
+| PIV-005 | Owner confirmation + rights review references | Pending |
+| PIV-006 | Exact public HTTPS and actual graph/site interaction, free access decision | Pending |
+| PIV-048 | Exact release revision, both deployment IDs, rollback IDs, complete CI and public qualification | Pending |
+| PIV-049 | Public receipts, reproducible artifacts, stable judge and SDK links | Pending |
+| PIV-050 | Public YouTube URL, duration <120s, entrant narration verified | Pending |
+| PIV-051 | Evidence map updated to exact final release | Draft prepared |
+| PIV-052 | All required Devpost fields, screenshots, rights, final owner approval | Pending |
+
+**Timing:** submission closes 11 January 2027 16:00 UTC / 21:45 Nepal. Judging ends 19 January 2027 01:00 UTC / 06:45 Nepal (18 January 17:00 PST). Recommended internal freeze 7 January, final dry-run 9 January; preserve at least 48 hours for corrections. These are planning choices, not scheduled actions. Keep the tested project freely available through judging end. The overview additionally requests Otari account email and feedback only when actually used; do not fabricate usage or share an account email without owner confirmation.
+
+**No submission clearance:** Owner declaration, native linkage/source obligations, genuine live-model execution or organizer clarification, public release, final recordings and submission remain unresolved. No claim of complete eligibility, public adoption, score or production uptime.

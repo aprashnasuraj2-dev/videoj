@@ -1,0 +1,386 @@
+[
+  {
+    "name": "SUTRA Open Core pivot authority",
+    "id": 46594791025,
+    "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+    "status": "completed",
+    "conclusion": "success",
+    "run_attempt": 1,
+    "jobs": [
+      {
+        "name": "pivot-authority",
+        "id": 142461133419,
+        "run_id": 46594791025,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "name": "Validate SUTRA Open Kit candidate",
+    "id": 46594791293,
+    "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+    "status": "completed",
+    "conclusion": "success",
+    "run_attempt": 1,
+    "jobs": [
+      {
+        "name": "candidate",
+        "id": 142461134085,
+        "run_id": 46594791293,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "name": "Validate SUTRA engineering evaluation",
+    "id": 46594790978,
+    "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+    "status": "completed",
+    "conclusion": "success",
+    "run_attempt": 1,
+    "jobs": [
+      {
+        "name": "freshness",
+        "id": 142461133110,
+        "run_id": 46594790978,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "pivot-observation-validation",
+        "id": 142461133456,
+        "run_id": 46594790978,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "historical-source-regression",
+        "id": 142461133475,
+        "run_id": 46594790978,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "baseline",
+        "id": 142461232771,
+        "run_id": 46594790978,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "name": "Observe exact existing SUTRA production (read-only)",
+    "id": 46594791174,
+    "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+    "status": "completed",
+    "conclusion": "success",
+    "run_attempt": 1,
+    "jobs": [
+      {
+        "name": "public-readonly",
+        "id": 142461133654,
+        "run_id": 46594791174,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "name": "Validate SUTRA semantic acceptance",
+    "id": 46594791071,
+    "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+    "status": "completed",
+    "conclusion": "success",
+    "run_attempt": 1,
+    "jobs": [
+      {
+        "name": "semantic",
+        "id": 142461134030,
+        "run_id": 46594791071,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "name": "Validate SUTRA progress register",
+    "id": 46594791157,
+    "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+    "status": "completed",
+    "conclusion": "success",
+    "run_attempt": 1,
+    "jobs": [
+      {
+        "name": "register",
+        "id": 142461134358,
+        "run_id": 46594791157,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "name": "Validate SUTRA publisher starter",
+    "id": 46594791197,
+    "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+    "status": "completed",
+    "conclusion": "success",
+    "run_attempt": 1,
+    "jobs": [
+      {
+        "name": "standalone",
+        "id": 142461133848,
+        "run_id": 46594791197,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "name": "Validate SUTRA neutral consumer",
+    "id": 46594791105,
+    "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+    "status": "completed",
+    "conclusion": "success",
+    "run_attempt": 1,
+    "jobs": [
+      {
+        "name": "neutral",
+        "id": 142461133853,
+        "run_id": 46594791105,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "name": "Classify SUTRA verification impact",
+    "id": 46594791076,
+    "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+    "status": "completed",
+    "conclusion": "success",
+    "run_attempt": 1,
+    "jobs": [
+      {
+        "name": "impact",
+        "id": 142461133090,
+        "run_id": 46594791076,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "name": "Validate SUTRA operator model approval browser",
+    "id": 46594791121,
+    "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+    "status": "completed",
+    "conclusion": "success",
+    "run_attempt": 1,
+    "jobs": [
+      {
+        "name": "operator-browser",
+        "id": 142461133806,
+        "run_id": 46594791121,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "name": "Validate SUTRA Cloudflare ingress",
+    "id": 46594791027,
+    "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+    "status": "completed",
+    "conclusion": "success",
+    "run_attempt": 1,
+    "jobs": [
+      {
+        "name": "ingress",
+        "id": 142461133025,
+        "run_id": 46594791027,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "pages-root-build",
+        "id": 142461133333,
+        "run_id": 46594791027,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "name": "Validate SUTRA learner shell",
+    "id": 46594791147,
+    "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+    "status": "completed",
+    "conclusion": "success",
+    "run_attempt": 1,
+    "jobs": [
+      {
+        "name": "shell",
+        "id": 142461133636,
+        "run_id": 46594791147,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "name": "SUTRA autonomous research",
+    "id": 46594791083,
+    "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+    "status": "completed",
+    "conclusion": "success",
+    "run_attempt": 1,
+    "jobs": [
+      {
+        "name": "obscura-production",
+        "id": 142461133584,
+        "run_id": 46594791083,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "research",
+        "id": 142461133810,
+        "run_id": 46594791083,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "postgres",
+        "id": 142461133975,
+        "run_id": 46594791083,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "pdf-sandbox",
+        "id": 142461134009,
+        "run_id": 46594791083,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "name": "Validate SUTRA browser compatibility matrix",
+    "id": 46594791059,
+    "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+    "status": "completed",
+    "conclusion": "success",
+    "run_attempt": 1,
+    "jobs": [
+      {
+        "name": "freshness",
+        "id": 142461133262,
+        "run_id": 46594791059,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "browser (firefox)",
+        "id": 142461245351,
+        "run_id": 46594791059,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "browser (chromium)",
+        "id": 142461245522,
+        "run_id": 46594791059,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "browser (webkit)",
+        "id": 142461245536,
+        "run_id": 46594791059,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "name": "Validate SUTRA workspace browser",
+    "id": 46594790975,
+    "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+    "status": "completed",
+    "conclusion": "success",
+    "run_attempt": 1,
+    "jobs": [
+      {
+        "name": "workspace-browser",
+        "id": 142461132954,
+        "run_id": 46594790975,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "name": "Validate SUTRA knowledge kernel",
+    "id": 46594791023,
+    "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+    "status": "completed",
+    "conclusion": "success",
+    "run_attempt": 1,
+    "jobs": [
+      {
+        "name": "browser",
+        "id": 142461133349,
+        "run_id": 46594791023,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "dependency-audit",
+        "id": 142461133613,
+        "run_id": 46594791023,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "knowledge",
+        "id": 142461133701,
+        "run_id": 46594791023,
+        "head_sha": "9bfa608aa36dfbf77d676db4f6a3d61a0899f6e1",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  }
+]
