@@ -47,7 +47,7 @@ jobs:
       - run: node packages/sutra-runtime/verify-vendor.mjs
       - run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
       - name: Verify zero-server consented public discovery and read in Chromium
-        run: node apps/sutra-v2/test/browser-public-web.cjs
+        run: node apps/sutra-v2/test/maturity-adverse-contract.cjs browser-public-web
       - name: Verify actual public HTTPS source acquisition and explicit reviewed admission
         run: node apps/sutra-v2/test/public-source-admission.cjs
       - name: Retain public source admission evidence
@@ -66,13 +66,13 @@ jobs:
       - name: Verify cross-site public knowledge challenge and revision operations in Chromium
         run: node apps/sutra-v2/test/public-knowledge-actions.cjs
       - name: Verify model connection approvals, quota failure and independent deterministic fallback
-        run: node apps/sutra-v2/test/model-connection-browser.cjs
+        run: node apps/sutra-v2/test/maturity-adverse-contract.cjs model-connection-browser
       - name: Verify fresh manifest and graph consent in browser agent UI
         run: node apps/sutra-v2/test/peer-consent-browser.cjs
       - name: Verify real lazy local OCR image to reviewed question and evidence in Chromium
         run: node apps/sutra-v2/test/ocr-browser.cjs
       - name: Verify pinned service-worker cache and release switching in Chromium
-        run: node apps/sutra-v2/test/release-switch-browser.cjs
+        run: node apps/sutra-v2/test/maturity-adverse-contract.cjs release-switch-browser
       - name: Retain service-worker lifecycle receipt
         if: always()
         uses: actions/upload-artifact@v4
@@ -81,7 +81,7 @@ jobs:
           path: apps/sutra-v2/test-output/release-switch.json
           if-no-files-found: warn
       - name: Verify mobile emulation, offline OCR asset reuse, cancellation and image replacement
-        run: node apps/sutra-v2/test/ocr-offline-mobile.cjs
+        run: node apps/sutra-v2/test/maturity-adverse-contract.cjs ocr-offline-mobile
       - name: Preserve mobile and offline OCR acceptance record
         if: always()
         uses: actions/upload-artifact@v4
@@ -100,11 +100,11 @@ jobs:
           if-no-files-found: warn
       - run: node --test apps/sutra-v2/test/demo-guide.test.mjs
       - name: Verify actual offline history capability and recovery boundary
-        run: node apps/sutra-v2/test/durable-recovery.cjs
+        run: node apps/sutra-v2/test/maturity-adverse-contract.cjs durable-recovery
       - name: Verify neutral-origin action bridge discovery and public read
         run: node apps/sutra-v2/test/action-bridge-browser.cjs
       - name: Execute complete browser journey including draft recovery
-        run: node apps/sutra-v2/test/browser.cjs
+        run: node apps/sutra-v2/test/maturity-adverse-contract.cjs browser
       - name: Independently replay actual browser downloads in isolated Python
         shell: bash
         run: |
@@ -152,7 +152,7 @@ jobs:
           node apps/sutra-v2/test/research-revision.cjs --mobile
       - name: Exercise actual document injection and cross-peer private isolation
         run: |
-          node apps/sutra-v2/test/poisoned-document.cjs
+          node apps/sutra-v2/test/maturity-adverse-contract.cjs poisoned-document
           node apps/sutra-v2/test/cross-peer-isolation.cjs
       - name: Preserve integrated document and peer adversarial evidence
         if: always()
@@ -221,5 +221,14 @@ jobs:
           path: apps/sutra-v2/test-output/workspace-performance.json
           if-no-files-found: error
           retention-days: 30
+      - name: Verify frozen 31-case adverse integration evidence
+        run: node apps/sutra-v2/test/maturity-adverse-contract.cjs --verify
+      - name: Retain first-attempt adverse integration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-product-maturity-adverse
+          path: apps/sutra-v2/test-output/maturity-adverse/
+          if-no-files-found: error
       - name: Scope boundary
         run: echo 'Actual browser and isolated independent fixed-capsule replay; broader integration formal gates remain required.'

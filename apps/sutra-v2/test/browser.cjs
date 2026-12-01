@@ -1988,6 +1988,6 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   console.log('PASS: consent-denied zero traffic, actual two-origin data-only scripted adviser, cheaper local policy 6→2, redundant and forged peers, exact standardized reversal, transfer, actual export.');
   await page.screenshot({path:path.join(output,'workspace.png'),fullPage:true});
   fs.writeFileSync(path.join(output,'browser-report.json'),JSON.stringify(exported,null,2));
-  console.log('PASS: built browser workspace, 360px keyboard baseline, revision 5/11, two method comparison, pinned two-agent scripted proposal, forged verdict refused, report replay/tamper, exported actual bytes, zero external requests; frontier policy and impossibility witness; no retired media interface.');
+  console.log('MATURITY_ADVERSE_CASES '+JSON.stringify(["missing_input","tampered_capsule","withdrawn_binding"]));console.log('PASS: built browser workspace, 360px keyboard baseline, revision 5/11, two method comparison, pinned two-agent scripted proposal, forged verdict refused, report replay/tamper, exported actual bytes, zero external requests; frontier policy and impossibility witness; no retired media interface.');
  }finally{await browser?.close();for(const dir of cleanupDirs)fs.rmSync(dir,{recursive:true,force:true});await Promise.all([new Promise(resolve=>server.close(resolve)),new Promise(resolve=>peer.close(resolve))]);}
 })().catch(e=>{console.error(e);process.exitCode=1;});

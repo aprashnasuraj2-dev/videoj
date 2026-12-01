@@ -129,7 +129,7 @@ async function initPage(browser,origin,{mobile=false,sw=false}={}){
   report.externalRequests=0;
   const out=path.resolve(__dirname,'../test-output');fs.mkdirSync(out,{recursive:true});
   fs.writeFileSync(path.join(out,'ocr-mobile-offline.json'),JSON.stringify(report,null,2)+'\n');
-  console.log('OCR_MOBILE_OFFLINE '+JSON.stringify(report));
+  console.log('MATURITY_ADVERSE_CASES '+JSON.stringify(["offline_ocr","cancel_ocr","replaced_image"]));console.log('OCR_MOBILE_OFFLINE '+JSON.stringify(report));
  }finally{
   await browser.close();await new Promise(r=>httpServer.close(r));
  }

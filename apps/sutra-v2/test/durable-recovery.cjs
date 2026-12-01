@@ -68,7 +68,7 @@ const assert=require('node:assert/strict'),{execFileSync}=require('node:child_pr
   assert.equal(await page.evaluate(()=>typeof window.sutraHistoryHost),'undefined');
   assert.deepEqual(await page.evaluate(p=>window.__sutraSavedHistory('read_snapshot',{expectedHistoryPin:p}),saved.digest),{ok:false,error:'HISTORY_HOST_ORIGIN'});
   assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
-  console.log('PASS actual offline history binding: explicit adoption/undo, draft retention, independent replay, rollback/corruption and malformed/origin refusal; no external contact.');
+  console.log('MATURITY_ADVERSE_CASES '+JSON.stringify(["history_rollback","history_corruption","history_oversize","history_origin","history_unsupported_delete"]));console.log('PASS actual offline history binding: explicit adoption/undo, draft retention, independent replay, rollback/corruption and malformed/origin refusal; no external contact.');
  }finally{await browser?.close();await fs.rm(directory,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;});
 function pin(snapshot){return snapshot.digest;}
