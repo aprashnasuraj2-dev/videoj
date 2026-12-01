@@ -1,0 +1,116 @@
+name: SUTRA exact production desktop demo
+on:
+  push:
+    branches: [qualification/pivot-public-85b8c56b-desktop-recording]
+    paths: ['.github/workflows/sutra-pivot-public-desktop.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recording:
+    if: github.event.before == '85b8c56b9651db81eeff620e7f482762a043fbd4' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '85b8c56b9651db81eeff620e7f482762a043fbd4'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: sutra-retained-candidate
+          run-id: 46599051147
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/qualified-candidate
+      - uses: actions/download-artifact@v4
+        with:
+          name: sutra-pivot-live-openrouter-nemotron-once
+          run-id: 46617292253
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/live-receipt
+      - name: Verify source and public prerequisites
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/qualified-candidate"
+          test "$(git rev-parse HEAD)" = '85b8c56b9651db81eeff620e7f482762a043fbd4'
+          test "$(cat "$d/fingerprint.sha256")" = '0283fad6c1dbe538e646a3ffe69ca3506e650a684a065810a5e5ad2ff152b181'
+          node deploy/sutra-pages/candidate-fingerprint.mjs verify '85b8c56b9651db81eeff620e7f482762a043fbd4' "$d/fingerprint.json" "$d/fingerprint.sha256" "$d/pages" "$d/guide" "$d/worker" "$d/functions.mjs" "$d/policy.jsonc"
+          npm ci --prefix apps/sutra-v2
+          node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends ffmpeg xvfb xdotool
+          node apps/sutra-v2/test/pivot-release-browser.cjs --public "$d" '85b8c56b9651db81eeff620e7f482762a043fbd4' '0283fad6c1dbe538e646a3ffe69ca3506e650a684a065810a5e5ad2ff152b181'
+      - name: Record real browser desktop with physical cursor
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/sutra-desktop"
+          cat > apps/sutra-v2/test/pivot-desktop-record.cjs <<'NODE'
+          const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto'),{spawn,execFileSync}=require('node:child_process');
+          const {chromium}=require('playwright');
+          const root=process.env.RUNNER_TEMP,out=path.join(root,'sutra-desktop'),d=path.join(root,'qualified-candidate');
+          const origin='https://sutra-c70.pages.dev',peer='https://sutra-guide-hul.pages.dev',rev='85b8c56b9651db81eeff620e7f482762a043fbd4';
+          const inventory=JSON.parse(fs.readFileSync(path.join(d,'fingerprint.json')));
+          const allowed=new Map([[origin,new Set(inventory.entries.filter(x=>x.component==='pages').map(x=>'/'+x.path))],[peer,new Set(inventory.entries.filter(x=>x.component==='guide').map(x=>'/'+x.path))]]);
+          for(const s of allowed.values())s.add('/');
+          const sleep=ms=>new Promise(r=>setTimeout(r,ms)),sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+          const receipt=JSON.parse(fs.readFileSync(path.join(root,'live-receipt','sutra-pivot-live-receipt.json')));
+          assert.equal(receipt.revision,rev);assert.equal(receipt.status,'passed');assert.equal(receipt.completedRoles.length,6);assert.equal(receipt.attemptedPosts,11);
+          const log={schema:'sutra-desktop-capture/v1',revision:rev,status:'failed',origins:[origin,peer],shots:[],contacts:[],errors:[],blocked:[],events:[],recording:'X11 desktop capture with real X cursor, browser chrome, native public requests; retained live evidence separately labeled',liveInferenceDuringRecording:false};
+          (async()=>{let b,c,p,ff,finish,start,mouse={x:960,y:500};
+          const now=()=>Date.now()-start,hold=async t=>{if(now()<t*1000)await sleep(t*1000-now());};
+          const mark=(name)=>log.events.push({name,ms:now()});
+          try{
+            b=await chromium.launch({headless:false,args:['--window-position=0,0','--window-size=1920,1080','--start-maximized','--disable-infobars','--no-first-run']});
+            c=await b.newContext({viewport:null,serviceWorkers:'block',acceptDownloads:true});
+            p=await c.newPage();p.setDefaultTimeout(12000);
+            await c.route('**/*',async route=>{const r=route.request(),u=new URL(r.url()),h=await r.allHeaders();if(r.method()!=='GET'||!allowed.get(u.origin)?.has(u.pathname)||u.search||r.redirectedFrom()||h.authorization||h.cookie||u.origin===peer&&h.referer){log.blocked.push(u.origin+u.pathname);return route.abort();}if(u.origin===peer)log.contacts.push(u.pathname);return route.continue();});
+            p.on('pageerror',()=>log.errors.push('pageerror'));
+            // A headed top-level Chromium window, not Playwright viewport video.
+            const window=execFileSync('xdotool',['search','--onlyvisible','--class','chromium'],{encoding:'utf8'}).trim().split('\n').pop();
+            execFileSync('xdotool',['windowmove',window,'0','0']);execFileSync('xdotool',['windowsize',window,'1920','1080']);execFileSync('xdotool',['windowfocus',window]);
+            await sleep(500);
+            const pos=async(x,y)=>{for(let i=1;i<=24;i++){let t=i/24,k=t*t*(3-2*t);execFileSync('xdotool',['mousemove',String(Math.round(mouse.x+(x-mouse.x)*k)),String(Math.round(mouse.y+(y-mouse.y)*k))]);await sleep(14);}mouse={x,y};};
+            const move=async el=>{await el.scrollIntoViewIfNeeded();const bb=await el.boundingBox();assert.ok(bb);const off=await p.evaluate(()=>({x:window.screenX+Math.max(0,(window.outerWidth-window.innerWidth)/2),y:window.screenY+Math.max(0,window.outerHeight-window.innerHeight)}));await pos(Math.round(off.x+bb.x+bb.width/2),Math.round(off.y+bb.y+bb.height/2));await sleep(250);};
+            // Actual browser clicks on the visible DOM; X cursor follows the same target.
+            const click=async sel=>{const el=p.locator(sel);await move(el);await el.click();};
+            const shot=async(name,sel)=>{if(sel)await p.locator(sel).scrollIntoViewIfNeeded();let f=path.join(out,name+'.png');await p.screenshot({path:f});log.shots.push({name,ms:now(),sha256:sha(fs.readFileSync(f))});};
+            const expect=async(sel,s)=>p.waitForFunction(([a,b])=>document.querySelector(a)?.textContent.includes(b),[sel,s]);
+            const raw=path.join(out,'ORIGINAL_PUBLIC_BROWSER_RECORDING.mp4');
+            ff=spawn('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','x11grab','-draw_mouse','1','-framerate','30','-video_size','1920x1080','-i',process.env.DISPLAY+'+0,0','-f','lavfi','-i','anullsrc=channel_layout=stereo:sample_rate=48000','-t','113','-c:v','libx264','-preset','ultrafast','-crf','22','-pix_fmt','yuv420p','-c:a','aac','-b:a','96k','-movflags','+faststart',raw],{stdio:['ignore','ignore','inherit']});
+            finish=new Promise((resolve,reject)=>{ff.on('error',reject);ff.on('exit',code=>code===0?resolve():reject(Error('FFMPEG '+code)));});finish.catch(()=>{});
+            start=Date.now();await p.goto(origin+'/',{waitUntil:'load'});await p.locator('#pivot-journey').waitFor();mark('public landing');await shot('01-home');await hold(8);
+            await click('#pivot-journey-start');await expect('#pivot-journey-result','10.83');mark('aggregate +10.83');await shot('02-aggregate','#pivot-journey-result');await hold(21);
+            await click('#pivot-provider > summary');let el=p.locator('#pivot-provider-url');await move(el);await el.fill(peer+'/agents/agent-manifest.json');await shot('03-guide-url','#pivot-provider-url');
+            p.once('dialog',async x=>{await sleep(900);await x.dismiss();});await click('#pivot-provider-inspect');await expect('#pivot-provider-status','refused');assert.equal(log.contacts.length,0);mark('denied, zero contacts');await shot('04-denied','#pivot-provider-status');await hold(34);
+            let approvals=0;const approve=async x=>{approvals++;await sleep(1050);await x.accept();};p.on('dialog',approve);
+            await click('#pivot-provider-inspect');await expect('#pivot-provider-status','Compatible provider inspected');await shot('05-inspected','#pivot-provider-status');await hold(42);
+            await click('#pivot-provider-fetch');await expect('#pivot-provider-status','correction preview ready');assert.equal(approvals,3);assert.ok(await p.locator('#pivot-provider-adopt').isDisabled());mark('correction preview; original retained');await shot('06-preview','#pivot-provider-status');await hold(54);
+            await click('#pivot-provider-approve');await click('#pivot-provider-adopt');await expect('#pivot-provider-status','Approved child capsule retained');p.off('dialog',approve);mark('adopted child');await shot('07-adopted','#pivot-provider-status');await shot('08-result','#pivot-journey-result');await hold(66);
+            const [download]=await Promise.all([p.waitForEvent('download'),click('#pivot-journey-download')]);const bytes=fs.readFileSync(await download.path());fs.writeFileSync(path.join(out,'actual-exported-proof.json'),bytes);await p.locator('#pivot-journey-import').setInputFiles({name:'proof.json',mimeType:'application/json',buffer:bytes});await click('#pivot-journey-import-verify');await expect('#pivot-journey-import-status','replay matched');mark('actual exported proof imported and replayed');await shot('09-replay','#pivot-journey-import-status');await hold(80);
+            await p.goto(peer+'/',{waitUntil:'load'});mark('Guide publisher');await shot('10-guide');await hold(87);
+            await p.goto(origin+'/agents/sutra.network.json',{waitUntil:'load'});mark('canonical published agent network');await shot('11-graph');await hold(92);
+            // Display a read-only local evidence extract, explicitly not live execution.
+            const safe={revision:receipt.revision,provider:receipt.provider,model:receipt.model,mode:receipt.mode,completedRoles:receipt.completedRoles,attemptedPosts:receipt.attemptedPosts,providerHttpStatuses:receipt.providerHttpStatuses,siteToolResultMessages:receipt.siteToolResultMessages,unexpectedContacts:receipt.unexpectedContacts,qualification:receipt.qualification};
+            const escape=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+            const html='<!doctype html><meta charset=utf-8><title>Retained genuine execution receipt - not live</title><style>body{font:24px system-ui;background:#101711;color:#e6efe5;padding:45px}h1{font-size:36px}pre{white-space:pre-wrap;font:22px monospace}small{color:#b9c5ba}</style><h1>Retained genuine six-role execution</h1><p>Not a new live run. GitHub Actions run 46617292253, exact retained candidate.</p><pre>'+escape(JSON.stringify(safe,null,2))+'</pre>';
+            await p.goto('data:text/html;charset=utf-8,'+encodeURIComponent(html));mark('retained genuine receipt');await shot('12-retained-live-receipt');await hold(103);
+            await p.goto(origin+'/sutra-core-contract.json',{waitUntil:'load'});mark('public Core contract');await shot('13-core-contract');await hold(112);
+            assert.equal(log.errors.length,0);assert.equal(log.blocked.length,0);assert.equal(approvals,3);assert.ok(now()<114000);log.approvals=approvals;await finish;
+            const final=path.join(out,'SUTRA_FINAL_DEMO_NARRATION_READY.mp4');fs.copyFileSync(raw,final);
+            const probe=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',final],{encoding:'utf8'}));const v=probe.streams.find(x=>x.codec_type==='video'),a=probe.streams.find(x=>x.codec_type==='audio');assert.equal(v.width,1920);assert.equal(v.height,1080);assert.equal(v.codec_name,'h264');assert.ok(a);assert.ok(Number(probe.format.duration)>=108&&Number(probe.format.duration)<120);fs.writeFileSync(path.join(out,'VIDEO_VALIDATION.json'),JSON.stringify(probe,null,2));log.status='passed';
+          }catch(e){log.failure=String(e.message).slice(0,400);process.exitCode=1;if(ff&&ff.exitCode===null){ff.kill('SIGINT');await finish?.catch(()=>{});}}
+          finally{await c?.close();await b?.close();fs.writeFileSync(path.join(out,'capture.json'),JSON.stringify(log,null,2));console.log('DESKTOP_CAPTURE '+JSON.stringify(log));}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          NODE
+          xvfb-run -a --server-args="-screen 0 1920x1080x24 -ac" node apps/sutra-v2/test/pivot-desktop-record.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sutra-public-desktop-recording
+          path: |
+            ${{ runner.temp }}/sutra-desktop
+            apps/sutra-v2/test-output/pivot-release-preflight/public
+          retention-days: 30
