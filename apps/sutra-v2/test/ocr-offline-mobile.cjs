@@ -58,7 +58,7 @@ async function initPage(browser,origin,{mobile=false,sw=false}={}){
     const bounds=await page.locator('.orb-ocr').boundingBox();
     assert.ok(bounds&&bounds.x>=-1&&bounds.x+bounds.width<=392,'OCR control exceeds mobile width');
     report.mobileEmulation=true;
-    assert.equal(await page.evaluate(async()=>{const cache=await caches.open('sutra-orbit-static-v2');return (await cache.keys()).filter(k=>k.url.includes('ocr-assets/')).length;}),0,'OCR assets unexpectedly prefetched');
+    assert.equal(await page.evaluate(async()=>{const keys=(await caches.keys()).filter(k=>k.startsWith('sutra-orbit-static-v3:'));if(keys.length!==1)throw Error('Expected one pinned worker cache');const cache=await caches.open(keys[0]);return (await cache.keys()).filter(k=>k.url.includes('ocr-assets/')).length;}),0,'OCR assets unexpectedly prefetched');
     await page.locator('#orb-ocr-file').setInputFiles({name:'mobile.png',mimeType:'image/png',buffer:await png(page,'SUTRA OCR 123')});
     const first=await state(page);
     assert.equal(first.state,'completed',first.message);
@@ -66,7 +66,7 @@ async function initPage(browser,origin,{mobile=false,sw=false}={}){
     assert.equal(await page.locator('#review-staged').textContent(),'1 staged source(s) · 0 reviewed binding(s)');
     const firstText=await page.locator('#review-select-text').inputValue();
     assert.match(firstText,/SUTRA|OCR|123/i);
-    const saved=await page.evaluate(async()=>{const cache=await caches.open('sutra-orbit-static-v2');return (await cache.keys()).map(k=>new URL(k.url).pathname);});
+    const saved=await page.evaluate(async()=>{const keys=(await caches.keys()).filter(k=>k.startsWith('sutra-orbit-static-v3:'));if(keys.length!==1)throw Error('Expected one pinned worker cache');const cache=await caches.open(keys[0]);return (await cache.keys()).map(k=>new URL(k.url).pathname);});
     assert.ok(saved.some(x=>x.endsWith('/ocr-assets/v1/worker.min.js')),'OCR worker missing from opt-in offline cache');
     assert.ok(saved.some(x=>x.endsWith('/ocr-assets/v1/lang/eng.traineddata.gz')),'English model missing from offline cache');
     assert.ok(saved.some(x=>x.includes('/ocr-assets/v1/core/')&&x.endsWith('.wasm.js')),'OCR WASM loader not cached');

@@ -16,6 +16,9 @@ export function assertV2StaticHeaders(headers){
  const cors=[];
  for(const block of headers.trim().split(/\r?\n\r?\n/)){const [path,...lines]=block.split(/\r?\n/);for(const line of lines){if(/^\s*Access-Control-/i.test(line)){if(line.trim()!=='Access-Control-Allow-Origin: *')throw Error('Unexpected static CORS field');cors.push(path);}}}
  if(JSON.stringify(cors.sort())!==JSON.stringify(['/.well-known/sutra-knowledge.json','/agents/.well-known/nsdeploy-agent.json','/agents/.well-known/nsdeploy.json','/agents/agent-manifest.json','/agents/agent-mcp.json','/agents/investigation.network.json','/agents/links.json','/agents/peer-investigation.network.json','/agents/reviewed-investigation.network.json','/agents/sutra.network.json','/assets/*','/knowledge/*','/runtime.js','/knowledge-runtime.js','/sutra-core-contract.json','/knowledge-runtime.d.ts'].sort()))throw Error('V2 CORS must be limited to public graph artifacts');
+ const blocks=new Map(headers.trim().split(/\r?\n\r?\n/).map(block=>{const [path,...lines]=block.split(/\r?\n/);return [path,lines];}));
+ for(const path of ['/','/index.html','/offline.html','/support-lattice.wasm','/runtime.js','/knowledge-runtime.js','/sutra-core-contract.json'])if(!blocks.get(path)?.includes('  Cache-Control: public, max-age=0, must-revalidate'))throw Error('Mutable release entry must revalidate: '+path);
+ for(const path of ['/orbit-sw.js','/build-info.json','/release-inventory.json'])if(!blocks.get(path)?.includes('  Cache-Control: no-store'))throw Error('Mutable release metadata must not cache: '+path);
  const bridge=headers.trim().split(/\r?\n\r?\n/).find(block=>block.startsWith('/agents/bridge/*\n'));
  if(!bridge)throw Error('Missing bridge header exception');
  const bridgeLines=bridge.split(/\r?\n/);

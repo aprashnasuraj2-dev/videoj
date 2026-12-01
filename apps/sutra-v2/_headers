@@ -77,7 +77,25 @@
 /media/*
   Cache-Control: public, max-age=0, must-revalidate
 
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
 /index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/orbit-sw.js
+  Cache-Control: no-store
+
+/offline.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/build-info.json
+  Cache-Control: no-store
+
+/release-inventory.json
+  Cache-Control: no-store
+
+/support-lattice.wasm
   Cache-Control: public, max-age=0, must-revalidate
 
 /guides/release/*

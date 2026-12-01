@@ -52,6 +52,15 @@ jobs:
         run: node apps/sutra-v2/test/peer-consent-browser.cjs
       - name: Verify real lazy local OCR image to reviewed question and evidence in Chromium
         run: node apps/sutra-v2/test/ocr-browser.cjs
+      - name: Verify pinned service-worker cache and release switching in Chromium
+        run: node apps/sutra-v2/test/release-switch-browser.cjs
+      - name: Retain service-worker lifecycle receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-release-switch
+          path: apps/sutra-v2/test-output/release-switch.json
+          if-no-files-found: warn
       - name: Verify mobile emulation, offline OCR asset reuse, cancellation and image replacement
         run: node apps/sutra-v2/test/ocr-offline-mobile.cjs
       - name: Preserve mobile and offline OCR acceptance record

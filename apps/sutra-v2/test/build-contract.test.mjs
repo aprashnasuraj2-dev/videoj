@@ -95,7 +95,7 @@ test('lazy local OCR assets are pinned to installed npm packages with self-only 
  const headers=await readFile(resolve(app,'dist/_headers'),'utf8');
  assert.match(headers,/\/ocr-assets\/v1\/\*/);assert.equal(rootStaticPolicy(headers),V2_STATIC_CSP);
  const sw=await readFile(resolve(app,'dist/orbit-sw.js'),'utf8');
- assert.match(sw,/ocr-assets/);assert.match(sw,/eng\\.traineddata/);
+ assert.match(sw,/ocr-assets/);assert.match(sw,/eng\.traineddata/);
  assert.doesNotMatch(sw,/cache\.put\(.*(?:image|ocrText|investigation|api)/i);
 });
 
@@ -251,4 +251,17 @@ test('standalone consumer executes actual generated Core SDK with no flagship UI
  const script=resolve(app,'../../tools/sutra-neutral-consumer/core-sdk.mjs'),entry=resolve(app,'dist/knowledge-runtime.js');
  const p=spawnSync(process.execPath,[script,entry],{encoding:'utf8',timeout:30000,maxBuffer:1048576});assert.equal(p.status,0,p.stderr||String(p.error));
  const r=JSON.parse(p.stdout);assert.equal(r.operations,18);assert.equal(r.original,'constraint_refuted');assert.equal(r.revised,'constraint_satisfied');assert.deepEqual(r.unaffected,['threshold']);assert.equal(r.authority,'NONE');
+});
+
+test('offline worker has a closed byte-pinned allowlist and mutable metadata cache policy',async()=>{
+ const dist=resolve(app,'dist'),sw=await readFile(resolve(dist,'orbit-sw.js'),'utf8'),match=sw.match(/^const RELEASE=(.+); \/\/ BUILD_OFFLINE_PIN$/m);assert.ok(match);
+ const p=JSON.parse(match[1]),info=JSON.parse(await readFile(resolve(dist,'build-info.json'),'utf8')),inv=JSON.parse(await readFile(resolve(dist,'release-inventory.json'),'utf8'));
+ assert.equal(p.sourceCommit,info.sourceCommit);assert.equal('sha256:'+sha(Buffer.from(JSON.stringify({sourceCommit:p.sourceCommit,files:p.files}))),info.offlineCache.pin);
+ assert.equal(p.pin,info.offlineCache.pin.slice(7));assert.equal(Object.keys(p.files).length,info.offlineCache.files);
+ for(const [path,entry] of Object.entries(p.files)){
+  assert.ok(path==='offline.html'||path.startsWith('assets/')||path.startsWith('ocr-assets/v1/'),path);
+  const bytes=await readFile(resolve(dist,path));assert.deepEqual(entry,{bytes:bytes.length,sha256:sha(bytes)});assert.equal(inv.files.find(x=>x.path===path).sha256,'sha256:'+entry.sha256);
+ }
+ for(const forbidden of ['index.html','runtime.js','knowledge-runtime.js','build-info.json','release-inventory.json','agents/agent-manifest.json','api/status'])assert.equal(Object.hasOwn(p.files,forbidden),false);
+ const headers=await readFile(resolve(dist,'_headers'),'utf8');assert.throws(()=>assertV2StaticHeaders(headers.replace('/orbit-sw.js\n  Cache-Control: no-store','/orbit-sw.js\n  Cache-Control: public, max-age=31536000, immutable')));
 });

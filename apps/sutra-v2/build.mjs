@@ -36,16 +36,20 @@ const gitValue=args=>{const r=spawnSync('git',args,{cwd:root,encoding:'utf8'});r
 const checkedOutCommit=gitValue(['rev-parse','HEAD']).trim();
 const sourceCommit=(process.env.CF_PAGES_COMMIT_SHA||checkedOutCommit||process.env.GITHUB_SHA||'').trim();
 if(!/^[a-f0-9]{40}$/.test(sourceCommit))throw Error('Unable to determine exact SUTRA source commit.');
+if(checkedOutCommit&&checkedOutCommit!==sourceCommit)throw Error('SUTRA source commit disagrees with checkout.');
 const buildEpoch=String(process.env.SOURCE_DATE_EPOCH||gitValue(['show','-s','--format=%ct',checkedOutCommit||'HEAD'])).trim();
 if(!/^\d+$/.test(buildEpoch))throw Error('Unable to determine deterministic SUTRA build timestamp.');
 const runtimeMeta=JSON.parse(await readFile(resolve(root,'packages/sutra-runtime/package.json'),'utf8'));
 const publicManifest=JSON.parse(await readFile(resolve(here,'public/agents/agent-manifest.json'),'utf8'));
+const {pinOfflineCache}=await import('./offline-cache-build.mjs');
+const offlineCache=await pinOfflineCache(dist,sourceCommit);
 const buildInfo={
  schema:'sutra-build-info/v1',
  product:'SUTRA',
  releaseTrack:'v3-ascension',
  releaseId:process.env.SUTRA_RELEASE_ID||('v3-'+sourceCommit.slice(0,12)),
  sourceCommit,
+ offlineCache,
  buildTimestamp:new Date(Number(buildEpoch)*1000).toISOString(),
  timestampSource:process.env.SOURCE_DATE_EPOCH?'SOURCE_DATE_EPOCH':'source-commit-time-fallback',
  runtime:{package:runtimeMeta.name,version:runtimeMeta.version,selfContainedBrowser:publicManifest.deployment?.self_contained_runtime===true},
