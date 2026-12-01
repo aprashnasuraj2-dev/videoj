@@ -41,7 +41,7 @@ The existing build-contract tests independently verify every distributable byte 
 1. Owner approves provider endpoint/model and actual credit/budget terms; enter credentials only in memory in candidate Model Studio. Export separate connection and two-call tool receipts for one healthy provider plus two additional configurations, retaining failures. Run local receipt verifier; external non-intercepted observation and exact account evidence still required.
 2. Qualify PIV-009, then model studio, adaptive runtime and dependent tool execution against that exact provider. Record healthy model latency (PIV-040) and confirmed account limits/terms (PIV-041). Do not treat a 2-call probe as a representative full task benchmark.
 3. Prepare keyless judge route with explicit authorization and bounded reserve; verify actual public candidate only after release approval.
-4. Conduct matched tool-enabled comparison, consented human sessions and outside developer trials under the frozen protocol; no simulated observations.
+4. Conduct the matched tool-enabled computational comparison (PIV-044) and exact-build automated product/integration maturity acceptance (PIV-045/046) under the revised [protocol](PIVOT-OBSERVATION-PROTOCOL.md). No recruitment or simulated human/developer observations; actual public HTTPS qualification remains separate.
 5. Owner confirms eligibility, permissions, distribution rights and free judging-period access. Review actual artifacts/metrics and public release, then record human-narrated demo and final evidence map/dry-run. No automatic release or submission.
 
 No live provider call, plan purchase, deployment, outreach, or submission in this audit.

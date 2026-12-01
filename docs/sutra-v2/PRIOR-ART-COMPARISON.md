@@ -39,3 +39,7 @@ Counterexample: a stable factual lookup or a two-cell calculation does not need 
 - The existing agent-network runtime is reused, not invented. The revised candidate distinguishes direct ordinary execution (maximum 3 calls), complex adaptive execution (10) and explicit full-role conformance (20). Active acquisition is a recommendation/consent boundary, not a claim of a new optimal experiment-design algorithm.
 
 Actual public source acquisition and explicit reviewed bindings were observed in [b2ff37a5 workspace CI](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46550633902/job/142312749115); same-owner synthetic guide evidence and external sponsor documentation do not establish independent adoption or empirical validity. Deterministic performance and replay benchmarks are not a matched strong model/user comparison. PIV-047 cannot close before PIV-044 evidence; no novelty or universal-superiority claim.
+
+### Evidence scope revision — 2026-12-01
+
+The owner replaced mandatory human and external developer trials with PIV-045/046 automated technical maturity. These gates strengthen reproducible product journeys and interoperability but are not evidence of human comprehension, independent adoption or real-world productivity. PIV-044's matched computational comparison remains required; do not claim universal superiority. Historical references to I03/I04/U09 or participant cohorts do not select work.
