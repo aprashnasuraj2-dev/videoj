@@ -100,3 +100,9 @@
 #sutra-orbit .pivot-core-explorer textarea,#sutra-orbit .pivot-core-explorer pre{font:12px ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 #sutra-orbit .pivot-core-explorer pre{max-height:250px;overflow:auto;background:#0d1828;padding:8px}
 #sutra-orbit .pivot-core-explorer button{min-height:44px;color:#e2e8f0;background:#193450;border-color:#526e8c;white-space:normal}
+
+/* Bound intrinsic sizes without clipping overflowing content or hiding controls. */
+#sutra-orbit .pivot-journey,#sutra-orbit .pivot-journey details,#sutra-orbit .pivot-journey fieldset{min-inline-size:0;max-inline-size:100%;box-sizing:border-box;overflow-wrap:anywhere}
+#sutra-orbit .pivot-dev-links>*{min-inline-size:0;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}
+#sutra-orbit .pivot-journey input[type=file]{min-inline-size:0;max-inline-size:100%;font-size:.8rem}
+#sutra-orbit .pivot-journey input[type=file]::file-selector-button{max-inline-size:100%;font:inherit}
