@@ -1,0 +1,65 @@
+name: SUTRA public static CORS diagnostic
+on:
+  push:
+    branches: [qualification/pivot-public-85b8c56b-header-diagnostic]
+    paths: ['.github/workflows/sutra-pivot-public-header.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  health:
+    if: github.event.before == '85b8c56b9651db81eeff620e7f482762a043fbd4' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '85b8c56b9651db81eeff620e7f482762a043fbd4'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: sutra-retained-candidate
+          run-id: 46599051147
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/qualified-candidate
+      - name: Check retained bytes and public static origin isolation
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/qualified-candidate"
+          test "$(git rev-parse HEAD)" = '85b8c56b9651db81eeff620e7f482762a043fbd4'
+          test "$(cat "$dir/fingerprint.sha256")" = '0283fad6c1dbe538e646a3ffe69ca3506e650a684a065810a5e5ad2ff152b181'
+          node deploy/sutra-pages/candidate-fingerprint.mjs verify '85b8c56b9651db81eeff620e7f482762a043fbd4' "$dir/fingerprint.json" "$dir/fingerprint.sha256" "$dir/pages" "$dir/guide" "$dir/worker" "$dir/functions.mjs" "$dir/policy.jsonc"
+          node --input-type=module <<'CHECK'
+          import {observePublic} from './deploy/sutra-pages/check-public.mjs';
+          import {V2_STATIC_CSP,GUIDE_ORIGIN} from './apps/sutra-v2/static-headers.mjs';
+          import {readFileSync,writeFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import assert from 'node:assert/strict';
+          const root=process.env.RUNNER_TEMP,dir=root+'/qualified-candidate',sha=b=>createHash('sha256').update(b).digest('hex');
+          const report={schema:'sutra-public-static-header-diagnostic/v1',revision:'85b8c56b9651db81eeff620e7f482762a043fbd4',status:'failed',authority:'NONE',observedAt:new Date().toISOString()};
+          try{
+            report.original=await observePublic({candidate:dir+'/pages',guide:dir+'/guide'});
+            assert.ok(report.original.checks.filter(x=>x.status==='failed').every(x=>x.name==='canonical public entry and CSP'&&x.reason==='UNEXPECTED_CORS'));
+            const get=async url=>{const r=await fetch(url,{method:'GET',credentials:'omit',redirect:'error',cache:'no-store',headers:{Origin:'https://neutral-check.invalid'},signal:AbortSignal.timeout(10000)});assert.equal(r.status,200);assert.equal(r.url,url);assert.equal(r.redirected,false);const bytes=Buffer.from(await r.arrayBuffer());assert.ok(bytes.length<=1048576);return {r,bytes}};
+            const entry=await get('https://sutra-c70.pages.dev/');
+            const headers=entry.r.headers;
+            report.root={sha256:sha(entry.bytes),cors:headers.get('access-control-allow-origin'),allowCredentials:headers.has('access-control-allow-credentials'),setCookie:headers.has('set-cookie'),csp:headers.get('content-security-policy'),frame:headers.get('x-frame-options'),referrer:headers.get('referrer-policy'),nosniff:headers.get('x-content-type-options')};
+            assert.equal(report.root.sha256,sha(readFileSync(dir+'/pages/index.html')));
+            assert.ok([null,'*'].includes(report.root.cors));assert.equal(report.root.allowCredentials,false);assert.equal(report.root.setCookie,false);
+            assert.equal(report.root.csp,V2_STATIC_CSP.replace("connect-src 'self';","connect-src 'self' "+GUIDE_ORIGIN+";"));assert.equal(report.root.frame,'DENY');assert.equal(report.root.referrer,'no-referrer');assert.equal(report.root.nosniff,'nosniff');
+            const status=await get('https://sutra-c70.pages.dev/api/status');assert.equal(status.r.headers.has('access-control-allow-origin'),false);assert.equal(status.r.headers.has('access-control-allow-credentials'),false);assert.equal(status.r.headers.has('set-cookie'),false);assert.equal(JSON.parse(status.bytes).inference,'disabled');
+            report.router={inference:'disabled',cors:false,credentialCors:false,setCookie:false};
+            report.status='matched_with_public_static_cors_default';report.explanation='Cloudflare Pages documents wildcard CORS on static asset responses. Scope exception only for byte-identical public index HTML, without credentials or cookies, with exact CSP, frame denial, referrer policy and no sniff. Private router remains no CORS and inference disabled. Original strict diagnostic retained.';
+          }catch(e){report.failure=String(e?.message??e).slice(0,300);process.exitCode=1;}
+          finally{writeFileSync(root+'/sutra-public-header-diagnostic.json',JSON.stringify(report,null,2));console.log('PUBLIC_HEADER_DIAGNOSTIC '+JSON.stringify(report));}
+          CHECK
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sutra-public-header-diagnostic
+          path: ${{ runner.temp }}/sutra-public-header-diagnostic.json
+          retention-days: 30
