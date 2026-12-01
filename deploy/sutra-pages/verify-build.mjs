@@ -84,7 +84,36 @@ const knowledgeFixed=[
  'knowledge/route-resilience.revision.json',
  'knowledge/route-resilience.knowledge.json'
 ]
-const callerFixed=['index.html','_headers','_routes.json','runtime.js','knowledge-runtime.js','knowledge-runtime.d.ts','sutra-core-contract.json','conformance/agentic-web-upstream.json','conformance/master-reconciliation.json','build-info.json','agents/agent-manifest.json','agents/links.json','agents/agent-mcp.json','agents/site-actions.js','agents/knowledge-actions.js','agents/.well-known/nsdeploy-agent.json','agents/.well-known/nsdeploy.json','agents/bridge/action-bridge.html','agents/bridge/agent-manifest.json','agents/bridge/bridge-actions.js','agents/bridge/action-bridge.js',...callerNetworks.map(n=>'agents/'+n[2].slice(2)),'support-lattice.wasm','sutra-proof-verifier.pyz','sutra-proof-verifier.pyz.sha256','offline.html','orbit-sw.js','orbit.webmanifest','sutra-orbit.svg','LICENSE.txt','NOTICE.txt','nsdeploy-LICENSE.txt','nsdeploy-NOTICE.txt','release-inventory.json',...OCR_FILES.map(x=>x.file),...knowledgeFixed];
+// Exact paths observed from the pinned installed runtime closure and native notice pins.
+// A dependency change requires deliberate review, not a broad directory exception.
+const noticeFixed=[
+  "manifest.json",
+  "npm/bmp-js/LICENSE.txt",
+  "npm/idb-keyval/LICENCE.txt",
+  "npm/idb/LICENSE.txt",
+  "npm/is-electron/LICENSE.txt",
+  "npm/is-url/LICENSE-MIT.txt",
+  "npm/node-fetch/LICENSE.md.txt",
+  "npm/opencollective-postinstall/LICENSE.txt",
+  "npm/regenerator-runtime/LICENSE.txt",
+  "npm/tesseract.js-core/LICENSE.txt",
+  "npm/tesseract.js/LICENSE.md.txt",
+  "npm/wasm-feature-detect/LICENSE.txt",
+  "npm/webidl-conversions/LICENSE.md.txt",
+  "npm/whatwg-url/LICENSE.txt.txt",
+  "npm/zlibjs/LICENSE.txt",
+  "ocr-native/giflib/COPYING.txt",
+  "ocr-native/leptonica/leptonica-license.txt.txt",
+  "ocr-native/libjpeg/README.txt",
+  "ocr-native/libpng/LICENSE.txt",
+  "ocr-native/libtiff/COPYRIGHT.txt",
+  "ocr-native/libwebp/COPYING.txt",
+  "ocr-native/libwebp/PATENTS.txt",
+  "ocr-native/openlibm/LICENSE.md.txt",
+  "ocr-native/tesseract/LICENSE.txt",
+  "ocr-native/zlib/README.txt"
+].map(p=>'third-party-notices/'+p);
+const callerFixed=[...noticeFixed,'index.html','_headers','_routes.json','runtime.js','knowledge-runtime.js','knowledge-runtime.d.ts','sutra-core-contract.json','conformance/agentic-web-upstream.json','conformance/master-reconciliation.json','build-info.json','agents/agent-manifest.json','agents/links.json','agents/agent-mcp.json','agents/site-actions.js','agents/knowledge-actions.js','agents/.well-known/nsdeploy-agent.json','agents/.well-known/nsdeploy.json','agents/bridge/action-bridge.html','agents/bridge/agent-manifest.json','agents/bridge/bridge-actions.js','agents/bridge/action-bridge.js',...callerNetworks.map(n=>'agents/'+n[2].slice(2)),'support-lattice.wasm','sutra-proof-verifier.pyz','sutra-proof-verifier.pyz.sha256','offline.html','orbit-sw.js','orbit.webmanifest','sutra-orbit.svg','LICENSE.txt','NOTICE.txt','nsdeploy-LICENSE.txt','nsdeploy-NOTICE.txt','release-inventory.json',...OCR_FILES.map(x=>x.file),...knowledgeFixed];
 const guideFixed=['index.html','_headers','agents/agent-manifest.json','agents/checklist.network.json','agents/links.json','.well-known/sutra-knowledge.json','knowledge/route-capacity.knowledge.json','knowledge/route-capacity.investigation.json','knowledge/route-capacity.source.json','peer.config.json','src/main.js','src/style.css','LICENSE.txt','NOTICE.txt'];
 const sourceAssets=src.filter(p=>/^assets\/[A-Za-z0-9_-]+\.(?:js|css)$/.test(p));
 function exactInventory(files,fixed,caller){
@@ -97,6 +126,16 @@ function exactInventory(files,fixed,caller){
  assert.deepEqual([...files].sort(),[...fixed,...(caller?sourceAssets:[])].sort(),'Unexpected or missing static artifact');
 }
 exactInventory(dst,callerFixed,true);exactInventory(peer,guideFixed,false);
+const noticeManifest=await json(original,'third-party-notices/manifest.json');
+assert.equal(noticeManifest.schema,'sutra-third-party-notices/v1');assert.equal(noticeManifest.authority,'NONE');
+const noticeEntries=[...noticeManifest.packages.flatMap(p=>p.notices),...noticeManifest.native.notices];
+assert.deepEqual(noticeEntries.map(n=>n.path).sort(),noticeFixed.filter(p=>!p.endsWith('/manifest.json')).sort());
+for(const n of noticeEntries)for(const dir of [original,candidate]){
+ const bytes=await read(dir,n.path);assert.equal(bytes.length,n.bytes);assert.equal('sha256:'+digest(bytes),n.sha256);
+}
+for(const name of noticeFixed)assert.throws(()=>exactInventory(dst.filter(p=>p!==name),callerFixed,true));
+assert.throws(()=>exactInventory([...dst,'third-party-notices/extra.txt'],callerFixed,true));
+
 for(const {file,dependency} of OCR_FILES){
  const installed=await read(resolve(root,'../../apps/sutra-v2/node_modules'),dependency);
  assert.equal(digest(await read(original,file)),digest(installed),'OCR source asset mismatch: '+file);
