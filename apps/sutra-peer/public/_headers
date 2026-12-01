@@ -15,3 +15,6 @@
 
 /knowledge/*
   Access-Control-Allow-Origin: *
+
+/sutra-core-contract.json
+  Access-Control-Allow-Origin: *

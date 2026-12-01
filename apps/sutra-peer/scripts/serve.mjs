@@ -4,7 +4,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root=await realpath(path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))),'dist')),port=Number(process.env.PORT||4185);
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8'};
-const publicArtifacts=new Set(['/agents/agent-manifest.json','/agents/checklist.network.json','/agents/links.json','/.well-known/sutra-knowledge.json','/knowledge/route-capacity.knowledge.json','/knowledge/route-capacity.investigation.json','/knowledge/route-capacity.source.json']);
+const publicArtifacts=new Set(['/agents/agent-manifest.json','/agents/checklist.network.json','/agents/links.json','/.well-known/sutra-knowledge.json','/knowledge/route-capacity.knowledge.json','/knowledge/route-capacity.investigation.json','/knowledge/route-capacity.source.json','/sutra-core-contract.json','/knowledge/grouped-breakdown.capsule.json']);
 const server=http.createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','no-store');res.setHeader('Referrer-Policy','no-referrer');
  let pathname;

@@ -24,7 +24,7 @@ test('Pages guide candidate has scoped public JSON CORS and no functions',()=>{
  const headers=fs.readFileSync(path.join(root,'dist/_headers'),'utf8');assert.match(headers,/\/agents\/\*\n  Access-Control-Allow-Origin: \*/);
  assert.match(headers,/\/\.well-known\/sutra-knowledge\.json\n  Access-Control-Allow-Origin: \*/);
  assert.match(headers,/\/knowledge\/\*\n  Access-Control-Allow-Origin: \*/);
- assert.equal((headers.match(/Access-Control-Allow-Origin/g)||[]).length,3);
+ assert.match(headers,/\/sutra-core-contract\.json\n  Access-Control-Allow-Origin: \*/);assert.equal((headers.match(/Access-Control-Allow-Origin/g)||[]).length,4);
  assert.doesNotMatch(headers,/Access-Control-Allow-Credentials/);
  const cfg=read('wrangler.jsonc');assert.equal(cfg.name,'sutra-guide');assert.equal(cfg.pages_build_output_dir,'./dist');assert.equal(cfg.services,undefined);assert.equal(cfg.routes,undefined);
  assert.equal(fs.existsSync(path.join(root,'functions')),false);
@@ -35,4 +35,12 @@ test('peer publishes one bounded knowledge descriptor with exact local pins',asy
  const report=await checkKnowledgePublication(path.join(root,'dist'));
  assert.equal(report.counts.links,1);assert.equal(report.counts.pinnedLocalResources,2);assert.equal(report.counts.externalResources,0);
  assert.equal(report.links[0].id,'peer_route_capacity');assert.deepEqual(report.links[0].operations,['fork']);
+});
+
+test('built guide composes the canonical input-only publisher without replacing normative artifacts',async()=>{
+ const {coreObservationFiles}=await import('../../../tools/sutra-knowledge-publisher/core-observation.mjs');
+ const expected=await coreObservationFiles(),source=read('public/agents/agent-manifest.json'),built=read('dist/agents/agent-manifest.json');
+ assert.deepEqual(built,{...source,core:JSON.parse(expected['/agents/agent-manifest.json']).core});
+ for(const p of ['/sutra-core-contract.json','/knowledge/grouped-breakdown.capsule.json'])assert.equal(fs.readFileSync(path.join(root,'dist',p.slice(1)),'utf8'),expected[p]);
+ const html=fs.readFileSync(path.join(root,'dist/index.html'),'utf8');for(const link of ['./sutra-core-contract.json','./knowledge/grouped-breakdown.capsule.json','./LICENSE.txt','./NOTICE.txt'])assert.ok(html.includes('href="'+link+'"'));
 });

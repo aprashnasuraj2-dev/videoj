@@ -24,4 +24,24 @@ test('built peer serves human page and public artifacts independently on loopbac
  const loaded=await loadPeerNetwork({peerUrl:base+'/agents/checklist',inspector,fetchImpl:fetch});
  assert.equal(loaded.name,'checklist');assert.equal(loaded.frontMan,'checklist');assert.deepEqual(loaded.definition.tools.map(x=>x.name),['checklist','source_select']);
  assert.deepEqual(decisions,[{kind:'peer_manifest',origin:base,network:'checklist'},{kind:'peer_graph',origin:base,network:'checklist'}]);
+ const {inspectCoreProvider}=await import('../../../packages/sutra-knowledge/core-provider.js');
+ const {admitSupportObservation,supportGraph,SUPPORT_SCOPE}=await import('../../../packages/sutra-knowledge/examples/support-comparison.mjs');
+ const {coreContract,executeCore}=await import('../../../packages/sutra-knowledge/public-core.js');
+ const url=base+'/agents/agent-manifest.json',contacts=[],approvals=[];
+ const transport=async(input,init)=>{contacts.push({url:String(input),credentials:init?.credentials,method:init?.method??'GET'});return fetch(input,init);};
+ const provider=await inspectCoreProvider({manifestUrl:url,decide:async intent=>{approvals.push(intent);return 'allow';},fetchImpl:transport});
+ const d=provider.description.observations[0];assert.equal(d.scope,SUPPORT_SCOPE);
+ const receipt=await provider.readObservation(d.id,SUPPORT_SCOPE);assert.equal(receipt.authority,'NONE');assert.equal(receipt.resourceDigest,d.digest);
+ assert.equal(approvals.length,3);assert.deepEqual(contacts.map(x=>new URL(x.url).pathname),['/agents/agent-manifest.json','/sutra-core-contract.json','/knowledge/grouped-breakdown.capsule.json']);assert.ok(contacts.every(x=>x.credentials==='omit'&&x.method==='GET'));
+ const graphText=supportGraph(true,false,50,admitSupportObservation(receipt));
+ const result=await executeCore(JSON.stringify({profile:coreContract.profile,operation:'evaluate_graph',input:{graphText}}));
+ assert.equal(result.status,'completed');const receipts=result.result.report.receipts;
+ assert.equal(receipts.find(x=>x.id==='adjusted_change').outcome.value,'-9/200');
+ assert.equal(receipts.find(x=>x.id==='aggregate_change').outcome.value,'13/120');
+ provider.revoke();await assert.rejects(()=>provider.readObservation(d.id,SUPPORT_SCOPE),/STATE/);
+ const count=contacts.length;await assert.rejects(()=>inspectCoreProvider({manifestUrl:url,decide:()=> 'deny',fetchImpl:transport}));assert.equal(contacts.length,count);
+ for(const resource of ['/sutra-core-contract.json','/knowledge/grouped-breakdown.capsule.json']){
+  const r=await fetch(base+resource);assert.equal(r.status,200);assert.equal(r.headers.get('access-control-allow-origin'),'*');
+  assert.equal((await fetch(base+resource,{method:'POST'})).status,405);
+ }
 });

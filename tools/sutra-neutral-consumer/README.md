@@ -55,3 +55,5 @@ rm -rf "$TSDIR"
 ```
 
 Use the exact same revision/build inventory; Python 3 is required for independent offline graph/report replay. Result/error semantics and provider refusal handling: [Open Core contract](../../docs/sutra-v2/OPEN-CORE-CONTRACT.md#public-refusal-handling-v1-contract). Exact ecfd59a7 evidence: 36 positive operation executions, 24 distinct Core adverse cases, 17 provider/lifecycle cases, four controlled loopback origins, strict TypeScript and five independent replay assertions; artifact 15446796098 from [successful workspace job](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46562659990/job/142353782759). The separate product maturity matrix was not green. This is maintainer-authored integration evidence, not independent developer adoption or a deployed release.
+
+The reference provider now uses the exact locally built SUTRA Guide public manifest, Core contract and input-only capsule. The integration report records all three artifact hashes. The held-out provider remains a separate controlled synthetic fixture; no public HTTPS or independent adoption is claimed.

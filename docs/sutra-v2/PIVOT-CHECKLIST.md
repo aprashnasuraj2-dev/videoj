@@ -10,6 +10,8 @@
 
 **Status:** [ ] open; [~] single active dependency-ready task; [!] external blocker; [x] accepted with exact revision, evidence class and artifact link. Implemented but unverified stays open. Targets below are engineering gates, not claims of actual score. A dependency is satisfied only by scoped acceptance; work on independent tasks may proceed while the active gate is being resolved. No duplicate implementation. Use existing test suites before adding focused regressions.
 
+**Owner-directed optional enhancement before submission gates (2026-12-01):** within accepted PIV-022/026/042/046 interfaces, extend the existing Guide as an actual reusable data-only publisher and improve developer onboarding; qualify generated publication bytes, caller-local consumer and consent/refusal behavior. No duplicate product, external recruitment or required model credentials. Revalidate the touched contracts and exact CI before PIV-048–052; public deployment remains separately authorized. This is a scoped enhancement, not an additional mandatory gate or competing queue.
+
 ## A. Release integrity and mandatory conformance (P0)
 
 - [x] `PIV-001` Investigate failed knowledge check at baseline, reproduce and classify root cause; record exact check/job logs, regression and fresh candidate test results. Never mask the failure.
