@@ -308,3 +308,10 @@ test('pivot checklist validator is explicitly mapped without exempting adjacent 
  assert.deepEqual(r.unmapped,[]);assert.ok(r.requiredWorkflows.includes('Validate SUTRA knowledge kernel'));
  assert.deepEqual(classifyChangedFiles(['docs/sutra-v2/tools/pivot-unreviewed.mjs'],map).unmapped,['docs/sutra-v2/tools/pivot-unreviewed.mjs']);
 });
+
+
+test('dated pivot CI evidence requires exact-mapped verification and does not waive adjacent JSON',()=>{
+ const p='docs/sutra-v2/evidence/pivot-ci-9bfa608a.json',r=classifyChangedFiles([p],map);
+ assert.deepEqual(r.unmapped,[]);assert.deepEqual(r.affectedSuites,['v2-knowledge-verification']);assert.ok(r.requiredWorkflows.includes('Validate SUTRA knowledge kernel'));assert.deepEqual(r.invalidatedMetrics,[]);
+ const other='docs/sutra-v2/evidence/pivot-ci-unreviewed.json';assert.deepEqual(classifyChangedFiles([other],map).unmapped,[other]);
+});
