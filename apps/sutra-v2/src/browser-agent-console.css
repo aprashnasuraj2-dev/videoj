@@ -5,3 +5,15 @@
 .browser-agent-console{min-inline-size:0;max-inline-size:100%;box-sizing:border-box}.browser-agent-console .bac-controls>button{min-inline-size:0;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}
 
 .browser-agent-console,.browser-agent-console label,.browser-agent-console details,.browser-agent-console dialog,.browser-agent-console .bac-proposal{min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}.browser-agent-console pre{min-width:0;max-width:100%;width:100%;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}.browser-agent-console summary{white-space:normal;overflow-wrap:anywhere;word-break:break-word}.browser-agent-console .bac-grid>*{min-width:0;max-width:100%}
+
+/* Constrain each nested label grid, not just the outer grid. Keep native
+   inputs and the complete accessible option labels available. */
+.browser-agent-console .bac-grid>label,.browser-agent-console>label{grid-template-columns:minmax(0,1fr);min-width:0;max-width:100%}
+.browser-agent-console input[type=checkbox]{width:auto;max-width:100%;justify-self:start}
+.browser-agent-console label>select{display:block;min-width:0;width:100%;max-width:100%;white-space:nowrap}
+@media(max-width:420px){
+ .browser-agent-console .bac-grid{grid-template-columns:minmax(0,1fr)}
+ .browser-agent-console label>select{padding-inline:8px}
+ .browser-agent-console dialog dl{grid-template-columns:minmax(0,1fr)}
+ .browser-agent-console dialog dd{margin-bottom:.5rem}
+}

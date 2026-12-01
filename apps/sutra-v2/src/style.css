@@ -103,3 +103,17 @@ header a.studio-entry{letter-spacing:0;font-size:.8rem;white-space:normal;text-a
 
 /* Prevent mobile intrinsic text from extending a page-wide scroll area. Preserve normal wrapping and visible focus. */
 @media(max-width:420px){main :where(p,summary,label,button,a,legend,dd,dt,small,strong){overflow-wrap:anywhere;word-break:break-word} main :where(pre){min-width:0;max-width:100%;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word} main :where(details,fieldset,form){min-width:0;max-width:100%} main :where(input,textarea,select){min-width:0;max-width:100%;box-sizing:border-box}}
+
+/* Native selects can contribute their longest option to WebKit's scrollable
+   overflow even when the outer grid has shrunk. Bound the actual field and
+   control, retaining native picker, keyboard access and visible focus. */
+@media(max-width:420px){
+ #agent-studio #studio-form,#agent-studio .studio-settings,#agent-studio .studio-settings>.field{min-width:0;max-width:100%;width:100%;box-sizing:border-box}
+ #agent-studio .studio-settings{grid-template-columns:minmax(0,1fr)}
+ #agent-studio .studio-settings select,#reviewed-workspace select{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;white-space:nowrap}
+ #agent-studio .studio-settings select{padding-inline:8px}
+ #reviewed-workspace #review-binding-local-endpoint{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+ #sutra-orbit .orb-field,#sutra-orbit #orb-hosted-plan,#sutra-orbit fieldset.orb-event{min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+ #sutra-orbit .orb-field :is(input:not([type=checkbox]):not([type=radio]),select,textarea){display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+ #sutra-orbit #orb-ocr-file{min-width:0;max-width:100%;font-size:.75rem}
+}
