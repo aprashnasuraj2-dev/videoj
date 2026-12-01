@@ -74,7 +74,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tools/sutra-evaluation/pivot-observations.test.mjs
+      - run: node --test tools/sutra-evaluation/pivot-observations.test.mjs tools/sutra-evaluation/provider-qualification.test.mjs
   historical-source-regression:
     runs-on: ubuntu-latest
     timeout-minutes: 5

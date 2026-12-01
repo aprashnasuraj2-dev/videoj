@@ -1,3 +1,4 @@
+import {compiledRevision} from './compiled-revision.js';
 const by=id=>document.getElementById(id);
 const status=by('build-info-status');
 const text=(id,value)=>{const node=by(id);if(node)node.textContent=value;};
@@ -16,7 +17,7 @@ function summarize(value){
   const response=await fetch('./build-info.json',{cache:'no-store',credentials:'same-origin',headers:{Accept:'application/json'}});
   if(!response.ok)throw new Error('BUILD_INFO_HTTP_'+response.status);
   const info=await response.json();
-  if(info?.schema!=='sutra-build-info/v1'||typeof info.sourceCommit!=='string')throw new Error('BUILD_INFO_SCHEMA');
+  if(info?.schema!=='sutra-build-info/v1'||typeof info.sourceCommit!=='string'||!compiledRevision||info.sourceCommit!==compiledRevision)throw new Error('BUILD_INFO_REVISION_MISMATCH');
   text('build-info-release',info.releaseId||'Unknown');
   text('build-info-commit',info.sourceCommit);
   text('build-info-time',info.buildTimestamp?info.buildTimestamp+' · '+info.timestampSource:'Unavailable');
