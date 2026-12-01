@@ -12,6 +12,7 @@ const GUIDE_ORIGIN='https://sutra-guide-hul.pages.dev';
 const peerLimits=Object.freeze({maxDepth:3,maxAgents:3,maxModelCalls:6,maxSteps:3,concurrency:1,timeoutMs:60000,maxOutputChars:12000,maxToolCalls:6,maxContextBytes:32768});
 const defaultLimits=Object.freeze({maxDepth:2,maxAgents:2,maxModelCalls:4,maxSteps:3,concurrency:1,timeoutMs:60000,maxOutputChars:12000,maxToolCalls:4,maxContextBytes:32768});
 const canonicalLimits=Object.freeze({maxDepth:4,maxAgents:12,maxModelCalls:20,maxSteps:8,concurrency:2,timeoutMs:60000,maxOutputChars:16000,maxToolCalls:20,maxContextBytes:65536});
+const adaptiveLimits=Object.freeze({ordinary:Object.freeze({...canonicalLimits,maxModelCalls:3,maxSteps:3,concurrency:1,maxToolCalls:3}),complex:Object.freeze({...canonicalLimits,maxModelCalls:10,maxSteps:5,maxToolCalls:10})});
 const canonicalRoles=Object.freeze(['planner','researcher','coder','analyst','critic','coordinator']);
 const fail=code=>{throw Error(code);};
 const validOrigin=origin=>{const u=new URL(origin);return u.origin===origin&&(u.protocol==='https:'||u.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(u.hostname));};
@@ -24,17 +25,19 @@ function findPeer(definition,origin){
  }
  return null;
 }
-export async function prepareBrowserInvestigation({origin,objective,selection,getSelection,peer=false,networkName,callerPeerUrl,fetchImpl=fetch,signal,modelAdapter,siteTools}={}){
+export async function prepareBrowserInvestigation({origin,objective,selection,getSelection,peer=false,networkName,callerPeerUrl,fetchImpl=fetch,signal,modelAdapter,siteTools,executionProfile='conformance'}={}){
  if(!validOrigin(origin)||typeof objective!=='string'||!objective.trim()||objective.length>1000)fail('BROWSER_PLAN_INPUT');
  const selectedName=networkName??(peer?'peer_investigation':selection?'reviewed_investigation':'investigation');
  if(!['sutra','investigation','reviewed_investigation','peer_investigation'].includes(selectedName)||peer&&selectedName!=='peer_investigation'||selection&&selectedName!=='reviewed_investigation')fail('BROWSER_PLAN_INPUT');
  const canonical=selectedName==='sutra';
+ if(!['conformance','ordinary','complex'].includes(executionProfile)||!canonical&&executionProfile!=='conformance')fail('BROWSER_EXECUTION_PROFILE');
+ const adaptive=canonical&&executionProfile!=='conformance';
  const selected=selection===undefined?null:structuredClone(selection),evidence=selected?await prepareWorkspaceEvidence(selected):null;
  const current=()=>!selected||typeof getSelection==='function'&&JSON.stringify(getSelection())===JSON.stringify(selected);
  if(!current())fail('EVIDENCE_STALE');
  if((peer||canonical)&&evidence||callerPeerUrl!==undefined&&!['peer_investigation','sutra'].includes(selectedName)||canonical&&!siteTools)fail('BROWSER_PLAN_INPUT');
  if(modelAdapter!==undefined&&(modelAdapter?.mode!=='provider'||typeof modelAdapter?.chat!=='function'||typeof modelAdapter?.approvedModel!=='string'))fail('BROWSER_MODEL');
- const limits=canonical?canonicalLimits:peer?peerLimits:defaultLimits;
+ const limits=adaptive?adaptiveLimits[executionProfile]:canonical?canonicalLimits:peer?peerLimits:defaultLimits;
  const controller=new AbortController(),abort=()=>controller.abort();signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();const timer=setTimeout(abort,5000);
  let network,route=null,peerUrl=null;
  try{
@@ -58,9 +61,13 @@ export async function prepareBrowserInvestigation({origin,objective,selection,ge
  }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);controller.abort();}
  const publishedDefinition=structuredClone(network.definition),graphPin=await digest(publishedDefinition);
  const definition=structuredClone(publishedDefinition);
- if(canonical&&siteTools)for(const agent of definition.tools)if(agent.name!=='planner')agent.tools=[...agent.tools,{url:SITE_TOOLS_REF}];
+ if(canonical&&siteTools)for(const agent of definition.tools)if(adaptive||agent.name!=='planner')agent.tools=[...agent.tools,{url:SITE_TOOLS_REF}];
+ if(adaptive){definition.max_steps=limits.maxSteps;for(const agent of definition.tools)if(agent.max_steps!==undefined)agent.max_steps=Math.min(agent.max_steps,limits.maxSteps);
+ const planner=definition.tools[0];planner.instructions='You are the front agent. Answer ordinary objectives directly when sufficient. Use only necessary offered tools; for current workspace facts read the exact website state. Delegate only when materially helpful. Never require all roles. Stay within '+limits.maxModelCalls+' total model calls including specialist calls; report missing evidence and distinguish model inference from deterministic computation and observed state. No unapproved action or peer contact.';
+ planner.function.description='Choose the smallest sufficient execution path for the objective.';}
+ const executionGraphPin=await digest(definition);
  const model=modelAdapter?.approvedModel??route.model,contract=route?.inferenceContractId;
- const preview=Object.freeze({objective,model,router:modelAdapter?.endpoint??origin+'/api/v1',provider:modelAdapter?.providerLabel??route.provider??'publisher_unspecified',backend:modelAdapter?'browser_direct':route.backend,...(contract?{inferenceContractId:contract}:{}),graphPin,artifactDigests:network.artifactDigests,runtimeCommit:runtimeIdentity.commit,network:network.name,front:network.frontMan,limits,actionPolicy:Object.freeze(siteTools?{registeredSiteActions:3,externalWrites:'human_confirmed_local_only'}:{registeredSiteActions:0,externalWrites:'disabled'}),...(evidence?{evidence}:{}),...(peerUrl?{peerUrl,peerBinding:callerPeerUrl===undefined?'publisher':'caller'}:{})});
+ const preview=Object.freeze({objective,model,router:modelAdapter?.endpoint??origin+'/api/v1',provider:modelAdapter?.providerLabel??route.provider??'publisher_unspecified',backend:modelAdapter?'browser_direct':route.backend,...(contract?{inferenceContractId:contract}:{}),graphPin,executionGraphPin,executionProfile:canonical?executionProfile:'specialized',...(modelAdapter?.limits?{providerLimits:modelAdapter.limits}:{}),artifactDigests:network.artifactDigests,runtimeCommit:runtimeIdentity.commit,network:network.name,front:network.frontMan,limits,actionPolicy:Object.freeze(siteTools?{registeredSiteActions:3,externalWrites:'human_confirmed_local_only'}:{registeredSiteActions:0,externalWrites:'disabled'}),...(evidence?{evidence}:{}),...(peerUrl?{peerUrl,peerBinding:callerPeerUrl===undefined?'publisher':'caller'}:{})});
  let consumed=false;
  return Object.freeze({preview,async run({signal,onEvent,decidePeer}={}){
   if(consumed)fail('BROWSER_PLAN_CONSUMED');consumed=true;
@@ -95,19 +102,19 @@ export async function prepareBrowserInvestigation({origin,objective,selection,ge
     const readIndex=result.events.indexOf(reads[0]),criticIndex=result.events.findIndex(e=>e.kind==='agent'&&e.phase==='start'&&e.agent==='critic');
     if(reads.length!==1||criticIndex<=readIndex)fail('BROWSER_EVIDENCE_MISSING');
    }
-   if(canonical){
+   if(canonical&&!adaptive){
     for(const role of canonicalRoles)if(!result.events.some(e=>e.kind==='agent'&&e.phase==='end'&&e.agent===role&&e.status==='ok'))fail('BROWSER_ROLE_COVERAGE');
     const grounded=result.events.some(e=>e.kind==='tool'&&e.phase==='end'&&['mcp_website_read_workspace','mcp_website_review_living_version','mcp_website_get_sutra_capabilities','mcp_website_list_knowledge_links','mcp_website_inspect_knowledge_link'].includes(e.tool)&&e.status==='ok');
     if(!grounded)fail('BROWSER_SITE_GROUNDING_MISSING');
     const coordinatorStart=result.events.findIndex(e=>e.kind==='agent'&&e.phase==='start'&&e.agent==='coordinator');
     const specialistEnds=canonicalRoles.slice(1,5).map(role=>result.events.findIndex(e=>e.kind==='agent'&&e.phase==='end'&&e.agent===role&&e.status==='ok'));
     if(coordinatorStart<0||specialistEnds.some(index=>index<0||index>coordinatorStart))fail('BROWSER_COORDINATION_ORDER');
-   }else if(peerUrl){
+   }else if(!adaptive&&peerUrl){
     const peerOrigin=new URL(peerUrl).origin;if(!['checklist','source_select'].every(agent=>result.events.some(e=>e.kind==='agent'&&e.phase==='end'&&e.agent===agent&&e.origin===peerOrigin&&e.status==='ok')))fail('BROWSER_PEER_DELEGATION_MISSING');
-   }else if(!result.events.some(e=>e.kind==='agent'&&e.phase==='end'&&e.agent==='critic'&&e.status==='ok'))fail('BROWSER_DELEGATION_MISSING');
+   }else if(!adaptive&&!result.events.some(e=>e.kind==='agent'&&e.phase==='end'&&e.agent==='critic'&&e.status==='ok'))fail('BROWSER_DELEGATION_MISSING');
    const reviewed=evidence?admitReviewedAnswer(result.text,evidence):null;
    const receipt=createBrowserRunReceipt({preview,result,consentEvents:inspector?.exportEvents()??[]});
-   return Object.freeze({receipt,text:reviewed?.text??result.text,...(reviewed?{claims:reviewed.claims}:{}),modelCalls:result.modelCalls,agentCalls:result.agentCalls,graphPin,qualification:canonical?'Canonical six-role SUTRA network executed in this browser. Website writes remain human-confirmed proposals; peer output and model inference are not empirical truth.':peerUrl?'Candidate peer critique; peer graph executed in this browser using caller router; no verified external evidence.':evidence?'Candidate interpretation of one approved span; no empirical verification or new evidence acquisition.':'Candidate investigation plan only; no external evidence acquired or verified.'});
+   return Object.freeze({receipt,text:reviewed?.text??result.text,...(reviewed?{claims:reviewed.claims}:{}),modelCalls:result.modelCalls,agentCalls:result.agentCalls,graphPin,qualification:adaptive?'Adaptive browser execution used only observed roles under the selected call ceiling. Model output is candidate information, not evidence or authority.':canonical?'Canonical six-role SUTRA network executed in this browser. Website writes remain human-confirmed proposals; peer output and model inference are not empirical truth.':peerUrl?'Candidate peer critique; peer graph executed in this browser using caller router; no verified external evidence.':evidence?'Candidate interpretation of one approved span; no empirical verification or new evidence acquisition.':'Candidate investigation plan only; no external evidence acquired or verified.'});
   }catch(error){
    const code=signal?.aborted?'CANCELLED':typeof error?.code==='string'&&/^[A-Z_]{1,60}$/.test(error.code)?error.code:typeof error?.message==='string'&&/^[A-Z_]{1,60}$/.test(error.message)?error.message:'BROWSER_RUN_FAILED';
    const safe=new RuntimeError(code,'Browser run stopped; no completed result is claimed.');

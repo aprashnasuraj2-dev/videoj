@@ -60,7 +60,7 @@ function modelReply(body){
   });
   await page.goto(origin);const labs=page.locator('#engineering-labs');if(await labs.count()&&!(await labs.getAttribute('open')))await labs.locator(':scope > summary').click();
   await page.locator('#browser-agent-console').waitFor({state:'visible'});
-  await page.locator('#bac-provider').selectOption('custom');await page.locator('#bac-base').fill('https://model.example/v1');await page.locator('#bac-model').fill('fixture/model-v1');await page.locator('#bac-objective').fill('Use the guide peer to identify missing evidence.');await page.locator('#bac-peer').check();
+  if(await page.locator('#bac-profile').count())await page.locator('#bac-profile').selectOption('conformance');await page.locator('#bac-provider').selectOption('custom');await page.locator('#bac-base').fill('https://model.example/v1');await page.locator('#bac-model').fill('fixture/model-v1');await page.locator('#bac-objective').fill('Use the guide peer to identify missing evidence.');await page.locator('#bac-peer').check();
   await page.locator('#bac-prepare').click();await page.waitForFunction(()=>document.querySelector('#bac-status')?.dataset.state==='ready');
   assert.equal(peerRequests.length,0,'preparation must not contact peer');
   await page.locator('#bac-run').click();

@@ -25,3 +25,19 @@ test('browser BYOK accepts loopback HTTP and refuses arbitrary insecure or crede
  assert.throws(()=>inspectBrowserModelConfig({baseUrl:'http://example.com/v1',model:'x'}));
  assert.throws(()=>inspectBrowserModelConfig({baseUrl:'https://u:p@example.com/v1',model:'x'}));
 });
+
+test('browser provider enforces requested output token cap, call budget, input cap and revocation',async()=>{
+ let calls=0;const a=createBrowserByokAdapter({baseUrl:'https://example.test/v1',model:'demo/model',maxCalls:1,maxOutputTokens:64,maxInputBytes:512,fetchImpl:async(url,init)=>{calls++;assert.equal(JSON.parse(init.body).max_tokens,64);return new Response(JSON.stringify({choices:[{message:{content:'ok'},finish_reason:'stop'}]}),{headers:{'Content-Type':'application/json'}});}});
+ await assert.rejects(a.chat({messages:[{role:'user',content:'x'.repeat(1000)}]}),e=>e.code==='INPUT_LIMIT');assert.equal(calls,0);
+ await a.chat({messages:[{role:'user',content:'hello'}]});assert.deepEqual(a.budget(),{attemptedCalls:1,reservedOutputTokens:64,remainingCalls:0,usage:'unverified'});
+ await assert.rejects(a.chat({messages:[]}),e=>e.code==='CALL_LIMIT');a.revoke();await assert.rejects(a.chat({messages:[]}),e=>e.code==='CANCELLED');assert.equal(calls,1);
+});
+test('browser provider failures are specific, never retried or silently replaced',async()=>{
+ for(const [status,code] of [[401,'AUTHENTICATION'],[402,'PAYMENT_REQUIRED'],[403,'FORBIDDEN'],[404,'MODEL_OR_ENDPOINT_NOT_FOUND'],[429,'QUOTA'],[503,'UNAVAILABLE']]){
+ let calls=0;const a=createBrowserByokAdapter({baseUrl:'https://example.test/v1',model:'demo/model',fetchImpl:async()=>{calls++;return new Response('secret error',{status});}});await assert.rejects(a.chat({messages:[]}),e=>e.code===code&&!e.message.includes('secret error'));assert.equal(calls,1);}
+ const a=createBrowserByokAdapter({baseUrl:'https://example.test/v1',model:'demo/model',fetchImpl:async()=>new Response(JSON.stringify({choices:[{message:{content:'truncated'},finish_reason:'length'}]}),{headers:{'Content-Type':'application/json'}})});await assert.rejects(a.chat({messages:[]}),e=>e.code==='INCOMPLETE_RESULT');
+});
+test('revoking browser connection fences a transport which ignores abort',async()=>{
+ let release;const a=createBrowserByokAdapter({baseUrl:'https://example.test/v1',model:'demo/model',fetchImpl:()=>new Promise(r=>{release=r;})});
+ const call=a.chat({messages:[]});await Promise.resolve();a.revoke();await assert.rejects(call,e=>e.code==='CANCELLED');let cancelled=0;release(new Response(new ReadableStream({cancel(){cancelled++;}}),{headers:{'Content-Type':'application/json'}}));await new Promise(r=>setTimeout(r,0));assert.equal(cancelled,1);
+});

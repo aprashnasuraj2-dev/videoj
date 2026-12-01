@@ -119,3 +119,16 @@ test('canonical researcher can consent to a second-origin peer and run its graph
  assert.ok(observed.nodes.some(n=>n.recordedOrigin==='sutra-local'&&!n.recordedPeer));assert.ok(observed.events.some(e=>e.label==='Peer consent'&&e.entityKey===null));
  assert.ok(result.modelCalls<=20,'canonical peer path exceeded disclosed model-call ceiling');
 });
+
+test('adaptive ordinary route uses only necessary model roles, bounded to three calls',async()=>{
+ const origin='https://sutra.example',manifest=await readJson('agent-manifest.json'),graph=await readJson('sutra.network.json'),links=await readJson('links.json');
+ const fetchImpl=async url=>new Response(JSON.stringify({'/agents/agent-manifest.json':manifest,'/agents/sutra.network.json':graph,'/agents/links.json':links}[new URL(url).pathname]),{headers:{'Content-Type':'application/json'}});
+ const siteTools=createSiteMcp({readState:()=>({question:'Synthetic state',authority:'NONE'}),reviewLivingVersion:()=>({status:'NO_CURRENT_LIVING_VERSION',authority:'NONE'}),applyQuestion:()=>{throw Error('Unexpected write');}});
+ for(const delegate of [false,true]){
+  let calls=0;const modelAdapter={mode:'provider',approvedModel:'fixture/adaptive',endpoint:'https://model.invalid/v1/chat/completions',async chat({messages,tools}){calls++;const names=tools.map(t=>t.function.name);if(delegate&&calls===1){assert.ok(names.includes('critic'));return {content:'',toolCalls:[{id:'critic1',type:'function',function:{name:'critic',arguments:'{"request":"Challenge synthetic claim"}'}}]};}return {content:'Synthetic candidate, no empirical claim',toolCalls:[]};}};
+  const plan=await prepareBrowserInvestigation({origin,objective:'Explain a synthetic claim',networkName:'sutra',executionProfile:'ordinary',modelAdapter,siteTools,fetchImpl});
+  assert.equal(plan.preview.limits.maxModelCalls,3);assert.notEqual(plan.preview.graphPin,plan.preview.executionGraphPin);
+  const result=await plan.run();assert.equal(calls,delegate?3:1);assert.equal(result.modelCalls,calls);assert.equal(result.receipt.executionProfile,'ordinary');assert.equal(result.receipt.executionGraphPin,plan.preview.executionGraphPin);
+  assert.ok(!result.receipt.events.some(e=>e.agent==='coordinator'));
+ }
+});
