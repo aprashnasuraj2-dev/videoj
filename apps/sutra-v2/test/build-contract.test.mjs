@@ -283,6 +283,18 @@ test('runtime notices retain exact installed notice bytes and native source blob
   assert.equal(n.sha256,'sha256:'+sha(bytes));
   assert.ok(pinned.notices.some(p=>p.file===n.file&&p.blobSha===n.blobSha));
  }
+ assert.deepEqual(manifest.native.buildReferences,pinned.buildReferences);
+ assert.equal(manifest.native.binaries.length,4);
+ for(const b of manifest.native.binaries){
+  assert.ok(pinned.binaryReferences.some(r=>JSON.stringify(r)===JSON.stringify(b.reference)));
+  const bytes=await readFile(resolve(dir,'ocr-assets/v1/core',b.reference.path));
+  assert.deepEqual(bytes,await readFile(resolve(app,'node_modules/tesseract.js-core',b.reference.path)));
+  assert.equal(b.actual.bytes,bytes.length);assert.equal(b.actual.sha256,'sha256:'+sha(bytes));
+  assert.equal(b.actual.gitBlob,createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'));
+  assert.equal(b.referenceMatch,b.actual.gitBlob===b.reference.gitBlob&&b.actual.bytes===b.reference.bytes);
+ }
+ assert.equal(manifest.native.referenceMatch,manifest.native.binaries.every(b=>b.referenceMatch));
+ assert.equal(manifest.reviewRequired.some(r=>r.reason==='NATIVE_REFERENCE_BYTES_MISMATCH'),!manifest.native.referenceMatch);
  const modelPinned=JSON.parse(await readFile(resolve(app,'third-party-notices/ocr-model/manifest.json'),'utf8'));
  const model=manifest.model,modelBytes=await readFile(resolve(dir,modelPinned.publishedPath));
  assert.deepEqual(modelBytes,await readFile(resolve(app,'node_modules',modelPinned.package,modelPinned.installedPath)));

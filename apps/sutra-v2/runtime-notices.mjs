@@ -55,6 +55,18 @@ export async function collectRuntimeNotices(app,dist){
   if(blob(bytes)!==notice.blobSha)throw Error('OCR notice upstream blob mismatch: '+notice.file);
   nativeNotices.push({...notice,...await publish('ocr-native/'+notice.file,bytes)});
  }
+ const nativeFiles=['tesseract-core-lstm.wasm','tesseract-core-lstm.wasm.js','tesseract-core-simd-lstm.wasm','tesseract-core-simd-lstm.wasm.js'];
+ if(!Array.isArray(nativeManifest.binaryReferences)||JSON.stringify(nativeManifest.binaryReferences.map(x=>x.path))!==JSON.stringify(nativeFiles))throw Error('OCR native binary reference inventory');
+ const binaries=[];
+ for(const reference of nativeManifest.binaryReferences){
+  if(!/^[a-f0-9]{40}$/.test(reference.gitBlob)||!Number.isSafeInteger(reference.bytes)||reference.bytes<1||reference.bytes>8388608)throw Error('Invalid native binary reference');
+  const installed=await readFile(resolve(app,'node_modules/tesseract.js-core',reference.path)),published=await readFile(resolve(dist,'ocr-assets/v1/core',reference.path));
+  if(!installed.equals(published))throw Error('OCR native installed/published mismatch: '+reference.path);
+  const actual={gitBlob:blob(installed),sha256:sha(installed),bytes:installed.length};
+  binaries.push({reference,actual,referenceMatch:actual.gitBlob===reference.gitBlob&&actual.bytes===reference.bytes});
+ }
+ const nativeReferenceMatch=binaries.every(x=>x.referenceMatch);
+ console.log('OCR_NATIVE_LINEAGE '+JSON.stringify({upstream:nativeManifest.upstream,referenceMatch:nativeReferenceMatch,binaries,authority:'NONE'}));
  const modelDir=resolve(app,'third-party-notices/ocr-model');
  const model=JSON.parse(await readFile(resolve(modelDir,'manifest.json'),'utf8'));
  if(model.schema!=='sutra-ocr-model-notices/v1'||model.package!=='@tesseract.js-data/eng'||model.version!==lock.packages['node_modules/'+model.package]?.version||model.installedPath!=='4.0.0_best_int/eng.traineddata.gz'||model.publishedPath!=='ocr-assets/v1/lang/eng.traineddata.gz')throw Error('OCR model notice version or path requires review');
@@ -72,7 +84,7 @@ export async function collectRuntimeNotices(app,dist){
  const actualBlob=blob(modelBytes),referenceMatch=actualBlob===model.reference.gitBlob&&modelBytes.length===model.reference.bytes;
  const modelEvidence={package:model.package,version:model.version,installedPath:model.installedPath,publishedPath:model.publishedPath,reference:model.reference,actual:{gitBlob:actualBlob,sha256:sha(modelBytes),bytes:modelBytes.length},referenceMatch,notices:modelNotices,qualification:model.qualification};
  console.log('OCR_MODEL_LINEAGE '+JSON.stringify({actual:modelEvidence.actual,reference:model.reference,referenceMatch,authority:'NONE'}));
- const report={schema:'sutra-third-party-notices/v1',authority:'NONE',packageLockSha256:sha(lockBytes),packages,native:{upstream:nativeManifest.upstream,qualification:nativeManifest.qualification,notices:nativeNotices},model:modelEvidence,reviewRequired:[...reviewRequired,{package:'OCR native potential linkage',reason:'BINARY_COMPOSITION_AND_CORRESPONDING_SOURCE_REVIEW'},{package:'eng.traineddata',reason:referenceMatch?'TRAINEDDATA_UPSTREAM_AND_DISTRIBUTION_REVIEW':'TRAINEDDATA_REFERENCE_BYTES_MISMATCH'}],qualification:'Conservative non-dev lock closure and source-submodule notices, not a complete SBOM, final binary linkage audit, legal clearance, or public release approval.'};
+ const report={schema:'sutra-third-party-notices/v1',authority:'NONE',packageLockSha256:sha(lockBytes),packages,native:{upstream:nativeManifest.upstream,qualification:nativeManifest.qualification,notices:nativeNotices,buildReferences:nativeManifest.buildReferences,binaries,referenceMatch:nativeReferenceMatch},model:modelEvidence,reviewRequired:[...reviewRequired,{package:'OCR native potential linkage',reason:'BINARY_COMPOSITION_AND_CORRESPONDING_SOURCE_REVIEW'},...(!nativeReferenceMatch?[{package:'tesseract.js-core',reason:'NATIVE_REFERENCE_BYTES_MISMATCH'}]:[]),{package:'eng.traineddata',reason:referenceMatch?'TRAINEDDATA_UPSTREAM_AND_DISTRIBUTION_REVIEW':'TRAINEDDATA_REFERENCE_BYTES_MISMATCH'}],qualification:'Conservative non-dev lock closure and source-submodule notices, not a complete SBOM, final binary linkage audit, legal clearance, or public release approval.'};
  await publish('manifest.json',Buffer.from(JSON.stringify(report,null,2)+'\n'));
  return report;
 }

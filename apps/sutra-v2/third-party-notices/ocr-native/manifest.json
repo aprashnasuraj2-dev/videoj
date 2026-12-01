@@ -7,7 +7,7 @@
     "gitmodulesBlob": "b499765bfe2cfdd732cbd637130ef575cd5e5d7c"
   },
   "authority": "NONE",
-  "qualification": "Source-submodule notice inventory, not proof of exact binary linkage or legal clearance. libtiff notice retrieved from an exact-commit GitHub mirror. OpenLibm includes LGPL-covered code; resolve corresponding-source and relinking obligations before public release. The traineddata model lineage and additional toolchain notices require separate review.",
+  "qualification": "Source-submodule notices and exact upstream build recipe/artifact references. The recipe links libopenlibm.a, while LGPL test executables are separate from install-static. Actual release binary identity is measured; source-to-binary composition, toolchain obligations and legal clearance are not established.",
   "notices": [
     {
       "name": "giflib",
@@ -88,6 +88,72 @@
       "sourcePath": "README",
       "blobSha": "024b79d3d8c8b84ceaab461e04a9a7d3c6d46bb9",
       "file": "zlib/README.txt"
+    }
+  ],
+  "buildReferences": [
+    {
+      "repository": "naptha/tesseract.js-core",
+      "commit": "027867a5ab2e2e5b3736757b199b39e07706cf99",
+      "path": "build.sh",
+      "blobSha": "bd0802250afacd8dd503c63286c80a231c8edb95"
+    },
+    {
+      "repository": "naptha/tesseract.js-core",
+      "commit": "027867a5ab2e2e5b3736757b199b39e07706cf99",
+      "path": "build-scripts/build-openlibm.sh",
+      "blobSha": "ee38c73668ab64f15060c395892312fa17669f24"
+    },
+    {
+      "repository": "naptha/tesseract.js-core",
+      "commit": "027867a5ab2e2e5b3736757b199b39e07706cf99",
+      "path": "build-with-docker.sh",
+      "blobSha": "2e0417bd858ba96270c65165646adeb254b191ef"
+    },
+    {
+      "repository": "Balearica/tesseract",
+      "commit": "e20b1c6553c8f68c4bbff1feef0a64064959a427",
+      "path": "CMakeLists.txt",
+      "blobSha": "90c7007979bef7340cf0f1a86591bb2a78cff641"
+    },
+    {
+      "repository": "JuliaMath/openlibm",
+      "commit": "ae2d91698508701c83cab83714d42a1146dccf85",
+      "path": "Makefile",
+      "blobSha": "2435144f74853b0c0769070ec900b83a1828b65d"
+    },
+    {
+      "repository": "JuliaMath/openlibm",
+      "commit": "ae2d91698508701c83cab83714d42a1146dccf85",
+      "path": "src/Make.files",
+      "blobSha": "5170403c2d1bfc28770db618394ba3be43c261d3"
+    },
+    {
+      "repository": "JuliaMath/openlibm",
+      "commit": "ae2d91698508701c83cab83714d42a1146dccf85",
+      "path": "test/Makefile",
+      "blobSha": "a61ce5a254e1cfc405b3ce021df3884e121592d4"
+    }
+  ],
+  "binaryReferences": [
+    {
+      "path": "tesseract-core-lstm.wasm",
+      "gitBlob": "ebd842e112b94403a1017cd8dbe2a65ae31bca55",
+      "bytes": 2859424
+    },
+    {
+      "path": "tesseract-core-lstm.wasm.js",
+      "gitBlob": "8da8050e8abaaa6e8c7af4ed00bcd0a9919859dd",
+      "bytes": 3938277
+    },
+    {
+      "path": "tesseract-core-simd-lstm.wasm",
+      "gitBlob": "707e2d10394a07a5316d45db3aee5faa9c1c6789",
+      "bytes": 2859709
+    },
+    {
+      "path": "tesseract-core-simd-lstm.wasm.js",
+      "gitBlob": "8cb0ed1edae5409ebcbd034a514f188451052809",
+      "bytes": 3938657
     }
   ]
 }
