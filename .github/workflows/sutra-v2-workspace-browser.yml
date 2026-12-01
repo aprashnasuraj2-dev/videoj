@@ -40,6 +40,15 @@ jobs:
       - run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
       - name: Verify zero-server consented public discovery and read in Chromium
         run: node apps/sutra-v2/test/browser-public-web.cjs
+      - name: Verify actual public HTTPS source acquisition and explicit reviewed admission
+        run: node apps/sutra-v2/test/public-source-admission.cjs
+      - name: Retain public source admission evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-public-source-admission
+          path: apps/sutra-v2/test-output/public-source-admission.json
+          if-no-files-found: warn
       - name: Verify search-only Worker research contract and synchronous result in Chromium
         run: node apps/sutra-v2/test/worker-research-browser.cjs
       - name: Verify guarded Browser Run retrieval approval UX in Chromium

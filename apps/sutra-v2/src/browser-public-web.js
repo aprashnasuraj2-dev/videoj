@@ -87,8 +87,9 @@ export async function acquireBrowserPublicUrl(raw,{fetchImpl=fetch,signal,timeou
  if(kind==='html')text=extractHtml(rawText);
  else if(kind==='json'){let value;try{value=parseUniqueJson(rawText,{maxChars:MAX_JSON_CHARS,maxDepth:32});}catch{fail('BROWSER_WEB_JSON');}text=safeText(JSON.stringify(value));}
  else text=safeText(rawText);
+ const rawDigest=await hash(bytes),textDigest=await hash(encoder.encode(text));check(signal);
  const admittedType=kind==='html'?'text/html':kind==='json'?'application/json':(response.headers.get('content-type')??'').toLowerCase().startsWith('text/csv')?'text/csv':'text/plain';
- return Object.freeze({schema:'sutra-browser-source/v1',operation:'fetch',provider:'direct_cors',requestedUrl:url,finalUrl:response.url||url,mediaType:admittedType,parser:kind==='html'?'browser_inert_html_text':kind==='json'?'browser_json_canonical_text':'browser_utf8_text',extractionTruncated:rawText.length>MAX_TEXT,bytes:bytes.length,rawDigest:await hash(bytes),textDigest:await hash(encoder.encode(text)),text,retrievedAt:new Date().toISOString(),truthStatus:'unverified',verification:'retrieved_source_claim',qualification:'Credentialless browser CORS retrieval with bounded bytes and inert extraction. Digest integrity does not establish source identity, freshness, semantic support or factual truth.'});
+ return Object.freeze({schema:'sutra-browser-source/v1',operation:'fetch',provider:'direct_cors',requestedUrl:url,finalUrl:response.url||url,mediaType:admittedType,parser:kind==='html'?'browser_inert_html_text':kind==='json'?'browser_json_canonical_text':'browser_utf8_text',extractionTruncated:rawText.length>MAX_TEXT,bytes:bytes.length,rawDigest,textDigest,text,retrievedAt:new Date().toISOString(),truthStatus:'unverified',verification:'retrieved_source_claim',qualification:'Credentialless browser CORS retrieval with bounded bytes and inert extraction. Digest integrity does not establish source identity, freshness, semantic support or factual truth.'});
 }
 const wikiApi='https://en.wikipedia.org/w/api.php';
 function wikiArticle(title){return 'https://en.wikipedia.org/wiki/'+encodeURIComponent(title.replaceAll(' ','_'));}
@@ -109,14 +110,15 @@ export async function searchBrowserWikipedia(query,{fetchImpl=fetch,signal,timeo
   if(!row||typeof row.title!=='string'||!Number.isSafeInteger(row.pageid))fail('BROWSER_WEB_RESPONSE');
   return Object.freeze({provider:'wikipedia',sourceFamily:'encyclopedia',sourceId:'wikipedia:'+row.pageid,title:safeText(row.title,180),url:wikiArticle(row.title),snippet:safeText(String(row.snippet??'').replace(/<[^>]+>/g,' '),350),pageId:row.pageid});
  });
- return Object.freeze({schema:'sutra-browser-discovery/v1',operation:'search',coverage:'Wikipedia English encyclopedia only; not general web search.',provider:'wikipedia',query:query.trim(),apiDigest:await hash(bytes),results,truthStatus:'unverified',qualification:'Search results are discovery leads only and are not admitted evidence.'});
+ const apiDigest=await hash(bytes);check(signal);
+ return Object.freeze({schema:'sutra-browser-discovery/v1',operation:'search',coverage:'Wikipedia English encyclopedia only; not general web search.',provider:'wikipedia',query:query.trim(),apiDigest,results,truthStatus:'unverified',qualification:'Search results are discovery leads only and are not admitted evidence.'});
 }
 export async function readBrowserWikipedia(source,{fetchImpl=fetch,signal,timeoutMs}={}){
  const u=wikiReadUrl(source);
  const {response,bytes}=await get(u.href,{fetchImpl,signal,timeoutMs,maxBytes:MAX_BYTES,expectedKind:'json'});if(typeOf(response)!=='json')fail('BROWSER_WEB_CONTENT_TYPE');
  let data;try{data=parseUniqueJson(decode(bytes),{maxChars:MAX_JSON_CHARS,maxDepth:32});}catch{fail('BROWSER_WEB_JSON');}
  const page=data?.query?.pages?.[0];if(!page||page.missing||page.pageid!==source.pageId||typeof page.extract!=='string')fail('BROWSER_WEB_RESPONSE');
- const text=safeText(page.extract),canonical=typeof page.fullurl==='string'&&admitPublicWebUrl(page.fullurl)?page.fullurl:source.url;
- return Object.freeze({schema:'sutra-browser-source/v1',operation:'read',provider:'wikipedia',requestedUrl:source.url,finalUrl:canonical,mediaType:'application/json',parser:'mediawiki_plaintext_extract',extractionTruncated:page.extract.length>MAX_TEXT,bytes:bytes.length,rawDigest:await hash(bytes),textDigest:await hash(encoder.encode(text)),text,retrievedAt:new Date().toISOString(),truthStatus:'unverified',verification:'retrieved_source_claim',qualification:'Anonymous MediaWiki Action API retrieval from a previously discovered page. This is a source claim, not independent factual verification.'});
+ const text=safeText(page.extract),rawDigest=await hash(bytes),textDigest=await hash(encoder.encode(text));check(signal);const canonical=typeof page.fullurl==='string'&&admitPublicWebUrl(page.fullurl)?page.fullurl:source.url;
+ return Object.freeze({schema:'sutra-browser-source/v1',operation:'read',provider:'wikipedia',requestedUrl:source.url,finalUrl:canonical,mediaType:'application/json',parser:'mediawiki_plaintext_extract',extractionTruncated:page.extract.length>MAX_TEXT,bytes:bytes.length,rawDigest,textDigest,text,retrievedAt:new Date().toISOString(),truthStatus:'unverified',verification:'retrieved_source_claim',qualification:'Anonymous MediaWiki Action API retrieval from a previously discovered page. This is a source claim, not independent factual verification.'});
 }
 export const BROWSER_PUBLIC_WEB_CAPABILITIES=Object.freeze({profile:'sutra-browser-web/v1',exactUrl:{available:true,scope:'CORS-enabled public HTTPS text/HTML/JSON/CSV'},discovery:[{id:'wikipedia',scope:'English encyclopedia',generalWeb:false,modelRequired:false}],credentials:'none',redirects:'refused',maxResponseBytes:MAX_BYTES,maxJsonChars:MAX_JSON_CHARS,maxRequestMs:MAX_TIMEOUT_MS,authority:'NONE'});

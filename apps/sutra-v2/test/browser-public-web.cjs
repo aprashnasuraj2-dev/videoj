@@ -23,6 +23,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   });
   await page.route('https://data.example.org/report',route=>route.fulfill({contentType:'text/html',body:'<html><body><p>Exact source fixture 42.</p><img src="https://unapproved.example.org/image"><iframe src="https://unapproved.example.org/frame"></iframe><link rel="stylesheet" href="https://unapproved.example.org/style"><script>throw 1</script></body></html>'}));
   await page.route('https://unapproved.example.org/**',route=>route.abort());
+  await page.route('https://data.example.org/slow',async route=>{await new Promise(r=>setTimeout(r,1200));try{await route.fulfill({contentType:'text/plain',body:'Late unapproved result'});}catch{}});
   await page.goto(origin);await page.locator('#engineering-labs > summary').click();await page.locator('#orb-direct-web > summary').click();await page.waitForFunction(()=>document.querySelector('#orb-direct-web-status')?.textContent.includes('not deployed'));assert.equal(await page.locator('#orb-direct-web-auto').isDisabled(),true);assert.equal(await page.locator('#orb-direct-web-preview').isDisabled(),true);assert.match(await page.locator('#orb-direct-web').innerText(),/browser-only public web section below/i);await page.locator('#orb-browser-web').waitFor({state:'visible'});await page.locator('#orb-browser-web > summary').click();
   await page.locator('#orb-browser-web-mode').selectOption('search');await page.locator('#orb-browser-web-input').fill('sutra knowledge');
   await page.getByRole('button',{name:'Review exact browser contact'}).click();
@@ -43,6 +44,12 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   await page.locator('#orb-browser-web-approve').check();await page.getByRole('button',{name:'Approve and run once'}).click();
   await page.waitForFunction(()=>document.querySelector('#orb-browser-web-result')?.textContent.includes('Exact source fixture 42.'));
   assert.equal(external.length,3,'HTML extraction must not trigger any unapproved subresource request');assert.equal(external[2],'https://data.example.org/report');assert.deepEqual(errors,[]);
+  // Exact approval cannot be silently changed even without a DOM input event.
+  await page.locator('#orb-browser-web-input').fill('https://data.example.org/report');await page.getByRole('button',{name:'Review exact browser contact'}).click();await page.locator('#orb-browser-web-approve').check();
+  await page.locator('#orb-browser-web-input').evaluate(e=>{e.value='https://unapproved.example.org/changed';});await page.getByRole('button',{name:'Approve and run once'}).click();assert.match(await page.locator('#orb-browser-web-status').innerText(),/approval is stale/);assert.equal(external.length,3);
+  await page.locator('#orb-browser-web-input').fill('https://data.example.org/slow');await page.getByRole('button',{name:'Review exact browser contact'}).click();await page.locator('#orb-browser-web-approve').check();
+  const dispatched=page.waitForRequest(r=>r.url()==='https://data.example.org/slow');await page.getByRole('button',{name:'Approve and run once'}).click();await dispatched;await page.locator('#orb-browser-web-cancel').click();await page.waitForFunction(()=>document.querySelector('#orb-browser-web-status').textContent.includes('cancelled'));
+  await page.waitForTimeout(1300);assert.equal(await page.locator('#orb-browser-web-export').isDisabled(),true);assert.doesNotMatch(await page.locator('#orb-browser-web-result').innerText(),/Late unapproved result/);assert.equal(external.length,4);assert.deepEqual(errors,[]);
   console.log('PASS static Pages disables absent host research service, while browser-only web access requires exact approval, performs no credentialed contact, and labels retrieved text unverified.');
  }finally{await browser?.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
