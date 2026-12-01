@@ -2,7 +2,7 @@
 
 PIVOT-CHECKLIST.md remains the sole execution queue. The owner has replaced the human and external developer recruitment gates with technical product and integration maturity requirements. This is a scope change, not evidence of acceptance. The [previous protocol](https://github.com/aprashnasuraj2-dev/videoj/blob/10d953a1be6d2a4567b4cb6afd02a3f17120a2ea/docs/sutra-v2/PIVOT-OBSERVATION-PROTOCOL.md) and its human/developer scoring functions are retained as historical, optional material; they are not current gate requirements. No participant or outside developer outreach is planned. Do not claim human comprehension, market adoption, accessibility for every assistive technology, or actual impact from automated runs.
 
-## PIV-044 — matched tool-enabled model comparison (unchanged target)
+## Historical PIV-044 — optional matched tool-enabled model research
 
 Preselect at least 30 **computational cases**, not people, across finance, engineering/capacity and research, including correction, withdrawal and ambiguity. Both arms get identical source bytes, question, correction and calculator/code tools. Use the same exact approved model and route where assisted; the baseline may retain notes, cache, reuse work and revise efficiently. Freeze case/source/tool-policy pins, answer oracle and balanced order before running. Prefer independently implemented deterministic oracles for the cases; any semantic judgment must be reviewed and explicitly labeled. No recruitment requirement. Retain abstention, wrong, unsupported decisive, failed and cancelled outcomes. Record wall time including retries, operator/tool actions, model and tool calls, reproducibility and separate receipt pins. Score median paired revision-time reduction only when both arms correctly revise; target >=50%, no initial accuracy loss or increased unsupported decisive results. No paid calls without authorization; no fixture is a real model baseline.
 
@@ -41,10 +41,14 @@ Acceptance: 100% of the frozen positive and adverse cases pass at the exact revi
 
 ## Evidence binding and scoring
 
-For PIV-044, retain the existing exact plan and observation scorer:
+For optional future live-model research only, retain the existing exact plan and observation scorer:
 `node tools/sutra-evaluation/pivot-observations-cli.mjs freeze plan.json`
 `node tools/sutra-evaluation/pivot-observations-cli.mjs matched observations.json --plan plan.json --pin sha256:...`
 
 For PIV-045/046, retain a pre-run named matrix/plan, exact source/build pins, runner/engine versions, expected outcomes, raw redacted execution receipts, and a machine-readable all-case result summary. Reuse or extend existing runners and validators; bind exact plan membership and first-attempt status, reject duplicates/missing/skipped rows, stale build and tampering. Keep evidence classes explicit (LOCAL_BROWSER, INTEGRATION, FIXTURE, INDEPENDENT replay/implementation where scoped). No automated score may self-promote a master gate or fabricate actual human/developer observations. A plan, test source, screenshot alone or inherited green CI is not acceptance.
 
 The historic human/developer scorer entrypoints remain available only for genuinely observed optional research, never as dependencies or substitutes for these maturity gates. No actual trial was conducted or maturity gate accepted by this protocol revision.
+
+## Current PIV-044 BYOK-only protocol (owner direction 2026-12-01)
+
+Replace mandatory live-model comparison with 30+ distinct predeclared paired deterministic revision cases. Both strategies retain the same exact parent; the fresh baseline computes each child once, not redundant parent replay. Compare exact reports and substantive impacts, retain all failures and independent expected assertions, alternate order, record per-case wall time and reuse/affected node counts. Timing is descriptive, not required to favor SUTRA. No model or human claim; optional live comparison above is historical. PIV-040 measures deterministic latency only. Other maturity requirements remain.
