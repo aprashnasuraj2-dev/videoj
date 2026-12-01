@@ -41,3 +41,17 @@ The generated browser SDK additionally exports `inspectCoreProvider`; the source
 From an exact checkout, `npm ci --prefix apps/sutra-v2`, `node apps/sutra-v2/build.mjs`, `node apps/sutra-v2/node_modules/playwright/cli.js install chromium`, then `node tools/sutra-neutral-consumer/maturity.cjs`. This copies only pinned generated SDK assets, public contract and test request data to a temporary Node project with no runtime dependencies, installs offline, and runs a separately authored browser consumer on another origin against the real generated module. The case producer is harness-only; neither consumer imports private workspace or source kernel modules. All advertised operations, 24 named negative/scoped outcomes, real controlled reference/held-out provider contacts and independent Python replay are retained in test-output/core-integration-maturity/integration.json. The test is not a public release or external developer trial. The full PIV-046 contract still requires strict types, revision lifecycle and all other acceptance assertions at an exact qualified revision.
 
 The clean-room integration runner additionally requires the pinned TypeScript compiler: install exactly `typescript@5.8.3` in a separate toolchain directory (not the consumer project), then set `SUTRA_MATURITY_TSC` to its absolute `lib/tsc.js` path when running the above command. Strict noEmit compilation checks seven deliberate negative type expectations. The neutral browser consumer independently builds its own declared graph from the documented observation IDs, applies a separately approved correction, refuses stale parents and reused tokens, verifies both exact capsules, and passes the original and revised graph/report bytes to Python Fraction/hashlib replay. Package-manager installation is build tooling only, not an inference service. The Python check verifies extracted graph/report semantics, not the entire generalized capsule envelope.
+
+### Reproduce the accepted integration scope
+
+```sh
+npm ci --prefix apps/sutra-v2
+node apps/sutra-v2/build.mjs
+node apps/sutra-v2/node_modules/playwright/cli.js install chromium
+TSDIR=$(mktemp -d)
+npm install --prefix "$TSDIR" --ignore-scripts --no-audit --no-fund --save-exact typescript@5.8.3
+SUTRA_MATURITY_TSC="$TSDIR/node_modules/typescript/lib/tsc.js" node tools/sutra-neutral-consumer/maturity.cjs
+rm -rf "$TSDIR"
+```
+
+Use the exact same revision/build inventory; Python 3 is required for independent offline graph/report replay. Result/error semantics and provider refusal handling: [Open Core contract](../../docs/sutra-v2/OPEN-CORE-CONTRACT.md#public-refusal-handling-v1-contract). Exact ecfd59a7 evidence: 36 positive operation executions, 24 distinct Core adverse cases, 17 provider/lifecycle cases, four controlled loopback origins, strict TypeScript and five independent replay assertions; artifact 15446796098 from [successful workspace job](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46562659990/job/142353782759). The separate product maturity matrix was not green. This is maintainer-authored integration evidence, not independent developer adoption or a deployed release.
