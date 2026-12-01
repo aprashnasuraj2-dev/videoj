@@ -1,0 +1,59 @@
+name: SUTRA public demo footage capture
+on:
+  push:
+    branches: [qualification/pivot-public-85b8c56b-capture-only]
+    paths:
+      - '.github/workflows/sutra-pivot-public-once.yml'
+      - 'apps/sutra-v2/test/pivot-public-demo-capture.cjs'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: sutra-public-demo-85b8c56b9651db81eeff620e7f482762a043fbd4
+  cancel-in-progress: false
+jobs:
+  public-browser:
+    if: github.event.before == '85b8c56b9651db81eeff620e7f482762a043fbd4' && github.run_attempt == 1 && github.repository == 'aprashnasuraj2-dev/videoj'
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '85b8c56b9651db81eeff620e7f482762a043fbd4'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: sutra-retained-candidate
+          run-id: 46599051147
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/qualified-candidate
+      - name: Verify exact retained candidate and install browser
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/qualified-candidate"
+          test "$(git rev-parse HEAD)" = '85b8c56b9651db81eeff620e7f482762a043fbd4'
+          test "$(cat "$dir/fingerprint.sha256")" = '0283fad6c1dbe538e646a3ffe69ca3506e650a684a065810a5e5ad2ff152b181'
+          node deploy/sutra-pages/candidate-fingerprint.mjs verify '85b8c56b9651db81eeff620e7f482762a043fbd4' "$dir/fingerprint.json" "$dir/fingerprint.sha256" "$dir/pages" "$dir/guide" "$dir/worker" "$dir/functions.mjs" "$dir/policy.jsonc"
+          npm ci --prefix apps/sutra-v2
+          node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: capture-source
+          persist-credentials: false
+      - name: Capture real public demo interactions
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp capture-source/apps/sutra-v2/test/pivot-public-demo-capture.cjs apps/sutra-v2/test/pivot-public-demo-capture.cjs
+          node apps/sutra-v2/test/pivot-public-demo-capture.cjs "$RUNNER_TEMP/qualified-candidate" "$RUNNER_TEMP/sutra-public-demo"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sutra-public-demo-captures
+          path: ${{ runner.temp }}/sutra-public-demo
+          retention-days: 30
