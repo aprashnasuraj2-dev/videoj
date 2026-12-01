@@ -32,7 +32,7 @@ Collect authenticated GitHub API run/job metadata for the exact PR head (name, I
 
 `node tools/sutra-evaluation/pivot-candidate-ci-cli.mjs <exact-head> runs-with-jobs.json`
 
-Required profile: 16 workflows / 27 jobs, including actual Pages root build, full browser matrix, historical regression, pivot observation scorer, workspace browser, sponsor/neutral compatibility, and read-only production probe. Missing or skipped work, duplicate IDs, stale heads and unknown exact runs fail. Technical pass is necessary but insufficient; the read-only public probe describes the older deployed revision.
+Required profile: 16 workflows / 28 jobs, including actual Pages root build, full browser matrix, historical regression, pivot observation scorer, workspace browser, sponsor/neutral compatibility, and read-only production probe. Missing or skipped work, duplicate IDs, stale heads and unknown exact runs fail. Technical pass is necessary but insufficient; the read-only public probe describes the older deployed revision.
 
 The existing build-contract tests independently verify every distributable byte against release-inventory.json, compile metadata, public graph/SDK and offline verifier. Preserve those artifacts and separate expected pins. Run `node docs/sutra-v2/tools/pivot-checklist.mjs --json` to report the actual 52-gate dependency state; the tool rejects cycles, absent/duplicate gate IDs and acceptance before dependencies. It never changes a status. The one active gate remains PIV-009.
 
@@ -45,3 +45,17 @@ The existing build-contract tests independently verify every distributable byte 
 5. Owner confirms eligibility, permissions, distribution rights and free judging-period access. Review actual artifacts/metrics and public release, then record human-narrated demo and final evidence map/dry-run. No automatic release or submission.
 
 No live provider call, plan purchase, deployment, outreach, or submission in this audit.
+
+## Operator-only real browser qualification
+
+After building an exact clean candidate, generate a plan without reading any provider credential:
+
+`node apps/sutra-v2/qualify-browser-provider.mjs --plan openrouter <exact-model-id-ending-:free> verified_free_only <owner-authorization-ref>`
+
+For Otari or Groq use the exact provider preset, exact model ID, and `approved_credits_or_cost` only after independently checking the account and approving bounded cost/credits. No generic OpenRouter auto/free router or arbitrary URL is admitted. The free-only label does not verify actual current billing; check the exact model and account first.
+
+The plan binds clean checkout revision, full build inventory digest, endpoint hash, maximum three POSTs (1 connection + 2 native tool), 288 requested output tokens, per-request input limits and no retries/fallback. To execute, the authorized operator supplies the credential through the local environment variable `SUTRA_BROWSER_QUALIFICATION_KEY` (never in command line, commit or chat) and runs:
+
+`node apps/sutra-v2/qualify-browser-provider.mjs --execute --approve-provider-contact --approve-estimated-cost --approve-plan <planPin> <provider> <exactModel> <costMode> <authorizationRef>`
+
+The script rejects dirty checkout or build digest mismatch, serves the actual candidate on a loopback port, drives the real Model Studio, allows only the exact provider endpoint and bounded POSTs, never fulfills or substitutes external responses, and retains downloaded synthetic receipts and offline validation. No credential, full endpoint, raw model response or private workspace is exported. Failed connection prevents the second stage. Preflights may be internal to Chromium. A successful report still requires review of authentic non-intercepted execution, authorized account, model identity and cost evidence. Ordinary CI validates only the plan and fixture paths, never executes this script against a provider.
