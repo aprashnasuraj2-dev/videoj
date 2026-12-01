@@ -21,6 +21,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
    if(u.searchParams.get('prop')==='extracts|info')return route.fulfill({contentType:'application/json',body:JSON.stringify({query:{pages:[{pageid:42,title:'Sutra',fullurl:'https://en.wikipedia.org/wiki/Sutra',extract:'Sutra is a bounded browser-source fixture. It remains an unverified source claim.'}]}})});
    return route.abort();
   });
+  await page.route('https://data.example.org/report',route=>route.fulfill({contentType:'text/html',body:'<html><body><p>Exact source fixture 42.</p><img src="https://unapproved.example.org/image"><iframe src="https://unapproved.example.org/frame"></iframe><link rel="stylesheet" href="https://unapproved.example.org/style"><script>throw 1</script></body></html>'}));
+  await page.route('https://unapproved.example.org/**',route=>route.abort());
   await page.goto(origin);await page.locator('#engineering-labs > summary').click();await page.locator('#orb-direct-web > summary').click();await page.waitForFunction(()=>document.querySelector('#orb-direct-web-status')?.textContent.includes('not deployed'));assert.equal(await page.locator('#orb-direct-web-auto').isDisabled(),true);assert.equal(await page.locator('#orb-direct-web-preview').isDisabled(),true);assert.match(await page.locator('#orb-direct-web').innerText(),/browser-only public web section below/i);await page.locator('#orb-browser-web').waitFor({state:'visible'});await page.locator('#orb-browser-web > summary').click();
   await page.locator('#orb-browser-web-mode').selectOption('search');await page.locator('#orb-browser-web-input').fill('sutra knowledge');
   await page.getByRole('button',{name:'Review exact browser contact'}).click();
@@ -36,6 +38,11 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
   await page.waitForFunction(()=>document.querySelector('#orb-browser-web-result')?.textContent.includes('bounded browser-source fixture'));
   assert.equal(external.length,2);assert.match(await page.locator('#orb-browser-web-result').innerText(),/Browser-retrieved source — unverified/);
   assert.match(await page.locator('#orb-browser-web-result').innerText(),/sha256:[a-f0-9]{64}/);assert.deepEqual(errors,[]);
+  await page.locator('#orb-browser-web-mode').selectOption('fetch');await page.locator('#orb-browser-web-input').fill('https://data.example.org/report');
+  await page.getByRole('button',{name:'Review exact browser contact'}).click();assert.equal(external.length,2);
+  await page.locator('#orb-browser-web-approve').check();await page.getByRole('button',{name:'Approve and run once'}).click();
+  await page.waitForFunction(()=>document.querySelector('#orb-browser-web-result')?.textContent.includes('Exact source fixture 42.'));
+  assert.equal(external.length,3,'HTML extraction must not trigger any unapproved subresource request');assert.equal(external[2],'https://data.example.org/report');assert.deepEqual(errors,[]);
   console.log('PASS static Pages disables absent host research service, while browser-only web access requires exact approval, performs no credentialed contact, and labels retrieved text unverified.');
  }finally{await browser?.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

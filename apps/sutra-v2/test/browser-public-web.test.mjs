@@ -49,3 +49,29 @@ test('contact previews bind exact destination and distinguish limited discovery 
  const f=previewBrowserWebContact({operation:'fetch',resource:'https://example.org/data.json'});
  assert.equal(f.destination,'https://example.org');assert.equal(f.resource,'https://example.org/data.json');
 });
+
+test('source transport rejects unsupported media before reading and refuses partial or unstreamed responses',async()=>{
+ const url='https://example.org/report';let reads=0,cancels=0;
+ const bad={ok:true,status:200,headers:new Headers({'Content-Type':'application/pdf'}),body:{getReader(){reads++;throw Error('must not read');},cancel(){cancels++;}}};
+ await assert.rejects(acquireBrowserPublicUrl(url,{fetchImpl:async()=>bad}),e=>e.code==='BROWSER_WEB_CONTENT_TYPE');assert.equal(reads,0);assert.equal(cancels,1);
+ await assert.rejects(acquireBrowserPublicUrl(url,{fetchImpl:async()=>new Response('partial',{status:206,headers:{'Content-Type':'text/plain','Content-Range':'bytes 0-6/100'}})}),e=>e.code==='BROWSER_WEB_RESPONSE');
+ let allocations=0;const unstreamed={ok:true,status:200,headers:new Headers({'Content-Type':'text/plain'}),body:null,arrayBuffer(){allocations++;throw Error('unbounded');}};
+ await assert.rejects(acquireBrowserPublicUrl(url,{fetchImpl:async()=>unstreamed}),e=>e.code==='BROWSER_WEB_RESPONSE');assert.equal(allocations,0);
+});
+test('source timeout covers fetch and body; preabort and late responses cannot publish',async()=>{
+ const url='https://example.org/report';let calls=0;const pre=new AbortController();pre.abort();
+ await assert.rejects(acquireBrowserPublicUrl(url,{signal:pre.signal,fetchImpl:async()=>{calls++;}}),e=>e.code==='BROWSER_WEB_CANCELLED');assert.equal(calls,0);
+ await assert.rejects(acquireBrowserPublicUrl(url,{timeoutMs:20,fetchImpl:()=>new Promise(()=>{})}),e=>e.code==='BROWSER_WEB_TIMEOUT');
+ let cancelCount=0;const stalled=new ReadableStream({pull(){return new Promise(()=>{});},cancel(){cancelCount++;}});
+ await assert.rejects(acquireBrowserPublicUrl(url,{timeoutMs:20,fetchImpl:async()=>new Response(stalled,{headers:{'Content-Type':'text/plain'}})}),e=>e.code==='BROWSER_WEB_TIMEOUT');assert.equal(cancelCount,1);
+ const aborter=new AbortController();let dispatched;const ready=new Promise(r=>{dispatched=r;});
+ const pending=acquireBrowserPublicUrl(url,{signal:aborter.signal,fetchImpl:()=>{dispatched();return new Promise(()=>{});}});await ready;aborter.abort();
+ await assert.rejects(pending,e=>e.code==='BROWSER_WEB_CANCELLED');
+ await assert.rejects(acquireBrowserPublicUrl(url,{timeoutMs:12001,fetchImpl:async()=>{calls++;}}),e=>e.code==='BROWSER_WEB_TIMEOUT_LIMIT');assert.equal(calls,0);
+});
+test('source JSON duplicate keys refuse and Unicode truncation preserves code point boundary',async()=>{
+ const url='https://example.org/report';
+ await assert.rejects(acquireBrowserPublicUrl(url,{fetchImpl:async()=>new Response('{"value":1,"value":2}',{headers:{'Content-Type':'application/json'}})}),e=>e.code==='BROWSER_WEB_JSON');
+ const text='a'.repeat(119999)+'😀tail';const r=await acquireBrowserPublicUrl(url,{fetchImpl:async()=>new Response(text,{headers:{'Content-Type':'text/plain'}})});
+ assert.equal(r.text.length,119999);assert.equal(r.extractionTruncated,true);
+});
