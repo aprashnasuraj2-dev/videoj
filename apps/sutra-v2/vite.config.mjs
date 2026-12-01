@@ -1,9 +1,25 @@
 import {defineConfig} from 'vite';
 import {dirname,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {mkdir,writeFile} from 'node:fs/promises';
 const here=dirname(fileURLToPath(import.meta.url));
+// Record the final bundler dependency graph outside dist. This does not modify
+// the deployed assets or create another build of the computational engine.
+function coreSdkGraph(){return {name:'sutra-core-sdk-graph',apply:'build',async writeBundle(_options,bundle){
+ const entry='knowledge-runtime.js',seen=new Set();
+ function visit(name){
+  if(seen.has(name))return;
+  const chunk=bundle[name];
+  if(!chunk||chunk.type!=='chunk'||!(name===entry||/^assets\/[A-Za-z0-9_-]+\.js$/.test(name)))throw Error('SDK dependency outside reviewed JS closure: '+name);
+  seen.add(name);
+  for(const next of [...chunk.imports,...chunk.dynamicImports,...(chunk.implicitlyLoadedBefore??[]),...(chunk.referencedFiles??[]),...(chunk.viteMetadata?.importedCss??[]),...(chunk.viteMetadata?.importedAssets??[])])visit(next);
+ }
+ visit(entry);
+ const dir=resolve(here,'test-output');await mkdir(dir,{recursive:true});
+ await writeFile(resolve(dir,'core-sdk-file-graph.json'),JSON.stringify({schema:'sutra-core-sdk-graph/v1',sourceRevision:process.env.SUTRA_BUILD_SOURCE_COMMIT??null,entry,files:[...seen].sort()},null,2)+'\n');
+}}}
 export default defineConfig({
- root:here,base:'./',
+ root:here,base:'./',plugins:[coreSdkGraph()],
  define:{__SUTRA_COMPILED_REVISION__:JSON.stringify(/^[a-f0-9]{40}$/.test(process.env.SUTRA_BUILD_SOURCE_COMMIT??'')?process.env.SUTRA_BUILD_SOURCE_COMMIT:null)},
  build:{rollupOptions:{preserveEntrySignatures:'strict',input:{app:resolve(here,'index.html'),runtime:resolve(here,'src/runtime-entry.js'),knowledgeRuntime:resolve(here,'src/knowledge-runtime-entry.js')},output:{
   entryFileNames:chunk=>chunk.name==='runtime'?'runtime.js':chunk.name==='knowledgeRuntime'?'knowledge-runtime.js':'assets/[name]-[hash].js',

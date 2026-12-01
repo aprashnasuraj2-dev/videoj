@@ -37,9 +37,22 @@ const graph=(nodes)=>JSON.stringify({schemaVersion:1,nodes}),input=(id,value,dim
  const save=()=>fs.writeFileSync(path.join(out,'integration.json'),JSON.stringify(report,null,2));
  try{
   const t=performance.now();
-  for(const name of ['knowledge-runtime.js','knowledge-runtime.d.ts','sutra-core-contract.json',...inventory.files.filter(f=>/^assets\/[A-Za-z0-9_-]+\.js$/.test(f.path)).map(f=>f.path)]){
-   const dest=path.join(tmp,name);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,readAsset(name));
+  const {buildCoreKit}=await import('../sutra-open-kit/core-kit.mjs');
+  const {verify}=await import('../sutra-open-kit/core-kit-verify.mjs');
+  const kitDir=path.join(tmp,'sdk-kit'),kit=await buildCoreKit(kitDir);
+  await verify(kitDir);
+  const kitFiles=new Set(kit.files.map(f=>f.path));
+  const kitRead=name=>{assert.ok(kitFiles.has(name),'SDK closure: '+name);const bytes=fs.readFileSync(path.join(kitDir,name));assert.equal(sha(bytes),kit.files.find(f=>f.path===name).sha256);return bytes;};
+  // Retain the exact tested developer distribution, before consumer setup adds files.
+  const retained=path.join(out,'sdk-kit');fs.mkdirSync(retained,{recursive:false});fs.cpSync(kitDir,retained,{recursive:true});await verify(retained);
+  const quick=spawnSync(process.execPath,['example.mjs','./knowledge-runtime.js'],{cwd:kitDir,encoding:'utf8',timeout:30000});assert.equal(quick.status,0,quick.stderr);
+  report.sdkKit={files:kit.files.length,bytes:kit.files.reduce((n,f)=>n+f.bytes,0),releaseInventoryPin:kit.releaseInventoryPin,manifestPin:sha(fs.readFileSync(path.join(kitDir,'MANIFEST.json'))),quickstart:JSON.parse(quick.stdout)};
+  for(const name of kit.files.map(x=>x.path).filter(name=>name==='knowledge-runtime.js'||name==='knowledge-runtime.d.ts'||name==='sutra-core-contract.json'||/^assets\/[A-Za-z0-9_-]+\.js$/.test(name))){
+   const dest=path.join(tmp,name);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,kitRead(name));
   }
+  // Verify that the detached kit refuses a byte change without modifying the retained copy.
+  const tamper=path.join(kitDir,'knowledge-runtime.js');fs.appendFileSync(tamper,'\n// tamper canary\n');await assert.rejects(()=>verify(kitDir));fs.writeFileSync(tamper,readAsset('knowledge-runtime.js'));await verify(kitDir);
+  report.sdkKit.tamperRefused=true;
   for(const name of ['maturity-node-consumer.mjs','core-sdk-consumer.mts'])fs.copyFileSync(path.join(__dirname,name),path.join(tmp,name));
   fs.writeFileSync(path.join(tmp,'maturity-requests.json'),JSON.stringify(cases));fs.writeFileSync(path.join(tmp,'package.json'),'{"name":"sutra-clean-consumer","version":"1.0.0","type":"module","private":true}');
   const installed=spawnSync('npm',['install','--offline','--ignore-scripts','--no-audit','--no-fund'],{cwd:tmp,encoding:'utf8',timeout:30000});assert.equal(installed.status,0,installed.stderr);report.cleanSetupMs=performance.now()-t;
@@ -47,7 +60,7 @@ const graph=(nodes)=>JSON.stringify({schemaVersion:1,nodes}),input=(id,value,dim
   const version=spawnSync(process.execPath,[tsc,'--version'],{cwd:tmp,encoding:'utf8'});assert.equal(version.stdout.trim(),'Version 5.8.3');
   const typed=spawnSync(process.execPath,[tsc,'--strict','--noEmit','--target','ES2022','--module','NodeNext','--moduleResolution','NodeNext','core-sdk-consumer.mts'],{cwd:tmp,encoding:'utf8',timeout:30000});assert.equal(typed.status,0,typed.stdout+'\n'+typed.stderr);report.typecheck={compiler:version.stdout.trim(),strict:true,noEmit:true,negativeExpectations:7,passed:true};
   const node=spawnSync(process.execPath,['maturity-node-consumer.mjs'],{cwd:tmp,encoding:'utf8',maxBuffer:32*1024*1024,timeout:90000});assert.ok(node.stdout,'Node consumer produced no report');const nodeResult=JSON.parse(node.stdout);report.node={operations:nodeResult.operations,rows:nodeResult.rows.map(({result,...r})=>({...r,resultPin:result?sha(JSON.stringify(result)):null}))};save();assert.equal(node.status,0,node.stderr);
-  const sdk=await listen((req,res)=>{try{const name=new URL(req.url,'http://localhost').pathname.slice(1);assert.ok(req.method==='GET'&&(name==='knowledge-runtime.js'||name==='sutra-core-contract.json'||/^assets\/[A-Za-z0-9_-]+\.js$/.test(name)));res.writeHead(200,{'Content-Type':name.endsWith('.json')?'application/json':'text/javascript','Access-Control-Allow-Origin':'*','Cache-Control':'no-store'});res.end(readAsset(name));}catch{res.writeHead(404);res.end();}});servers.push(sdk.server);
+  const sdk=await listen((req,res)=>{try{const name=new URL(req.url,'http://localhost').pathname.slice(1);assert.ok(req.method==='GET'&&(name==='knowledge-runtime.js'||name==='sutra-core-contract.json'||/^assets\/[A-Za-z0-9_-]+\.js$/.test(name)));res.writeHead(200,{'Content-Type':name.endsWith('.json')?'application/json':'text/javascript','Access-Control-Allow-Origin':'*','Cache-Control':'no-store'});res.end(kitRead(name));}catch{res.writeHead(404);res.end();}});servers.push(sdk.server);
   const {coreObservationFiles}=await import('../../tools/sutra-knowledge-publisher/core-observation.mjs');
   // Contract pinned before generating the held-out alternative. No Core modification after selection.
   const publisherContacts=[];
@@ -80,7 +93,7 @@ const graph=(nodes)=>JSON.stringify({schemaVersion:1,nodes}),input=(id,value,dim
   const life=browserResult.lifecycle;assert.ok(life&&life.authority==='NONE');assert.equal(sha(life.original.capsuleText),life.original.pin);assert.equal(sha(life.corrected.capsuleText),life.corrected.pin);assert.equal(life.corrected.parentPin,life.original.pin);
   replayBundle.cases.push({id:'original',graph:life.original.graphText,report:life.original.reportText,expected:true},{id:'corrected',graph:life.corrected.graphText,report:life.corrected.reportText,expected:true},{id:'stale_revision',graph:life.corrected.graphText,report:life.original.reportText,expected:false});
   const file=path.join(tmp,'replay.json');fs.writeFileSync(file,JSON.stringify(replayBundle));report.independentReplay=JSON.parse(execFileSync('python3',['-I','-B',path.join(root,'packages/sutra-knowledge/reference/verify.py'),file],{encoding:'utf8',timeout:10000}));assert.deepEqual(report.independentReplay.cases.map(r=>r.accepted),[true,false,true,true,false]);assert.deepEqual(outside,[]);assert.deepEqual(pageErrors,[]);assert.ok(publisherContacts.every(r=>r.method==='GET'&&!r.credential));
-  report.status='candidate_pass';save();console.log('CORE_INTEGRATION_MATURITY '+JSON.stringify({revision:build.sourceCommit,operations:operations.length,positiveExecutions:operations.length*2,coreAdverseCases:24,providerCases:browserResult.providerRows.length,origins:4,typecheck:report.typecheck.passed,independentReplayCases:report.independentReplay.cases.length,status:report.status}));
+  report.status='candidate_pass';save();console.log('CORE_SDK_KIT '+JSON.stringify({revision:build.sourceCommit,files:report.sdkKit.files,bytes:report.sdkKit.bytes,manifestPin:report.sdkKit.manifestPin,tamperRefused:report.sdkKit.tamperRefused}));console.log('CORE_INTEGRATION_MATURITY '+JSON.stringify({revision:build.sourceCommit,operations:operations.length,positiveExecutions:operations.length*2,coreAdverseCases:24,providerCases:browserResult.providerRows.length,origins:4,typecheck:report.typecheck.passed,independentReplayCases:report.independentReplay.cases.length,status:report.status}));
  }catch(e){report.status='failed';report.error=String(e?.message??e).slice(0,1000);save();throw e;}
  finally{await browser?.close();for(const s of servers.reverse())await close(s);fs.rmSync(tmp,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;});
