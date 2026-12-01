@@ -67,17 +67,31 @@ function replay(id,pair,expected=true){
   }
   stage='browser';browser=await chromium.launch({headless:true});report.browser=browser.version();
   const context=await browser.newContext({viewport:{width:1280,height:900},serviceWorkers:'block',acceptDownloads:true}),page=await context.newPage();
-  const denied=[],errors=[],pending=[],observations=[],guideGets=[];
-  // Resolve every exact HTTP response-body receipt before a download can
-  // invalidate Chromium's earlier protocol handles. Never waive a missing body.
-  async function drainResponses(){for(let i=0;i<pending.length;){const end=pending.length;await Promise.all(pending.slice(i,end));i=end;}assert.deepEqual(errors,[]);}
+  const denied=[],errors=[],observations=[],guideGets=[];
+  report.byteCapture='verified actual HTTP GET via Playwright route.fetch, fulfilled unchanged bytes; separate native browser pass required';
+  // Capture actual network bytes before allowing the browser to consume them.
+  // A browser protocol response handle can disappear even before downloads.
+  // Never fetch from a fixture or substitute local bytes for a remote response.
+  async function drainResponses(){assert.deepEqual(errors,[]);}
   page.on('pageerror',()=>errors.push('pageerror'));
   await context.route('**/*',async route=>{const req=route.request(),u=new URL(req.url()),entries=u.origin===origin?p:u.origin===peer?g:null;
    if(req.method()!=='GET'||!entries?.has(nameOf(u))||u.search||u.hash||u.pathname.startsWith('/_')){denied.push({origin:u.origin,path:u.pathname,method:req.method()});return route.abort();}
-   if(u.origin===peer){const headers=await req.allHeaders();guideGets.push({path:u.pathname,credential:!!(headers.cookie||headers.authorization||headers.referer)});}
-   return route.continue();
+   try{
+    const headers=await req.allHeaders();assert.ok(!headers.authorization&&!headers.cookie,'Credential on preflight GET');
+    if(u.origin===peer){guideGets.push({path:u.pathname,credential:!!(headers.cookie||headers.authorization||headers.referer)});assert.ok(!headers.referer,'Peer referer');}
+    const expected=entries.get(nameOf(u));
+    const res=await route.fetch({maxRedirects:0,maxRetries:0,timeout:10000});
+    assert.equal(res.status(),200);assert.equal(res.url(),req.url());
+    const h=res.headers();assert.ok(!h['set-cookie']&&!h['content-range']&&!h['access-control-allow-credentials']);
+    if(u.origin===peer)assert.equal(h['access-control-allow-origin'],'*');
+    const bytes=await res.body();assert.equal(bytes.length,expected.bytes);assert.equal(sha(bytes),expected.sha256,'HTTP byte drift '+u.pathname);
+    observations.push({origin:u.origin,path:u.pathname,sha256:expected.sha256});
+    // APIResponse.body() is decoded; omit compression/transfer framing when
+    // forwarding exactly those decoded bytes, preserving CSP/CORS headers.
+    delete h['content-encoding'];delete h['transfer-encoding'];delete h['content-length'];
+    await route.fulfill({status:res.status(),headers:h,body:bytes});await res.dispose();
+   }catch(e){errors.push(u.origin+u.pathname+': '+String(e.message).slice(0,200));await route.abort().catch(()=>{});}
   });
-  page.on('response',res=>{const u=new URL(res.url()),entries=u.origin===origin?p:u.origin===peer?g:null,expected=entries?.get(nameOf(u));if(expected)pending.push((async()=>{assert.equal(res.status(),200,'Browser status '+u.pathname);const bytes=await res.body();assert.equal(bytes.length,expected.bytes);assert.equal(sha(bytes),expected.sha256,'Browser byte drift '+u.pathname);observations.push({origin:u.origin,path:u.pathname,sha256:expected.sha256});})().catch(e=>{errors.push(u.origin+u.pathname+': '+String(e.message).slice(0,200));}));});
   await page.goto(origin+'/');await page.locator('#pivot-journey').waitFor();
   await page.locator('#pivot-journey-start').click();await page.waitForFunction(()=>document.querySelector('#pivot-journey-result')?.textContent.includes('10.83'));
   const parent=JSON.parse(await page.locator('#pivot-journey-artifact').inputValue());report.checks.push(replay('parent',parent));
@@ -149,7 +163,46 @@ function replay(id,pair,expected=true){
   await page.locator('#pivot-journey-import').setInputFiles({name:'proof.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(corrected))});await page.locator('#pivot-journey-import-verify').click();
   await page.waitForFunction(()=>document.querySelector('#pivot-journey-import-status')?.textContent.includes('replay matched'));
   await page.screenshot({path:path.join(out,'08-import-replay.png')});
-  await drainResponses();assert.deepEqual(denied,[]);assert.ok(observations.length>=verifiedBeforeExports);assert.ok(observations.some(x=>x.origin===origin&&x.path==='/agents/sutra.network.json'));report.browserObservations=observations;report.status='passed';save();console.log('PIVOT_KEYLESS_PREFLIGHT '+JSON.stringify({revision:report.revision,mode:report.mode,approvals,observations:observations.length,siteAction:action.action,independentReplays:5,exportedFiles:report.exports.length,capsuleTamperRefused:report.capsule.tamperRefused,liveModelExecution:report.liveModelExecution,status:report.status}));
+  await drainResponses();assert.deepEqual(denied,[]);assert.ok(observations.length>=verifiedBeforeExports);assert.ok(observations.some(x=>x.origin===origin&&x.path==='/agents/sutra.network.json'));report.browserObservations=observations;save();
+  // Independent native-browser pass: no route.fetch, no fulfill, no response
+  // rewriting. The actual application must obtain and verify the same three
+  // peer artifacts with native CORS and no credentials. This pass cannot use
+  // the first context's browser cache, state, credentials or approvals.
+  stage='native-browser-conformance';await context.close();
+  const native=await browser.newContext({viewport:{width:1280,height:900},serviceWorkers:'block',acceptDownloads:true}),np=await native.newPage();
+  const nativeDenied=[],nativeErrors=[],nativeGets=[],nativeStatuses=[];
+  np.on('pageerror',()=>nativeErrors.push('pageerror'));
+  await native.route('**/*',async route=>{
+   const req=route.request(),u=new URL(req.url()),entries=u.origin===origin?p:u.origin===peer?g:null;
+   if(req.method()!=='GET'||!entries?.has(nameOf(u))||u.search||u.hash||u.pathname.startsWith('/_')||req.redirectedFrom()){nativeDenied.push(u.origin+u.pathname);return route.abort();}
+   const h=await req.allHeaders();if(h.authorization||h.cookie||u.origin===peer&&h.referer){nativeDenied.push('credential:'+u.origin+u.pathname);return route.abort();}
+   if(u.origin===peer)nativeGets.push(u.pathname);return route.continue();
+  });
+  np.on('response',res=>{const u=new URL(res.url());if(u.origin===origin||u.origin===peer)nativeStatuses.push({origin:u.origin,path:u.pathname,status:res.status()});});
+  await np.goto(origin+'/');await np.locator('#pivot-journey-start').click();
+  await np.waitForFunction(()=>document.querySelector('#pivot-journey-result')?.textContent.includes('10.83'));
+  assert.deepEqual(JSON.parse(await np.locator('#pivot-journey-artifact').inputValue()),parent);
+  await np.locator('#pivot-provider > summary').click();await np.locator('#pivot-provider-url').fill(peer+'/agents/agent-manifest.json');
+  np.once('dialog',d=>d.dismiss());await np.locator('#pivot-provider-inspect').click();
+  await np.waitForFunction(()=>document.querySelector('#pivot-provider-status')?.textContent.includes('refused'));assert.deepEqual(nativeGets,[]);
+  let nativeApprovals=0;const allow=d=>{nativeApprovals++;return d.accept();};np.on('dialog',allow);
+  await np.locator('#pivot-provider-inspect').click();await np.waitForFunction(()=>document.querySelector('#pivot-provider-status')?.textContent.includes('Compatible provider inspected'));assert.equal(nativeApprovals,2);
+  await np.locator('#pivot-provider-fetch').click();await np.waitForFunction(()=>document.querySelector('#pivot-provider-status')?.textContent.includes('correction preview ready'));assert.equal(nativeApprovals,3);
+  assert.deepEqual(JSON.parse(await np.locator('#pivot-journey-artifact').inputValue()),parent);
+  assert.equal(await np.locator('#pivot-provider-adopt').isDisabled(),true);
+  await np.locator('#pivot-provider-approve').check();await np.locator('#pivot-provider-adopt').click();
+  await np.waitForFunction(()=>document.querySelector('#pivot-provider-status')?.textContent.includes('Approved child capsule retained'));np.off('dialog',allow);
+  assert.deepEqual(JSON.parse(await np.locator('#pivot-journey-artifact').inputValue()),child);
+  np.once('dialog',d=>d.accept());const [nativeReceipt]=await Promise.all([np.waitForEvent('download'),np.locator('#pivot-provider-receipts').click()]);
+  const nativeBytes=fs.readFileSync(await nativeReceipt.path());assert.ok(nativeBytes.length<=262144);
+  const nativeReceiptValue=JSON.parse(nativeBytes);assert.deepEqual(nativeReceiptValue,receipts);
+  fs.writeFileSync(path.join(out,'09-native-observation-receipts.json'),nativeBytes);
+  assert.deepEqual(nativeGets,guideGets.map(x=>x.path));assert.deepEqual(nativeDenied,[]);assert.deepEqual(nativeErrors,[]);
+  for(const resource of nativeGets)assert.ok(nativeStatuses.some(x=>x.origin===peer&&x.path===resource&&x.status===200));
+  assert.ok(nativeStatuses.every(x=>x.status===200||x.status===304));
+  await np.screenshot({path:path.join(out,'10-native-approved-child.png')});
+  report.nativeBrowser={mode:'route.continue only; no response substitution',approvals:nativeApprovals,contacts:nativeGets,receiptSha256:'sha256:'+sha(nativeBytes),matchesAuditedReceipt:true,observedStatuses:nativeStatuses};
+  await native.close();report.status='passed';save();console.log('PIVOT_KEYLESS_PREFLIGHT '+JSON.stringify({revision:report.revision,mode:report.mode,approvals,observations:observations.length,siteAction:action.action,independentReplays:5,exportedFiles:report.exports.length,capsuleTamperRefused:report.capsule.tamperRefused,nativeBrowserPassed:report.nativeBrowser.matchesAuditedReceipt,liveModelExecution:report.liveModelExecution,status:report.status}));
  }catch(e){report.stage=stage;report.failure=String(e?.message??e).slice(0,400);save();throw e;}
  finally{await browser?.close();for(const server of servers){server.closeAllConnections();await new Promise(r=>server.close(r));}}
 })().catch(e=>{console.error(e);process.exitCode=1;});
