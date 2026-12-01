@@ -3,7 +3,8 @@
 import {coreContract,executeCore} from '../../../packages/sutra-knowledge/public-core.js';
 import {parseUniqueJson} from '../../../packages/sutra-consent/strict-json.js';
 const enc=new TextEncoder();
-const hash=async value=>'sha256:'+Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(JSON.stringify(value)))),b=>b.toString(16).padStart(2,'0')).join('');
+const hashText=async text=>'sha256:'+Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(text))),b=>b.toString(16).padStart(2,'0')).join('');
+const hash=value=>hashText(JSON.stringify(value));
 const fail=code=>{const e=Error(code);e.code=code;throw e;};
 const check=signal=>{if(signal?.aborted)fail('CANCELLED');};
 const toolName='read_synthetic_core';
@@ -25,7 +26,7 @@ export async function qualifyBrowserModelTool(adapter,{signal}={}){
   if(computed.status!=='completed'||computed.authority!=='NONE')fail('QUALIFICATION_CORE');
   expected=computed.result.report.receipts.find(r=>r.id==='sum')?.outcome.value;
   if(expected!==String(a+b)+'/1')fail('QUALIFICATION_CORE');
-  reportPin=await hash(computed.result.reportText);const result={fixture:'capacity',inputs:[String(a),String(b)],value:expected,reportPin,authority:'NONE'};toolDigest=await hash(result);check(signal);
+  if(typeof computed.result.reportText!=='string')fail('QUALIFICATION_CORE');reportPin=await hashText(computed.result.reportText);const result={fixture:'capacity',inputs:[String(a),String(b)],value:expected,reportPin,authority:'NONE'};toolDigest=await hash(result);check(signal);
   stage='dependent_answer';
   const second=await request([firstMessage,{role:'assistant',content:null,tool_calls:[first.toolCalls[0]]},{role:'tool',tool_call_id:first.toolCalls[0].id,content:JSON.stringify(result)}],tools);
   if(second.toolCalls.length||second.content.trim()!==expected)fail('QUALIFICATION_DEPENDENCY');
