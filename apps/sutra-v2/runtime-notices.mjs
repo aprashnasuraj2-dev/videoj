@@ -1,0 +1,61 @@
+// Build-time collection only: no remote fetch, no execution of package code.
+import {createHash} from 'node:crypto';
+import {readFile,readdir,lstat,mkdir,writeFile} from 'node:fs/promises';
+import {resolve,dirname} from 'node:path';
+const sha=bytes=>'sha256:'+createHash('sha256').update(bytes).digest('hex');
+const blob=bytes=>createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+const maxNoticeBytes=262144;
+const packagePath=/^node_modules\/(?:@[a-z0-9_.-]+\/)?[a-z0-9_.-]+$/i;
+const noticeName=/^(?:licen[cs]e|copying|notice|copyright|authors)(?:[._-][a-z0-9_.-]+)?$/i;
+const nativePath=/^[a-z0-9-]+\/[a-z0-9_.-]+\.txt$/i;
+async function exactNotice(path){
+ const meta=await lstat(path);
+ if(!meta.isFile()||meta.size>maxNoticeBytes)throw Error('Non-regular or oversized notice: '+path);
+ const bytes=await readFile(path);
+ if(bytes.length!==meta.size)throw Error('Notice size changed');
+ new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+ return bytes;
+}
+export async function collectRuntimeNotices(app,dist){
+ const lockBytes=await readFile(resolve(app,'package-lock.json'));
+ const lock=JSON.parse(lockBytes);
+ const target=resolve(dist,'third-party-notices');
+ const packages=[],reviewRequired=[];
+ async function publish(relative,bytes){
+  const file=resolve(target,relative);
+  await mkdir(dirname(file),{recursive:true});
+  await writeFile(file,bytes);
+  return {path:'third-party-notices/'+relative,bytes:bytes.length,sha256:sha(bytes)};
+ }
+ for(const [key,entry] of Object.entries(lock.packages).filter(([key,entry])=>key&&!entry.dev).sort(([a],[b])=>a.localeCompare(b))){
+  if(!packagePath.test(key)||key.split('/').some(s=>s==='.'||s==='..'))throw Error('Review new nested or unsafe runtime package path: '+key);
+  const name=key.slice('node_modules/'.length),dir=resolve(app,key);
+  if(!(await lstat(dir)).isDirectory())throw Error('Non-directory installed package: '+name);
+  const meta=JSON.parse(await readFile(resolve(dir,'package.json'),'utf8'));
+  if(meta.name!==name||meta.version!==entry.version)throw Error('Installed package does not match lock: '+name);
+  const notices=[];
+  for(const file of (await readdir(dir)).filter(f=>noticeName.test(f)).sort()){
+   const bytes=await exactNotice(resolve(dir,file));
+   notices.push({sourceFile:file,...await publish('npm/'+name+'/'+file+'.txt',bytes)});
+  }
+  const installedLicense=typeof meta.license==='string'?meta.license:null;
+  const declaredLicense=typeof entry.license==='string'?entry.license:null;
+  if(!declaredLicense||installedLicense!==declaredLicense)reviewRequired.push({package:name,reason:'LICENSE_METADATA_REVIEW'});
+  if(!notices.length)reviewRequired.push({package:name,reason:'NO_ROOT_NOTICE_FILE_FOUND'});
+  packages.push({name,version:meta.version,declaredLicense,installedLicense,notices});
+ }
+ const nativeDir=resolve(app,'third-party-notices/ocr-native');
+ const nativeManifest=JSON.parse(await readFile(resolve(nativeDir,'manifest.json'),'utf8'));
+ if(nativeManifest.schema!=='sutra-ocr-native-notices/v1'||nativeManifest.upstream.version!==lock.packages['node_modules/tesseract.js-core']?.version)throw Error('OCR native notice version requires review');
+ const nativeNotices=[],seen=new Set();
+ for(const notice of nativeManifest.notices){
+  if(!nativePath.test(notice.file)||notice.file.split('/').some(s=>s==='.'||s==='..')||seen.has(notice.file)||!/^[a-f0-9]{40}$/.test(notice.blobSha))throw Error('Invalid OCR notice pin');
+  seen.add(notice.file);
+  const bytes=await exactNotice(resolve(nativeDir,notice.file));
+  if(blob(bytes)!==notice.blobSha)throw Error('OCR notice upstream blob mismatch: '+notice.file);
+  nativeNotices.push({...notice,...await publish('ocr-native/'+notice.file,bytes)});
+ }
+ const report={schema:'sutra-third-party-notices/v1',authority:'NONE',packageLockSha256:sha(lockBytes),packages,native:{upstream:nativeManifest.upstream,qualification:nativeManifest.qualification,notices:nativeNotices},reviewRequired:[...reviewRequired,{package:'OCR native potential linkage',reason:'BINARY_COMPOSITION_AND_CORRESPONDING_SOURCE_REVIEW'},{package:'eng.traineddata',reason:'EXACT_MODEL_LINEAGE_AND_DISTRIBUTION_REVIEW'}],qualification:'Conservative non-dev lock closure and source-submodule notices, not a complete SBOM, final binary linkage audit, legal clearance, or public release approval.'};
+ await publish('manifest.json',Buffer.from(JSON.stringify(report,null,2)+'\n'));
+ return report;
+}

@@ -74,6 +74,8 @@ await writeFile(resolve(dist,'sutra-core-contract.json'),JSON.stringify(coreCont
 await writeFile(resolve(dist,'knowledge-runtime.d.ts'),(await readFile(resolve(root,'packages/sutra-knowledge/public-core.d.ts'),'utf8'))+'\n'+(await readFile(resolve(root,'packages/sutra-knowledge/core-provider.d.ts'),'utf8')));
 for(const [name,source] of [["LICENSE.txt","LICENSE"],["NOTICE.txt","NOTICE"],["nsdeploy-LICENSE.txt","packages/sutra-runtime/vendor/nsdeploy/LICENSE.txt"],["nsdeploy-NOTICE.txt","packages/sutra-runtime/vendor/nsdeploy/NOTICE.md"]])await copyFile(resolve(root,source),resolve(here,'dist',name));
 run('python3',['-B','packages/sutra-knowledge/reference/build_offline_verifier.py','apps/sutra-v2/dist']);
+const {collectRuntimeNotices}=await import('./runtime-notices.mjs');
+await collectRuntimeNotices(here,dist);
 
 // Deterministic release inventory: every distributable byte except the inventory
 // itself is pinned, and relevant bundled/upstream license metadata is explicit.
@@ -104,7 +106,8 @@ async function makeReleaseInventory(){
   licenses:[
    {scope:'SUTRA repository code and generated artifacts',licenseFile:'LICENSE.txt',noticeFile:'NOTICE.txt'},
    {scope:'Bundled nsDeploy runtime',licenseFile:'nsdeploy-LICENSE.txt',noticeFile:'nsdeploy-NOTICE.txt'},
-   {scope:'Local OCR runtime/assets',packages:ocrPackages}
+   {scope:'Local OCR runtime/assets',packages:ocrPackages},
+   {scope:'Conservative runtime and OCR-native notices; review required',manifestFile:'third-party-notices/manifest.json'}
   ],authority:'NONE',qualification:'Byte inventory and declared license metadata only; not a factual, security or provenance attestation.'};
 }
 await writeFile(resolve(dist,'release-inventory.json'),JSON.stringify(await makeReleaseInventory(),null,2)+'\n');

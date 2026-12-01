@@ -265,3 +265,24 @@ test('offline worker has a closed byte-pinned allowlist and mutable metadata cac
  for(const forbidden of ['index.html','runtime.js','knowledge-runtime.js','build-info.json','release-inventory.json','agents/agent-manifest.json','api/status'])assert.equal(Object.hasOwn(p.files,forbidden),false);
  const headers=await readFile(resolve(dist,'_headers'),'utf8');assert.throws(()=>assertV2StaticHeaders(headers.replace('/orbit-sw.js\n  Cache-Control: no-store','/orbit-sw.js\n  Cache-Control: public, max-age=31536000, immutable')));
 });
+
+test('runtime notices retain exact installed notice bytes and native source blob pins without claiming legal clearance',async()=>{
+ const dir=resolve(app,'dist'),manifest=JSON.parse(await readFile(resolve(dir,'third-party-notices/manifest.json'),'utf8'));
+ const lock=JSON.parse(await readFile(resolve(app,'package-lock.json'),'utf8'));
+ assert.equal(manifest.schema,'sutra-third-party-notices/v1');assert.equal(manifest.authority,'NONE');
+ assert.deepEqual(manifest.packages.map(p=>[p.name,p.version]).sort(),Object.entries(lock.packages).filter(([k,v])=>k&&!v.dev).map(([k,v])=>[k.slice(13),v.version]).sort());
+ for(const p of manifest.packages)for(const n of p.notices){
+  const original=await readFile(resolve(app,'node_modules',p.name,n.sourceFile)),published=await readFile(resolve(dir,n.path));
+  assert.deepEqual(published,original);assert.equal(n.sha256,'sha256:'+sha(published));
+ }
+ const pinned=JSON.parse(await readFile(resolve(app,'third-party-notices/ocr-native/manifest.json'),'utf8'));
+ assert.equal(manifest.native.notices.length,pinned.notices.length);
+ for(const n of manifest.native.notices){
+  const bytes=await readFile(resolve(dir,n.path));
+  assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),n.blobSha);
+  assert.equal(n.sha256,'sha256:'+sha(bytes));
+  assert.ok(pinned.notices.some(p=>p.file===n.file&&p.blobSha===n.blobSha));
+ }
+ assert.ok(manifest.reviewRequired.some(r=>r.reason==='BINARY_COMPOSITION_AND_CORRESPONDING_SOURCE_REVIEW'));
+ assert.match(manifest.qualification,/not a complete SBOM/);
+});
