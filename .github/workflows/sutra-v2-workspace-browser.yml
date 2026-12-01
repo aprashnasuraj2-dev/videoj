@@ -175,6 +175,16 @@ jobs:
           if-no-files-found: warn
       - name: Consume canonical V2 build from independent browser origin
         run: node tools/sutra-neutral-consumer/browser.cjs --v2-dist
+      - name: Exercise all advertised Core operations through two clean-room consumers
+        run: node tools/sutra-neutral-consumer/maturity.cjs
+      - name: Retain clean-room integration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-core-integration-maturity
+          path: apps/sutra-v2/test-output/core-integration-maturity/
+          if-no-files-found: warn
+          retention-days: 30
       - name: Preserve independent conformance assertion and network report
         if: always()
         uses: actions/upload-artifact@v4
