@@ -111,7 +111,9 @@ const noticeFixed=[
   "ocr-native/libwebp/PATENTS.txt",
   "ocr-native/openlibm/LICENSE.md.txt",
   "ocr-native/tesseract/LICENSE.txt",
-  "ocr-native/zlib/README.txt"
+  "ocr-native/zlib/README.txt",
+  "ocr-model/naptha-tessdata-LICENSE.txt",
+  "ocr-model/tessdata-best-LICENSE.txt"
 ].map(p=>'third-party-notices/'+p);
 const callerFixed=[...noticeFixed,'index.html','_headers','_routes.json','runtime.js','knowledge-runtime.js','knowledge-runtime.d.ts','sutra-core-contract.json','conformance/agentic-web-upstream.json','conformance/master-reconciliation.json','build-info.json','agents/agent-manifest.json','agents/links.json','agents/agent-mcp.json','agents/site-actions.js','agents/knowledge-actions.js','agents/.well-known/nsdeploy-agent.json','agents/.well-known/nsdeploy.json','agents/bridge/action-bridge.html','agents/bridge/agent-manifest.json','agents/bridge/bridge-actions.js','agents/bridge/action-bridge.js',...callerNetworks.map(n=>'agents/'+n[2].slice(2)),'support-lattice.wasm','sutra-proof-verifier.pyz','sutra-proof-verifier.pyz.sha256','offline.html','orbit-sw.js','orbit.webmanifest','sutra-orbit.svg','LICENSE.txt','NOTICE.txt','nsdeploy-LICENSE.txt','nsdeploy-NOTICE.txt','release-inventory.json',...OCR_FILES.map(x=>x.file),...knowledgeFixed];
 const guideFixed=['index.html','_headers','agents/agent-manifest.json','agents/checklist.network.json','agents/links.json','.well-known/sutra-knowledge.json','knowledge/route-capacity.knowledge.json','knowledge/route-capacity.investigation.json','knowledge/route-capacity.source.json','sutra-core-contract.json','knowledge/grouped-breakdown.capsule.json','peer.config.json','src/main.js','src/style.css','LICENSE.txt','NOTICE.txt'];
@@ -128,7 +130,7 @@ function exactInventory(files,fixed,caller){
 exactInventory(dst,callerFixed,true);exactInventory(peer,guideFixed,false);
 const noticeManifest=await json(original,'third-party-notices/manifest.json');
 assert.equal(noticeManifest.schema,'sutra-third-party-notices/v1');assert.equal(noticeManifest.authority,'NONE');
-const noticeEntries=[...noticeManifest.packages.flatMap(p=>p.notices),...noticeManifest.native.notices];
+const noticeEntries=[...noticeManifest.packages.flatMap(p=>p.notices),...noticeManifest.native.notices,...noticeManifest.model.notices];
 assert.deepEqual(noticeEntries.map(n=>n.path).sort(),noticeFixed.filter(p=>!p.endsWith('/manifest.json')).sort());
 for(const n of noticeEntries)for(const dir of [original,candidate]){
  const bytes=await read(dir,n.path);assert.equal(bytes.length,n.bytes);assert.equal('sha256:'+digest(bytes),n.sha256);

@@ -55,7 +55,24 @@ export async function collectRuntimeNotices(app,dist){
   if(blob(bytes)!==notice.blobSha)throw Error('OCR notice upstream blob mismatch: '+notice.file);
   nativeNotices.push({...notice,...await publish('ocr-native/'+notice.file,bytes)});
  }
- const report={schema:'sutra-third-party-notices/v1',authority:'NONE',packageLockSha256:sha(lockBytes),packages,native:{upstream:nativeManifest.upstream,qualification:nativeManifest.qualification,notices:nativeNotices},reviewRequired:[...reviewRequired,{package:'OCR native potential linkage',reason:'BINARY_COMPOSITION_AND_CORRESPONDING_SOURCE_REVIEW'},{package:'eng.traineddata',reason:'EXACT_MODEL_LINEAGE_AND_DISTRIBUTION_REVIEW'}],qualification:'Conservative non-dev lock closure and source-submodule notices, not a complete SBOM, final binary linkage audit, legal clearance, or public release approval.'};
+ const modelDir=resolve(app,'third-party-notices/ocr-model');
+ const model=JSON.parse(await readFile(resolve(modelDir,'manifest.json'),'utf8'));
+ if(model.schema!=='sutra-ocr-model-notices/v1'||model.package!=='@tesseract.js-data/eng'||model.version!==lock.packages['node_modules/'+model.package]?.version||model.installedPath!=='4.0.0_best_int/eng.traineddata.gz'||model.publishedPath!=='ocr-assets/v1/lang/eng.traineddata.gz')throw Error('OCR model notice version or path requires review');
+ const modelNotices=[],modelSeen=new Set();
+ for(const notice of model.notices){
+  if(!/^[a-z-]+-LICENSE\.txt$/.test(notice.file)||modelSeen.has(notice.file)||!/^[a-f0-9]{40}$/.test(notice.blobSha))throw Error('Invalid OCR model license pin');
+  modelSeen.add(notice.file);const bytes=await exactNotice(resolve(modelDir,notice.file));
+  if(blob(bytes)!==notice.blobSha)throw Error('OCR model license upstream blob mismatch: '+notice.file);
+  modelNotices.push({...notice,...await publish('ocr-model/'+notice.file,bytes)});
+ }
+ if(modelNotices.length!==2)throw Error('Review model source notice set');
+ const modelBytes=await readFile(resolve(app,'node_modules',model.package,model.installedPath));
+ const publishedBytes=await readFile(resolve(dist,model.publishedPath));
+ if(!modelBytes.equals(publishedBytes))throw Error('OCR model installed/published mismatch');
+ const actualBlob=blob(modelBytes),referenceMatch=actualBlob===model.reference.gitBlob&&modelBytes.length===model.reference.bytes;
+ const modelEvidence={package:model.package,version:model.version,installedPath:model.installedPath,publishedPath:model.publishedPath,reference:model.reference,actual:{gitBlob:actualBlob,sha256:sha(modelBytes),bytes:modelBytes.length},referenceMatch,notices:modelNotices,qualification:model.qualification};
+ console.log('OCR_MODEL_LINEAGE '+JSON.stringify({actual:modelEvidence.actual,reference:model.reference,referenceMatch,authority:'NONE'}));
+ const report={schema:'sutra-third-party-notices/v1',authority:'NONE',packageLockSha256:sha(lockBytes),packages,native:{upstream:nativeManifest.upstream,qualification:nativeManifest.qualification,notices:nativeNotices},model:modelEvidence,reviewRequired:[...reviewRequired,{package:'OCR native potential linkage',reason:'BINARY_COMPOSITION_AND_CORRESPONDING_SOURCE_REVIEW'},{package:'eng.traineddata',reason:referenceMatch?'TRAINEDDATA_UPSTREAM_AND_DISTRIBUTION_REVIEW':'TRAINEDDATA_REFERENCE_BYTES_MISMATCH'}],qualification:'Conservative non-dev lock closure and source-submodule notices, not a complete SBOM, final binary linkage audit, legal clearance, or public release approval.'};
  await publish('manifest.json',Buffer.from(JSON.stringify(report,null,2)+'\n'));
  return report;
 }

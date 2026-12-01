@@ -283,6 +283,20 @@ test('runtime notices retain exact installed notice bytes and native source blob
   assert.equal(n.sha256,'sha256:'+sha(bytes));
   assert.ok(pinned.notices.some(p=>p.file===n.file&&p.blobSha===n.blobSha));
  }
+ const modelPinned=JSON.parse(await readFile(resolve(app,'third-party-notices/ocr-model/manifest.json'),'utf8'));
+ const model=manifest.model,modelBytes=await readFile(resolve(dir,modelPinned.publishedPath));
+ assert.deepEqual(modelBytes,await readFile(resolve(app,'node_modules',modelPinned.package,modelPinned.installedPath)));
+ assert.deepEqual(model.reference,modelPinned.reference);assert.equal(model.actual.bytes,modelBytes.length);
+ assert.equal(model.actual.sha256,'sha256:'+sha(modelBytes));
+ assert.equal(model.actual.gitBlob,createHash('sha1').update('blob '+modelBytes.length+'\0').update(modelBytes).digest('hex'));
+ assert.equal(model.referenceMatch,model.actual.gitBlob===model.reference.gitBlob&&model.actual.bytes===model.reference.bytes);
+ assert.equal(model.notices.length,2);
+ for(const n of model.notices){
+  const bytes=await readFile(resolve(dir,n.path));assert.ok(modelPinned.notices.some(x=>x.file===n.file&&x.blobSha===n.blobSha));
+  assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),n.blobSha);
+  assert.equal(n.sha256,'sha256:'+sha(bytes));
+ }
+ assert.ok(manifest.reviewRequired.some(r=>r.reason===(model.referenceMatch?'TRAINEDDATA_UPSTREAM_AND_DISTRIBUTION_REVIEW':'TRAINEDDATA_REFERENCE_BYTES_MISMATCH')));
  assert.ok(manifest.reviewRequired.some(r=>r.reason==='BINARY_COMPOSITION_AND_CORRESPONDING_SOURCE_REVIEW'));
  assert.match(manifest.qualification,/not a complete SBOM/);
 });

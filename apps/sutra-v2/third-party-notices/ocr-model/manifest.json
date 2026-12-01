@@ -1,0 +1,32 @@
+{
+  "schema": "sutra-ocr-model-notices/v1",
+  "authority": "NONE",
+  "package": "@tesseract.js-data/eng",
+  "version": "1.0.0",
+  "installedPath": "4.0.0_best_int/eng.traineddata.gz",
+  "publishedPath": "ocr-assets/v1/lang/eng.traineddata.gz",
+  "reference": {
+    "repository": "naptha/tessdata",
+    "commit": "806cd9adc8c6e8abc11c782db1818c990576bebc",
+    "path": "4.0.0_best_int/eng.traineddata.gz",
+    "gitBlob": "730a6a59010b9440e38dd85f9fe6b6bf0637e6eb",
+    "bytes": 2952873
+  },
+  "notices": [
+    {
+      "repository": "naptha/tessdata",
+      "commit": "806cd9adc8c6e8abc11c782db1818c990576bebc",
+      "sourcePath": "LICENSE",
+      "blobSha": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "file": "naptha-tessdata-LICENSE.txt"
+    },
+    {
+      "repository": "tesseract-ocr/tessdata_best",
+      "commit": "e9f15884bc503cf905c8a1dbbc9cb14458152628",
+      "sourcePath": "LICENSE",
+      "blobSha": "d9a10c0d8e868ebf8da0b3dc95bb0be634c34bfe",
+      "file": "tessdata-best-LICENSE.txt"
+    }
+  ],
+  "qualification": "npm package metadata declares MIT; the reference data repository and upstream tessdata_best both carry Apache-2.0. Exact compressed-byte equality is measured at build time. Byte identity is not proof of training-data rights, original authorship, or complete transformation lineage. Do not infer distribution clearance."
+}
