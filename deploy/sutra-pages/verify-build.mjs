@@ -176,7 +176,10 @@ const {coreObservationFiles}=await import('../../tools/sutra-knowledge-publisher
 const observationFiles=await coreObservationFiles();
 assert.deepEqual(guideManifest.core,JSON.parse(observationFiles['/agents/agent-manifest.json']).core);
 for(const name of ['/sutra-core-contract.json','/knowledge/grouped-breakdown.capsule.json'])assert.equal((await read(guide,name.slice(1))).toString(),observationFiles[name]);
-assert.deepEqual(await json(guide,'sutra-core-contract.json'),await json(candidate,'sutra-core-contract.json'));
+// The Core contract has its own 256 KiB admission envelope; preserve strict
+// duplicate-member rejection and keep the smaller defaults for other artifacts.
+const coreContractJson=async dir=>{const bytes=await read(dir,'sutra-core-contract.json');assert.ok(bytes.length<=262144,'Core contract size');return parseUniqueJson(bytes.toString('utf8'),{maxChars:262144,maxDepth:32});};
+assert.deepEqual(await coreContractJson(guide),await coreContractJson(candidate));
 
 const callerLinks=await json(candidate,'agents/links.json');
 assert.deepEqual(callerLinks,{version:1,networks:{peer_investigation:{guide_peer:GUIDE_ORIGIN+'/agents/checklist'},sutra:{guide_peer:GUIDE_ORIGIN+'/agents/checklist'}}});

@@ -26,4 +26,4 @@ export async function verify(root){
  for(const p of ['knowledge-runtime.js','knowledge-runtime.d.ts','sutra-core-contract.json','LICENSE.txt','NOTICE.txt','nsdeploy-LICENSE.txt','nsdeploy-NOTICE.txt','third-party-notices/manifest.json','README.md','example.mjs','core-sdk-consumer.mts','package.json','verify.mjs'])assert.ok(m.files.some(f=>f.path===p),'Missing '+p);
  return m;
 }
-if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){const m=await verify(process.argv[2]??new URL('.',import.meta.url).pathname);console.log(JSON.stringify({revision:m.sourceRevision,files:m.files.length,verified:true,authority:'NONE',qualification:'Byte inventory match, not publisher authentication.'}));}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){const m=await verify(process.argv[2]??fileURLToPath(new URL('.',import.meta.url)));console.log(JSON.stringify({revision:m.sourceRevision,files:m.files.length,verified:true,authority:'NONE',qualification:'Byte inventory match, not publisher authentication.'}));}
