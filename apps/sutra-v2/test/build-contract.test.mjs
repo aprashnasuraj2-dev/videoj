@@ -41,7 +41,7 @@ test('standalone Python verifier is byte-reproducible, inspectable and bound to 
  const archive=resolve(app,'dist/sutra-proof-verifier.pyz'),pin=archive+'.sha256';
  const bytes=await readFile(archive),expected=await readFile(pin,'ascii');assert.equal(expected,'sha256:'+sha(bytes)+'\n');
  const html=await readFile(resolve(app,'dist/index.html'),'utf8');assert.match(html,/href="\.\/sutra-proof-verifier\.pyz" download/);assert.match(html,/href="\.\/sutra-proof-verifier\.pyz\.sha256" download/);
- const checked=spawnSync('python3',[resolve(app,'../../packages/sutra-knowledge/reference/test_offline_verifier.py'),'--build-only',archive,pin],{encoding:'utf8'});
+ const checked=spawnSync('python3',['-B',resolve(app,'../../packages/sutra-knowledge/reference/test_offline_verifier.py'),'--build-only',archive,pin],{encoding:'utf8'});
  assert.equal(checked.status,0,checked.stderr||String(checked.error));assert.match(checked.stdout,/exact source manifest and deterministic rebuild verified/);
 });
 
