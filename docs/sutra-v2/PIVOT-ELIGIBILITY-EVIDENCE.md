@@ -13,3 +13,7 @@ PIV-005 supporting evidence, not an alternative checklist. Reviewed exact source
 | Owner declarations | No personal age, residency, conflicts, employment, sponsorship, team authorization or sole ownership assertions made. | Owner to confirm all official eligibility, ownership, permissions, and support/conflict restrictions and approve submission. |
 
 Existing NOTICE names inherited Video.js/DHAGO history. Do not claim ownership of upstream components, nor remove their notices. Synthetic examples and source transcriptions are clearly distinguished from actual customer records or independent human evidence. No rights conclusion or legal declaration has been made. PIV-005 remains open pending actual distributed-license/asset/API review and owner confirmation. No release, outreach, paid service, or legal submission authorized.
+
+### Distribution audit continuation
+
+The build candidate now inventories installed root notices for the non-dev npm lock closure and preserves ten native source notices from the nine tesseract.js-core 5.1.1 submodules. Every committed upstream notice's Git blob identity matched exactly. See [technical operational qualification](PIVOT-OPERATIONAL-QUALIFICATION.md) and `apps/sutra-v2/third-party-notices/ocr-native/manifest.json`. OpenLibm includes LGPL-covered code; determine actual linked binary composition and corresponding-source/relinking requirements with qualified review, and verify traineddata lineage. This is not a complete license clearance. The gate remains open.
