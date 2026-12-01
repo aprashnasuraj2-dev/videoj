@@ -84,7 +84,7 @@ const prepare=async kind=>{
   let plan;
   if(kind==='run'){site=createSiteMcp({readState,reviewLivingVersion,applyQuestion,onProposal:proposal});plan=await prepareBrowserInvestigation({origin:location.origin,objective:snapshot.objective,networkName:'sutra',modelAdapter:adapter,siteTools:site,executionProfile:snapshot.profile});}
   if(ticket!==configEpoch||JSON.stringify(snapshot)!==JSON.stringify(settings())){adapter.revoke();return;}
-  prepared={kind,plan,config,adapter,snapshot,peer:snapshot.peer};by('bac-preview').textContent=JSON.stringify(kind==='test'?{...config,request:'Synthetic connectivity check only',limits:adapter.limits,credential:'memory-only; omitted',billing:'May be billed; actual usage unverified'}:{...plan.preview,credential:'memory-only; omitted',billing:'May be billed; actual usage unverified'},null,2);
+  prepared={kind,plan,config,adapter,snapshot,peer:snapshot.peer};by('bac-preview').parentElement.open=true;by('bac-preview').textContent=JSON.stringify(kind==='test'?{...config,request:'Synthetic connectivity check only',limits:adapter.limits,credential:'memory-only; omitted',billing:'May be billed; actual usage unverified'}:{...plan.preview,credential:'memory-only; omitted',billing:'May be billed; actual usage unverified'},null,2);
   by(kind==='test'?'bac-test-run':'bac-run').disabled=false;status('ready','Exact '+(kind==='test'?'connection test':'graph, endpoint and model')+' prepared. No model or peer request has been sent.');
  }catch(e){adapter?.revoke();if(ticket===configEpoch){clearPrepared();status('refused','Preparation refused: '+(e?.code??'INVALID_CONFIGURATION'));}}
  finally{preparing=false;busyControls(false);}

@@ -57,6 +57,8 @@ jobs:
         run: node apps/sutra-v2/test/worker-static-render-fallback-browser.cjs
       - name: Verify cross-site public knowledge challenge and revision operations in Chromium
         run: node apps/sutra-v2/test/public-knowledge-actions.cjs
+      - name: Verify model connection approvals, quota failure and independent deterministic fallback
+        run: node apps/sutra-v2/test/model-connection-browser.cjs
       - name: Verify fresh manifest and graph consent in browser agent UI
         run: node apps/sutra-v2/test/peer-consent-browser.cjs
       - name: Verify real lazy local OCR image to reviewed question and evidence in Chromium
