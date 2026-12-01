@@ -1,0 +1,42 @@
+name: SUTRA final public health with retained artifact
+on:
+  push:
+    branches: [qualification/pivot-public-85b8c56b-health-only]
+    paths: ['.github/workflows/sutra-pivot-public-health.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  health:
+    if: github.event.before == '85b8c56b9651db81eeff620e7f482762a043fbd4' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '85b8c56b9651db81eeff620e7f482762a043fbd4'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: sutra-retained-candidate
+          run-id: 46599051147
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/qualified-candidate
+      - name: Verify retained bytes and observe public health
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/qualified-candidate"
+          test "$(git rev-parse HEAD)" = '85b8c56b9651db81eeff620e7f482762a043fbd4'
+          test "$(cat "$dir/fingerprint.sha256")" = '0283fad6c1dbe538e646a3ffe69ca3506e650a684a065810a5e5ad2ff152b181'
+          node deploy/sutra-pages/candidate-fingerprint.mjs verify '85b8c56b9651db81eeff620e7f482762a043fbd4' "$dir/fingerprint.json" "$dir/fingerprint.sha256" "$dir/pages" "$dir/guide" "$dir/worker" "$dir/functions.mjs" "$dir/policy.jsonc"
+          node --input-type=module -e 'import {observePublic} from "./deploy/sutra-pages/check-public.mjs";import {writeFileSync} from "node:fs";const d=process.env.RUNNER_TEMP;const report=await observePublic({candidate:d+"/qualified-candidate/pages",guide:d+"/qualified-candidate/guide"});writeFileSync(d+"/sutra-public-health.json",JSON.stringify(report,null,2));console.log("PUBLIC_HEALTH "+JSON.stringify(report));if(report.status!=="matched")process.exitCode=1;'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sutra-public-health
+          path: ${{ runner.temp }}/sutra-public-health.json
+          retention-days: 30
