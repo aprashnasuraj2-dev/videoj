@@ -179,6 +179,16 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/sutra-maturity-ts" --ignore-scripts --no-audit --no-fund --save-exact typescript@5.8.3
           SUTRA_MATURITY_TSC="$RUNNER_TEMP/sutra-maturity-ts/node_modules/typescript/lib/tsc.js" node tools/sutra-neutral-consumer/maturity.cjs
+      - name: Exercise exact keyless release preflight against built Guide and Workspace
+        run: node apps/sutra-v2/test/pivot-release-browser.cjs
+      - name: Retain keyless release preflight receipts and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-pivot-keyless-preflight
+          path: apps/sutra-v2/test-output/pivot-release-preflight/
+          if-no-files-found: warn
+          retention-days: 30
       - name: Retain clean-room integration evidence
         if: always()
         uses: actions/upload-artifact@v4

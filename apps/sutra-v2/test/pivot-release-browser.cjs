@@ -1,0 +1,110 @@
+// Exact keyless release preflight. Local CI uses actual built static files; public
+// mode is operator-only, explicitly pinned and GET-only. Never substitutes model
+// responses, calls an inference endpoint, deploys, or marks conformance accepted.
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto'),assert=require('node:assert/strict'),{execFileSync}=require('node:child_process');
+const {chromium}=require('playwright');
+const root=path.resolve(__dirname,'../../..'),app=path.resolve(__dirname,'..'),out=path.join(app,'test-output/pivot-release-preflight');
+const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+const head=()=>execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
+const args=process.argv.slice(2),isPublic=args[0]==='--public';
+assert.ok(args.length===0||isPublic&&args.length===4,'Usage: node apps/sutra-v2/test/pivot-release-browser.cjs [--public RETAINED_CANDIDATE EXACT_REVISION EXPECTED_FINGERPRINT_SHA256]');
+const report={schema:'sutra-pivot-keyless-preflight/v1',mode:isPublic?'PUBLIC_HTTPS':'LOCAL_BROWSER',revision:head(),status:'failed',authority:'NONE',liveModelExecution:'NOT_TESTED',checks:[],contacts:[],qualification:'Actual static bytes, graph loading, registered site action and deterministic public observation/replay only; not live LLM network execution or release authority.'};
+const save=()=>{fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2)+'\n');};
+const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.wasm':'application/wasm','.txt':'text/plain','.gz':'application/gzip','.pyz':'application/zip','.sha256':'text/plain','.webmanifest':'application/manifest+json'};
+const guideArtifacts=new Set(['/agents/agent-manifest.json','/agents/checklist.network.json','/agents/links.json','/sutra-core-contract.json','/knowledge/grouped-breakdown.capsule.json']);
+function enumerate(dir){
+ const entries=new Map();
+ function walk(base){for(const n of fs.readdirSync(base).sort()){const p=path.join(base,n),st=fs.lstatSync(p);assert.ok(!st.isSymbolicLink());if(st.isDirectory())walk(p);else{assert.ok(st.isFile());const name=path.relative(dir,p).split(path.sep).join('/');entries.set(name,{file:p,bytes:st.size,sha256:sha(fs.readFileSync(p))});}}}
+ walk(dir);assert.ok(entries.size<160);return entries;
+}
+const nameOf=u=>u.pathname==='/'?'index.html':u.pathname.slice(1);
+async function serve(entries,peer){
+ const server=http.createServer((req,res)=>{try{const u=new URL(req.url,'http://127.0.0.1');const e=entries.get(nameOf(u));assert.ok(req.method==='GET'&&e&&!u.search&&!u.hash&&!u.pathname.startsWith('/_'));
+ const headers={'Content-Type':MIME[path.extname(e.file)]??'application/octet-stream','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
+ if(peer&&guideArtifacts.has(u.pathname))headers['Access-Control-Allow-Origin']='*';
+ res.writeHead(200,headers);res.end(fs.readFileSync(e.file));}catch{res.writeHead(404);res.end();}});
+ await new Promise((ok,fail)=>{server.once('error',fail);server.listen(0,'127.0.0.1',ok);});return {server,origin:'http://127.0.0.1:'+server.address().port};
+}
+function replay(id,pair,expected=true){
+ const file=path.join(out,id+'.json');fs.writeFileSync(file,JSON.stringify({cases:[{id,graph:pair.graphText,report:pair.reportText,expected}]}));
+ const r=JSON.parse(execFileSync('python3',['-I','-B',path.join(root,'packages/sutra-knowledge/reference/verify.py'),file],{encoding:'utf8',timeout:10000}));assert.deepEqual(r.cases,[{id,accepted:expected}]);return {id,accepted:expected};
+}
+(async()=>{
+ let browser,servers=[],stage='identity';save();
+ try{
+  let pages=path.join(app,'dist'),guide=path.join(root,'apps/sutra-peer/dist');
+  if(isPublic){
+   const [,retained,revision,pin]=args;assert.equal(revision,report.revision);assert.match(pin,/^[a-f0-9]{64}$/);
+   const dir=path.resolve(retained);pages=path.join(dir,'pages');guide=path.join(dir,'guide');
+   const {verifyFingerprint}=await import('../../../deploy/sutra-pages/candidate-fingerprint.mjs');
+   const manifest=fs.readFileSync(path.join(dir,'fingerprint.json'));
+   report.fingerprint=await verifyFingerprint({manifest,pin,revision,roots:{pages,guide,worker:path.join(dir,'worker'),functions:path.join(dir,'functions.mjs'),policy:path.join(dir,'policy.jsonc')}});
+   report.fingerprintPin=pin;
+  }
+  const p=enumerate(pages),g=enumerate(guide),info=JSON.parse(fs.readFileSync(p.get('build-info.json').file));
+  assert.equal(info.sourceCommit,report.revision);
+  const inventory=fs.readFileSync(p.get('release-inventory.json').file);report.inventoryPin='sha256:'+sha(inventory);
+  const manifest=JSON.parse(inventory);for(const e of manifest.files){const actual=p.get(e.path);assert.ok(actual);assert.equal(actual.sha256,e.sha256.slice(7));assert.equal(actual.bytes,e.bytes);}
+  const required=['index.html','build-info.json','release-inventory.json','runtime.js','knowledge-runtime.js','knowledge-runtime.d.ts','sutra-core-contract.json','agents/agent-manifest.json','agents/sutra.network.json','agents/links.json','agents/site-actions.js','agents/knowledge-actions.js'];
+  for(const n of required)assert.ok(p.has(n),'Missing candidate '+n);for(const n of guideArtifacts)assert.ok(g.has(n.slice(1)));
+  let origin='https://sutra-c70.pages.dev',peer='https://sutra-guide-hul.pages.dev';
+  if(!isPublic){const a=await serve(p,false),b=await serve(g,true);servers=[a.server,b.server];origin=a.origin;peer=b.origin;}
+  report.origins={caller:origin,guide:peer};
+  // Check current deployed identity before opening any public browser UI.
+  if(isPublic){
+   for(const [base,entries,names] of [[origin,p,required.filter(n=>!n.endsWith('.d.ts'))],[peer,g,['index.html',...Array.from(guideArtifacts,n=>n.slice(1))]]]){
+    for(const name of names){
+     const url=base+(name==='index.html'?'/':'/'+name),expected=entries.get(name);
+     const res=await fetch(url,{method:'GET',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',headers:{Origin:'https://neutral-check.invalid'},signal:AbortSignal.timeout(10000)});
+     assert.equal(res.status,200);assert.equal(res.url,url);assert.ok(!res.headers.has('access-control-allow-credentials'));
+     if(base===peer&&name!=='index.html'||base===origin&&['runtime.js','knowledge-runtime.js','sutra-core-contract.json','agents/agent-manifest.json','agents/sutra.network.json','agents/links.json'].includes(name))assert.equal(res.headers.get('access-control-allow-origin'),'*');
+     const reader=res.body.getReader(),chunks=[];let total=0;try{for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;assert.ok(total<=expected.bytes,'Public response exceeds pin');chunks.push(value);}}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
+     assert.equal(total,expected.bytes);assert.equal(sha(Buffer.concat(chunks)),expected.sha256,'Public artifact drift: '+name);
+     report.checks.push({kind:'public_static',origin:base,path:name,sha256:expected.sha256});
+    }
+   }
+  }
+  stage='browser';browser=await chromium.launch({headless:true});report.browser=browser.version();
+  const context=await browser.newContext({viewport:{width:1280,height:900},serviceWorkers:'block',acceptDownloads:true}),page=await context.newPage();
+  const denied=[],errors=[],pending=[],observations=[],guideGets=[];
+  page.on('pageerror',()=>errors.push('pageerror'));
+  await context.route('**/*',async route=>{const req=route.request(),u=new URL(req.url()),entries=u.origin===origin?p:u.origin===peer?g:null;
+   if(req.method()!=='GET'||!entries?.has(nameOf(u))||u.search||u.hash||u.pathname.startsWith('/_')){denied.push({origin:u.origin,path:u.pathname,method:req.method()});return route.abort();}
+   if(u.origin===peer){const headers=await req.allHeaders();guideGets.push({path:u.pathname,credential:!!(headers.cookie||headers.authorization||headers.referer)});}
+   return route.continue();
+  });
+  page.on('response',res=>{const u=new URL(res.url()),entries=u.origin===origin?p:u.origin===peer?g:null,expected=entries?.get(nameOf(u));if(expected)pending.push((async()=>{assert.equal(res.status(),200,'Browser status '+u.pathname);const bytes=await res.body();assert.equal(bytes.length,expected.bytes);assert.equal(sha(bytes),expected.sha256,'Browser byte drift '+u.pathname);observations.push({origin:u.origin,path:u.pathname,sha256:expected.sha256});})().catch(e=>{errors.push(String(e.message).slice(0,200));}));});
+  await page.goto(origin+'/');await page.locator('#pivot-journey').waitFor();
+  await page.locator('#pivot-journey-start').click();await page.waitForFunction(()=>document.querySelector('#pivot-journey-result')?.textContent.includes('10.83'));
+  const parent=JSON.parse(await page.locator('#pivot-journey-artifact').inputValue());report.checks.push(replay('parent',parent));
+  await page.screenshot({path:path.join(out,'01-aggregate.png')});
+  stage='graph-and-action';
+  // Use the actually published runtime and registered page actions. This is
+  // graph validation and a direct same-site action, not a live agent model run.
+  const action=await page.evaluate(async()=>{
+   const runtime=await import('/runtime.js');
+   const loaded=await runtime.loadLocalNetwork({baseUrl:location.origin+'/agents/',expectedOrigin:location.origin,networkName:'sutra',allowSiteTools:true,resolvePublishedLinks:true});
+   const {registerActions}=await import('/agents/site-actions.js');const actions=new Map();registerActions({register:a=>actions.set(a.name,a)});
+   const read=actions.get('read_workspace');if(read?.effect!=='read')throw Error('ACTION');
+   const state=await read.execute({});return {front:loaded.frontMan,name:loaded.name,artifactDigests:loaded.artifactDigests,attempts:loaded.readAttempts,stateAuthority:state.authority,sourceCount:state.sourceCount,action:read.name,visibleStatus:state.visibleStatus};
+  });
+  assert.equal(action.name,'sutra');assert.equal(action.front,'planner');assert.equal(action.action,'read_workspace');assert.equal(action.stateAuthority,'NONE');assert.ok(Number.isInteger(action.sourceCount));assert.ok(action.attempts.every(x=>x.attempt===1&&x.status==='completed'));report.graphAndAction=action;
+  stage='approved-observation';assert.equal(guideGets.length,0);
+  await page.locator('#pivot-provider > summary').click();await page.locator('#pivot-provider-url').fill(peer+'/agents/agent-manifest.json');
+  page.once('dialog',d=>d.dismiss());await page.locator('#pivot-provider-inspect').click();await page.waitForFunction(()=>document.querySelector('#pivot-provider-status')?.textContent.includes('refused'));assert.equal(guideGets.length,0);
+  let approvals=0;const approve=d=>{approvals++;return d.accept();};page.on('dialog',approve);
+  try{
+   await page.locator('#pivot-provider-inspect').click();await page.waitForFunction(()=>document.querySelector('#pivot-provider-status')?.textContent.includes('Compatible provider inspected'));assert.equal(approvals,2);
+   await page.locator('#pivot-provider-fetch').click();await page.waitForFunction(()=>document.querySelector('#pivot-provider-status')?.textContent.includes('correction preview ready'));assert.equal(approvals,3);
+   assert.deepEqual(JSON.parse(await page.locator('#pivot-journey-artifact').inputValue()),parent);
+   assert.equal(await page.locator('#pivot-provider-adopt').isDisabled(),true);
+   await page.screenshot({path:path.join(out,'02-correction-preview.png')});
+   await page.locator('#pivot-provider-approve').check();await page.locator('#pivot-provider-adopt').click();await page.waitForFunction(()=>document.querySelector('#pivot-provider-status')?.textContent.includes('Approved child capsule retained'));
+  }finally{page.off('dialog',approve);}
+  const child=JSON.parse(await page.locator('#pivot-journey-artifact').inputValue());assert.equal(JSON.parse(child.reportText).receipts.find(r=>r.id==='adjusted_change').outcome.value,'-9/200');report.checks.push(replay('child',child),replay('stale',{graphText:child.graphText,reportText:parent.reportText},false));
+  assert.deepEqual(guideGets.map(c=>c.path),['/agents/agent-manifest.json','/sutra-core-contract.json','/knowledge/grouped-breakdown.capsule.json']);assert.ok(guideGets.every(c=>!c.credential));report.approvals=approvals;report.contacts=guideGets;
+  await page.screenshot({path:path.join(out,'03-approved-child.png')});
+  await Promise.all(pending);assert.deepEqual(errors,[]);assert.deepEqual(denied,[]);assert.ok(observations.some(x=>x.origin===origin&&x.path==='/agents/sutra.network.json'));report.browserObservations=observations;report.status='passed';save();console.log('PIVOT_KEYLESS_PREFLIGHT '+JSON.stringify({revision:report.revision,mode:report.mode,approvals,observations:observations.length,siteAction:action.action,independentReplays:3,liveModelExecution:report.liveModelExecution,status:report.status}));
+ }catch(e){report.stage=stage;report.failure=String(e?.message??e).slice(0,400);save();throw e;}
+ finally{await browser?.close();for(const server of servers){server.closeAllConnections();await new Promise(r=>server.close(r));}}
+})().catch(e=>{console.error(e);process.exitCode=1;});
