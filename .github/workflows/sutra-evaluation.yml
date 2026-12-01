@@ -63,6 +63,18 @@ jobs:
         with:
           name: sutra-engineering-evaluation
           path: ${{ runner.temp }}/sutra-engineering-evaluation.json
+  pivot-observation-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tools/sutra-evaluation/pivot-observations.test.mjs
   historical-source-regression:
     runs-on: ubuntu-latest
     timeout-minutes: 5
