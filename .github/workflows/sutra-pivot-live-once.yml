@@ -1,0 +1,157 @@
+name: SUTRA one-shot full live OpenRouter Nemotron qualification
+on:
+  push:
+    branches: [qualification/pivot-live-85b8c56b-openrouter-nemotron-once]
+    paths:
+      - '.github/workflows/sutra-pivot-live-once.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: sutra-pivot-live-openrouter-nemotron-85b8c56b9651db81eeff620e7f482762a043fbd4
+  cancel-in-progress: false
+jobs:
+  live-browser:
+    if: github.event.before == '85b8c56b9651db81eeff620e7f482762a043fbd4' && github.run_attempt == 1 && github.repository == 'aprashnasuraj2-dev/videoj'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment: sutra-live-research
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '85b8c56b9651db81eeff620e7f482762a043fbd4'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: sutra-retained-candidate
+          run-id: 46599051147
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/qualified-candidate
+      - name: Verify independent retained candidate before introducing any credential
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/qualified-candidate"
+          test "$(git rev-parse HEAD)" = '85b8c56b9651db81eeff620e7f482762a043fbd4'
+          test "$(cat "$dir/fingerprint.sha256")" = '0283fad6c1dbe538e646a3ffe69ca3506e650a684a065810a5e5ad2ff152b181'
+          node deploy/sutra-pages/candidate-fingerprint.mjs verify '85b8c56b9651db81eeff620e7f482762a043fbd4' "$dir/fingerprint.json" "$dir/fingerprint.sha256" "$dir/pages" "$dir/guide" "$dir/worker" "$dir/functions.mjs" "$dir/policy.jsonc"
+          npm ci --prefix apps/sutra-v2
+          node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Execute full canonical network with one approved OpenRouter free model
+        env:
+          SUTRA_BROWSER_QUALIFICATION_KEY: ${{ secrets.OPENROUTER }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset DEBUG PWDEBUG NODE_DEBUG
+          node <<'QUALIFICATION'
+          const fs=require('node:fs'),http=require('node:http'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+          const {chromium}=require('./apps/sutra-v2/node_modules/playwright');
+          const revision='85b8c56b9651db81eeff620e7f482762a043fbd4',pin='0283fad6c1dbe538e646a3ffe69ca3506e650a684a065810a5e5ad2ff152b181',model='nvidia/nemotron-3.5-super-vl:free',endpoint='https://openrouter.ai/api/v1/chat/completions';
+          const directory=path.join(process.env.RUNNER_TEMP,'qualified-candidate','pages'),output=path.join(process.env.RUNNER_TEMP,'sutra-pivot-live-receipt.json');
+          const report={schema:'sutra-pivot-live-qualification/v1',revision,fingerprintPin:pin,provider:'openrouter',credentialAlias:'OPENROUTER',costMode:'verified_free_only',model,endpoint,runAttempt:1,mode:'LOCAL_BROWSER_REAL_PROVIDER',ownerAuthorization:'2026-12-01_new_openrouter_credential',status:'refused',maxCalls:19,productPlanMaxCalls:20,previousOpenRouterAttemptedPosts:1,totalOpenRouterAuthorizedCalls:20,maxOutputTokens:1536,maxInputBytes:65536,attemptedPosts:0,providerHttpStatuses:[],unexpectedContacts:0,siteToolResultMessages:0,peerContacts:0,authority:'NONE',qualification:'Actual browser CORS and provider POST; exact retained candidate served on loopback; response clones observed for enum and token metadata only. Full six-role test; no public release, empirical truth or billing attestation.'};
+          const save=()=>fs.writeFileSync(output,JSON.stringify(report,null,2)+'\n');
+          let key=process.env.SUTRA_BROWSER_QUALIFICATION_KEY;delete process.env.SUTRA_BROWSER_QUALIFICATION_KEY;save();
+          let browser,server,context,stage='credential',bad=false;
+          const fail=code=>{throw Error(code);};
+          const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+          (async()=>{try{
+            if(!key||key.length>4096||/[\r\n]/.test(key))fail('NO_CONFIGURED_OPENROUTER_SECRET');
+            stage='retained-artifact';
+            const manifest=JSON.parse(fs.readFileSync(path.join(path.dirname(directory),'fingerprint.json'),'utf8'));
+            const entries=new Map(manifest.entries.filter(x=>x.component==='pages').map(x=>[x.path,x]));
+            const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.wasm':'application/wasm','.txt':'text/plain','.png':'image/png','.gz':'application/gzip','.webmanifest':'application/manifest+json','.pyz':'application/zip','.sha256':'text/plain','.ts':'text/plain'};
+            server=http.createServer((req,res)=>{try{
+              const u=new URL(req.url,'http://127.0.0.1'),name=u.pathname==='/'?'index.html':u.pathname.slice(1),e=entries.get(name);
+              if(req.method!=='GET'||!e||u.search||name.startsWith('_'))throw Error();
+              const bytes=fs.readFileSync(path.join(directory,name));if(bytes.length!==e.bytes||sha(bytes)!==e.sha256)throw Error();
+              res.writeHead(200,{'Content-Type':mime[path.extname(name)]??'application/octet-stream','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'});res.end(bytes);
+            }catch{res.writeHead(404);res.end();}});
+            await new Promise((ok,err)=>{server.once('error',err);server.listen(0,'127.0.0.1',ok);});
+            const origin='http://127.0.0.1:'+server.address().port;
+            browser=await chromium.launch({headless:true});context=await browser.newContext({serviceWorkers:'block',acceptDownloads:false});
+            report.browser=browser.version();const page=await context.newPage();
+            // Observe the native Fetch response clone, never fulfill or substitute it.
+            // Retain only enum finish reasons, call counts, and numeric token usage.
+            await page.addInitScript(({endpoint})=>{
+              const native=globalThis.fetch.bind(globalThis),summaries=[];
+              Object.defineProperty(globalThis,'__qualificationSummary',{value:()=>structuredClone(summaries),configurable:false});
+              globalThis.fetch=async (...args)=>{
+                const r=await native(...args);
+                if(r.url===endpoint&&summaries.length<19){
+                  const rec={status:r.status,finish:'unknown',toolCalls:null,usage:null};for(const name of ['retry-after','x-ratelimit-limit-requests','x-ratelimit-remaining-requests','x-ratelimit-reset-requests','x-ratelimit-limit-tokens','x-ratelimit-remaining-tokens','x-ratelimit-reset-tokens']){const value=r.headers.get(name);if(value&&/^[0-9.dhmsTZ:+-]{1,40}$/.test(value))(rec.rateLimit??={})[name]=value;}
+                  summaries.push(rec);
+                  try{
+                    const reader=r.clone().body.getReader(),chunks=[];let n=0;
+                    try{for(;;){const x=await reader.read();if(x.done)break;n+=x.value.length;if(n>262144)throw Error();chunks.push(x.value);}}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
+                    const b=new Uint8Array(n);let offset=0;for(const x of chunks){b.set(x,offset);offset+=x.length;}
+                    const j=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(b)),c=j.choices?.[0];
+                    if(['stop','tool_calls','length','content_filter'].includes(c?.finish_reason))rec.finish=c.finish_reason;
+                    if(Array.isArray(c?.message?.tool_calls)){
+                      const allowed=new Set(['researcher','coder','analyst','critic','coordinator','website_read_workspace','website_review_living_version','website_propose_question_revision','mcp_website_read_workspace','mcp_website_review_living_version','mcp_website_propose_question_revision']);
+                      rec.toolCalls=c.message.tool_calls.length;rec.toolNames=c.message.tool_calls.slice(0,16).map(t=>allowed.has(t?.function?.name)?t.function.name:'other');
+                    }else if(c?.message)rec.toolCalls=0;
+                    if(j.usage&&['prompt_tokens','completion_tokens','total_tokens'].every(k=>Number.isSafeInteger(j.usage[k])&&j.usage[k]>=0&&j.usage[k]<=1000000))rec.usage={prompt:j.usage.prompt_tokens,completion:j.usage.completion_tokens,total:j.usage.total_tokens};
+                  }catch{rec.observation='unavailable';}
+                }
+                return r;
+              };
+            },{endpoint});
+            page.on('pageerror',()=>{report.pageErrors=(report.pageErrors??0)+1;});
+            page.on('response',r=>{if(r.url()===endpoint&&r.request().method()==='POST')report.providerHttpStatuses.push(r.status());});
+            await context.route('**/*',async route=>{try{
+              const r=route.request(),u=new URL(r.url()),method=r.method(),headers=await r.allHeaders();
+              if(r.redirectedFrom())throw Error();
+              if(u.origin===origin&&method==='GET'&&!u.search&&!headers.authorization&&!headers.cookie&&(u.pathname==='/'||entries.has(u.pathname.slice(1))))return route.continue();
+              if(u.origin==='https://sutra-guide-hul.pages.dev')report.peerContacts++;
+              if(r.url()!==endpoint||!['POST','OPTIONS'].includes(method)||headers.cookie)throw Error();
+              if(method==='OPTIONS'){if(headers.authorization)throw Error();return route.continue();}
+              const raw=r.postDataBuffer(),body=r.postDataJSON();
+              if(stage!=='approved-run'||report.attemptedPosts>=19||!raw||raw.length>65536||headers.authorization!=='Bearer '+key||body.model!==model||body.stream!==false||body.max_tokens!==1536||!Array.isArray(body.messages))throw Error();
+              if(body.tools?.some(t=>t.type!=='function'))throw Error();
+              if(raw.includes(Buffer.from(key)))throw Error();
+              report.attemptedPosts++;report.inputBytes=(report.inputBytes??0)+raw.length;
+              for(const m of body.messages)if(m.role==='tool'&&['website_read_workspace','mcp_website_read_workspace','website_get_sutra_capabilities','mcp_website_get_sutra_capabilities','website_review_living_version','mcp_website_review_living_version'].includes(m.name))report.siteToolResultMessages++;
+              return route.continue();
+            }catch{bad=true;report.unexpectedContacts++;await route.abort().catch(()=>{});}});
+            stage='synthetic-workspace';
+            await page.goto(origin+'/',{waitUntil:'load',timeout:30000});
+            const labs=page.locator('#engineering-labs');if(await labs.count()&&!(await labs.getAttribute('open')))await labs.locator(':scope > summary').click();
+            const field=id=>page.locator('#bac-'+id);
+            await field('profile').selectOption('conformance');await field('provider').selectOption('openrouter');await field('model').fill(model);
+            if(await field('base').inputValue()!=='https://openrouter.ai/api/v1')fail('ENDPOINT_DRIFT');
+            await field('output-cap').fill('1536');await field('peer').uncheck();
+            await field('objective').fill('Synthetic conformance test. Planner: call researcher, coder, analyst and critic in batches of at most TWO tool calls per response, each once. Ask researcher to use website_read_workspace exactly once and report source count and visible status. Ask coder, analyst and critic for brief independent reasoning only; no additional tools needed. After all four complete, call coordinator once with a brief summary. Then give a concise final answer. Each role should answer in under 40 words. No peer contact, writes or revision proposals.');
+            await field('key').fill(key);await field('prepare').click();
+            await page.waitForFunction(()=>['ready','refused'].includes(document.querySelector('#bac-status')?.dataset.state),null,{timeout:15000});
+            if(await field('status').getAttribute('data-state')!=='ready')fail('PREPARE_REFUSED');
+            const preview=JSON.parse(await field('preview').textContent());
+            if(preview.network!=='sutra'||preview.model!==model||preview.executionProfile!=='conformance'||preview.providerLimits.maxCalls!==20||preview.providerLimits.maxOutputTokens!==1536||report.attemptedPosts||bad||await field('key').inputValue()!=='')fail('PLAN_DRIFT');
+            report.graphPin=preview.graphPin;report.artifactDigests=preview.artifactDigests;
+            stage='approved-run';await field('run').click();
+            await page.waitForFunction(()=>['completed','refused'].includes(document.querySelector('#bac-status')?.dataset.state)&&!document.querySelector('#bac-prepare').disabled,null,{timeout:95000});
+            const state=await field('status').getAttribute('data-state');
+            report.responseSummaries=await page.evaluate(()=>globalThis.__qualificationSummary());
+            const activity=await field('activity').textContent();
+            report.activity=activity.split('\n').slice(-120).filter(l=>/^(agent|tool|model_call|peer_consent) · (start|end)( · [A-Za-z0-9_]{1,80}){0,2}$/.test(l));
+            if(state!=='completed'){const s=await field('status').textContent(),m=s.match(/Run stopped: ([A-Z_]{1,60})$/);report.refusalCode=m?.[1]??'RUN_REFUSED';fail('AGENT_RUN_REFUSED');}
+            const content=await field('result').textContent(),index=content.lastIndexOf('\nReceipt:\n');if(index<0)fail('RECEIPT_MISSING');
+            const receipt=JSON.parse(content.slice(index+10));
+            if(JSON.stringify(receipt).includes(key)||receipt.schema!=='sutra-browser-run-receipt/v1'||receipt.status!=='completed'||receipt.model!==model||receipt.graphPin!==preview.graphPin||receipt.network!=='sutra'||receipt.executionProfile!=='conformance'||receipt.modelCalls!==report.attemptedPosts||receipt.authority!=='NONE')fail('RECEIPT_MISMATCH');
+            const roles=['planner','researcher','coder','analyst','critic','coordinator'];report.completedRoles=roles.filter(role=>receipt.events.some(e=>e.kind==='agent'&&e.phase==='end'&&e.agent===role&&e.status==='ok'));
+            report.websiteRead=receipt.events.some(e=>e.kind==='tool'&&e.phase==='end'&&e.tool==='mcp_website_read_workspace'&&e.status==='ok');
+            if(report.completedRoles.length!==6||!report.websiteRead||!report.siteToolResultMessages||bad||report.peerContacts||report.pageErrors||report.attemptedPosts<2||report.providerHttpStatuses.length!==report.attemptedPosts||report.providerHttpStatuses.some(s=>s!==200))fail('CONFORMANCE_INCOMPLETE');
+            report.receipt=receipt;report.status='passed';report.scope='Full six-role canonical profile: planner, all five specialists, ordered coordination and actual website read; no public release.';
+          }catch(e){report.stage=stage;report.code=/^[A-Z_]{1,80}$/.test(e?.message??'')?e.message:'QUALIFICATION_REFUSED';process.exitCode=1;}
+          finally{key='';await context?.close().catch(()=>{});await browser?.close().catch(()=>{});if(server?.listening){server.closeAllConnections();await new Promise(r=>server.close(r));}save();console.log('PIVOT_LIVE_QUALIFICATION '+JSON.stringify(report));}})().catch(()=>{process.exitCode=1;});
+          QUALIFICATION
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sutra-pivot-live-openrouter-nemotron-once
+          path: ${{ runner.temp }}/sutra-pivot-live-receipt.json
+          if-no-files-found: warn
+          retention-days: 30
