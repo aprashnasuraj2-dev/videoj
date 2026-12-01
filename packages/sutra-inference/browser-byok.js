@@ -28,7 +28,9 @@ function admit(body){
  const raw=message.tool_calls??[];if(!Array.isArray(raw)||raw.length>16)fail('RESPONSE');
  const toolCalls=raw.map((call,index)=>{const fn=call?.function;if(!fn||typeof fn.name!=='string'||!/^[A-Za-z0-9_]{1,80}$/.test(fn.name)||typeof fn.arguments!=='string'||fn.arguments.length>8000)fail('RESPONSE');return {id:typeof call.id==='string'&&call.id.length<=120?call.id:'browser-tool-'+index,type:'function',function:{name:fn.name,arguments:fn.arguments}};});
  if(!content.trim()&&!toolCalls.length)fail('RESPONSE');
- return Object.freeze({content,toolCalls:Object.freeze(toolCalls)});
+ const model=typeof body.model==='string'&&MODEL.test(body.model)?body.model:null;let usage=null;
+ const u=body.usage;if(u&&['prompt_tokens','completion_tokens','total_tokens'].every(k=>Number.isSafeInteger(u[k])&&u[k]>=0&&u[k]<=1000000)&&u.prompt_tokens+u.completion_tokens===u.total_tokens)usage=Object.freeze({promptTokens:u.prompt_tokens,completionTokens:u.completion_tokens,totalTokens:u.total_tokens});
+ return Object.freeze({content,toolCalls:Object.freeze(toolCalls),...(model?{reportedModel:model}:{}),...(usage?{usage}:{}),...(finish?{finishReason:finish}:{})});
 }
 export function createBrowserByokAdapter({baseUrl,model,apiKey='',providerLabel='browser_byok',fetchImpl=fetch,timeoutMs=30000,maxCalls=20,maxOutputTokens=512,maxInputBytes=65536}={}){
  const endpoint=endpointFor(baseUrl);
