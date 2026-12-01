@@ -132,3 +132,27 @@ test('adaptive ordinary route uses only necessary model roles, bounded to three 
   assert.ok(!result.receipt.events.some(e=>e.agent==='coordinator'));
  }
 });
+
+test('complex adaptive profile uses multiple necessary specialists and cancellation consumes a plan without a false result',async()=>{
+ const origin='https://sutra.example',manifest=await readJson('agent-manifest.json'),graph=await readJson('sutra.network.json'),links=await readJson('links.json');
+ const docs={'/agents/agent-manifest.json':manifest,'/agents/sutra.network.json':graph,'/agents/links.json':links};
+ const fetchImpl=async url=>{const u=new URL(url);assert.equal(u.origin,origin);assert.ok(Object.hasOwn(docs,u.pathname));return new Response(JSON.stringify(docs[u.pathname]),{headers:{'Content-Type':'application/json'}});};
+ let reads=0,calls=0;
+ const siteTools=createSiteMcp({readState:()=>{reads++;return {question:'Synthetic state',authority:'NONE'};},reviewLivingVersion:()=>({status:'NO_CURRENT_LIVING_VERSION',authority:'NONE'}),applyQuestion:()=>{throw Error('Unexpected write');}});
+ const tool=(name,id)=>({id,type:'function',function:{name,arguments:JSON.stringify(name.startsWith('website_')?{}:{request:'Review synthetic data'})}});
+ const modelAdapter={mode:'provider',approvedModel:'fixture/complex',endpoint:'https://model.invalid/v1/chat/completions',providerLabel:'fixture',async chat({messages,tools,signal}){
+  signal?.throwIfAborted();calls++;const system=String(messages[0]?.content??''),names=tools.map(t=>t.function.name),done=messages.filter(m=>m.role==='tool');
+  if(system.includes('You are the front agent.')&&!done.length){assert.ok(names.includes('researcher')&&names.includes('critic'));return {content:'',toolCalls:[tool('researcher','research1'),tool('critic','critic1')]};}
+  if(!system.includes('You are the front agent.')&&names.includes('website_read_workspace')&&!done.length)return {content:'',toolCalls:[tool('website_read_workspace','read'+calls)]};
+  return {content:'Controlled synthetic candidate',toolCalls:[]};
+ }};
+ const plan=await prepareBrowserInvestigation({origin,objective:'Compare two synthetic interpretations',networkName:'sutra',executionProfile:'complex',modelAdapter,siteTools,fetchImpl});
+ assert.equal(plan.preview.limits.maxModelCalls,10);assert.equal(plan.preview.limits.maxToolCalls,10);
+ const result=await plan.run();assert.equal(calls,result.modelCalls);assert.ok(calls>=4&&calls<=10);assert.ok(reads>0);
+ for(const name of ['planner','researcher','critic'])assert.ok(result.receipt.events.some(e=>e.kind==='agent'&&e.phase==='end'&&e.agent===name&&e.status==='ok'),name);
+ assert.ok(!result.receipt.events.some(e=>e.agent==='coordinator'));assert.equal(result.receipt.executionProfile,'complex');
+ let release,entered;const dispatch=new Promise(r=>entered=r),controller=new AbortController();
+ const stalled={...modelAdapter,async chat(){entered();return new Promise(r=>release=r);}};
+ const stopped=await prepareBrowserInvestigation({origin,objective:'Cancel controlled fixture',networkName:'sutra',executionProfile:'complex',modelAdapter:stalled,siteTools,fetchImpl});
+ const pending=stopped.run({signal:controller.signal});const rejected=assert.rejects(pending,e=>e.code==='CANCELLED'&&e.dispatch.attempted===1);await dispatch;controller.abort();await rejected;release({content:'late result',toolCalls:[]});await assert.rejects(stopped.run(),/BROWSER_PLAN_CONSUMED/);
+});

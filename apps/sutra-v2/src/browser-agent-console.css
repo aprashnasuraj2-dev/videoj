@@ -3,3 +3,5 @@
 .browser-agent-console dialog{max-width:min(42rem,calc(100vw - 2rem));padding:1rem;border:1px solid currentColor;border-radius:.75rem}.browser-agent-console dialog::backdrop{background:rgba(0,0,0,.55)}.browser-agent-console dialog dl{display:grid;grid-template-columns:max-content 1fr;gap:.4rem .75rem}.browser-agent-console dialog dd{margin:0;overflow-wrap:anywhere}
 
 .browser-agent-console{min-inline-size:0;max-inline-size:100%;box-sizing:border-box}.browser-agent-console .bac-controls>button{min-inline-size:0;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}
+
+.browser-agent-console,.browser-agent-console label,.browser-agent-console details,.browser-agent-console dialog,.browser-agent-console .bac-proposal{min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}.browser-agent-console pre{min-width:0;max-width:100%;width:100%;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}.browser-agent-console summary{white-space:normal;overflow-wrap:anywhere;word-break:break-word}.browser-agent-console .bac-grid>*{min-width:0;max-width:100%}
