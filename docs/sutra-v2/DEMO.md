@@ -69,3 +69,8 @@ python3 -I -S sutra-proof-verifier.pyz capsule-current.json --pin-file capsule-c
 ```
 
 Use the exact original capsule for verification. A byte mutation under the original trusted pin must refuse; a forged result with a recomputed digest must refuse on deterministic replay. A historical capsule may verify with its own pin but must not verify against a newer pin. The independent standard-library verifier replays the bounded case; it does not certify empirical truth, freshness, signatures, source independence or external authority. No provider access is required. The workspace workflow now preserves the actual downloaded archive, both capsules, their pins, replay log and tested revision, and fails independently if this ceremony does not pass.
+
+
+## Current pivot recording
+
+Use [PIVOT-SUBMISSION-PACKET.md](PIVOT-SUBMISSION-PACKET.md) for the prepared flagship recording and evidence map. Earlier guide recordings remain historical. No recorded or public video is asserted; the exact deployed revision and authorized public provider must qualify first.

@@ -1,7 +1,8 @@
 // PIV-045 candidate: real built application, one named run per engine/viewport/state/journey.
 // Controlled sources/provider replies are fixtures, never human or live-model observations.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),os=require('node:os'),crypto=require('node:crypto'),{execFileSync}=require('node:child_process');
-const {performance}=require('node:perf_hooks'),pw=require('playwright');
+const {performance}=require('node:perf_hooks'),pw=require('playwright'),axe=require('axe-core');
+assert.equal(axe.version,'4.11.1');
 const dist=path.resolve(__dirname,'../dist'),root=path.resolve(__dirname,'../../..'),out=path.resolve(__dirname,'../test-output/product-maturity');
 const engine=process.env.SUTRA_BROWSER_ENGINE||'chromium';
 assert.ok(['chromium','firefox','webkit'].includes(engine));fs.mkdirSync(out,{recursive:true});
@@ -21,7 +22,7 @@ function independentReplay(id,pair,expected=true){
  try{const file=path.join(dir,'bundle.json');fs.writeFileSync(file,JSON.stringify({cases:[{id,graph:pair.graphText,report:pair.reportText,expected}]}));const result=JSON.parse(execFileSync('python3',['-I','-B',path.join(root,'packages/sutra-knowledge/reference/verify.py'),file],{encoding:'utf8',timeout:10000}));assert.deepEqual(result.cases,[{id,accepted:expected}]);}
  finally{fs.rmSync(dir,{recursive:true,force:true});}
 }
-function summary(){const sorted=rows.filter(r=>r.status==='passed').map(r=>r.elapsedMs).sort((a,b)=>a-b);const q=p=>sorted.length?sorted[Math.ceil(sorted.length*p)-1]:null;return {schema:'sutra-product-maturity/v1',sourceRevision:build.sourceCommit,inventoryPin:sha(buildBytes),engine,plan,planPin,rows,planned:plan.length,passed:rows.filter(r=>r.status==='passed').length,failed:rows.filter(r=>r.status==='failed').length,p50Ms:q(.5),p95Ms:q(.95),authority:'NONE',qualification:'Automated browser lab, controlled source/provider fixtures, no human, physical device or live-provider claim. Selected accessibility assertions only, not comprehensive WCAG certification.'};}
+function summary(){const sorted=rows.filter(r=>r.status==='passed').map(r=>r.elapsedMs).sort((a,b)=>a-b);const q=p=>sorted.length?sorted[Math.ceil(sorted.length*p)-1]:null;return {schema:'sutra-product-maturity/v1',sourceRevision:build.sourceCommit,inventoryPin:sha(buildBytes),engine,plan,planPin,rows,planned:plan.length,passed:rows.filter(r=>r.status==='passed').length,failed:rows.filter(r=>r.status==='failed').length,p50Ms:q(.5),p95Ms:q(.95),authority:'NONE',qualification:'Automated browser lab, controlled source/provider fixtures, no human, physical device or live-provider claim. Selected journey assertions plus full-document axe-core 4.11.1 default automated rules in each observed state; incomplete findings retained, not comprehensive WCAG or assistive-technology certification.'};}
 function save(){fs.writeFileSync(path.join(out,engine+'.json'),JSON.stringify(summary(),null,2));}
 (async()=>{
  const {coreObservationFiles}=await import('../../../tools/sutra-knowledge-publisher/core-observation.mjs');
@@ -102,9 +103,22 @@ function save(){fs.writeFileSync(path.join(out,engine+'.json'),JSON.stringify(su
    stage='accessibility';const measure=()=>page.evaluate(()=>({viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,bodyWidth:document.body.scrollWidth,offenders:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return e.getClientRects().length&&r.width>0&&(r.right>innerWidth||r.left<0)&&getComputedStyle(e).position!=='fixed';}).slice(0,25).map(e=>({tag:e.tagName,id:e.id,cls:typeof e.className==='string'?e.className.slice(0,100):'',left:Math.round(e.getBoundingClientRect().left),right:Math.round(e.getBoundingClientRect().right),width:Math.round(e.getBoundingClientRect().width),scroll:e.scrollWidth})),intrinsic:[...document.querySelectorAll('body *')].filter(e=>e.getClientRects().length&&e.clientWidth>0&&e.scrollWidth>e.clientWidth&&getComputedStyle(e).overflowX==='visible').sort((a,b)=>(b.scrollWidth-b.clientWidth)-(a.scrollWidth-a.clientWidth)).slice(0,20).map(e=>({tag:e.tagName,id:e.id,cls:typeof e.className==='string'?e.className.slice(0,80):'',client:e.clientWidth,scroll:e.scrollWidth,right:Math.round(e.getBoundingClientRect().right),parent:e.parentElement?.id||e.parentElement?.className?.toString().slice(0,80)||e.parentElement?.tagName,display:getComputedStyle(e).display,tracks:getComputedStyle(e).gridTemplateColumns,children:[...e.children].slice(0,8).map(c=>({tag:c.tagName,id:c.id,client:c.clientWidth,scroll:c.scrollWidth,width:Math.round(c.getBoundingClientRect().width)}))}))}));row.reflow=await measure();assert.ok(row.reflow.documentWidth<=row.reflow.viewport,'horizontal overflow '+JSON.stringify(row.reflow));assert.equal(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),true);
    assert.equal(await page.locator('main').count(),1);assert.equal(await page.locator('h1').count(),1);const ids=await page.locator('[id]').evaluateAll(xs=>xs.map(x=>x.id));assert.equal(new Set(ids).size,ids.length,'duplicate IDs');
    const unnamed=await page.locator('#pivot-journey button:not([disabled]),#pivot-journey input:not([disabled]),#pivot-journey select:not([disabled]),#pivot-journey summary').evaluateAll(xs=>xs.filter(e=>e.getClientRects().length).filter(e=>!(e.getAttribute('aria-label')||[...e.labels??[]].map(l=>l.textContent).join(' ')||e.textContent||e.getAttribute('title')||'').trim()).map(e=>e.id||e.tagName));assert.deepEqual(unnamed,[]);mark('selected_accessibility_checks');
+   stage='automated_accessibility';
+   // Audit the actual visible state reached by the journey, not a separate fixture.
+   // Local development-only scanner; no network injection, rule exclusions or disabled rules.
+   await page.addScriptTag({content:axe.source});
+   row.accessibility=await page.evaluate(async()=>{
+    const result=await window.axe.run(document);
+    const project=rules=>rules.map(r=>({id:r.id,impact:r.impact??null,tags:r.tags,nodes:r.nodes.map(n=>({target:n.target,impact:n.impact??null}))}));
+    return {version:result.testEngine.version,violations:project(result.violations),incomplete:project(result.incomplete),passes:result.passes.map(r=>r.id),inapplicable:result.inapplicable.map(r=>r.id)};
+   });
+   assert.equal(row.accessibility.version,axe.version);assert.ok(row.accessibility.passes.length>0,'No accessibility rules evaluated');
+   const severe=row.accessibility.violations.filter(r=>['critical','serious'].includes(r.impact)||r.nodes.some(n=>['critical','serious'].includes(n.impact)));
+   assert.deepEqual(severe,[],'Critical/serious automated accessibility violations '+JSON.stringify(severe));
+   mark('severity_classified_accessibility');
    assert.deepEqual(errors,[]);assert.deepEqual(row.contacts,[]);row.status='passed';await page.screenshot({path:path.join(out,entry.id+'.png'),fullPage:false});
   }catch(e){row.status='failed';row.stage=stage;row.failure=String(e?.message??e).slice(0,1800);if(page&&stage.startsWith('U03'))row.reviewFailure=await page.locator('#review-status').textContent().catch(()=>null);try{await page?.screenshot({path:path.join(out,entry.id+'-failure.png')});}catch{}}
-  finally{row.elapsedMs=Math.round(performance.now()-began);row.pageErrors=errors.length;await context?.close().catch(()=>{});save();console.log('MATURITY_CASE '+JSON.stringify({id:row.id,status:row.status,stage:row.stage,checks:row.checks,elapsedMs:row.elapsedMs,failure:row.failure,reviewFailure:row.reviewFailure,reflow:row.reflow?.documentWidth>row.reflow?.viewport?row.reflow:undefined}));}
+  finally{row.elapsedMs=Math.round(performance.now()-began);row.pageErrors=errors.length;await context?.close().catch(()=>{});save();console.log('MATURITY_CASE '+JSON.stringify({id:row.id,status:row.status,stage:row.stage,checks:row.checks,elapsedMs:row.elapsedMs,failure:row.failure,reviewFailure:row.reviewFailure,accessibility:row.accessibility?{version:row.accessibility.version,violations:row.accessibility.violations,incompleteCount:row.accessibility.incomplete.length,passes:row.accessibility.passes.length}:undefined,firstActionMs:row.firstActionMs,reflow:row.reflow?.documentWidth>row.reflow?.viewport?row.reflow:undefined}));}
  }
  }finally{await browser?.close();await close(publisher.server);await close(app.server);save();}
  if(rows.length!==36||rows.some(r=>r.status!=='passed'))process.exitCode=1;

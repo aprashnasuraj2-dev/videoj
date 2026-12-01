@@ -9,6 +9,7 @@
     "test:contract": "node --test test/build-contract.test.mjs"
   },
   "devDependencies": {
+    "axe-core": "4.11.1",
     "playwright": "1.62.1",
     "vite": "8.3.8"
   },
