@@ -379,6 +379,7 @@
         "docs/sutra-v2/evaluation/dependency-inventory-20261128.json",
         "docs/sutra-v2/tools/checklist.mjs",
         "docs/sutra-v2/tools/pivot-checklist.mjs",
+        "docs/sutra-v2/tools/pivot-checklist.test.mjs",
         "docs/sutra-v2/tools/checklist.test.mjs",
         "docs/sutra-v2/event-horizon-migration-inventory.json",
         "docs/sutra-v2/tools/evidence-delta.mjs",

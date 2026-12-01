@@ -304,7 +304,7 @@ test('blocked V3 qualification receipt is explicitly mapped without granting rel
 
 
 test('pivot checklist validator is explicitly mapped without exempting adjacent tools',()=>{
- const r=classifyChangedFiles(['docs/sutra-v2/tools/pivot-checklist.mjs'],map);
+ const r=classifyChangedFiles(['docs/sutra-v2/tools/pivot-checklist.mjs','docs/sutra-v2/tools/pivot-checklist.test.mjs'],map);
  assert.deepEqual(r.unmapped,[]);assert.ok(r.requiredWorkflows.includes('Validate SUTRA knowledge kernel'));
  assert.deepEqual(classifyChangedFiles(['docs/sutra-v2/tools/pivot-unreviewed.mjs'],map).unmapped,['docs/sutra-v2/tools/pivot-unreviewed.mjs']);
 });

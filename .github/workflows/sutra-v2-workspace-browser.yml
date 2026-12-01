@@ -40,6 +40,8 @@ jobs:
           rustup target add wasm32-unknown-unknown
           node apps/sutra-v2/build.mjs
           node --test apps/sutra-v2/test/build-contract.test.mjs
+      - name: Verify real provider plan binds actual built candidate without contacting provider
+        run: node apps/sutra-v2/qualify-browser-provider.mjs --plan openrouter fixture/model:free verified_free_only ci-synthetic-plan
       - run: node packages/sutra-runtime/verify-vendor.mjs
       - run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
       - name: Verify zero-server consented public discovery and read in Chromium

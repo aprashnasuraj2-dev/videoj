@@ -20,3 +20,30 @@ export function requireBrowserApproval({preview,approvedPin,approveContact,appro
  if(typeof credential!=='string'||!credential||credential.length>4096||/[\r\n\u0000-\u001f\u007f]/.test(credential))fail('PLAN_CREDENTIAL');
  return preview.plan;
 }
+
+// The outbound guard is intentionally stricter than the generic adapter.
+// Only known synthetic fields may cross this one qualification route.
+import {SYNTHETIC_QUALIFICATION_PROMPT,SYNTHETIC_QUALIFICATION_TOOLS} from './src/model-tool-qualification.js';
+import {parseUniqueJson} from '../../packages/sutra-consent/strict-json.js';
+const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+export function validateSyntheticProbeBody(body,{model,stage,sequence}={}){
+ try{
+  const tool=stage==='tool',keys=['model','messages','stream','max_tokens',...(tool?['tools','tool_choice']:[])];
+  if(!exact(body,keys)||body.model!==model||body.stream!==false||body.max_tokens!==(tool?128:32)||!Array.isArray(body.messages))return false;
+  if(stage==='connection')return sequence===1&&same(body.messages,[{role:'user',content:'Reply with OK only.'}]);
+  if(!tool||![2,3].includes(sequence)||body.tool_choice!=='auto'||!same(body.tools,SYNTHETIC_QUALIFICATION_TOOLS)||!same(body.messages[0],SYNTHETIC_QUALIFICATION_PROMPT))return false;
+  if(sequence===2)return body.messages.length===1;
+  if(body.messages.length!==3)return false;
+  const [,assistant,result]=body.messages;
+  if(!exact(assistant,['role','content','tool_calls'])||assistant.role!=='assistant'||assistant.content!==null||!Array.isArray(assistant.tool_calls)||assistant.tool_calls.length!==1)return false;
+  const call=assistant.tool_calls[0];
+  if(!exact(call,['id','type','function'])||typeof call.id!=='string'||!call.id||call.id.length>120||call.type!=='function'||!exact(call.function,['name','arguments'])||call.function.name!=='read_synthetic_core'||typeof call.function.arguments!=='string'||call.function.arguments.length>1024)return false;
+  const args=parseUniqueJson(call.function.arguments,{maxChars:1024,maxDepth:4});
+  if(!exact(args,['fixture'])||args.fixture!=='capacity')return false;
+  if(!exact(result,['role','tool_call_id','content'])||result.role!=='tool'||result.tool_call_id!==call.id||typeof result.content!=='string'||result.content.length>2048)return false;
+  const v=parseUniqueJson(result.content,{maxChars:2048,maxDepth:8});
+  if(!exact(v,['fixture','inputs','value','reportPin','authority'])||v.fixture!=='capacity'||v.authority!=='NONE'||!Array.isArray(v.inputs)||v.inputs.length!==2||!v.inputs.every(x=>typeof x==='string'&&/^[1-8][0-9]{3}$/.test(x))||!/^sha256:[a-f0-9]{64}$/.test(v.reportPin))return false;
+  return v.value===String(Number(v.inputs[0])+Number(v.inputs[1]))+'/1';
+ }catch{return false;}
+}

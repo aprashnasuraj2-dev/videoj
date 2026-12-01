@@ -8,7 +8,7 @@ import {execFileSync} from 'node:child_process';
 import http from 'node:http';
 import {parseUniqueJson} from '../../packages/sutra-consent/strict-json.js';
 import {verifyQualificationReceipt} from '../../tools/sutra-evaluation/provider-qualification.mjs';
-import {planBrowserQualification,requireBrowserApproval} from './browser-provider-plan.mjs';
+import {planBrowserQualification,requireBrowserApproval,validateSyntheticProbeBody} from './browser-provider-plan.mjs';
 const here=dirname(fileURLToPath(import.meta.url)),root=resolve(here,'../..'),dist=resolve(here,'dist');
 const sha=b=>'sha256:'+createHash('sha256').update(b).digest('hex');
 const fail=code=>{const e=Error(code);e.code=code;throw e;};
@@ -41,13 +41,13 @@ async function run(plan,planPin,build,credential){
   browser=await chromium.launch({headless:true});context=await browser.newContext({serviceWorkers:'block',acceptDownloads:true});const page=await context.newPage();
   await context.route('**/*',async route=>{
    try{const r=route.request(),url=r.url(),method=r.method();if(new URL(url).origin===origin&&['GET','HEAD'].includes(method))return route.continue();
-    if(url!==plan.endpoint||!['POST','OPTIONS'].includes(method)){unexpected++;return route.abort();}
+    if(url!==plan.endpoint||!['POST','OPTIONS'].includes(method)||r.redirectedFrom()){unexpected++;return route.abort();}
     if(method==='OPTIONS'){preflights++;return route.continue();}
     if(posts>=plan.maxCalls){unexpected++;return route.abort();}
     const stageCap=stage==='connection'?32:stage==='tool'?128:0,stageLimit=stage==='connection'?1:stage==='tool'?3:0;
     if(posts>=stageLimit||!stageCap){unexpected++;return route.abort();}
     const h=await r.allHeaders(),body=r.postDataJSON(),raw=r.postDataBuffer();
-    if(!raw||raw.length>(stage==='connection'?65536:8192)||h.authorization!=='Bearer '+credential||h.cookie||body.model!==plan.model||body.max_tokens!==stageCap||body.stream!==false){unexpected++;return route.abort();}
+    if(!raw||raw.length>(stage==='connection'?65536:8192)||h.authorization!=='Bearer '+credential||h.cookie||!validateSyntheticProbeBody(body,{model:plan.model,stage,sequence:posts+1})){unexpected++;return route.abort();}
     posts++;return route.continue();
    }catch{unexpected++;try{await route.abort();}catch{}}
   });

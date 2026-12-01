@@ -10,7 +10,7 @@ export function inspectPivotChecklist(source){
  const ids=Array.from({length:52},(_,i)=>'PIV-'+String(i+1).padStart(3,'0'));
  if(rows.length!==52||tasks.size!==52||ids.some(id=>!tasks.has(id)))throw Error('PIVOT_EXACT_GATE_SET');
  const active=ids.filter(id=>tasks.get(id).state==='~');
- if(active.length!==1)throw Error('PIVOT_SINGLE_ACTIVE');
+ const finished=ids.every(id=>tasks.get(id).state==='x');if(finished?active.length!==0:active.length!==1)throw Error('PIVOT_SINGLE_ACTIVE');
  for(const [id,t] of tasks){
   if(t.body.includes('Depends:')&&!t.deps.length||new Set(t.deps).size!==t.deps.length||t.deps.some(dep=>!tasks.has(dep)||dep===id))throw Error('PIVOT_DEPENDENCY '+id);
  }
@@ -20,7 +20,7 @@ export function inspectPivotChecklist(source){
  for(const [id,t] of tasks)if((t.state==='x'||t.state==='~')&&t.deps.some(d=>tasks.get(d).state!=='x'))throw Error('PIVOT_UNACCEPTED_DEPENDENCY '+id);
  const accepted=ids.filter(id=>tasks.get(id).state==='x');
  const unresolved=ids.filter(id=>tasks.get(id).state!=='x').map(id=>({id,state:tasks.get(id).state==='~'?'active':tasks.get(id).state==='!'?'external_blocker':'open',dependencies:tasks.get(id).deps.filter(d=>tasks.get(d).state!=='x')}));
- return {schema:'sutra-pivot-queue-status/v1',total:52,accepted:accepted.length,active:active[0],ready:unresolved.filter(r=>!r.dependencies.length).map(r=>r.id),unresolved,authority:'CHECKLIST_STATE_ONLY'};
+ return {schema:'sutra-pivot-queue-status/v1',total:52,accepted:accepted.length,active:active[0]??null,ready:unresolved.filter(r=>!r.dependencies.length).map(r=>r.id),unresolved,authority:'CHECKLIST_STATE_ONLY'};
 }
 export function auditPivotAuthority(){
  const status=inspectPivotChecklist(read('../PIVOT-CHECKLIST.md'));
