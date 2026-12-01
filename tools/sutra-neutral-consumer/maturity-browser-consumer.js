@@ -44,6 +44,40 @@
    finally{await fetch('/mode?value=normal',{method:'POST'});}
   });
  }
- output.textContent=JSON.stringify({consumer:'neutral-browser',operations:Object.keys(contract.operations),rows,providerRows});status.textContent='completed';
+ // Consumer-owned graph construction based only on documented public typed nodes.
+ // Do not reuse the flagship supportGraph, observation admission or proof UI.
+ let lifecycle;
+ await test('independent_consumer_revision',async()=>{
+  const ids=['bu_ok','bu_total','br_ok','br_total','au_ok','au_total','ar_ok','ar_total'];
+  const makeInput=(id,n)=>({id,kind:'input',value:String(n),dimension:[0,0,0],basis:'Neutral consumer synthetic declaration'});
+  const derive=(id,op,a,b)=>({id,kind:'derive',op,args:[a,b]});
+  const graph=values=>{
+   const nodes=ids.map((id,i)=>makeInput(id,values[i]));nodes.push(makeInput('half','1/2'));
+   for(const k of ['bu','br','au','ar']){nodes.push(derive(k+'_rate','div',k+'_ok',k+'_total'),derive(k+'_weighted','mul',k+'_rate','half'));}
+   nodes.push(derive('before','add','bu_weighted','br_weighted'),derive('after','add','au_weighted','ar_weighted'),derive('change','sub','after','before'));
+   return JSON.stringify({schemaVersion:1,nodes});
+  };
+  // Alternate grouped data starts positive. The reference source reverses the adjusted result.
+  const baseline=graph([14,20,69,100,80,100,40,50]),parent=await sdk.createComputationalCapsule(JSON.stringify({kind:'exact_graph',graphText:baseline}));
+  const p=await read(origin);let receipt;
+  try{const first=p.description.observations[0];receipt=await p.readObservation(first.id,first.scope);}finally{p.revoke();}
+  check(receipt.scope==='support-resolution/synthetic/v1'&&receipt.authority==='NONE'&&receipt.inputs.length===8,'OBSERVATION_SCOPE');
+  const count=ids.map(id=>{const n=receipt.inputs.find(x=>x.id===id);check(n&&n.kind==='input'&&eq(n.dimension,[0,0,0])&&/^(0|[1-9][0-9]{0,5})$/.test(n.value),'OBSERVATION_INPUT');return Number(n.value);});
+  check(count.every((n,i)=>i%2===0?n<=count[i+1]:n>=20)&&count[0]+count[2]===83&&count[1]+count[3]===120&&count[4]+count[6]===120&&count[5]+count[7]===150,'OBSERVATION_TOTALS');
+  const revised=graph(count),change=JSON.stringify({kind:'correct',graphText:revised});
+  let head=parent.expectedDigest,decision='deny';const host=sdk.createComputationalRevisionHost({currentPin:()=>head,decide:()=>decision});
+  const denied=await host.preview(parent.capsuleText,parent.expectedDigest,change);check(await host.approve(denied)===null,'REVISION_DENIAL');check(head===parent.expectedDigest,'IMPLICIT_ADOPTION');
+  decision='allow';const stale=await host.preview(parent.capsuleText,parent.expectedDigest,change),staleToken=await host.approve(stale);head='sha256:'+'0'.repeat(64);
+  let staleRefused=false;try{host.apply(staleToken);}catch(e){staleRefused=/STALE_PARENT/.test(e.message);}check(staleRefused,'STALE_PARENT_ACCEPTED');
+  head=parent.expectedDigest;const preview=await host.preview(parent.capsuleText,parent.expectedDigest,change),token=await host.approve(preview),child=host.apply(token);head=child.expectedDigest;
+  let reuseRefused=false;try{host.apply(token);}catch(e){reuseRefused=/APPROVAL/.test(e.message);}check(reuseRefused,'TOKEN_REUSE');
+  const original=await sdk.verifyComputationalCapsule(parent.capsuleText,parent.expectedDigest),corrected=await sdk.verifyComputationalCapsule(child.capsuleText,child.expectedDigest);
+  check(original.status==='VERIFIED'&&corrected.status==='VERIFIED'&&corrected.parentDigest===parent.expectedDigest,'CAPSULE_LINEAGE');
+  const value=r=>JSON.parse(r.state.result.reportText).receipts.find(x=>x.id==='change').outcome.value;
+  check(value(original)==='21/200'&&value(corrected)==='-9/200','EXACT_CORRECTION');
+  check((await sdk.verifyComputationalCapsule(child.capsuleText+' ',child.expectedDigest)).reason==='PIN_MISMATCH','TAMPER_ACCEPTED');
+  lifecycle={receipt,original:{graphText:original.state.graphText,reportText:original.state.result.reportText,capsuleText:parent.capsuleText,pin:parent.expectedDigest},corrected:{graphText:corrected.state.graphText,reportText:corrected.state.result.reportText,capsuleText:child.capsuleText,pin:child.expectedDigest,parentPin:corrected.parentDigest},impact:preview.impact,authority:'NONE'};
+ });
+ output.textContent=JSON.stringify({consumer:'neutral-browser',operations:Object.keys(contract.operations),rows,providerRows,lifecycle});status.textContent='completed';
  }catch(e){output.textContent=JSON.stringify({code:String(e?.message??e).slice(0,200)});status.textContent='refused';}
 })();

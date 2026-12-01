@@ -176,7 +176,9 @@ jobs:
       - name: Consume canonical V2 build from independent browser origin
         run: node tools/sutra-neutral-consumer/browser.cjs --v2-dist
       - name: Exercise all advertised Core operations through two clean-room consumers
-        run: node tools/sutra-neutral-consumer/maturity.cjs
+        run: |
+          npm install --prefix "$RUNNER_TEMP/sutra-maturity-ts" --ignore-scripts --no-audit --no-fund --save-exact typescript@5.8.3
+          SUTRA_MATURITY_TSC="$RUNNER_TEMP/sutra-maturity-ts/node_modules/typescript/lib/tsc.js" node tools/sutra-neutral-consumer/maturity.cjs
       - name: Retain clean-room integration evidence
         if: always()
         uses: actions/upload-artifact@v4
