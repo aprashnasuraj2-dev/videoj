@@ -19,7 +19,7 @@
 - [ ] `PIV-005` Review existing project eligibility, significant during-competition changes, license/attribution and judging availability; retain evidence. Depends: PIV-003. Entrant eligibility is user-confirmed.
 - [ ] `PIV-006` Clean-browser keyless deterministic journey and authorized bounded judge-accessible live inference route; no personal key required of judges, no hidden local process or silent provider substitution. Depends: PIV-004,PIV-009. Evidence: PUBLIC_HTTPS + LIVE_PROVIDER.
 - [ ] `PIV-007` Repair/qualify source acquisition and admission: exact URL, narrow discovery vs retrieval, actual passage/provenance, failure/cancel/limits; label local-host-only PDF/OCR or general research truthfully. Preserve consent and SSRF boundaries. Evidence: PUBLIC_HTTPS and adversarial integration.
-- [ ] `PIV-008` Verify browser cache/service-worker release switching, immutable build pins and graceful offline/provider-failure behavior. Depends: PIV-002. Evidence: LOCAL_BROWSER/PUBLIC_HTTPS.
+- [~] `PIV-008` Verify browser cache/service-worker release switching, immutable build pins and graceful offline/provider-failure behavior. Depends: PIV-002. Evidence: LOCAL_BROWSER/PUBLIC_HTTPS.
 
 ## B. Model neutrality and runtime (P0)
 
@@ -60,7 +60,7 @@
 - [x] `PIV-034` Library: retain drafts/results/history using existing storage/checkpoint and capsule machinery; clear export/import, local storage limitations and recovery. Depends: PIV-024,PIV-030.
 - [x] `PIV-035` Flagship comparative case: apparent support resolution improvement reverses under a defined standardized mix; real browser executes grouped observations and exact arithmetic, source/causal limitations visible; label synthetic inputs, not actual ISP performance. Show unknown compatible peer and independent replay. Depends: PIV-021,PIV-026,PIV-028,PIV-030.
 - [x] `PIV-036` Two additional working reference examples (education and research) share the same contracts, with real computation and clear fixture/live labels. Depends: PIV-035.
-- [~] `PIV-037` Design release gates: first action within 15s, no horizontal overflow at 320px, keyboard-complete journey, visible focus, reduced motion, responsive and truthful failure/empty states; 90% comprehension/completion targets measured separately. Depends: PIV-029,PIV-030,PIV-035.
+- [x] `PIV-037` Design release gates: first action within 15s, no horizontal overflow at 320px, keyboard-complete journey, visible focus, reduced motion, responsive and truthful failure/empty states; 90% comprehension/completion targets measured separately. Depends: PIV-029,PIV-030,PIV-035.
 
 ## F. Security, performance, evidence and developer adoption (P0/P1)
 
@@ -68,7 +68,7 @@
 - [x] `PIV-039` Data-minimal aggregation examples use synthetic/public or explicitly authorized data; repeated-query/small-group leakage considered; no formal privacy claim without formal evidence. Depends: PIV-025.
 - [ ] `PIV-040` Qualify browser compute performance: small model target <500ms, standard replay <3s, healthy model-assisted initial result <20s; report p50/p95, device, sample, caps and failures. Depends: PIV-021,PIV-024.
 - [ ] `PIV-041` Browser-first Cloudflare infrastructure: actual account quotas and provider terms, bounded host requests, cost/rate/load checks, degradation, no paid enablement or deployment without authorization. Depends: PIV-004,PIV-009.
-- [ ] `PIV-042` Developer Studio/quickstart: real SDK, manifest, schema, examples, neutral consumer, conformance tests, clear unsupported capabilities. New developer success target median <30min. Depends: PIV-022,PIV-026.
+- [x] `PIV-042` Developer Studio/quickstart: real SDK, manifest, schema, examples, neutral consumer, conformance tests, clear unsupported capabilities. New developer success target median <30min. Depends: PIV-022,PIV-026.
 - [x] `PIV-043` Publish versioned contracts, reference fixtures and positive/negative conformance suite; test 300+ defined deterministic cases without conflating count with coverage. Depends: PIV-021,PIV-038.
 - [ ] `PIV-044` Compare strong tool-enabled LLM baseline vs SUTRA on identical cases: correctness, time, calls, reproducibility, revision time, effort, failures; target ≥50% supported revision-time reduction. Depends: PIV-035,PIV-043.
 - [ ] `PIV-045` Conduct actual human evaluations (target 30+, ≥90% comprehension and completion); record consent, sample/method and failures. Depends: PIV-037. No fabricated sessions.
@@ -260,3 +260,13 @@ Parent `a2f1ec251ccf182797186a4106cc4cd09eab39bc`. Provider declaration blob 608
 PIV-007 candidate fixes unbounded fallback allocation, late result admission, no independent fetch/read deadline, unsupported media body reads, partial responses, duplicate JSON keys, Unicode splitting and detached HTML parser subresource risk. Reuses current exact per-contact consent and URL policy; no proxy or general search. Fixed 12-second max network deadline, bounded 512 KiB streaming, abort fencing, inert disconnected template, adversarial unit and actual Chromium fixture regressions. Public HTTPS acquisition and actual reviewed source handoff remain separately gated; no claim of resolved SSRF at arbitrary DNS destinations.
 
 PIV-040 candidate extends actual browser performance harness with 30 repeated correctness-checked samples each for 3/32/256-node graph execution, standard replay, 8-node capsule create/import-and-replay, revision preview and approved correction; records p50/p95/max, limits and coarse memory/entry-size caveats. Pending exact CI; existing cold startup results have only three samples per profile, no live provider latency. PIV-005 source/competition audit retained in [PIVOT-ELIGIBILITY-EVIDENCE.md](PIVOT-ELIGIBILITY-EVIDENCE.md); not accepted until residual rights and entrant confirmation. 31/52 accepted; PIV-037 active. No public release or external contact authorization implied.
+
+### Verified design/SDK closure and source parser correction — 2026-12-01
+
+Exact candidate `a2f1ec251ccf182797186a4106cc4cd09eab39bc`: all 16 PR workflows succeeded. [Workspace job 142298298801](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46546438945/job/142298298801) steps 10, 27 and 43 passed generated standalone Core SDK build/consumer, complete browser journey and strengthened natural Tab start/compare/replay with conditional focus restoration. First meaningful action 289 ms at 320px (one Chromium lab sample); visible focus, reduced motion, 200% text reflow and additional 390/768/1024/1440/1920 widths passed. **PIV-037 accepted, LOCAL_BROWSER + INTEGRATION**, scoped to technical design gates, not the separate 30-person human comprehension/completion trial PIV-045.
+
+**PIV-042 accepted, UNIT + INTEGRATION + LOCAL_BROWSER**, same exact job and prior neutral consumer proof PIV-026, documented SDK/manifest/schema/quickstart, actual generated entry without UI/backend, declaration parity and provider denial/invalid-target refusal. Isolated exact provider declaration passed TypeScript 5.8.3 strict/noEmit and four negative type expectations (blob recorded above). External developer median setup time and independent adoption remain unmeasured under PIV-046.
+
+Source-hardening revision `64ebf92c0924e851cca39ddffb59a2de7d29dac4` failed [workspace step 6](https://github.com/aprashnasuraj2-dev/videoj/actions/runs/46547305390/job/142301328873) with BROWSER_WEB_JSON. Root cause: 524288-byte transport limit incorrectly reused as strict JSON parser character limit, while canonical parser rejects configurations over 262144 characters. Corrected acquisition and Wikipedia read/search to preserve separate 262144-character JSON bound, explicitly described in capability metadata, with positive large JSON, oversize refusal and late-response cleanup regressions. No widening of canonical parser. Fresh exact-revision verification pending. PIV-007 and PIV-040 remain open; do not inherit parent green results.
+
+Register **33/52 accepted**; next active **PIV-008** cache/release switching, offline/provider failure and immutable build pin verification. No production deployment, paid use, external outreach, legal declaration or submission.

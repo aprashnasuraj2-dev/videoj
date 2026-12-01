@@ -75,3 +75,17 @@ test('source JSON duplicate keys refuse and Unicode truncation preserves code po
  const text='a'.repeat(119999)+'😀tail';const r=await acquireBrowserPublicUrl(url,{fetchImpl:async()=>new Response(text,{headers:{'Content-Type':'text/plain'}})});
  assert.equal(r.text.length,119999);assert.equal(r.extractionTruncated,true);
 });
+
+test('JSON admission preserves a separate strict-parser character bound',async()=>{
+ const url='https://example.org/report';
+ const r=await acquireBrowserPublicUrl(url,{fetchImpl:async()=>json({value:'x'.repeat(200000)})});
+ assert.ok(r.text.startsWith('{"value":"xxx'));assert.equal(r.extractionTruncated,true);
+ assert.equal(BROWSER_PUBLIC_WEB_CAPABILITIES.maxJsonChars,262144);
+ await assert.rejects(acquireBrowserPublicUrl(url,{fetchImpl:async()=>json({value:'x'.repeat(262144)})}),e=>e.code==='BROWSER_WEB_JSON');
+});
+test('late fetch response is cancelled after the acquisition deadline',async()=>{
+ let settle;const pending=acquireBrowserPublicUrl('https://example.org/report',{timeoutMs:20,fetchImpl:()=>new Promise(r=>{settle=r;})});
+ await assert.rejects(pending,e=>e.code==='BROWSER_WEB_TIMEOUT');
+ let cancelled=0;settle(new Response(new ReadableStream({cancel(){cancelled++;}}),{headers:{'Content-Type':'text/plain'}}));
+ await new Promise(r=>setTimeout(r,0));assert.equal(cancelled,1);
+});
