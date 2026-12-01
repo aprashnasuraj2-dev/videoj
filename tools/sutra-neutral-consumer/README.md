@@ -31,3 +31,7 @@ printf '{"type":"module"}\n' > /tmp/sutra-core-typecheck/package.json
 ```
 
 The fixture checks exact graph calculation, generalized capsule creation, correction preview, explicit local approval, verification and tamper refusal. Its expected conclusion changes from constraint refuted to satisfied, affecting the input and its claim while retaining the threshold. The TypeScript fixture includes deliberate compile-time negatives and must not be executed as a real application. Public source and generated candidate are distinct from a production HTTPS release; no npm publication or deployed new version is asserted.
+
+### Optional consented Core observation adapter
+
+The generated browser SDK additionally exports `inspectCoreProvider`; the source adapter is `packages/sutra-knowledge/core-provider.js` with its matching declaration. It performs only separately approved exact public manifest, contract and input-only capsule GETs; use the explicit `decide` callback (deny by default in noninteractive examples), an optional abort signal, and `revoke()` when done. Inspect `description.observations` before calling `readObservation(id, scope)`. A returned receipt has authority NONE and needs separate local review; it cannot execute remote tools, restore permissions or prove source truth. Source-only deterministic `public-core.js` does not export this adapter. Generated declarations combine the deterministic and optional provider surfaces; use the same exact build's module and declaration. No external adoption or publication of the pivot release is implied.

@@ -5,10 +5,12 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
  server=http.createServer((req,res)=>{try{const pathname=new URL(req.url,'http://localhost').pathname,file=pathname==='/'?path.join(dist,'index.html'):path.resolve(dist,'.'+decodeURIComponent(pathname));if(!file.startsWith(dist+path.sep)||!fs.statSync(file).isFile()||!mime[path.extname(file)])throw Error();res.writeHead(200,{'content-type':mime[path.extname(file)],'cache-control':'no-store'});res.end(fs.readFileSync(file));}catch{res.writeHead(404);res.end();}});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;browser=await chromium.launch({headless:true});const context=await browser.newContext({viewport:{width:320,height:800},reducedMotion:'reduce'}),page=await context.newPage(),errors=[],external=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{const u=new URL(r.url());if(u.origin!==origin)external.push(r.url());});const startTime=Date.now();await page.goto(origin);
- await page.locator('#pivot-journey-start').focus();await page.keyboard.press('Enter');
+ // Reach the actual controls by sequential keyboard navigation, not DOM focus injection.
+ const tabTo=async id=>{for(let i=0;i<250;i++){if(await page.evaluate(id=>document.activeElement?.id===id,id))return;await page.keyboard.press('Tab');}assert.fail('Keyboard cannot reach '+id);};
+ await tabTo('pivot-journey-start');await page.keyboard.press('Enter');
  await page.waitForFunction(()=>document.querySelector('#pivot-journey-result').textContent.includes('10.83'));const firstActionMs=Date.now()-startTime;assert.ok(firstActionMs<15000,'first action '+firstActionMs);
- await page.locator('#pivot-journey-adjust').focus();await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('#pivot-journey-result').textContent.includes('-4.50'));
- await page.locator('#pivot-journey-replay').focus();await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('#pivot-journey-status').textContent.includes('replay matched'));
+ await tabTo('pivot-journey-adjust');await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('#pivot-journey-result').textContent.includes('-4.50'));
+ await tabTo('pivot-journey-replay');await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('#pivot-journey-status').textContent.includes('replay matched'));
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  console.log('PIVOT_KEYBOARD_FIRST_ACTION '+JSON.stringify({firstActionMs,width:320,keyboard:true,reducedMotion:true,qualification:'One Chromium lab sample, not human study.'}));
  assert.equal(await page.locator('main').count(),1);assert.equal(await page.locator('h1').count(),1);assert.equal(await page.locator('#reviewed-workspace h2').count(),1);
@@ -40,6 +42,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
  await page.evaluate(()=>{document.documentElement.style.fontSize='200%';});await page.waitForTimeout(50);await assertReflow('200% text resize');
  await page.setViewportSize({width:360,height:800});await assertReflow('360px at 200% text resize');
  await page.evaluate(()=>{document.documentElement.style.fontSize='';});await assertReflow('360px restored default text size');
+ for(const width of [390,768,1024,1440,1920]){await page.setViewportSize({width,height:900});await assertReflow(width+'px reviewed result');}
+ await page.setViewportSize({width:320,height:800});await assertReflow('320px after desktop-to-mobile resize');
  const motion=await page.locator('#reviewed-workspace *').evaluateAll(xs=>xs.filter(e=>e.checkVisibility?e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}):e.getClientRects().length>0).reduce((m,e)=>{const s=getComputedStyle(e),p=x=>x.split(',').map(v=>v.trim()).filter(Boolean).map(v=>v.endsWith('ms')?parseFloat(v):parseFloat(v)*1000).reduce((a,b)=>Math.max(a,b),0);return Math.max(m,p(s.animationDuration),p(s.transitionDuration));},0));assert.ok(motion<=0.02,motion);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.equal(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage})),'{}');
  await browser.close();browser=null;await new Promise(r=>server.close(r));console.log('PASS workspace accessibility: keyboard correction journey, visible focus, accessible names, 320px + 200% reflow, reduced motion, zero external/storage');

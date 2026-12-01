@@ -78,7 +78,7 @@ export function mountPivotJourney(parent){
   }impactBody.append(list);if(changed.length)impactBody.append(E('p','Changed receipt IDs: '+changed.join(', ')));impacts.hidden=false;
  }
  async function run(grouped){
-  if(busy)return;busy=true;sync();
+  if(busy)return;const trigger=grouped?adjust:start,restoreFocus=document.activeElement===trigger;busy=true;sync();
   try{
    if(!grouped){
     const candidate=await evaluate(supportGraph());
@@ -104,7 +104,7 @@ export function mountPivotJourney(parent){
    }
    wire.value=JSON.stringify(wirePair(snapshot));wire.hidden=false;
   }catch{status.textContent='The proposed calculation was refused. Enter a whole common share from 0 to 100. Any previous valid result is preserved.';}
-  finally{busy=false;sync();}
+  finally{busy=false;sync();if(restoreFocus&&document.activeElement===document.body)trigger.focus({preventScroll:true});}
  }
  const providerUrl=E('input');providerUrl.id='pivot-provider-url';providerUrl.type='url';providerUrl.maxLength=240;
  const providerLabel=E('label','Exact public provider manifest URL');providerLabel.htmlFor=providerUrl.id;
@@ -164,7 +164,7 @@ export function mountPivotJourney(parent){
  external.append(E('p','Fixed synthetic grouped counts only. No customer-level data, arbitrary filtering or privacy guarantee. Each GET needs fresh consent; a separate explicit approval retains the correction. Unknown providers are not pretrusted.'),providerLabel,providerUrl,providerButtons,providerInfo,approvalLabel,providerApproval,providerStatus);
  const start=btn('pivot-journey-start','1. Evaluate aggregate',()=>run(false));
  const adjust=btn('pivot-journey-adjust','2. Evaluate grouped scenarios',()=>run(true));
- const replay=btn('pivot-journey-replay','3. Replay result',async()=>{if(!snapshot||busy)return;busy=true;sync();try{const r=await call('replay_graph',wirePair(snapshot));status.textContent=r.status==='completed'&&r.result===true?'Exact graph/report replay matched. Inputs remain synthetic.':'Replay refused or did not match.';}finally{busy=false;sync();}});
+ const replay=btn('pivot-journey-replay','3. Replay result',async()=>{if(!snapshot||busy)return;const restoreFocus=document.activeElement===replay;busy=true;sync();try{const r=await call('replay_graph',wirePair(snapshot));status.textContent=r.status==='completed'&&r.result===true?'Exact graph/report replay matched. Inputs remain synthetic.':'Replay refused or did not match.';}finally{busy=false;sync();if(restoreFocus&&document.activeElement===document.body)replay.focus({preventScroll:true});}});
  const exportCurrent=btn('pivot-journey-download','Download selected replayable proof',()=>{if(snapshot&&!busy)downloadPair(snapshot,'sutra-support-graph-report.json');},artifactActions);
  const exportOriginal=btn('pivot-journey-original','Download original aggregate',()=>{if(baseline&&!busy)downloadPair(baseline,'sutra-support-aggregate-original.json');},artifactActions);
  const verify=btn('pivot-journey-import-verify','Verify imported graph/report',async()=>{

@@ -229,7 +229,12 @@ test('built local Core contract matches the existing browser runtime and execute
  const api=await import(pathToFileURL(resolve(app,'dist/knowledge-runtime.js')).href);
  const contract=JSON.parse(await readFile(resolve(app,'dist/sutra-core-contract.json'),'utf8'));
  assert.deepEqual(contract,api.coreContract);assert.equal(contract.profile,'sutra-core/v1');
- assert.equal(await readFile(resolve(app,'dist/knowledge-runtime.d.ts'),'utf8'),await readFile(resolve(app,'../../packages/sutra-knowledge/public-core.d.ts'),'utf8'));
+ assert.equal(await readFile(resolve(app,'dist/knowledge-runtime.d.ts'),'utf8'),(await readFile(resolve(app,'../../packages/sutra-knowledge/public-core.d.ts'),'utf8'))+'\n'+(await readFile(resolve(app,'../../packages/sutra-knowledge/core-provider.d.ts'),'utf8')));
+ assert.equal(typeof api.inspectCoreProvider,'function');
+ // Invalid target and denied approval must never call the injected transport.
+ let contacts=0;const fetchImpl=async()=>{contacts++;throw Error('unexpected transport');};
+ await assert.rejects(api.inspectCoreProvider({manifestUrl:'https://example.invalid/private',decide:()=> 'allow',fetchImpl}),/CORE_PROVIDER_URL/);
+ await assert.rejects(api.inspectCoreProvider({manifestUrl:'https://example.invalid/agents/agent-manifest.json',decide:()=> 'deny',fetchImpl}),e=>e.code==='CONSENT_DENIED');assert.equal(contacts,0);
  const graphText=JSON.stringify({schemaVersion:1,nodes:[{id:'x',kind:'input',value:'4',dimension:[0,0,0],basis:'synthetic declared input'}]});
  const result=await api.executeCore(JSON.stringify({profile:contract.profile,operation:'evaluate_graph',input:{graphText}}));
  assert.equal(result.status,'completed');assert.equal(result.result.report.receipts[0].outcome.value,'4/1');assert.equal(result.authority,'NONE');

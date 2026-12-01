@@ -65,7 +65,8 @@ const buildInfo={
 await writeFile(resolve(dist,'build-info.json'),JSON.stringify(buildInfo,null,2)+'\n');
 const {coreContract}=await import('../../packages/sutra-knowledge/public-core.js');
 await writeFile(resolve(dist,'sutra-core-contract.json'),JSON.stringify(coreContract,null,2)+'\n');
-await copyFile(resolve(root,'packages/sutra-knowledge/public-core.d.ts'),resolve(dist,'knowledge-runtime.d.ts'));
+// The generated browser entry also exports the separately consented provider adapter.
+await writeFile(resolve(dist,'knowledge-runtime.d.ts'),(await readFile(resolve(root,'packages/sutra-knowledge/public-core.d.ts'),'utf8'))+'\n'+(await readFile(resolve(root,'packages/sutra-knowledge/core-provider.d.ts'),'utf8')));
 for(const [name,source] of [["LICENSE.txt","LICENSE"],["NOTICE.txt","NOTICE"],["nsdeploy-LICENSE.txt","packages/sutra-runtime/vendor/nsdeploy/LICENSE.txt"],["nsdeploy-NOTICE.txt","packages/sutra-runtime/vendor/nsdeploy/NOTICE.md"]])await copyFile(resolve(root,source),resolve(here,'dist',name));
 run('python3',['packages/sutra-knowledge/reference/build_offline_verifier.py','apps/sutra-v2/dist']);
 
