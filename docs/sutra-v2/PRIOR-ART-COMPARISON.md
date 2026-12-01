@@ -43,3 +43,7 @@ Actual public source acquisition and explicit reviewed bindings were observed in
 ### Evidence scope revision — 2026-12-01
 
 The owner replaced mandatory human and external developer trials with PIV-045/046 automated technical maturity. These gates strengthen reproducible product journeys and interoperability but are not evidence of human comprehension, independent adoption or real-world productivity. PIV-044's matched computational comparison remains required; do not claim universal superiority. Historical references to I03/I04/U09 or participant cohorts do not select work.
+
+## BYOK-only evidence scope
+
+The owner removed compulsory live model qualification and matched LLM superiority testing. The current PIV-044 comparison is the controlled deterministic reusable revision session versus fair fresh current evaluation with the same retained parent. It measures conditional result/impact parity and actual node reuse, not whether SUTRA is faster or better than an LLM or notebook. The actual candidate test and results are required before PIV-044/047 acceptance.
