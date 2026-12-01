@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {validateReleaseCi,inspectNpmLock,RELEASE_REQUIRED_JOBS} from '../release-ci-evidence.js';
+import {validateReleaseCi,validatePivotCandidateCi,inspectNpmLock,RELEASE_REQUIRED_JOBS,PIVOT_CANDIDATE_REQUIRED_JOBS} from '../release-ci-evidence.js';
 const head='a'.repeat(40);
 const good=()=>Object.entries(RELEASE_REQUIRED_JOBS).map(([name,jobs],i)=>({name,id:i+1,head_sha:head,status:'completed',conclusion:'success',jobs:jobs.map((name,j)=>({name,id:100*(i+1)+j,run_id:i+1,status:'completed',conclusion:'success'}))}));
 test('all exact required workflow and job receipts are necessary, not sufficient for release',()=>{
@@ -29,4 +29,16 @@ test('exact published BSD-2-Clause metadata is admitted but unreviewed licenses 
  assert.deepEqual(inspectNpmLock(lock).issues,[]);
  lock.packages['node_modules/example'].license='Unknown-Nonreviewed';
  assert.deepEqual(inspectNpmLock(lock).issues.map(x=>x.reason),['LICENSE_REVIEW']);
+});
+
+test('pivot candidate CI profile includes actual pages build, observation scorer and production-read-only jobs',()=>{
+ const runs=Object.entries(PIVOT_CANDIDATE_REQUIRED_JOBS).map(([name,jobs],i)=>({name,id:i+1,head_sha:head,status:'completed',conclusion:'success',jobs:jobs.map((name,j)=>({name,id:100*(i+1)+j,run_id:i+1,head_sha:head,status:'completed',conclusion:'success'}))}));
+ const report=validatePivotCandidateCi(head,runs);
+ assert.equal(report.eligible,true);assert.equal(report.requiredWorkflows,16);assert.equal(report.requiredJobs,27);assert.equal(report.authority,'STRUCTURAL_CI_ONLY');
+ assert.match(report.qualification,/public release/);
+ for(const [wf,job] of [['Validate SUTRA Cloudflare ingress','pages-root-build'],['Validate SUTRA engineering evaluation','pivot-observation-validation'],['SUTRA autonomous research','obscura-production'],['Observe exact existing SUTRA production (read-only)','public-readonly']]){
+  const changed=structuredClone(runs);changed.find(r=>r.name===wf).jobs.find(j=>j.name===job).conclusion='skipped';
+  assert.equal(validatePivotCandidateCi(head,changed).eligible,false);
+ }
+ assert.equal(validateReleaseCi(head,runs).eligible,false,'historical release gate must not silently accept pivot profile');
 });

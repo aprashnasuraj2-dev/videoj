@@ -58,8 +58,31 @@ const requiredJobs={
 };
 for(const jobs of Object.values(requiredJobs))Object.freeze(jobs);
 export const RELEASE_REQUIRED_JOBS=Object.freeze(requiredJobs);
-export function validateReleaseCi(head,runs){
- const required=RELEASE_REQUIRED_JOBS;
+// Pivot PR candidate profile: exact current workflow/job identities. Historical
+// release profile remains immutable in scope. Neither certifies public release.
+const pivotJobs={
+  "Validate SUTRA knowledge kernel":["browser","knowledge","dependency-audit"],
+  "Validate SUTRA publisher starter":["standalone"],
+  "Classify SUTRA verification impact":["impact"],
+  "Validate SUTRA browser compatibility matrix":["freshness","browser (chromium)","browser (firefox)","browser (webkit)"],
+  "Validate SUTRA operator model approval browser":["operator-browser"],
+  "Validate SUTRA progress register":["register"],
+  "Validate SUTRA workspace browser":["workspace-browser"],
+  "Validate SUTRA Open Kit candidate":["candidate"],
+  "Validate SUTRA engineering evaluation":["freshness","baseline","historical-source-regression","pivot-observation-validation"],
+  "SUTRA autonomous research":["postgres","pdf-sandbox","obscura-production","research"],
+  "Validate SUTRA Cloudflare ingress":["ingress","pages-root-build"],
+  "Validate SUTRA learner shell":["shell"],
+  "Validate SUTRA neutral consumer":["neutral"],
+  "Validate SUTRA semantic acceptance":["semantic"],
+  "SUTRA Open Core pivot authority":["pivot-authority"],
+  "Observe exact existing SUTRA production (read-only)":["public-readonly"]
+};
+for(const jobs of Object.values(pivotJobs))Object.freeze(jobs);
+export const PIVOT_CANDIDATE_REQUIRED_JOBS=Object.freeze(pivotJobs);
+export function validateReleaseCi(head,runs){return validateCi(head,runs,RELEASE_REQUIRED_JOBS);}
+export function validatePivotCandidateCi(head,runs){return {...validateCi(head,runs,PIVOT_CANDIDATE_REQUIRED_JOBS),schema:'sutra-pivot-candidate-ci/v1',qualification:'PR technical workflows only; read-only public job observes existing production. Provider, human, independent adoption, rights, public release and submission gates remain separate.'};}
+function validateCi(head,runs,required){
  if(typeof head!=='string'||!/^[0-9a-f]{40}$/.test(head)||!Array.isArray(runs))throw Error('RELEASE_CI_INPUT');
  const failures=[],accepted=[],runIds=new Set(),jobIds=new Set();
  for(const r of runs.filter(x=>x?.head_sha===head))if(!Object.hasOwn(required,r.name))failures.push({workflow:r.name,reason:'UNREVIEWED_EXACT_RUN'});

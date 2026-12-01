@@ -1,6 +1,5 @@
 import './browser-agent-console.css';
 import {makeQualificationReceipt} from './model-qualification-receipt.js';
-import {compiledRevision} from './compiled-revision.js';
 import {prepareBrowserInvestigation} from './browser-investigation.js';
 import {qualifyBrowserModelTool,MODEL_TOOL_QUALIFICATION} from './model-tool-qualification.js';
 import {createBrowserByokAdapter,inspectBrowserModelConfig} from '../../../packages/sutra-inference/browser-byok.js';

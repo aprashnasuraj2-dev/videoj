@@ -32,6 +32,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node docs/sutra-v2/tools/pivot-checklist.mjs
+      - run: node docs/sutra-v2/tools/pivot-checklist.mjs --json
+      - run: node --test docs/sutra-v2/tools/pivot-checklist.test.mjs
       - run: node --check apps/sutra-v2/src/pivot-home.js
       - run: node --test apps/sutra-v2/test/pivot-home-contract.test.mjs

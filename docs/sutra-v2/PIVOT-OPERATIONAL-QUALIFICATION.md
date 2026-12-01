@@ -1,0 +1,47 @@
+# SUTRA pivot operational qualification — December 1, 2026
+
+Supporting evidence for PIV-006/009/040/041/048/049/052. Not a parallel task queue; no authorization to enable services or submit.
+
+## Observed production versus scenario capacity
+
+Cloudflare account configuration was inspected read-only in the previous evidence record. Inference disabled; 2 daily calls, 1 per client, max 512 output tokens per call, 1024 daily tokens, 67584 daily input bytes, concurrency 1. Subscription access returned HTTP 403: actual billing plan and remaining quota are unverified. Worker/Pages settings are not proof of real remaining credits. Both public projects remained on baseline 70f3d0e; all new work is an undeployed PR.
+
+Official documentation checked 2026-12-01:
+
+- Cloudflare [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) and [pricing](https://developers.cloudflare.com/workers/platform/pricing/): published free-tier 100,000 Worker requests/day, 10ms CPU/request; no claim this account uses that plan. Pages [limits](https://developers.cloudflare.com/pages/platform/limits/) distinguish static assets from Functions, which consume Worker quotas. Durable Object and other service allowances are separate. Check actual account billing and analytics before extrapolating.
+- [OpenRouter free model catalog](https://openrouter.ai/collections/free-models/) and [pricing](https://openrouter.ai/pricing): published :free limits of 50 requests/day and 20 requests/minute, with higher allowance tied to purchased credits. A specific zero-priced model and route must be approved; openrouter/free may change model identity and is not an exact-model qualification route. No top-up authorized.
+- [Groq rate limits](https://console.groq.com/docs/rate-limits): plan/model-specific request and token quotas; inspect actual account before claiming capacity. HTTP 429/remaining-limit headers are diagnostic, not proof of future availability. No account-specific remaining quota verified.
+- [Sponsor repository](https://github.com/cognizant-ai-labs/agentic-web) and [official rules](https://cognizant-agenticweb.devpost.com/rules) describe Otari access/credits for eligible entrants and browser-capable hosted route. Do not assume credits were claimed or still available. [Otari docs](https://github.com/mozilla-ai/otari/blob/main/docs/api-reference.md) describe OpenAI-compatible route; compatibility, exact model, CORS and actual costs still require measurement.
+
+Capacity bound, assuming only inference reservations and no other usage:
+
+| Requests per complete task | Present global calls/day 2 | Present per-client calls/day 1 | Illustrative OpenRouter 50 calls/day |
+|---:|---:|---:|---:|
+| 1 | 2 | 1 | 50 |
+| 2 | 1 | 0 | 25 |
+| 3 | 0 | 0 | 16 |
+| 10 | 0 | 0 | 5 |
+
+These are optimistic integer upper bounds, not available capacity: inference is disabled, account plan unknown, token limits and prior traffic can reduce each bound. A two-call tool challenge cannot fit the present one-call/client quota. Even if funded, 20 independent judge tasks at 3 calls each require at least 60 reservations, exceeding a 50/day shared route. Browser BYOK shifts provider quota to the caller and does not establish keyless judge access. Never silently substitute a provider, route or model.
+
+## Exact candidate technical preflight
+
+Use the existing release CI validator with a separate pivot profile. The old learner release materializer binds historical content packs and is not the current execution authority. Do not repurpose its evidence to certify this pivot.
+
+Collect authenticated GitHub API run/job metadata for the exact PR head (name, ID, head SHA, status, conclusion; each job name, ID, run ID, head SHA where available, status, conclusion). Supply an array to:
+
+`node tools/sutra-evaluation/pivot-candidate-ci-cli.mjs <exact-head> runs-with-jobs.json`
+
+Required profile: 16 workflows / 27 jobs, including actual Pages root build, full browser matrix, historical regression, pivot observation scorer, workspace browser, sponsor/neutral compatibility, and read-only production probe. Missing or skipped work, duplicate IDs, stale heads and unknown exact runs fail. Technical pass is necessary but insufficient; the read-only public probe describes the older deployed revision.
+
+The existing build-contract tests independently verify every distributable byte against release-inventory.json, compile metadata, public graph/SDK and offline verifier. Preserve those artifacts and separate expected pins. Run `node docs/sutra-v2/tools/pivot-checklist.mjs --json` to report the actual 52-gate dependency state; the tool rejects cycles, absent/duplicate gate IDs and acceptance before dependencies. It never changes a status. The one active gate remains PIV-009.
+
+## Explicit external dependency order
+
+1. Owner approves provider endpoint/model and actual credit/budget terms; enter credentials only in memory in candidate Model Studio. Export separate connection and two-call tool receipts for one healthy provider plus two additional configurations, retaining failures. Run local receipt verifier; external non-intercepted observation and exact account evidence still required.
+2. Qualify PIV-009, then model studio, adaptive runtime and dependent tool execution against that exact provider. Record healthy model latency (PIV-040) and confirmed account limits/terms (PIV-041). Do not treat a 2-call probe as a representative full task benchmark.
+3. Prepare keyless judge route with explicit authorization and bounded reserve; verify actual public candidate only after release approval.
+4. Conduct matched tool-enabled comparison, consented human sessions and outside developer trials under the frozen protocol; no simulated observations.
+5. Owner confirms eligibility, permissions, distribution rights and free judging-period access. Review actual artifacts/metrics and public release, then record human-narrated demo and final evidence map/dry-run. No automatic release or submission.
+
+No live provider call, plan purchase, deployment, outreach, or submission in this audit.
