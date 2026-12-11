@@ -21,7 +21,12 @@ jobs:
       - run: node --check apps/sutra-v2/src/consumer/main.mjs
       - run: node --check apps/sutra-v2/src/consumer/session.mjs
       - run: npm ci --prefix apps/sutra-v2
-      - run: npm run build --prefix apps/sutra-v2
+      - name: Install pinned Rust WASM toolchain
+        run: rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
+      - name: Build exact consumer artifact
+        env:
+          RUSTUP_TOOLCHAIN: 1.100.0
+        run: npm run build --prefix apps/sutra-v2
       - run: |
           test ! -e apps/sutra-v2/dist/offline.html
           test ! -e apps/sutra-v2/dist/orbit-sw.js
