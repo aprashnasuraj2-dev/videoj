@@ -13,3 +13,6 @@ Owner directive 2026-12-11: complete overhaul; no old frontend logic in the new 
 New isolated consumer session directly calls public package interfaces, new consumer graph, fresh visual layout, real safe span-event projection, local starter. Model routing and provider configuration, verified specialist messages, edges, complete interactive answer features, physical legacy source retirement, public preview and production qualification are pending.
 
 Build now excludes retired root offline.html, orbit-sw.js and orbit.webmanifest before computing the release inventory. New release track is v3-consumer. Use a fresh origin, not an alias on an origin still controlled by the old worker. Full artifact and old-cache migration qualification still pending.
+
+## Competition priority
+Use DEVPOST-ALIGNMENT.md. The constellation and conversation are evidence displays for real grounded and peer execution, not the primary novelty. Ship the living decision flagship before optional broad modules; no legacy UI imports. Keep actual results visible even if optional HUD fails.
