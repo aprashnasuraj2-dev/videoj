@@ -29,6 +29,12 @@
       "front_man": "planner",
       "hocon": "./consumer.network.json",
       "description": "Everyday candidate answers with optional bounded analyst and critic delegation. No external source verification."
+    },
+    {
+      "name": "consumer_decision",
+      "front_man": "planner",
+      "hocon": "./consumer-decision.network.json",
+      "description": "Read-only review of explicitly approved structured plan inputs using the caller-registered local site capability and exact SUTRA Core; no external tariff verification."
     }
   ],
   "allowed_peers": [
