@@ -75,3 +75,51 @@ Date: 2026-12-11. Starting PR head 09d19cc7ea4ec20b5c73f091f5514f4a18b9bcfb veri
 - NOT_STARTED (49): MIG-05, INF-01, INF-02, INF-04, INF-05, INF-06, INF-08, INF-09, INF-10, INF-12, INF-14, INF-15, INF-16, INF-17, UX-04, UX-07, UX-08, UX-10, UX-11, WEB-01, WEB-02, WEB-03, WEB-04, WEB-05, WEB-06, QA-02, QA-03, QA-04, QA-05, QA-06, REL-02, REL-03, REL-04, REL-05, DP-01, DP-06, DP-09, DP-10, DP-11, DP-13, DP-14, WIN-01, WIN-02, WIN-03, WIN-04, WIN-05, WIN-06, WIN-07, WIN-08
 
 Next objective: check expanded CI results and actual failed logs; retain fixes and qualify exact current head. Reconcile any remaining publication, old browser/ingress workflow and release assets; don't bypass tests. Then implement grounded read-only consumer decision action using canonical Core and exact published graph, reconcile manifest/default router and prove one admitted public inference path. No user keys or publisher secrets in repository. Continue existing master checklist; no duplicate register.
+
+## Session 005 — canonical decisions and explicitly grounded consumer review
+Date: 2026-12-11. Starting exact PR #79 head 33d91c2f0044222bde95a940124851af849832fc. Code changes through ee40e20e2086854d236cf1f04a8754c26b7d5e42; 20 commits, 15 files changed compared with starting head. No merge, deploy, live provider contact or secret provisioning.
+
+### Implemented changes
+- a8b94799ee01d02f4dce8ff76877b9cf98d4c34a, 45e6de233055862f0ff8bd710a22d5c65412500c: new consumer/decision.mjs and decision.test.mjs use canonical exact-quantity Core graph verifier, receipt reuse, dependency closure, independent replay and input/overlap tests.
+- bd4ef80852243a4ba186c9cf97afec3ef106f575, 7ca1b7f6e1fc6c0552bff0b7538e8989bdbcf9a6, aa68cee02b8d6867454d09670bb470f737fa1d9a: index.html, consumer/main.mjs, test/consumer-browser.mjs wire actual local decision computation, previous result summary, stale-run fencing, downloadable records and independent replay through public Core SDK.
+- 8b62a0ef2698884a25cc0e958f63ee9ca0a4f1ad: include exact declared inputs and explicit promotional branch constraint in decision record; consumer replay reconstructs the expected graph, not merely its arithmetic.
+- 949b8d92c0248d546493c83fb1696c659d34d79b, 1b8895abd7f0f7dc36d44ae303248cccf43b3315, 13a44a705a575f6030e2ba40434405ea5d8244fc: consumer/local.mjs, local.test.mjs, main.mjs use canonical Core for supported two-operand arithmetic and remove duplicate comparison evaluator; async completion fenced.
+- a9bad842b60d576d45e28950afc2ca4a4e499cba, 7b9bf599f6f3fbfd5ae70f702798dbe6bde3f489, b88a327fd23dc149cbf25e566ddc18f5774103e4: read-only local registered decision capability, dedicated consumer_decision network, manifest entry; only six explicitly approved comparison values, no credentials or other workspace state.
+- e3f7edb19341a95157366fd38387c5812a95ab88, 3e0078425f22fff61f0c99b683c737d4b5ef577c, d858c68221030206eb0c27718f2666e456d036bb: exact-path CORS and build contract for new graph; compile refuses when caller does not register site capability.
+- 39fa72b48a7a44f6224f2bfdf587d7499a7319cc: decision-tools.test.mjs tests actual registry/runner invocation with a scripted adapter, tool result admission and specialist delegation, rejected unapproved/duplicate/cancelled calls.
+- 5050a8a248995d000f04ad192a1de505a2c76776, 01da91607cecacba0826c6bac585048fbe963d68, 493562391be29ee802d8d9747cf2988b68a01a0b: session.mjs, index.html, main.mjs integrate explicit review approval for Public AI or BYOK; separate displayed Core result; missing actual tool result or delegation refuses completion.
+- ee40e20e2086854d236cf1f04a8754c26b7d5e42: consumer-browser.mjs adds scripted same-origin SSE fixture through actual browser transport, runtime and local action; verifies 36-month totals influence fixture synthesis and skipped tool yields explicit failure. This is NOT live provider evidence.
+
+### Verification (exact intermediate revisions)
+- https://github.com/aprashnasuraj2-dev/videoj/actions/runs/48765751162 at Session 004 ending head: 6/6 consumer tests, 26/26 build contracts, Chromium passed including 0 local network requests, 0 external requests and 0 page errors.
+- https://github.com/aprashnasuraj2-dev/videoj/actions/runs/48767092852 at aa68cee02b8d6867454d09670bb470f737fa1d9a: 10/10 consumer tests, 26/26 build contracts, Chromium passed with independent replay of both exported decisions.
+- https://github.com/aprashnasuraj2-dev/videoj/actions/runs/48767149058 at 8b62a0ef2698884a25cc0e958f63ee9ca0a4f1ad: 10/10 consumer tests, 26/26 build contracts, Chromium passed; local/external requests and page errors all 0.
+- https://github.com/aprashnasuraj2-dev/videoj/actions/runs/48767539369 at 13a44a705a575f6030e2ba40434405ea5d8244fc: 9/9 consumer tests, 26/26 build contracts, production compilation and Chromium passed; redundant standalone comparison test replaced by canonical decision tests. Independent Core replay true; local/external requests and page errors all 0.
+- New grounded capability runs https://github.com/aprashnasuraj2-dev/videoj/actions/runs/48767863638, https://github.com/aprashnasuraj2-dev/videoj/actions/runs/48768080245 and https://github.com/aprashnasuraj2-dev/videoj/actions/runs/48768209441 queued at observation. No pass or live model claim. Retrieve exact results next; fix first real failure. All executions above are GitHub Actions evidence, not a local full checkout.
+
+### Affected status transitions and limitations
+| ID | Prior -> current | Evidence / remaining acceptance |
+|---|---|---|
+| MIG-03, QA-01 | IN_PROGRESS -> IN_PROGRESS | Exact prior head passed expanded CI; new final head queued, legacy workflow matrix, cache/rollback still open. |
+| MIG-04, UX-02, UX-05, UX-06, UX-09 | IN_PROGRESS -> IN_PROGRESS | Canonical calculations, actual browser and independent replay passed at 13a44a7; broader grammar, cancellation, UX timing/accessibility, latest-head qualification and other cost dimensions pending. |
+| MIG-05 | NOT_STARTED -> IN_PROGRESS | New graph declaration, exact CORS and compile tests; HTTPS/public release identity still unverified. |
+| UX-07, UX-10 | NOT_STARTED -> IN_PROGRESS | Export, independent arithmetic replay and previous/current results; broader evidence provenance, revision history/export, uncertainty and contradiction handling pending. |
+| DP-05 | BLOCKED -> IN_PROGRESS | Registered read-only Core action and explicit approval wired into real browser session; scripted qualification queued, live actual tool call still blocked by provider availability. |
+| WIN-02 | NOT_STARTED -> IN_PROGRESS | Local comparison reversal and export qualified; grounded agent branch implemented/unverified, meaningful external peer and independent full decision replay remain pending. |
+| INF-01 | NOT_STARTED -> IN_PROGRESS | Inspected services/sutra-api/inference.js, worker.js, wrangler.jsonc, README and deployment README: existing hosted profiles OpenAI/Gemini/Groq/OpenRouter, exact fixed route, checked-in inference disabled with empty model allowlist. No actual account entitlement, configured credentials or available quota verified. |
+| DP-03/04/07/08/12, REL-01 | BLOCKED -> BLOCKED | No live public route or deployed conformance. Manifest still has inherited router/action claims; need clean publication reconciliation. |
+
+### Important decisions and unresolved limits
+- Compare assumes same currency, fixed period rates, Plan A setup, zero Plan B setup/additional charges (explicit UI disclosure); broader fee/discount schemas and automatic break-even discovery still pending. The 34-month tie is covered by a deterministic fixture, not an automatic break-even solver. Numeric graph units are declared minor units, not general currency semantics.
+- Browser review is opt-in from a valid local result. Preparing a review switches to an explicitly selected Public AI/BYOK mode without making a network request; the approval preview precedes Explore. New graph requires caller local capability; generic consumer graph stays separate. Same-owner, scripted or fixture results are not independent adoption or live inference.
+- Existing publicAdapter accepts publisher-funded configuration but does not yet prove free-only eligibility; do not enable the deployed public route before documented model/account eligibility, server-side spending and quota controls, exact provider policy and real smoke. Existing checked-in gateway remains disabled. Do not publish a working default router/model claim without evidence.
+- No changes to canonical runtime kernel, legacy UI retirement, provider credentials, gateway configuration, or production alias. No claimed one-hour elapsed duration.
+
+### Current status snapshot (78 registered tasks)
+- IN_PROGRESS (25): MIG-01, MIG-03, MIG-04, MIG-05, MIG-06, MIG-07, INF-01, INF-03, INF-07, INF-11, INF-13, INF-18, UX-02, UX-03, UX-05, UX-06, UX-07, UX-09, UX-10, UX-13, UX-14, QA-01, DP-02, DP-05, WIN-02
+- IMPLEMENTED_UNVERIFIED (3): MIG-02, UX-01, UX-12
+- BLOCKED (6): REL-01, DP-03, DP-04, DP-07, DP-08, DP-12
+- VERIFIED (0): none
+- NOT_STARTED (44): INF-02, INF-04, INF-05, INF-06, INF-08, INF-09, INF-10, INF-12, INF-14, INF-15, INF-16, INF-17, UX-04, UX-08, UX-11, WEB-01, WEB-02, WEB-03, WEB-04, WEB-05, WEB-06, QA-02, QA-03, QA-04, QA-05, QA-06, REL-02, REL-03, REL-04, REL-05, DP-01, DP-06, DP-09, DP-10, DP-11, DP-13, DP-14, WIN-01, WIN-03, WIN-04, WIN-05, WIN-06, WIN-07, WIN-08
+
+Next: retrieve expanded grounded CI, fix/qualify exact head; reconcile obsolete manifest actions and default-router identity against actual deployment policy, inspect and adapt pinned llmwork provider discovery/admission, then qualify one operator-authorized free route, real grounded tool/delegation and caller-local approved external peer. Preserve all three modes, no old UI in final deployment, real telemetry, canonical Core and consent. Continue the single checklist and progress register.
