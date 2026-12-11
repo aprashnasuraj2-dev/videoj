@@ -12,9 +12,10 @@ export function mountConnections({onConnected,onBusy=()=>false}={}){
   const rows=accounts.list();options($('account-select'),rows.map(a=>[a.id,a.label+' · '+a.id]),'No account');if(rows.some(a=>a.id===id))$('account-select').value=id;
   const a=active();$('account-model').value=a?.model??'';
   options($('discovered-model'),(a?.catalog?.models??[]).map(m=>[m.id,m.id+' · '+(m.priceHint==='explicit-zero-components'?'zero-price metadata':'price unknown or nonzero')]),'Choose a model');
+  $('model-pool').replaceChildren(...(a?.catalog?.models??[]).map(m=>new Option(m.id,m.id,false,a.approvedModels.includes(m.id))));$('approve-model-pool').disabled=!a?.catalog;$('quality-preference').value=String(a?.quality??.5);$('set-quality').disabled=!a?.model;
   $('discover-models').disabled=!a||a.provider==='custom';$('disconnect-account').disabled=!a;$('select-account-model').disabled=!a;
   $('manage-account').hidden=!a?.manage;if(a?.manage)$('manage-account').href=a.manage;else $('manage-account').removeAttribute('href');
-  $('account-usage').textContent=a?'Health: '+a.health+' · successful model calls '+a.successes+'/'+a.attempts+(a.latencyMs===null?'':' · last latency '+a.latencyMs+' ms')+(a.usage?' · last reported tokens '+a.usage.totalTokens:' · usage not reported'):'';
+  $('account-usage').textContent=a?'Health: '+a.health+' · successful model calls '+a.successes+'/'+a.attempts+(a.latencyMs===null?'':' · last latency '+a.latencyMs+' ms')+(a.usage?' · last reported tokens '+a.usage.totalTokens:' · usage not reported')+(a.reportedModel?' · reported model '+a.reportedModel:'')+' · approved pool '+a.approvedModels.length:'';
  };
  for(const [id,p] of Object.entries(providers))$('provider').append(new Option(p.label,id));$('provider').value='custom';
  const providerChanged=()=>{const p=providers[$('provider').value];$('base').value=p.base??'';$('base').readOnly=!!p.base;$('key').value='';};
@@ -29,6 +30,8 @@ export function mountConnections({onConnected,onBusy=()=>false}={}){
   const a=active();if(!a)return;report('Discovering account model metadata…');const r=await accounts.discover(a.id);render(a.id);report(r.catalog.models.length+' models listed'+(r.catalog.complete?'':' (partial catalog)')+'. Listing is not proof of inference access or free pricing.');
  }));
  $('select-account-model').addEventListener('click',()=>guard(async()=>{const a=active();if(!a)return;accounts.select(a.id,$('account-model').value.trim());render(a.id);report('Model selected; successful inference has not yet been verified.');}));
+ $('approve-model-pool').addEventListener('click',()=>guard(async()=>{const a=active();if(!a)return;accounts.approvePool(a.id,[...$('model-pool').selectedOptions].map(x=>x.value));render(a.id);report('Approved model pool saved. Automatic routing chooses within this pool; model and provider are pinned for each run.');}));
+ $('set-quality').addEventListener('click',()=>guard(async()=>{const a=active();if(!a)return;accounts.setQuality(a.id,a.model,Number($('quality-preference').value));render(a.id);report('User preference saved. No benchmark claim.');}));
  $('disconnect-account').addEventListener('click',()=>{if(onBusy())return;const a=active();if(!a)return;accounts.disconnect(a.id);render('');report('Disconnected locally. Revoke the issued key at the provider if required.');});
  for(const provider of ['otari','openrouter'])$('connect-'+provider).addEventListener('click',()=>guard(async()=>{
   if(!isSecureContext||top!==self)throw Error('CONNECT_SECURE_CONTEXT');
@@ -44,6 +47,6 @@ export function mountConnections({onConnected,onBusy=()=>false}={}){
   if(busy)throw Error('CONNECTION_BUSY');
   const a=active();if(!a)throw Error('KEY_REQUIRED');
   const chosen=accounts.choose({strategy:$('route-strategy').value,id:a.id,allowPaid:$('allow-paid').checked});
-  return accounts.createAdapter(chosen.id,{maxCalls:8});
+  return accounts.createAdapter(chosen.id,{maxCalls:8,model:chosen.model});
  }});
 }
