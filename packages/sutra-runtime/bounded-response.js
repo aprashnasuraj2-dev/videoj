@@ -9,6 +9,8 @@ const cancelBody=body=>{try{void Promise.resolve(body?.cancel()).catch(()=>{});}
 export function readBoundedResponse(options){return readResponse(options,65536);}
 // Dedicated authenticated observation envelope: existing peer/MCP limits are unchanged.
 export function readBoundedObservationResponse(options){return readResponse(options,131072);}
+// Operator-only provider model metadata. No relaxation of peer/MCP limits.
+export function readBoundedCatalogResponse(options){return readResponse(options,1048576);}
 // Exact public knowledge artifacts have their own existing 256 KiB ceiling.
 // Do not broaden the peer, MCP or authenticated observation limits.
 export function readBoundedKnowledgeResponse(options){return readResponse(options,262144);}
