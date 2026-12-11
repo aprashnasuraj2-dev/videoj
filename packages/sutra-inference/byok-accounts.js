@@ -31,7 +31,7 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
  const stats=(a,model)=>{let s=a.observed.get(model);if(!s){s={health:'unknown',attempts:0,successes:0,latencyMs:null,usage:null,cooldownUntil:0,reportedModel:null,toolsVerified:false,quality:.5};a.observed.set(model,s);}return s;};
  const snapshot=(a,model=a.model)=>({id:a.id,provider:a.provider,label:providers[a.provider].label,base:a.base,model,stream:a.stream,manage:providers[a.provider].manage??null,approved:a.approved,catalog:a.catalog,approvedModels:[...a.pool],...stats(a,model)});
  const eligible=(a,model)=>{const row=a.catalog?.expiresAt>clock()?a.catalog.models.find(m=>m.id===model):null;const s=stats(a,model);return {id:a.id,model,approved:a.approved&&a.pool.has(model),health:a.disabled?'disabled':s.health,cooldownUntil:Math.max(s.cooldownUntil,a.cooldownUntil),priceHint:row?.priceHint,toolsHint:s.toolsVerified?'verified':row?.toolsHint,chatHint:row?.chatHint,reliability:s.attempts?s.successes/s.attempts:.5,speed:s.latencyMs===null?.5:1/(1+s.latencyMs/2000),quality:s.quality};};
- return Object.freeze({
+ const registry={
   list:()=>[...entries.values()].map(a=>snapshot(a)),
   add({provider,apiKey,baseUrl,model='',approved=false,stream=false}){
    if(!Object.hasOwn(providers,provider)||typeof apiKey!=='string'||!apiKey||apiKey.length>4096||/[\x00-\x20\x7f]/.test(apiKey)||approved!==true||entries.size>=8)fail('ACCOUNT_CONFIG');
@@ -60,18 +60,25 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
    const ranked=rankByok(strategy==='manual'?rows.filter(a=>a.id===id&&a.model===get(id).model):rows,{strategy,allowPaid,now:clock()});
    if(!ranked.length)fail('NO_ELIGIBLE_MODEL');return snapshot(get(ranked[0].id),ranked[0].model);
   },
-  createAdapter(id,{maxCalls=8,model}={}){
+  createAdapter(id,{maxCalls=8,maxOutputTokens=512,model}={}){
    const a=get(id);model??=a.model;if(!modelOk(model)||!a.pool.has(model))fail('MODEL_REQUIRED');if(a.disabled||a.cooldownUntil>clock()||stats(a,model).health==='disabled')fail('NO_ELIGIBLE_MODEL');const s=stats(a,model);
    const controller=new AbortController();a.active.add(controller);
-   const options={baseUrl:a.base,apiKey:a.key,model,providerLabel:a.provider,maxCalls,fetchImpl,stream:a.stream};
+   const options={baseUrl:a.base,apiKey:a.key,model,providerLabel:a.provider,maxCalls,maxOutputTokens,fetchImpl,stream:a.stream};
    const inner=a.provider==='anthropic'?createAnthropicByokAdapter(options):createBrowserByokAdapter(options);
    let revoked=false;
    return Object.freeze({...inner,revoke(){if(revoked)return;revoked=true;controller.abort();inner.revoke();a.active.delete(controller);},async chat(args){
     if(revoked||controller.signal.aborted)fail('CANCELLED');const start=clock();s.attempts++;
     const signal=args.signal?AbortSignal.any([args.signal,controller.signal]):controller.signal;
     try{const r=await inner.chat({...args,signal});if(signal.aborted)fail('CANCELLED');if(JSON.stringify(r).includes(a.key))fail('RESPONSE');s.successes++;s.health='ready';s.latencyMs=clock()-start;if(r.usage)s.usage=Object.freeze({...r.usage});if(r.reportedModel)s.reportedModel=r.reportedModel;if(r.toolCalls?.length)s.toolsVerified=true;return r;}
-    catch(e){if(!signal.aborted){s.health=['AUTHENTICATION','PAYMENT_REQUIRED','FORBIDDEN','MODEL_OR_ENDPOINT_NOT_FOUND'].includes(e.code)?'disabled':'degraded';if(e.code==='QUOTA'){s.cooldownUntil=clock()+60000;a.cooldownUntil=s.cooldownUntil;}if(['AUTHENTICATION','PAYMENT_REQUIRED','FORBIDDEN'].includes(e.code)){a.disabled=true;for(const v of a.observed.values())v.health='disabled';}}throw e;}
+    catch(e){if(!signal.aborted){s.health=['AUTHENTICATION','PAYMENT_REQUIRED','FORBIDDEN','MODEL_OR_ENDPOINT_NOT_FOUND'].includes(e.code)?'disabled':'degraded';if(e.code==='QUOTA'){s.cooldownUntil=clock()+Math.max(60000,Number.isSafeInteger(e.retryAfterMs)?e.retryAfterMs:0);a.cooldownUntil=s.cooldownUntil;}if(['AUTHENTICATION','PAYMENT_REQUIRED','FORBIDDEN'].includes(e.code)){a.disabled=true;for(const v of a.observed.values())v.health='disabled';}}throw e;}
    }});
+  },
+  async probe(id,{allowPaid=true,approved=false,signal}={}){
+   if(approved!==true)fail('PROBE_APPROVAL_REQUIRED');const selected=registry.choose({strategy:'manual',id,allowPaid});const a=get(id),s=stats(a,selected.model),adapter=registry.createAdapter(id,{model:selected.model,maxCalls:1,maxOutputTokens:128});
+   try{const result=await adapter.chat({messages:[{role:'user',content:'For this capability test, call the supplied check tool exactly once with value ready. Do not answer in prose.'}],tools:[{type:'function',function:{name:'check',description:'Synthetic native tool capability check, no side effects.',parameters:{type:'object',properties:{value:{type:'string',enum:['ready']}},required:['value'],additionalProperties:false}}}],signal});
+    const call=result.toolCalls?.[0];let valid=false;try{const value=JSON.parse(call.function.arguments);valid=result.toolCalls.length===1&&call.function.name==='check'&&value.value==='ready'&&Object.keys(value).length===1;}catch{}
+    s.toolsVerified=valid;s.health=valid?'ready':'degraded';return {...snapshot(a,selected.model),probe:valid?'tool-call-verified':'tool-call-not-verified'};
+   }finally{adapter.revoke();}
   }
- });
+ };return Object.freeze(registry);
 }

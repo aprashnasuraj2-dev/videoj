@@ -4,7 +4,7 @@
 import {readBoundedCatalogResponse,isFullJson} from '../sutra-runtime/bounded-response.js';
 import {parseUniqueJson} from '../sutra-runtime/strict-json.js';
 import {InferenceError} from './protocol.js';
-import {classifyProviderStatus} from './provider-errors.js';
+import {classifyProviderStatus,retryAfterMillis} from './provider-errors.js';
 const fail=code=>{throw new InferenceError(code);};
 const endpoint='https://api.anthropic.com/v1/messages';
 export function anthropicHeaders(key){return {'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'};}
@@ -51,9 +51,9 @@ export function createAnthropicByokAdapter({apiKey,model,fetchImpl=fetch,maxCall
   if(tools.length)body.tools=tools.map(t=>({name:t.function.name,description:t.function.description,input_schema:t.function.parameters}));
   const payload=JSON.stringify(body);if(new TextEncoder().encode(payload).length>65536)fail('INPUT_LIMIT');calls++;
   const timeout=AbortSignal.timeout(timeoutMs),active=AbortSignal.any([controller.signal,timeout,...(signal?[signal]:[])]);
-  let category=null,result;
-  try{result=await readBoundedCatalogResponse({url:endpoint,fetchImpl,signal:active,maxBytes:262144,init:{method:'POST',headers:{...anthropicHeaders(key),'Content-Type':'application/json',Accept:'application/json'},body:payload},inspect:r=>{if(r.status!==200){category=classifyProviderStatus(r.status);return false;}if(!isFullJson(r))fail('RESPONSE');return true;}});}catch(e){if(e instanceof InferenceError)throw e;fail(active.aborted?'CANCELLED':'TRANSPORT');}
-  if(active.aborted)fail('CANCELLED');if(category)fail(category);
+  let category=null,result,retry=null;
+  try{result=await readBoundedCatalogResponse({url:endpoint,fetchImpl,signal:active,maxBytes:262144,init:{method:'POST',headers:{...anthropicHeaders(key),'Content-Type':'application/json',Accept:'application/json'},body:payload},inspect:r=>{if(r.status!==200){category=classifyProviderStatus(r.status);if(category==='QUOTA')retry=retryAfterMillis(r.headers.get('Retry-After'),Date.now());return false;}if(!isFullJson(r))fail('RESPONSE');return true;}});}catch(e){if(e instanceof InferenceError)throw e;fail(active.aborted?'CANCELLED':'TRANSPORT');}
+  if(active.aborted)fail('CANCELLED');if(category){const error=new InferenceError(category);if(category==='QUOTA')error.retryAfterMs=retry;throw error;}
   let parsed;try{parsed=parseUniqueJson(new TextDecoder('utf-8',{fatal:true}).decode(result.bytes),{maxChars:262144,maxDepth:32});}catch{fail('RESPONSE');}
   const response=admit(parsed);if(JSON.stringify(response).includes(key))fail('RESPONSE');return response;
  }});

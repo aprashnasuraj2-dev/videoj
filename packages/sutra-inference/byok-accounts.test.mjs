@@ -67,3 +67,17 @@ test('account authorization or quota failure blocks other models under the same 
  const m=a.createAdapter(x.id);await assert.rejects(m.chat({messages:[{role:'user',content:'test'}]}),e=>e.code==='AUTHENTICATION');m.revoke();
  assert.throws(()=>a.createAdapter(x.id,{model:'two'}));assert.throws(()=>a.choose({strategy:'balanced'}));assert.equal(calls,1);
 });
+
+test('explicit bounded capability probe runs a single authorized native-tool request',async()=>{
+ let calls=0;const a=createByokAccounts({fetchImpl:async(url,init)=>{calls++;const body=JSON.parse(init.body);assert.equal(body.max_tokens,128);assert.equal(body.tools[0].function.name,'check');return Response.json({model:'paid-model',choices:[{finish_reason:'tool_calls',message:{content:null,tool_calls:[{id:'probe1',type:'function',function:{name:'check',arguments:'{"value":"ready"}'}}]}}]});}});
+ const x=a.add({provider:'groq',apiKey:'FIXTURE_PROBE_KEY',model:'paid-model',approved:true});
+ await assert.rejects(a.probe(x.id));assert.equal(calls,0);
+ await assert.rejects(a.probe(x.id,{approved:true,allowPaid:false}));assert.equal(calls,0);
+ assert.equal((await a.probe(x.id,{approved:true})).probe,'tool-call-verified');assert.equal(calls,1);assert.equal(a.list()[0].toolsVerified,true);
+});
+test('provider Retry-After governs account-wide cooldown without retries',async()=>{
+ let now=Date.now(),calls=0;const a=createByokAccounts({clock:()=>now,fetchImpl:async()=>{calls++;return new Response('',{status:429,headers:{'Retry-After':'180'}});}});
+ const x=a.add({provider:'groq',apiKey:'FIXTURE_QUOTA_KEY',model:'one',approved:true});a.select(x.id,'two');a.select(x.id,'one');
+ const m=a.createAdapter(x.id);await assert.rejects(m.chat({messages:[{role:'user',content:'test'}]}));m.revoke();assert.equal(calls,1);
+ now+=120000;assert.throws(()=>a.createAdapter(x.id,{model:'two'}));now+=61000;const later=a.createAdapter(x.id,{model:'two'});later.revoke();
+});

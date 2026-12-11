@@ -1,6 +1,7 @@
 // Direct browser-owned OpenAI-compatible model adapter.
 // Credentials remain only in this closure and are never persisted, logged or sent to SUTRA.
 import {InferenceError,abortable,readSse,makeAccumulator} from './protocol.js';
+import {retryAfterMillis} from './provider-errors.js';
 import {parseUniqueJson} from '../sutra-consent/strict-json.js';
 
 const MODEL=/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$/;
@@ -49,7 +50,7 @@ export function createBrowserByokAdapter({baseUrl,model,apiKey='',providerLabel=
   let completed=false;
   try{
    let response;try{const pending=Promise.resolve().then(()=>{if(controller.signal.aborted)fail('CANCELLED');return fetchImpl(endpoint,{method:'POST',mode:'cors',credentials:'omit',redirect:'error',cache:'no-store',referrer:'',referrerPolicy:'no-referrer',headers,body:payload,signal:controller.signal});});pending.then(r=>{if(controller.signal.aborted)try{void Promise.resolve(r?.body?.cancel()).catch(()=>{});}catch{}},()=>{});response=await abortable(pending,controller.signal);}catch{fail(controller.signal.aborted?'CANCELLED':'TRANSPORT');}
-   if(controller.signal.aborted)fail('CANCELLED');if(response.redirected||response.url&&response.url!==endpoint)fail('TRANSPORT');if(response.status===401)fail('AUTHENTICATION');if(response.status===403)fail('FORBIDDEN');if(response.status===404)fail('MODEL_OR_ENDPOINT_NOT_FOUND');if(response.status===429)fail('QUOTA');if(response.status>=500)fail('UNAVAILABLE');if(response.status===402)fail('PAYMENT_REQUIRED');if(response.status!==200||!response.ok||response.headers.has('content-range'))fail('REQUEST_REJECTED');if(stream){
+   if(controller.signal.aborted)fail('CANCELLED');if(response.redirected||response.url&&response.url!==endpoint)fail('TRANSPORT');if(response.status===401)fail('AUTHENTICATION');if(response.status===403)fail('FORBIDDEN');if(response.status===404)fail('MODEL_OR_ENDPOINT_NOT_FOUND');if(response.status===429){const error=new InferenceError('QUOTA');error.retryAfterMs=retryAfterMillis(response.headers.get('Retry-After'),Date.now());throw error;}if(response.status>=500)fail('UNAVAILABLE');if(response.status===402)fail('PAYMENT_REQUIRED');if(response.status!==200||!response.ok||response.headers.has('content-range'))fail('REQUEST_REJECTED');if(stream){
     if(!/^text\/event-stream(?:\s*;|$)/i.test(response.headers.get('content-type')??''))fail('STREAM_TYPE');
     const accumulator=makeAccumulator();let reportedModel=null;
     for await(const event of readSse(response,{signal:controller.signal})){
