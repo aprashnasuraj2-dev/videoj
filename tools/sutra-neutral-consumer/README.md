@@ -6,7 +6,7 @@ Reproduce from repository root with Node 22+: npm --prefix apps/sutra ci; npm --
 
 Consent is separate for manifest and graph GETs. Denial is terminal. Exact names only, no prefix/fallback. A deterministic caller-owned adapter runs the published graph in browser memory and ignores a publisher model hint; no provider call, key, private API, write, or user data is involved. Both origins are temporary same-owner loopback servers. This is independent implementation compatibility evidence, not outside-builder adoption, live provider validation, production HTTPS, or official certification. No deployment is required.
 
-When run with `--v2-dist`, the harness also records a neutral-interoperability pair: the byte-pinned, unmodified upstream `link_demo_airline.hocon` example and the separately authored V2 `investigation.network.json` publication. The same `consumer.js` digest is used for both; the V2 graph is rejected by the test if its graph bytes depend on SUTRA/AafnaiPatro/videoj/Event-Horizon names. This is still same-owner loopback compatibility evidence, not independent public adoption or production HTTPS.
+When run with `--v2-dist`, the harness also records a neutral-interoperability pair: the byte-pinned, unmodified upstream `link_demo_airline.hocon` example and the separately authored V3 `consumer.network.json` publication. The same `consumer.js` digest is used for both; the V3 consumer graph is rejected by the test if its graph bytes depend on SUTRA/AafnaiPatro/videoj/Event-Horizon names. This is still same-owner loopback compatibility evidence, not independent public adoption or production HTTPS.
 
 
 ## Open Core SDK — versioned public source candidate
@@ -60,3 +60,5 @@ The reference provider now uses the exact locally built SUTRA Guide public manif
 
 ### Detached developer kit
 After the exact workspace build, create a new directory outside the deployed dist with `node tools/sutra-open-kit/core-kit.mjs /tmp/sutra-core-sdk`. The kit contains only the real bundler-declared SDK JS closure, contract, declarations, notices and runnable example. Run `node verify.mjs` and `node example.mjs ./knowledge-runtime.js` in the kit. The maturity harness now uses this same kit for both consumers and retains the verified distribution under its artifact, with byte-tamper refusal. Use a fresh test-output/core-integration-maturity/sdk-kit location for each qualification run. Actual publication remains owner-authorized.
+
+Session 006: run `node tools/sutra-neutral-consumer/browser.cjs --v2-dist` after the consumer build. The independent unchanged upstream runner loads the actual built consumer manifest and graph over two loopback origins, verifies exact public CORS paths, records graph and manifest hashes, demonstrates caller-owned model identity and rejects the retired network name. Fixture model only; not live provider qualification or outside-builder adoption.

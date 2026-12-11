@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: 24
       - run: node --test apps/sutra-v2/src/consumer/*.test.mjs packages/sutra-inference/provider-catalog.test.mjs
-      - run: node --test services/sutra-api/test/free-admission.test.mjs services/sutra-api/test/status-config.test.mjs
+      - run: node --test services/sutra-api/test/free-admission.test.mjs services/sutra-api/test/status-config.test.mjs services/sutra-api/test/inference.test.mjs
       - run: node --check apps/sutra-v2/src/consumer/main.mjs
       - run: node --check apps/sutra-v2/src/consumer/session.mjs
       - run: npm ci --prefix apps/sutra-v2
@@ -39,3 +39,5 @@ jobs:
       - name: Install Chromium for the isolated consumer journey
         run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
       - run: node apps/sutra-v2/test/consumer-browser.mjs
+      - name: Independent consumer of exact published graph
+        run: node tools/sutra-neutral-consumer/browser.cjs --v2-dist
