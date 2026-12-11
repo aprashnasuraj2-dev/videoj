@@ -21,3 +21,15 @@ test('catalog authenticated per account, no automatic inference',async()=>{
  const x=a.add({provider:'otari_eu',apiKey:'otk_v1_eu_FIXTURE',approved:true});
  await a.discover(x.id);assert.equal(a.list()[0].catalog.models[0].id,'paid-model');assert.equal(a.list()[0].health,'unknown');a.select(x.id,'paid-model');assert.equal(a.choose({id:x.id}).model,'paid-model');assert.equal(calls,1);
 });
+
+test('native SSE tool fragments and reported usage are admitted only after complete stream',async()=>{
+ const key='SYNTHETIC_STREAM_KEY';let truncated=false;
+ const sse=(x)=>'data: '+JSON.stringify(x)+'\n\n';
+ const a=createByokAccounts({fetchImpl:async(url,init)=>{
+  assert.equal(url,'https://api.otari.ai/api/v1/chat/completions');assert.equal(init.headers.Authorization,'Bearer '+key);assert.equal(JSON.parse(init.body).stream,true);
+  const body=sse({model:'paid-model',choices:[{index:0,delta:{tool_calls:[{index:0,id:'call1',type:'function',function:{name:'analyst',arguments:'{"request":'}}]},finish_reason:null}]})+sse({model:'paid-model',choices:[{index:0,delta:{tool_calls:[{index:0,function:{arguments:'"study"}'}}]},finish_reason:'tool_calls'}]})+sse({choices:[],usage:{prompt_tokens:4,completion_tokens:5,total_tokens:9}});
+  return new Response(body+(truncated?'':'data: [DONE]\n\n'),{headers:{'Content-Type':'text/event-stream'}});
+ }});
+ const x=a.add({provider:'otari',apiKey:key,model:'paid-model',approved:true,stream:true});
+ const m=a.createAdapter(x.id);const r=await m.chat({messages:[{role:'user',content:'test'}]});assert.equal(r.toolCalls[0].function.arguments,'{"request":"study"}');assert.equal(r.reportedModel,'paid-model');assert.equal(r.usage.totalTokens,9);truncated=true;await assert.rejects(m.chat({messages:[]}));m.revoke();
+});

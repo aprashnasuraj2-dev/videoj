@@ -23,7 +23,7 @@ export function mountConnections({onConnected,onBusy=()=>false}={}){
  $('discovered-model').addEventListener('change',()=>{if($('discovered-model').value)$('account-model').value=$('discovered-model').value;});
  $('add-account').addEventListener('click',()=>guard(async()=>{
   const key=$('key').value;$('key').value='';
-  const a=accounts.add({provider:$('provider').value,baseUrl:$('base').value.trim(),model:$('model').value.trim(),apiKey:key,approved:true});render(a.id);report('Account added locally. Discover models or enter an exact model ID. Inference access is not yet verified.');
+  const a=accounts.add({provider:$('provider').value,baseUrl:$('base').value.trim(),model:$('model').value.trim(),apiKey:key,approved:true,stream:$('account-stream').checked});render(a.id);report('Account added locally. Discover models or enter an exact model ID. Inference access is not yet verified.');
  }));
  $('discover-models').addEventListener('click',()=>guard(async()=>{
   const a=active();if(!a)return;report('Discovering account model metadata…');const r=await accounts.discover(a.id);render(a.id);report(r.catalog.models.length+' models listed'+(r.catalog.complete?'':' (partial catalog)')+'. Listing is not proof of inference access or free pricing.');
@@ -38,7 +38,7 @@ export function mountConnections({onConnected,onBusy=()=>false}={}){
  render();
  const finish=()=>guard(async()=>{
   const r=await finishAccountConnection({href:location.href,storage:sessionStorage,restore:path=>history.replaceState(null,'',path)});
-  if(!r)return;const a=accounts.add({...r,approved:true});onConnected?.();render(a.id);report('Provider connection authorized. Discover models to select an available model; no inference has run.');
+  if(!r)return;const a=accounts.add({...r,approved:true,stream:true});onConnected?.();render(a.id);report('Provider connection authorized. Discover models to select an available model; no inference has run.');
  });
  return Object.freeze({finish,refresh:()=>render(),adapterForRun(){
   if(busy)throw Error('CONNECTION_BUSY');
