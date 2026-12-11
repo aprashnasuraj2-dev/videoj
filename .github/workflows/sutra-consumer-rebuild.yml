@@ -4,7 +4,7 @@ on:
     branches: [feat/sutra-consumer-rebuild]
   pull_request:
     branches: [main]
-    paths: ['apps/sutra-v2/src/consumer/**','apps/sutra-v2/index.html','apps/sutra-v2/build.mjs','apps/sutra-v2/vite.config.mjs','apps/sutra-v2/public/agents/consumer.network.json','docs/sutra-v3/**','.github/workflows/sutra-consumer-rebuild.yml']
+    paths: ['apps/sutra-v2/src/consumer/**','apps/sutra-v2/index.html','apps/sutra-v2/build.mjs','apps/sutra-v2/vite.config.mjs','apps/sutra-v2/static-headers.mjs','apps/sutra-v2/test/build-contract.test.mjs','apps/sutra-v2/test/consumer-browser.mjs','apps/sutra-v2/public/agents/consumer.network.json','docs/sutra-v3/**','.github/workflows/sutra-consumer-rebuild.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,3 +34,7 @@ jobs:
           test -f apps/sutra-v2/dist/agents/consumer.network.json
           test -f apps/sutra-v2/dist/runtime.js
           test -f apps/sutra-v2/dist/knowledge-runtime.js
+      - run: npm run test:contract --prefix apps/sutra-v2
+      - name: Install Chromium for the isolated consumer journey
+        run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
+      - run: node apps/sutra-v2/test/consumer-browser.mjs
