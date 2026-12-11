@@ -41,3 +41,5 @@ jobs:
       - run: node apps/sutra-v2/test/consumer-browser.mjs
       - name: Independent consumer of exact published graph
         run: node tools/sutra-neutral-consumer/browser.cjs --v2-dist
+      - name: Hosted connection and general-agent browser fixture
+        run: node apps/sutra-v2/test/connections-browser.mjs
