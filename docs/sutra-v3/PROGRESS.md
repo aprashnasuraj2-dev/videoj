@@ -17,10 +17,13 @@ Authority: MASTER-CHECKLIST.md. All unlisted IDs NOT_STARTED. No release or conf
 | UX-05 | IN_PROGRESS | Two-plan exact minor-unit comparison, user inputs; canonical Core integration pending. |
 | UX-06 | IN_PROGRESS | Bounded two-term arithmetic starter; expanded Core integration pending. |
 | UX-09 | IN_PROGRESS | Local inputs and explicit unsupported request response; offline and provider-network assertions pending. |
-| QA-01 | NOT_STARTED | No full checkout/build/browser test in this session; run exact branch. |
+| QA-01 | NOT_STARTED | Four pure unit tests passed on byte-identical source blobs (see session evidence below); full build/browser and integration tests pending. |
 | REL-01 | BLOCKED | Must qualify live publisher route, spec and all P0 gates. |
 ## Session 001
 Created branch and initial replacement slice plus plan. No production deployment, no secrets supplied, no claim that live routes work. The current investigation graph produces a candidate plan/critique, not live research. Public mode currently relies on the existing configured route; if none, show failure and local mode option. BYOK currently single-provider per run; real multi-provider council routing remains INF-15. Source pruning deferred to preserve independent runtime/test assets; old entry is not mounted.
 Next: reproduce baseline failure, run npm ci/build and new tests; fix build/browser regressions. Confirm server deployment topology and provision approved free-tier keys through secret manager; then implement actual provider discovery/routing and use canonical Core for comparison/replay. 
 ## Evidence entry template
 Date | ID | revision | status | command/result or public artifact | blocker | next action.
+
+### Session 001 local unit evidence
+2026-12-11 | QA-01 partial | 4a3f5aac403f3773c9cdf583bcec3145cf5c995a | Node v22.16.0 | node --test local.test.mjs | 4 pass, 0 fail. The three files were reconstructed from connector output and git hash-object matched committed blob IDs exactly: local.mjs 921515d113862fa4d9b5c6b96768c41ab363c791; catalog.mjs 94f2d8eaa1730674de158673e85387a4fc8f4074; local.test.mjs 597d1aa3fa7dab359f2573d7f3a2b6b325d09b8e. Full git checkout blocked by DNS (Could not resolve host: github.com). No browser, live-provider, build or conformance pass claimed. Follow-up clarifies comparison defaults are examples, not extracted data; final counters include observed model calls.
