@@ -23,6 +23,12 @@
       "front_man": "planner",
       "hocon": "./peer-investigation.network.json",
       "description": "Consult the configured checklist guide after explicit per-resource contact approval. Public HTTPS cross-origin execution has been browser-observed; same-owner hosting is not independent adoption."
+    },
+    {
+      "name": "consumer",
+      "front_man": "planner",
+      "hocon": "./consumer.network.json",
+      "description": "Everyday candidate answers with optional bounded analyst and critic delegation. No external source verification."
     }
   ],
   "allowed_peers": [

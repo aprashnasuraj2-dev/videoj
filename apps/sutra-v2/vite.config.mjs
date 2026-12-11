@@ -18,8 +18,13 @@ function coreSdkGraph(){return {name:'sutra-core-sdk-graph',apply:'build',async 
  const dir=resolve(here,'test-output');await mkdir(dir,{recursive:true});
  await writeFile(resolve(dir,'core-sdk-file-graph.json'),JSON.stringify({schema:'sutra-core-sdk-graph/v1',sourceRevision:process.env.SUTRA_BUILD_SOURCE_COMMIT??null,entry,files:[...seen].sort()},null,2)+'\n');
 }}}
+// Reject any legacy frontend source in emitted JS chunks. Public SDK entry shims are not UI.
+function consumerIsolation(){return {name:'sutra-consumer-isolation',apply:'build',generateBundle(_options,bundle){
+ const legacy=[];for(const chunk of Object.values(bundle)){if(chunk.type!=='chunk')continue;for(const id of Object.keys(chunk.modules)){const normalized=id.replace(/\\/g,'/');const marker='/apps/sutra-v2/src/';const pos=normalized.indexOf(marker);if(pos<0)continue;const rel=normalized.slice(pos+marker.length);if(!rel.startsWith('consumer/')&&!['runtime-entry.js','knowledge-runtime-entry.js'].includes(rel))legacy.push(rel);}}
+ if(legacy.length)throw Error('Legacy frontend dependency: '+[...new Set(legacy)].join(', '));
+}}}
 export default defineConfig({
- root:here,base:'./',plugins:[coreSdkGraph()],
+ root:here,base:'./',plugins:[coreSdkGraph(),consumerIsolation()],
  define:{__SUTRA_COMPILED_REVISION__:JSON.stringify(/^[a-f0-9]{40}$/.test(process.env.SUTRA_BUILD_SOURCE_COMMIT??'')?process.env.SUTRA_BUILD_SOURCE_COMMIT:null)},
  build:{rollupOptions:{preserveEntrySignatures:'strict',input:{app:resolve(here,'index.html'),runtime:resolve(here,'src/runtime-entry.js'),knowledgeRuntime:resolve(here,'src/knowledge-runtime-entry.js')},output:{
   entryFileNames:chunk=>chunk.name==='runtime'?'runtime.js':chunk.name==='knowledgeRuntime'?'knowledge-runtime.js':'assets/[name]-[hash].js',

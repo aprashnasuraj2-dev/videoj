@@ -1,0 +1,77 @@
+{
+  "metadata": {
+    "description": "Consumer decision assistant. Candidate model answers and bounded specialist review; no external evidence retrieval or actions."
+  },
+  "max_steps": 4,
+  "tools": [
+    {
+      "name": "planner",
+      "function": {
+        "description": "Answer everyday questions and delegate when helpful.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "required": [
+            "request"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "instructions": "Give the user a useful direct answer. For a complex comparison or uncertain conclusion, ask analyst and/or critic for a bounded review, then synthesize. State assumptions, missing data and uncertainty. No web or verified sources are available; never invent retrieval, citations, credentials or completed actions.",
+      "tools": [
+        "analyst",
+        "critic"
+      ]
+    },
+    {
+      "name": "analyst",
+      "function": {
+        "description": "Compare alternatives and identify assumptions.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "required": [
+            "request"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "instructions": "Return a concise task-specific comparison or analysis with explicit assumptions and limitations. Do not claim external sources or verified calculations.",
+      "tools": []
+    },
+    {
+      "name": "critic",
+      "function": {
+        "description": "Review important uncertainty and counterexamples.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "required": [
+            "request"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "instructions": "Return concise user-facing caveats and a counterexample where relevant. Do not fabricate evidence or expose private reasoning.",
+      "tools": []
+    }
+  ]
+}

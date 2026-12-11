@@ -1,6 +1,6 @@
 # SUTRA Consumer Rebuild — execution authority
 2026-12-11 | Target release freeze 2027-01-09 | Competition deadline 2027-01-11 21:30 IST (verify official rules before release).
-This replaces the V2/Pivot product plan for new work, not historical evidence. No claimed judging score; 98+/100 is an aspirational target. Preserve packages/sutra-runtime, sutra-knowledge, sutra-consent and public SDK contracts. New UI only; old UI source retained in Git until dependencies and regression tests are reconciled, never mounted by the new entry. Work in feat/sutra-consumer-rebuild; do not merge or deploy until gates pass.
+This replaces the V2/Pivot product plan for new work, not historical evidence. No claimed judging score; 98+/100 is an aspirational target. Preserve packages/sutra-runtime, sutra-knowledge, sutra-consent and public SDK contracts. Full frontend replacement is mandatory. No previous frontend logic may enter the new deployment, including controllers, CSS, navigation, offline shell or legacy service worker. Only shared non-UI packages and public SDK/protocol contracts survive. Retire legacy source after dependency reconciliation; Git history is the archive. See IMMERSIVE-UI.md. Work in feat/sutra-consumer-rebuild; do not merge or deploy until gates pass.
 ## Product contract
 Three explicit, isolated modes: Public AI (publisher-owned approved free-tier keys server-side; default when healthy), BYOK (visitor chooses provider/model, session-only key), No provider (deterministic calculation/comparison and evidence replay, no inference or provider traffic). One composer, visible result, visible failure, cancel, accessible live multi-agent view. No mock presented as live. No-provider mode never silently switches. Public mode must not charge a user or send them to signup to complete the judge path. Never claim free availability without evidence; quotas and terms can change.
 ## P0 migration / recovery (Dec 11–14)
@@ -9,6 +9,8 @@ Three explicit, isolated modes: Public AI (publisher-owned approved free-tier ke
 - [ ] MIG-03 Reconcile Vite build identity, build guard, release inventory, service worker/cache migration, legacy browser CI and accessibility; clean build and rollback tested.
 - [ ] MIG-04 Every accepted submission enters running/success/partial/error/cancelled; rejected input gets inline help; Enter/touch/keyboard; no swallowed promises; stale runs fenced by run ID; first acknowledgement <200ms target.
 - [ ] MIG-05 Production URLs, manifest, runtime, SDK, CORS, headers and exact revision match; no HTML fallback masquerading as JSON.
+- [ ] MIG-06 Dedicated clean frontend deployment preview on new origin/project; separate release inventory and build identity, no legacy UI/public shell/service worker, verified cache isolation and rollback. Production cutover only after release gates.
+- [ ] MIG-07 Delete retired UI/controller/CSS source and obsolete tests from active tree after import audit and replacement CI. Build rejects any legacy frontend module. Inspect all copied public assets too.
 ## Provider gateway / llmwork port (Dec 11–21)
 - [ ] INF-01 Inventory actual configured publisher providers and per-project limits, verify terms allow public app access. Initial candidates OpenRouter, Groq, Google Gemini, NVIDIA, Cerebras; not claims of available free capacity. Add others only after qualification.
 - [ ] INF-02 Server-side secret bindings only; admin provisions/rotates/revokes keys outside public app. No keys in JS bundle, Git, logs, network metadata, model prompts, URLs, receipts or local storage.
@@ -40,6 +42,9 @@ Three explicit, isolated modes: Public AI (publisher-owned approved free-tier ke
 - [ ] UX-09 No-provider router: supported natural-language grammar and editable structured forms, useful unsupported-input guidance; offline workflow after initial asset load; zero provider requests proven.
 - [ ] UX-10 Living answers: edit assumptions, recompute affected nodes, preserve parent/child and replay export; tie UI to canonical Core rather than duplicate numerical engine.
 - [ ] UX-11 Accessibility (WCAG-oriented checks), keyboard, touch, responsive 360/768/1440; no critical axe violations; real human screen-reader checks.
+- [ ] UX-12 Iconic agent constellation with real role states, observed handoff edges and accessible reduced-motion behavior; distinguish inactive nodes from completed ones; event-backed counters and elapsed time.
+- [ ] UX-13 Agent work conversation: actual handoffs, tool actions, approved user-facing specialist summaries, observed provider/model and completion/failure; no fabricated dialogue, raw prompts, private reasoning or credentials.
+- [ ] UX-14 Immersive answer-first workspace with streaming, progressive evidence cards, responsive decision canvas and interactive revisions; no decorative loading that masks failures.
 ## Open agentic web (Dec 22–27)
 - [ ] WEB-01 Pin official competition spec, map normative requirements and exceptions; qualify actual browser runtime/agent delegation, streaming and site actions.
 - [ ] WEB-02 Inspect a user-approved public manifest URL with bounded credentialless fetch; display graph and capabilities, no automatic contact.
