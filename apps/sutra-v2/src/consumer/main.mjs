@@ -1,21 +1,50 @@
 import './style.css';
-import {arithmetic,comparePlans,display} from './local.mjs';
+import {arithmetic,display} from './local.mjs';
+import {createDecisionWorkspace} from './decision.mjs';
 import {executeSession} from './session.mjs';
 import {createActivity,roles} from './activity.mjs';
 const $=id=>document.getElementById(id);let active=null,sequence=0;
+let decisionWorkspace=createDecisionWorkspace(),decisionEpoch=0,lastDecision=null,comparing=false;
+const comparisonButton=()=>$('plans').querySelector('button[type=submit],button:not([type])');
+function resetDecision(){decisionEpoch++;decisionWorkspace=createDecisionWorkspace();lastDecision=null;comparing=false;comparisonButton().disabled=false;$('export-decision').disabled=true;$('comparison').textContent='';$('comparison-revision').textContent='';}
 const mode=()=>document.querySelector('input[name=mode]:checked').value;
 const status=t=>$('status').textContent=t,answer=t=>$('answer').textContent=t;
-function syncMode(){active?.controller.abort();$('key').value='';$('compare').hidden=true;$('byok').hidden=mode()!=='byok';$('mode-note').textContent=mode()==='local'?'No inference or provider traffic. Calculations run on your device.':mode()==='byok'?'Your question goes directly to the selected provider.':'Your question goes to the configured publisher provider, if available. Avoid sensitive information.';}
+function syncMode(){active?.controller.abort();$('key').value='';resetDecision();$('compare').hidden=true;$('byok').hidden=mode()!=='byok';$('mode-note').textContent=mode()==='local'?'No inference or provider traffic. Calculations run on your device.':mode()==='byok'?'Your question goes directly to the selected provider.':'Your question goes to the configured publisher provider, if available. Avoid sensitive information.';}
 $('modes').addEventListener('change',syncMode);syncMode();
 function showNodes(names=[],states=[]){const map=new Map(states);$('nodes').replaceChildren(...names.map(name=>{const node=document.createElement('div');node.className='node';node.dataset.state=map.get(name)??'idle';const orb=document.createElement('span');orb.className='orb';orb.setAttribute('aria-hidden','true');orb.textContent=roles[name]??'✦';const label=document.createElement('b');label.textContent=name;const state=document.createElement('small');state.textContent=node.dataset.state==='idle'?'Not invoked':node.dataset.state==='ok'?'Completed':node.dataset.state;node.append(orb,label,state);return node;}));}
 function timeline(event){if($('events').children.length>=150)return;const li=document.createElement('li'),icon=document.createElement('span'),body=document.createElement('span');icon.setAttribute('aria-hidden','true');icon.textContent=event.phase==='start'?'↗':event.state==='ok'?'✓':'!';body.textContent=(event.parent&&event.kind==='agent'?event.parent+' → ':'')+event.who+' · '+event.label;li.append(icon,body);$('events').append(li);}
-function calc(){if(mode()!=='local'||$('compare').hidden)return;try{const p=Object.fromEntries(new FormData($('plans'))),r=comparePlans(p);$('comparison').textContent='A total: '+display(r.a)+'\nB total: '+display(r.b)+'\n'+(r.winner==='Tie'?'Equal cost.':'Plan '+r.winner+' saves '+display(r.savings));status('Comparison completed locally.');showNodes(['local'],[['local','ok']]);timeline({who:'Local calculator',kind:'local',phase:'end',state:'ok',label:'Plan totals recalculated'});}catch(e){$('comparison').textContent=e.message;status('Check the comparison inputs.');showNodes(['local'],[['local','error']]);}}
+async function calc(){
+ if(mode()!=='local'||$('compare').hidden||comparing)return;
+ const epoch=decisionEpoch,workspace=decisionWorkspace;
+ const p=Object.fromEntries(new FormData($('plans')));
+ comparing=true;comparisonButton().disabled=true;$('export-decision').disabled=true;
+ status('Calculating with the exact Core…');showNodes(['local'],[['local','running']]);
+ try{
+  const r=await workspace.compare(p);
+  if(epoch!==decisionEpoch||mode()!=='local'||$('compare').hidden)return;
+  const old=lastDecision;
+  $('comparison').textContent='A total: '+display(r.a)+'\nB total: '+display(r.b)+'\n'+(r.winner==='Tie'?'Equal cost.':'Plan '+r.winner+' saves '+display(r.savings));
+  $('comparison-revision').textContent=old?'Previous: A '+display(old.a)+', B '+display(old.b)+' ('+old.winner+'). Core reused '+r.stats.reused.length+' receipts; '+r.stats.executed.length+' evaluated.':'Exact Core receipt generated. Inputs are caller-declared, not independently sourced.';
+  lastDecision=r;$('export-decision').disabled=false;
+  status('Comparison completed locally.');showNodes(['local'],[['local','ok']]);timeline({who:'Local Core',kind:'local',phase:'end',state:'ok',label:'Exact plan totals and receipts generated'});
+ }catch(e){
+  if(epoch!==decisionEpoch)return;
+  $('comparison').textContent=e instanceof Error?e.message:'Comparison failed.';
+  $('comparison-revision').textContent=lastDecision?'Previous valid record retained; correct the input before exporting.':'';
+  status('Check the comparison inputs.');showNodes(['local'],[['local','error']]);
+ }finally{if(epoch===decisionEpoch){comparing=false;comparisonButton().disabled=false;}}
+}
+$('export-decision').addEventListener('click',()=>{
+ if(!lastDecision||comparing||mode()!=='local'||$('export-decision').disabled)return;
+ const url=URL.createObjectURL(new Blob([JSON.stringify(lastDecision.record,null,2)+'\n'],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download='sutra-decision.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
 $('plans').addEventListener('submit',e=>{e.preventDefault();calc();});
 for(const b of document.querySelectorAll('[data-example]'))b.addEventListener('click',()=>{if(active)return;const k=b.dataset.example;if(k!=='question'){document.querySelector('input[value=local]').checked=true;syncMode();}$('question').value=k==='math'?'125 * 8':k==='compare'?'Compare two internet plans':'How can I compare two different study methods fairly?';$('question').focus();});
 $('cancel').addEventListener('click',()=>active?.controller.abort());
 showNodes(['planner','analyst','critic']);
 $('ask').addEventListener('submit',async e=>{e.preventDefault();if(active)return;const question=$('question').value.trim();if(!question){status('Enter a question.');return;}const controller=new AbortController(),id=++sequence,selected=mode(),activity=createActivity(),started=performance.now();let names=selected==='local'?['local']:['planner','analyst','critic'];active={controller,id};const render=()=>{const s=activity.snapshot();$('agent-count').textContent=s.agents;$('model-count').textContent=s.models;$('tool-count').textContent=s.tools;showNodes(names,s.nodes);};const tick=()=>$('elapsed').textContent=((performance.now()-started)/1000).toFixed(1)+'s';const timer=setInterval(tick,200);
- $('submit').disabled=true;$('cancel').disabled=false;$('events').replaceChildren();$('compare').hidden=true;$('run-mode').textContent=selected==='local'?'Deterministic · zero model calls':selected==='byok'?'BYOK · live inference':'Public AI · live inference when available';answer('');status('Request received.');render();tick();
+ $('submit').disabled=true;$('cancel').disabled=false;$('events').replaceChildren();resetDecision();$('compare').hidden=true;$('run-mode').textContent=selected==='local'?'Deterministic · zero model calls':selected==='byok'?'BYOK · live inference':'Public AI · live inference when available';answer('');status('Request received.');render();tick();
  try{if(selected==='local'){showNodes(names,[['local','running']]);let result=arithmetic(question);if(result!==null){answer(result);status('Completed locally.');timeline({who:'Local calculator',kind:'local',phase:'end',state:'ok',label:'Exact calculation completed'});}else if(/\b(compare|plan|cost)\b/i.test(question)){$('compare').hidden=false;answer('Enter actual values in the comparison form. The example inputs are not extracted from your question.');status('Local comparison ready.');showNodes(names,[['local','idle']]);return;}else{answer('No-provider mode supports bounded arithmetic and structured plan comparisons. Choose an example or explicitly switch modes.');status('Unsupported local request.');showNodes(names,[['local','error']]);return;}showNodes(names,[['local','ok']]);return;}
  let byok;if(selected==='byok'){byok={baseUrl:$('base').value.trim(),model:$('model').value.trim(),apiKey:$('key').value};$('key').value='';if(!byok.apiKey)throw Error('KEY_REQUIRED');}
  status('Loading the published network…');const result=await executeSession({origin:location.origin,mode:selected,question,byok,signal:controller.signal,onReady:r=>{if(controller.signal.aborted)return;names=r.roles;render();$('run-mode').textContent=(selected==='byok'?'BYOK':'Public AI')+' · '+r.model;status('Agents working…');},onEvent:event=>{if(controller.signal.aborted||id!==sequence)return;const view=activity.accept(event);if(view){timeline(view);render();}}});if(controller.signal.aborted)return;answer(result.text);status('Completed · model-generated answer; no external sources verified.');$('agent-count').textContent=result.agentCalls;$('model-count').textContent=result.modelCalls;activity.finish('ok');showNodes(names,activity.snapshot().nodes);
