@@ -21,11 +21,13 @@ const exact=(report,id)=>{
 export function planGraph(p){
  if(!p||typeof p!=='object'||fields.some(k=>!Object.hasOwn(p,k)))throw Error('All comparison fields are required.');
  const horizon=months(p.months,1),intro=months(p.intro,0);
- const initial=Math.min(horizon,intro);
+ const initialSource=horizon<=intro?'horizon':'introMonths';
  return JSON.stringify({schemaVersion:1,nodes:[
   input('horizon',horizon,'Caller-declared total months'),
   input('introMonths',intro,'Caller-declared promotional months'),
-  input('initialMonths',initial,'Lesser of declared horizon and promotional months'),
+  input('zero',0,'Exact zero used for the selected period'),
+  derive('initialMonths','add',initialSource,'zero'),
+  {id:'promoBranch',kind:'constraint',op:horizon<=intro?'le':'gt',args:['horizon','introMonths']},
   input('aRate',amount(p.a),'Caller-declared Plan A monthly minor units'),
   input('aSetup',amount(p.setup),'Caller-declared Plan A setup minor units'),
   input('bRate',amount(p.b),'Caller-declared Plan B introductory monthly minor units'),
@@ -47,10 +49,12 @@ export function createDecisionWorkspace(){
   if(busy)throw Error('COMPARISON_BUSY');
   busy=true;
   try{
-   const graphText=planGraph(p);
+   const inputs=Object.freeze(Object.fromEntries(fields.map(k=>[k,p?.[k]])));
+   const graphText=planGraph(inputs);
    const result=await verifier.evaluate(graphText);
    const a=exact(result.report,'aTotal'),b=exact(result.report,'bTotal'),difference=exact(result.report,'difference');
-   const record=Object.freeze({profile:'sutra-consumer-decision/v1',graphText,reportText:result.reportText,graphDigest:result.report.graphDigest,authority:'NONE'});
+   if(result.report.receipts.find(r=>r.id==='promoBranch')?.outcome.status!=='constraint_satisfied')throw Error('CORE_BRANCH_INVALID');
+   const record=Object.freeze({profile:'sutra-consumer-decision/v1',inputs,graphText,reportText:result.reportText,graphDigest:result.report.graphDigest,authority:'NONE'});
    const impact=previous?revisionDependencyClosure(previous.graphText,graphText):null;
    const parent=previous;
    previous=record;
@@ -63,6 +67,7 @@ export function createDecisionWorkspace(){
 export async function replayDecision(record){
  if(!record||record.profile!=='sutra-consumer-decision/v1'||record.authority!=='NONE'||typeof record.graphText!=='string'||typeof record.reportText!=='string'||record.graphText.length>65536||record.reportText.length>262144)return false;
  try{
+  if(planGraph(record.inputs)!==record.graphText)return false;
   if(!await replayReport(record.graphText,record.reportText))return false;
   return JSON.parse(record.reportText).graphDigest===record.graphDigest;
  }catch{return false;}
