@@ -114,3 +114,6 @@
 
 /agents/consumer.network.json
   Access-Control-Allow-Origin: *
+
+/agents/consumer-decision.network.json
+  Access-Control-Allow-Origin: *
