@@ -1,30 +1,6 @@
 {
   "networks": [
     {
-      "name": "sutra",
-      "front_man": "planner",
-      "hocon": "./sutra.network.json",
-      "description": "Canonical six-role SUTRA browser network with bounded website grounding, human-confirmed local proposals and optional caller-consented peer composition."
-    },
-    {
-      "name": "investigation",
-      "front_man": "planner",
-      "hocon": "./investigation.network.json",
-      "description": "Prepare a candidate investigation plan and challenge its assumptions. No evidence acquisition or verified facts."
-    },
-    {
-      "name": "reviewed_investigation",
-      "front_man": "planner",
-      "hocon": "./reviewed-investigation.network.json",
-      "description": "Inspect one explicitly approved local source span, then challenge its interpretation. Requires the owning workspace capability."
-    },
-    {
-      "name": "peer_investigation",
-      "front_man": "planner",
-      "hocon": "./peer-investigation.network.json",
-      "description": "Consult the configured checklist guide after explicit per-resource contact approval. Public HTTPS cross-origin execution has been browser-observed; same-owner hosting is not independent adoption."
-    },
-    {
       "name": "consumer",
       "front_man": "planner",
       "hocon": "./consumer.network.json",
@@ -37,14 +13,12 @@
       "description": "Read-only review of explicitly approved structured plan inputs using the caller-registered local site capability and exact SUTRA Core; no external tariff verification."
     }
   ],
-  "allowed_peers": [
-    "https://sutra-guide-hul.pages.dev"
-  ],
+  "allowed_peers": [],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Public HTTPS browser interoperability with the configured guide origin was observed on 2026-11-30 using separate one-time approvals for the manifest and graph. Same-owner hosting is not independent adoption; peer/model output remains candidate information.",
-    "verification": "public_https_browser_observed"
+    "note": "Consumer release candidate: external peer execution is not yet enabled in this interface.",
+    "verification": "unverified"
   },
   "deployment": {
     "mode": "static",
@@ -52,32 +26,33 @@
     "browser_mock": false,
     "direct_byok": true,
     "direct_mcp_requires_cors": true,
-    "public_mcp_facade": false
+    "public_mcp_facade": false,
+    "runtime": "/runtime.js"
   },
   "brand": "SUTRA",
   "llm_router": {
-    "base_url": "https://api.otari.ai/api/v1",
+    "base_url": "/api/v1",
     "mock": false,
-    "byok_router": "https://api.otari.ai/api/v1"
+    "available": false,
+    "reason": "Candidate same-origin route; no authorized live default model has been qualified. Inspect /api/status; BYOK is separately caller-configured."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
-    "network": "sutra",
+    "network": "consumer",
     "front_man": "planner",
     "available": false,
-    "reason": "Static browser bundle: cross-site browser composition and the action bridge are published; no public server-side MCP facade is enabled."
+    "reason": "No public server-side MCP facade is enabled."
   },
   "linking": {
     "protocol": "nsdeploy-link/v1",
     "exports": [
       {
-        "network": "sutra",
+        "network": "consumer",
         "front_man": "planner",
         "aliases": [
-          "sutra",
-          "planner"
+          "consumer"
         ],
-        "url": "sutra"
+        "url": "consumer"
       }
     ],
     "imports": [],
@@ -90,9 +65,6 @@
     "module": "./site-actions.js",
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
-      "read_workspace",
-      "review_living_version",
-      "propose_question_revision",
       "get_sutra_capabilities",
       "list_knowledge_links",
       "inspect_knowledge_link",

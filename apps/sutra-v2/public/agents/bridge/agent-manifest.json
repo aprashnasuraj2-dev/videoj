@@ -1,7 +1,7 @@
 {
   "networks": [
     {
-      "name": "sutra"
+      "name": "consumer"
     }
   ],
   "actions": {

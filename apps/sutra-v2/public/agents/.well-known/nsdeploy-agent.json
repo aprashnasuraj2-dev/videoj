@@ -1,7 +1,7 @@
 {
   "protocol": "nsdeploy-agent-mcp/v1",
-  "network": "sutra",
+  "network": "consumer",
   "front_man": "planner",
   "available": false,
-  "reason": "Static browser bundle: use browser-to-browser network composition and the published action bridge; no public server-side MCP facade is enabled."
+  "reason": "No public server-side MCP facade is enabled."
 }
