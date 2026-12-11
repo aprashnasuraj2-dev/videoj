@@ -80,8 +80,8 @@ try{
  // Only this isolated browser fixture supplies a scripted same-origin SSE endpoint.
  // No live provider, external contact, keys or public availability are claimed.
  const contract='a'.repeat(64);
- let modelCalls=0,plannerCalls=0,skipTool=false;
- await page.route(origin+'/api/status',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted',provider:'groq',model:'fixture-agent',inferenceContractId:contract,publicFree:{profile:'sutra-public-free/v1',provider:'groq',model:'fixture-agent',checkedAt:Date.now(),expiresAt:Date.now()+60000,capabilities:['chat','tools','sse','usage'],qualification:'operator-attested',evidenceDigest:'b'.repeat(64)}})}));
+ let modelCalls=0,plannerCalls=0,skipTool=false,admission=true;
+ await page.route(origin+'/api/status',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted',provider:'groq',model:'fixture-agent',inferenceContractId:contract,...(admission?{publicFree:{profile:'sutra-public-free/v1',provider:'groq',model:'fixture-agent',checkedAt:Date.now(),expiresAt:Date.now()+60000,capabilities:['chat','tools','sse','usage'],qualification:'operator-attested',evidenceDigest:'b'.repeat(64)}}:{})})}));
  const sse=(delta,finish)=>'data: '+JSON.stringify({choices:[{index:0,delta,finish_reason:finish}]})+'\n\ndata: [DONE]\n\n';
  const tool=(id,name,args)=>sse({tool_calls:[{index:0,id,type:'function',function:{name,arguments:JSON.stringify(args)}}]},'tool_calls');
  await page.route(origin+'/api/v1/chat/completions',async route=>{
@@ -103,7 +103,7 @@ try{
    const message=body.messages.find(m=>m.role==='tool'&&String(m.content).includes('sutra-grounded-decision/v1'));
    assert.ok(message,'The browser runtime must forward the actual local tool result');
    const r=JSON.parse(message.content);
-   assert.equal(r.planA,'38000.00');assert.equal(r.planB,'38400.00');
+   assert.equal(r.planA,'38000.00');assert.equal(r.planB,'38400.00');assert.equal(r.graphDigest,revised.graphDigest,'Local and agent calculation must be bound to the same exact graph');
    if(plannerCalls===2)reply=tool('delegate-1','analyst',{request:JSON.stringify(r)});
    else{assert.ok(body.messages.some(m=>m.role==='tool'&&String(m.content).includes('Fixture specialist')));reply=sse({content:'Fixture review: Plan '+r.winner+' saves '+r.savings+'.'},'stop');}
   }
@@ -120,6 +120,11 @@ try{
  await submit('Review my approved plan comparison.');
  await status('Unable to complete: DECISION_TOOL_REQUIRED');
  assert.equal(await page.locator('#grounded-result').isVisible(),false);
+ admission=false;
+ const callsBeforeRefusal=modelCalls;
+ await submit('Review my approved plan comparison.');
+ await status('Unable to complete: PUBLIC_ROUTE_UNAVAILABLE');
+ assert.equal(modelCalls,callsBeforeRefusal,'Configured legacy route without free admission must not receive a completion request');
  await page.unroute(origin+'/api/status');
  await page.unroute(origin+'/api/v1/chat/completions');
  await page.locator('input[name=mode][value=byok]').check();
@@ -134,7 +139,7 @@ try{
  assert.equal(await page.locator('#submit').isEnabled(),true);
  assert.deepEqual(external,[],'No external contact is authorized in this fixture');
  assert.deepEqual(errors,[],'No unhandled browser errors');
- console.log(JSON.stringify({fixture:'built-consumer-static-no-credentials',localArithmetic:true,localInvalid:true,localUnsupported:true,comparisonReversal:true,independentCoreReplay:true,scriptedGroundedBrowser:true,scriptedModelCalls:modelCalls,toolOmissionRefused:true,localRequests:localRequests.length,byokMissingKey:true,publicUnavailable:true,externalRequests:external.length,pageErrors:errors.length}));
+ console.log(JSON.stringify({fixture:'built-consumer-static-no-credentials',localArithmetic:true,localInvalid:true,localUnsupported:true,comparisonReversal:true,independentCoreReplay:true,scriptedGroundedBrowser:true,scriptedModelCalls:modelCalls,toolOmissionRefused:true,matchingLocalGraph:true,missingFreeAdmissionRefused:true,localRequests:localRequests.length,byokMissingKey:true,publicUnavailable:true,externalRequests:external.length,pageErrors:errors.length}));
 }finally{
  try{await browser?.close();}finally{await new Promise((resolve,reject)=>server.httpServer.close(err=>err?reject(err):resolve()));}
 }

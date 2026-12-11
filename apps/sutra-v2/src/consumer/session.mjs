@@ -9,7 +9,8 @@ import {admitPublicStatus} from './public-status.mjs';
 async function publicAdapter(origin,signal){const {bytes}=await readBoundedResponse({url:origin+'/api/status',signal,maxBytes:8192,init:{method:'GET',headers:{Accept:'application/json'}},inspect:r=>{if(!isFullJson(r))throw Error('PUBLIC_ROUTE_UNAVAILABLE');return true;}});
  const r=parseUniqueJson(new TextDecoder('utf-8',{fatal:true}).decode(bytes),{maxChars:8192,maxDepth:16});
  if(!admitPublicStatus(r,Date.now()))throw Error('PUBLIC_ROUTE_UNAVAILABLE');
- return createProviderAdapter({origin,model:r.model,fetchImpl:(url,init)=>{if(url!==origin+'/api/v1/chat/completions')throw Error('ROUTE_MISMATCH');if(!admitPublicStatus(r,Date.now()))throw Error('PUBLIC_ROUTE_UNAVAILABLE');return fetch(url,{...init,headers:{...init.headers,'X-Sutra-Inference-Contract':r.inferenceContractId,'X-Sutra-Public-Free':'v1'}});}});
+ const adapter=createProviderAdapter({origin,model:r.model,fetchImpl:(url,init)=>{if(url!==origin+'/api/v1/chat/completions')throw Error('ROUTE_MISMATCH');if(!admitPublicStatus(r,Date.now()))throw Error('PUBLIC_ROUTE_UNAVAILABLE');return fetch(url,{...init,headers:{...init.headers,'X-Sutra-Inference-Contract':r.inferenceContractId,'X-Sutra-Public-Free':'v1'}});}});
+ return {...adapter,providerLabel:r.provider};
 }
 export async function executeSession({origin,mode,question,byok,approvedInputs,signal,onEvent,onReady}){
  if(!['public','byok'].includes(mode)||typeof question!=='string'||!question.trim()||question.length>1000)throw Error('SESSION_INPUT');
@@ -18,7 +19,7 @@ export async function executeSession({origin,mode,question,byok,approvedInputs,s
  const graph=await loadLocalNetwork({baseUrl:origin+'/agents/',networkName:decision?'consumer_decision':'consumer',expectedOrigin:origin,allowSiteTools:!!decision,signal:controller.signal});
  if(graph.frontMan!=='planner')throw Error('NETWORK_FRONT');
  adapter=mode==='byok'?createBrowserByokAdapter({...byok,maxCalls:8}):await publicAdapter(origin,controller.signal);
- onReady?.({model:adapter.approvedModel,roles:graph.definition.tools.map(t=>t.name)});
+ onReady?.({model:adapter.approvedModel,provider:adapter.providerLabel,roles:graph.definition.tools.map(t=>t.name)});
  const result=await runNetwork({definition:graph.definition,name:graph.name,frontMan:graph.frontMan,request:question,model:adapter,signal:controller.signal,onEvent,...(decision?{siteTools:decision.siteTools}:{}),limits:{maxDepth:2,maxAgents:3,maxModelCalls:8,maxSteps:4,concurrency:2,timeoutMs:60000,maxToolCalls:6}});
  if(!decision)return result;
  const groundedDecision=decision.getResult();
