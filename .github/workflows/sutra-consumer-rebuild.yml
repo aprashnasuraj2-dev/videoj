@@ -18,6 +18,7 @@ jobs:
         with:
           node-version: 24
       - run: node --test apps/sutra-v2/src/consumer/*.test.mjs
+      - run: node --test services/sutra-api/test/free-admission.test.mjs services/sutra-api/test/status-config.test.mjs
       - run: node --check apps/sutra-v2/src/consumer/main.mjs
       - run: node --check apps/sutra-v2/src/consumer/session.mjs
       - run: npm ci --prefix apps/sutra-v2

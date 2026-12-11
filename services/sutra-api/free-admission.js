@@ -1,0 +1,32 @@
+// Operator-attested, expiring admission record. This is not independent pricing,
+// account, quota or provider-health verification. No upstream probes run here.
+import {parseUniqueJson} from '../../packages/sutra-runtime/strict-json.js';
+import {quotaLimits} from './quota.js';
+const keys=['profile','provider','model','credentialBinding','operatorApproved','entitlement','pricing','spendCap','capabilities','checkedAt','expiresAt','remainingCalls','maxConcurrent','evidenceDigest'];
+const hex=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+const int=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
+const allowed=new Set(['gemini','groq','openrouter']);
+const MAX_AGE=60*60*1000;
+const caps=['chat','tools','sse','usage'];
+// Credential binding prevents carrying an approval to a rotated key. The
+// domain-separated MAC and evidence remain private; status returns no key tag.
+export async function freeCredentialBinding(env,backend,model){
+ if(!backend||typeof backend.credential!=='string'||typeof env.SUTRA_CLIENT_HASH_SECRET!=='string'||env.SUTRA_CLIENT_HASH_SECRET.length<32)throw Error('FREE_CONFIG');
+ const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(env.SUTRA_CLIENT_HASH_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ const bytes=await crypto.subtle.sign('HMAC',key,enc.encode(JSON.stringify(['sutra-free-credential/v1',backend.provider,model,backend.credential])));
+ return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+}
+export async function admitPublicFree(env,backend,models,now=Date.now()){
+ try{
+  if(env.SUTRA_PUBLIC_FREE_ONLY!=='true'||backend?.mode!=='hosted'||!allowed.has(backend.provider)||models.length!==1||!int(now,0,Number.MAX_SAFE_INTEGER)||typeof env.SUTRA_FREE_ADMISSION!=='string'||env.SUTRA_FREE_ADMISSION.length>4096)return null;
+  const p=parseUniqueJson(env.SUTRA_FREE_ADMISSION,{maxChars:4096,maxDepth:8});
+  if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length!==keys.length||keys.some(k=>!Object.hasOwn(p,k)))return null;
+  if(p.profile!=='sutra-public-free/v1'||p.provider!==backend.provider||p.model!==models[0]||!hex(p.credentialBinding)||p.operatorApproved!==true||p.entitlement!=='operator-verified-free-tier'||p.pricing!=='zero-input-output-and-tool-fees'||p.spendCap!=='provider-enforced-zero'||!hex(p.evidenceDigest))return null;
+  if(!Array.isArray(p.capabilities)||p.capabilities.length!==caps.length||caps.some((c,i)=>p.capabilities[i]!==c))return null;
+  if(!int(p.checkedAt,now-MAX_AGE,now)||!int(p.expiresAt,now+1,p.checkedAt+MAX_AGE)||!int(p.remainingCalls,1,1000)||!int(p.maxConcurrent,1,10))return null;
+  const limits=quotaLimits(env);
+  if(!limits||limits.max>p.remainingCalls||limits.maxConcurrent>p.maxConcurrent)return null;
+  if(p.credentialBinding!==await freeCredentialBinding(env,backend,models[0]))return null;
+  return Object.freeze({profile:p.profile,provider:p.provider,model:p.model,checkedAt:p.checkedAt,expiresAt:p.expiresAt,capabilities:Object.freeze([...caps]),qualification:'operator-attested',evidenceDigest:p.evidenceDigest});
+ }catch{return null;}
+}

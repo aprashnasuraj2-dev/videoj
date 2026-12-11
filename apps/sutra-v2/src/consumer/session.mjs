@@ -5,11 +5,11 @@ import {parseUniqueJson} from '../../../../packages/sutra-runtime/strict-json.js
 import {createProviderAdapter} from '../../../../packages/sutra-inference/client.js';
 import {createBrowserByokAdapter} from '../../../../packages/sutra-inference/browser-byok.js';
 import {createDecisionSiteTools} from './decision-tools.mjs';
-const validModel=v=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$/.test(v)&&v!=='mock-1';
+import {admitPublicStatus} from './public-status.mjs';
 async function publicAdapter(origin,signal){const {bytes}=await readBoundedResponse({url:origin+'/api/status',signal,maxBytes:8192,init:{method:'GET',headers:{Accept:'application/json'}},inspect:r=>{if(!isFullJson(r))throw Error('PUBLIC_ROUTE_UNAVAILABLE');return true;}});
  const r=parseUniqueJson(new TextDecoder('utf-8',{fatal:true}).decode(bytes),{maxChars:8192,maxDepth:16});
- if(r.inference!=='configured'||r.routerBase!=='/api/v1'||r.publisherFunded!==true||r.byok!==false||!['hosted','self_hosted'].includes(r.backend)||!validModel(r.model)||typeof r.inferenceContractId!=='string'||!/^[a-f0-9]{64}$/.test(r.inferenceContractId))throw Error('PUBLIC_ROUTE_UNAVAILABLE');
- return createProviderAdapter({origin,model:r.model,fetchImpl:(url,init)=>{if(url!==origin+'/api/v1/chat/completions')throw Error('ROUTE_MISMATCH');return fetch(url,{...init,headers:{...init.headers,'X-Sutra-Inference-Contract':r.inferenceContractId}});}});
+ if(!admitPublicStatus(r,Date.now()))throw Error('PUBLIC_ROUTE_UNAVAILABLE');
+ return createProviderAdapter({origin,model:r.model,fetchImpl:(url,init)=>{if(url!==origin+'/api/v1/chat/completions')throw Error('ROUTE_MISMATCH');if(!admitPublicStatus(r,Date.now()))throw Error('PUBLIC_ROUTE_UNAVAILABLE');return fetch(url,{...init,headers:{...init.headers,'X-Sutra-Inference-Contract':r.inferenceContractId,'X-Sutra-Public-Free':'v1'}});}});
 }
 export async function executeSession({origin,mode,question,byok,approvedInputs,signal,onEvent,onReady}){
  if(!['public','byok'].includes(mode)||typeof question!=='string'||!question.trim()||question.length>1000)throw Error('SESSION_INPUT');

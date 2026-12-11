@@ -81,12 +81,12 @@ try{
  // No live provider, external contact, keys or public availability are claimed.
  const contract='a'.repeat(64);
  let modelCalls=0,plannerCalls=0,skipTool=false;
- await page.route(origin+'/api/status',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted',model:'fixture-agent',inferenceContractId:contract})}));
+ await page.route(origin+'/api/status',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted',provider:'groq',model:'fixture-agent',inferenceContractId:contract,publicFree:{profile:'sutra-public-free/v1',provider:'groq',model:'fixture-agent',checkedAt:Date.now(),expiresAt:Date.now()+60000,capabilities:['chat','tools','sse','usage'],qualification:'operator-attested',evidenceDigest:'b'.repeat(64)}})}));
  const sse=(delta,finish)=>'data: '+JSON.stringify({choices:[{index:0,delta,finish_reason:finish}]})+'\n\ndata: [DONE]\n\n';
  const tool=(id,name,args)=>sse({tool_calls:[{index:0,id,type:'function',function:{name,arguments:JSON.stringify(args)}}]},'tool_calls');
  await page.route(origin+'/api/v1/chat/completions',async route=>{
   const req=route.request(),body=req.postDataJSON();
-  assert.equal(req.headers()['x-sutra-inference-contract'],contract);
+  assert.equal(req.headers()['x-sutra-inference-contract'],contract);assert.equal(req.headers()['x-sutra-public-free'],'v1');
   assert.equal(body.model,'fixture-agent');assert.equal(body.stream,true);
   assert.equal(req.headers().authorization,undefined);
   modelCalls++;
