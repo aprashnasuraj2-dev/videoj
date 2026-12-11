@@ -6,13 +6,14 @@ import {createProviderAdapter} from '../../../../packages/sutra-inference/client
 import {createBrowserByokAdapter} from '../../../../packages/sutra-inference/browser-byok.js';
 import {createDecisionSiteTools} from './decision-tools.mjs';
 import {admitPublicStatus} from './public-status.mjs';
+import {linkPeer,peerInvocation} from './peer.mjs';
 async function publicAdapter(origin,signal){const {bytes}=await readBoundedResponse({url:origin+'/api/status',signal,maxBytes:8192,init:{method:'GET',headers:{Accept:'application/json'}},inspect:r=>{if(!isFullJson(r))throw Error('PUBLIC_ROUTE_UNAVAILABLE');return true;}});
  const r=parseUniqueJson(new TextDecoder('utf-8',{fatal:true}).decode(bytes),{maxChars:8192,maxDepth:16});
  if(!admitPublicStatus(r,Date.now()))throw Error('PUBLIC_ROUTE_UNAVAILABLE');
  const adapter=createProviderAdapter({origin,model:r.model,fetchImpl:(url,init)=>{if(url!==origin+'/api/v1/chat/completions')throw Error('ROUTE_MISMATCH');if(!admitPublicStatus(r,Date.now()))throw Error('PUBLIC_ROUTE_UNAVAILABLE');return fetch(url,{...init,headers:{...init.headers,'X-Sutra-Inference-Contract':r.inferenceContractId,'X-Sutra-Public-Free':'v1'}});}});
  return {...adapter,providerLabel:r.provider};
 }
-export async function executeSession({origin,mode,question,byok,approvedInputs,signal,onEvent,onReady}){
+export async function executeSession({origin,mode,question,byok,approvedInputs,peer,signal,onEvent,onReady}){
  if(!['public','byok'].includes(mode)||typeof question!=='string'||!question.trim()||question.length>1000)throw Error('SESSION_INPUT');
  const controller=new AbortController(),cancel=()=>controller.abort();signal?.addEventListener('abort',cancel,{once:true});if(signal?.aborted)cancel();const deadline=setTimeout(cancel,65000);let adapter;
  try{const decision=approvedInputs===undefined?null:createDecisionSiteTools({approvedInputs,signal:controller.signal});
@@ -20,7 +21,10 @@ export async function executeSession({origin,mode,question,byok,approvedInputs,s
  if(graph.frontMan!=='planner')throw Error('NETWORK_FRONT');
  adapter=mode==='byok'?(byok?.createAdapter?byok.createAdapter():createBrowserByokAdapter({...byok,maxCalls:8})):await publicAdapter(origin,controller.signal);
  onReady?.({model:adapter.approvedModel,provider:adapter.providerLabel,roles:graph.definition.tools.map(t=>t.name)});
- const result=await runNetwork({definition:graph.definition,name:graph.name,frontMan:graph.frontMan,request:question,model:adapter,signal:controller.signal,onEvent,...(decision?{siteTools:decision.siteTools}:{}),limits:{maxDepth:2,maxAgents:3,maxModelCalls:8,maxSteps:4,concurrency:2,timeoutMs:60000,maxToolCalls:6}});
+ const definition=peer?linkPeer(graph.definition,peer.selection):graph.definition;
+ const peerRuntime=peer?peerInvocation(peer.selection,peer.decide):undefined;
+ const result=await runNetwork({definition,name:graph.name,frontMan:graph.frontMan,request:question,model:adapter,signal:controller.signal,onEvent,...(decision?{siteTools:decision.siteTools}:{}),...(peerRuntime?{peerRuntime}:{}),limits:{maxDepth:peer?3:2,maxAgents:peer?8:3,maxModelCalls:8,maxSteps:4,concurrency:2,timeoutMs:60000,maxToolCalls:6}});
+ if(peer&&!result.peerArtifacts?.length)throw Error('PEER_INVOCATION_REQUIRED');
  if(!decision)return result;
  const groundedDecision=decision.getResult();
  if(!groundedDecision)throw Error('DECISION_TOOL_REQUIRED');
