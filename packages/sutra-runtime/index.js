@@ -401,7 +401,7 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
  }catch(error){
   // Expose bounded counters and sanitized reason only; never return partial model text or arbitrary error details.
   const source=failure??(controller.signal.aborted?controller.signal.reason:error);
-  const code=signal?.aborted?'CANCELLED':source instanceof RuntimeError?source.code:source?.name==='InferenceError'&&['QUOTA','UNAVAILABLE','REQUEST_REJECTED','STREAM_TYPE','INCOMPLETE_STREAM','CANCELLED','TRANSPORT'].includes(source.code)?'PROVIDER_'+source.code:'RUN_FAILED';
+  const code=signal?.aborted?'CANCELLED':source instanceof RuntimeError?source.code:source?.name==='InferenceError'&&['QUOTA','UNAVAILABLE','REQUEST_REJECTED','STREAM_TYPE','INCOMPLETE_STREAM','CANCELLED','TRANSPORT','AUTHENTICATION','PAYMENT_REQUIRED','FORBIDDEN','MODEL_OR_ENDPOINT_NOT_FOUND'].includes(source.code)?'PROVIDER_'+source.code:'RUN_FAILED';
   const safe=new RuntimeError(code,'Run stopped ('+code+'); no completed answer is claimed.');
   safe.diagnostics=Object.freeze({agentCalls:composition.agentCalls,modelCalls:startedModelCalls,completedModelCalls,remoteCalls:composition.remoteCalls,maxAgents:bounds.maxAgents,maxModelCalls:bounds.maxModelCalls,reason:code});
   throw safe;

@@ -4,6 +4,7 @@ import {parseUniqueJson} from '../../packages/sutra-runtime/strict-json.js';
 import {quotaLimits,sourceQuotaLimits,MAX_INPUT_BYTES,admissionWindow,ADMISSION_MS} from './quota.js';
 import {readQuotaReply} from './quota-transport.js';
 import {admitPublicFree} from './free-admission.js';
+import {classifyProviderStatus,retryAfterMillis} from '../../packages/sutra-inference/provider-errors.js';
 export const UPSTREAM='https://api.openai.com/v1/chat/completions';
 // Operator-selected exact routes. No client-directed endpoint or fallback.
 const HOSTED_PROFILES=Object.freeze({
@@ -201,7 +202,14 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  finally{finished=true;}
  if(upstream?.redirected||upstream?.url&&upstream.url!==backend.url||upstream?.status!==200||upstream.headers.has('content-range')||
     !/^text\/event-stream(?:\s*;|$)/i.test(upstream.headers.get('content-type')??'')){
-  dispose(upstream?.body);controller.abort();cleanup();await releaseQuota();return error('UPSTREAM_REJECTED',502);
+  // New free-only caller gets a narrow structured category, never the upstream
+  // body or headers other than a validated Retry-After interval. No retry here.
+  const sameDestination=upstream&&!upstream.redirected&&(!upstream.url||upstream.url===backend.url);
+  const category=sameDestination&&Number.isInteger(upstream.status)&&upstream.status!==200?classifyProviderStatus(upstream.status):null;
+  const retry=sameDestination&&category==='QUOTA'?retryAfterMillis(upstream.headers.get('Retry-After'),Date.now()):null;
+  dispose(upstream?.body);controller.abort();cleanup();await releaseQuota();
+  if(freeRequired&&category){const response=error('UPSTREAM_'+category,category==='QUOTA'?429:category==='REQUEST_REJECTED'?502:503);response.headers.set('X-Sutra-Provider-Error',category);if(retry!==null)response.headers.set('Retry-After',String(Math.ceil(retry/1000)));return response;}
+  return error('UPSTREAM_REJECTED',502);
  }
  const encoder=new TextEncoder(),accumulator=makeAccumulator();
  const iterator=readSse(upstream,{signal:controller.signal})[Symbol.asyncIterator]();

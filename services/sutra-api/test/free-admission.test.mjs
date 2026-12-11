@@ -34,3 +34,22 @@ test('expiry cannot carry an observed allowance across the local UTC quota reset
  const {config}=await fixture(now);
  assert.equal(await admit(config,now),null);
 });
+
+test('admitted free route sends only the exact model to its fixed endpoint and reports structured failures',async()=>{
+ const {config}=await fixture();let reserved=0,released=0,contacts=0;
+ const e={...config,SUTRA_QUOTA:{idFromName:x=>x,get:()=>({fetch:async(url,opts)=>{
+  if(new URL(url).pathname==='/release'){released++;return Response.json({released:true});}
+  reserved++;const body=JSON.parse(opts.body);assert.equal(body.outputTokens,512);
+  return Response.json({allowed:true,lease:'00000000-0000-4000-8000-000000000111'});
+ }})}};
+ const pin=await inferenceContractId(e);
+ const req=()=>new Request('https://sutra.test/api/v1/chat/completions',{method:'POST',headers:{Origin:'https://sutra.test','Content-Type':'application/json','X-Sutra-Public-Free':'v1','X-Sutra-Inference-Contract':pin},body:JSON.stringify({model:'fixture-model',stream:true,messages:[{role:'user',content:'synthetic'}],tools:[]})});
+ for(const [status,expected,category] of [[401,503,'AUTHENTICATION'],[402,503,'PAYMENT_REQUIRED'],[403,503,'FORBIDDEN'],[404,503,'MODEL_OR_ENDPOINT_NOT_FOUND'],[429,429,'QUOTA'],[503,503,'UNAVAILABLE']]){
+  const r=await handleInference(req(),e,{fetchImpl:async(url,opts)=>{
+   contacts++;assert.equal(url,'https://api.groq.com/openai/v1/chat/completions');assert.equal(opts.redirect,'manual');assert.equal(opts.headers.Authorization,'Bearer SYNTHETIC_FIXTURE_KEY');assert.equal(JSON.parse(opts.body).model,'fixture-model');return new Response('PRIVATE_FIXTURE_UPSTREAM_BODY',{status,headers:{'Retry-After':'30'}});
+  }});
+  assert.equal(r.status,expected);assert.equal(r.headers.get('X-Sutra-Provider-Error'),category);assert.doesNotMatch(await r.text(),/PRIVATE_FIXTURE_UPSTREAM_BODY|SYNTHETIC_FIXTURE_KEY/);
+  assert.equal(r.headers.get('Retry-After'),status===429?'30':null);
+ }
+ assert.equal(contacts,6);assert.equal(reserved,6);assert.equal(released,6);
+});
