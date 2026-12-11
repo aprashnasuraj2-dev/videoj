@@ -67,9 +67,63 @@ try{
  await page.locator('#plans button').click();
  await status('Check the comparison inputs.');
  assert.equal(await page.locator('#export-decision').isDisabled(),true);
+ assert.equal(await page.locator('[data-review-mode=public]').isDisabled(),true);
+ await page.locator('#plans [name=a]').fill('1000');
+ await page.locator('#plans button').click();
+ await status('Comparison completed locally.');
+ await page.locator('[data-review-mode=public]').click();
+ assert.equal(await page.locator('#review-context').isVisible(),true);
+ assert.match(await page.locator('#review-summary').textContent(),/Months 36/);
+ assert.equal(await page.locator('input[name=mode][value=public]').isChecked(),true);
  local=false;
- assert.deepEqual(localRequests,[],'Local mode must not issue any requests after initial page load');
+ assert.deepEqual(localRequests,[],'Local mode and preparing a review must not issue requests after initial page load');
+ // Only this isolated browser fixture supplies a scripted same-origin SSE endpoint.
+ // No live provider, external contact, keys or public availability are claimed.
+ const contract='a'.repeat(64);
+ let modelCalls=0,plannerCalls=0,skipTool=false;
+ await page.route(origin+'/api/status',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted',model:'fixture-agent',inferenceContractId:contract})}));
+ const sse=(delta,finish)=>'data: '+JSON.stringify({choices:[{index:0,delta,finish_reason:finish}]})+'\n\ndata: [DONE]\n\n';
+ const tool=(id,name,args)=>sse({tool_calls:[{index:0,id,type:'function',function:{name,arguments:JSON.stringify(args)}}]},'tool_calls');
+ await page.route(origin+'/api/v1/chat/completions',async route=>{
+  const req=route.request(),body=req.postDataJSON();
+  assert.equal(req.headers()['x-sutra-inference-contract'],contract);
+  assert.equal(body.model,'fixture-agent');assert.equal(body.stream,true);
+  assert.equal(req.headers().authorization,undefined);
+  modelCalls++;
+  const names=body.tools.map(t=>t.function.name);
+  let reply;
+  if(skipTool)reply=sse({content:'Unverified fixture response'},'stop');
+  else if(!names.length){
+   assert.ok(body.messages.some(m=>String(m.content).includes('38400.00')));
+   reply=sse({content:'Fixture specialist: check the renewal cost.'},'stop');
+  }else if(plannerCalls++===0){
+   assert.ok(names.includes('website_read_workspace'));
+   reply=tool('read-1','website_read_workspace',{});
+  }else{
+   const message=body.messages.find(m=>m.role==='tool'&&String(m.content).includes('sutra-grounded-decision/v1'));
+   assert.ok(message,'The browser runtime must forward the actual local tool result');
+   const r=JSON.parse(message.content);
+   assert.equal(r.planA,'38000.00');assert.equal(r.planB,'38400.00');
+   if(plannerCalls===2)reply=tool('delegate-1','analyst',{request:JSON.stringify(r)});
+   else{assert.ok(body.messages.some(m=>m.role==='tool'&&String(m.content).includes('Fixture specialist')));reply=sse({content:'Fixture review: Plan '+r.winner+' saves '+r.savings+'.'},'stop');}
+  }
+  await route.fulfill({status:200,contentType:'text/event-stream',body:reply});
+ });
+ await submit('Review my approved plan comparison.');
+ await status('Completed · agent review with exact local result; model interpretation is not independently verified.');
+ assert.equal(modelCalls,4);
+ assert.match(await page.locator('#grounded-result').textContent(),/A 38000\.00 · B 38400\.00 · Plan A saves 400\.00/);
+ assert.match(await page.locator('#answer').textContent(),/Fixture review: Plan A saves 400\.00/);
+ assert.equal(await page.locator('#agent-count').textContent(),'2');
+ assert.ok(await page.locator('#events').locator('li').count()>0);
+ skipTool=true;
+ await submit('Review my approved plan comparison.');
+ await status('Unable to complete: DECISION_TOOL_REQUIRED');
+ assert.equal(await page.locator('#grounded-result').isVisible(),false);
+ await page.unroute(origin+'/api/status');
+ await page.unroute(origin+'/api/v1/chat/completions');
  await page.locator('input[name=mode][value=byok]').check();
+ assert.equal(await page.locator('#review-context').isVisible(),false);
  assert.equal(await page.locator('#compare').isVisible(),false);
  await submit('A simple question');
  await status('Unable to complete: KEY_REQUIRED');
@@ -80,7 +134,7 @@ try{
  assert.equal(await page.locator('#submit').isEnabled(),true);
  assert.deepEqual(external,[],'No external contact is authorized in this fixture');
  assert.deepEqual(errors,[],'No unhandled browser errors');
- console.log(JSON.stringify({fixture:'built-consumer-static-no-credentials',localArithmetic:true,localInvalid:true,localUnsupported:true,comparisonReversal:true,independentCoreReplay:true,localRequests:localRequests.length,byokMissingKey:true,publicUnavailable:true,externalRequests:external.length,pageErrors:errors.length}));
+ console.log(JSON.stringify({fixture:'built-consumer-static-no-credentials',localArithmetic:true,localInvalid:true,localUnsupported:true,comparisonReversal:true,independentCoreReplay:true,scriptedGroundedBrowser:true,scriptedModelCalls:modelCalls,toolOmissionRefused:true,localRequests:localRequests.length,byokMissingKey:true,publicUnavailable:true,externalRequests:external.length,pageErrors:errors.length}));
 }finally{
  try{await browser?.close();}finally{await new Promise((resolve,reject)=>server.httpServer.close(err=>err?reject(err):resolve()));}
 }
