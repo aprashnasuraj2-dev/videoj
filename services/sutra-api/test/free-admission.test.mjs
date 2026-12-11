@@ -28,3 +28,9 @@ test('missing, stale or wrong admission stops before quota or upstream; pin chan
  assert.equal(quota,0);assert.equal(upstream,0);
  assert.notEqual(await inferenceContractId({...config,SUTRA_FREE_ADMISSION:JSON.stringify({...p,evidenceDigest:'b'.repeat(64)})}),pin);
 });
+
+test('expiry cannot carry an observed allowance across the local UTC quota reset',async()=>{
+ const now=Date.parse('2026-12-11T23:59:30Z');
+ const {config}=await fixture(now);
+ assert.equal(await admit(config,now),null);
+});

@@ -137,7 +137,9 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  const models=configuredModels(env),backend=inferenceBackend(env);const maxOutput=Number(env.SUTRA_MAX_OUTPUT_TOKENS);
  if(!models.length||models.length>3||models.some(m=>!m||m.length>100)||!Number.isInteger(maxOutput)||maxOutput<64||maxOutput>1024)return error('CONFIG',503);
  const freeRequired=env.SUTRA_PUBLIC_FREE_ONLY!==undefined||request.headers.has('X-Sutra-Public-Free');
- if(freeRequired&&(!await admitPublicFree(env,backend,models)||request.headers.get('X-Sutra-Public-Free')!=='v1'))return error('FREE_ADMISSION_REQUIRED',503);
+ const freeAdmission=freeRequired?await admitPublicFree(env,backend,models):null;
+ if(freeRequired&&(!freeAdmission||request.headers.get('X-Sutra-Public-Free')!=='v1'))return error('FREE_ADMISSION_REQUIRED',503);
+ const freeExpired=()=>freeRequired&&Date.now()>=freeAdmission.expiresAt;
  // Snapshot-aware requests must pin the exact server configuration before body read,
  // quota or upstream contact. Generic portable callers may omit both preconditions.
  const expected=request.headers.get('X-Sutra-Inference-Contract');
@@ -156,6 +158,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  });
  const inputBytes=new TextEncoder().encode(upstreamBody).byteLength;
  if(inputBytes<1||inputBytes>MAX_INPUT_BYTES)return error('PAYLOAD',400);
+ if(freeExpired())return error('FREE_ADMISSION_EXPIRED',503);
  let quota,lease,released=false;
  const releaseQuota=async()=>{
   if(released||!quota||!lease)return;released=true;
@@ -165,6 +168,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   const window=admissionWindow(),quotaSignal=AbortSignal.any([request.signal,AbortSignal.timeout(ADMISSION_MS)]);
   const clientKey=await clientKeyForRequest(request,env.SUTRA_CLIENT_HASH_SECRET,window.day);
   quotaSignal.throwIfAborted();
+  if(freeExpired())return error('FREE_ADMISSION_EXPIRED',503);
   quota=env.SUTRA_QUOTA.get(env.SUTRA_QUOTA.idFromName('sutra-inference-global-v1'));
   const reservation=await readQuotaReply(quota,'/reserve',{clientKey,inputBytes,outputTokens:maxOutput,...window},quotaSignal);
   if(reservation.status!==200)return error(reservation.status===429?'QUOTA':'QUOTA_UNAVAILABLE',reservation.status===429?429:503);
@@ -172,6 +176,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   if(Date.now()>=window.admitUntil){await releaseQuota();return error('QUOTA_UNAVAILABLE',503);}
  }catch{return error(request.signal.aborted?'CANCELLED':'QUOTA_UNAVAILABLE',request.signal.aborted?499:503);}
  if(request.signal.aborted){await releaseQuota();return error('CANCELLED',499);}
+ if(freeExpired()){await releaseQuota();return error('FREE_ADMISSION_EXPIRED',503);}
  const controller=new AbortController(),cancel=()=>controller.abort();request.signal.addEventListener('abort',cancel,{once:true});const timer=setTimeout(cancel,30000);
  const cleanup=()=>{clearTimeout(timer);request.signal.removeEventListener('abort',cancel);};
  let upstream,received,finished=false;
@@ -182,6 +187,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   // never be streamed, retained or represented as a successful provider call.
   const incoming=Promise.resolve().then(()=>{
    controller.signal.throwIfAborted();
+   if(freeExpired())throw Error('FREE_ADMISSION_EXPIRED');
    // Cloudflare Workers supports manual, not redirect:'error'. Never follow
    // a redirect carrying a server credential; require exact full SSE 200.
    return fetchImpl(backend.url,{method:'POST',redirect:'manual',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:`Bearer ${backend.credential}`},body:upstreamBody,signal:controller.signal});

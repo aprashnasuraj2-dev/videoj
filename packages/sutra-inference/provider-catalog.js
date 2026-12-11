@@ -63,14 +63,15 @@ export async function discoverProviderCatalog({provider,apiKey,approved=false,fe
  try{
   const headers={Accept:'application/json',...(profile.auth==='google'?{'x-goog-api-key':apiKey}:{Authorization:'Bearer '+apiKey})};
   let failure=null;
-  const {bytes}=await readBoundedCatalogResponse({url:profile.url,fetchImpl,signal:controller.signal,maxBytes:1048576,init:{method:'GET',headers},inspect:r=>{
+  const {bytes}=await readBoundedCatalogResponse({url:profile.url,fetchImpl,signal:controller.signal,maxBytes:262144,init:{method:'GET',headers},inspect:r=>{
    if(r.status!==200){failure=classifyProviderStatus(r.status);return false;}
    if(!isFullJson(r)){failure='CATALOG_RESPONSE';return false;}
    return true;
   }});
   if(failure)fail(failure);
-  let payload;try{payload=parseUniqueJson(new TextDecoder('utf-8',{fatal:true}).decode(bytes),{maxChars:1048576,maxDepth:24});}catch{fail('CATALOG_JSON');}
+  let payload;try{payload=parseUniqueJson(new TextDecoder('utf-8',{fatal:true}).decode(bytes),{maxChars:262144,maxDepth:24});}catch{fail('CATALOG_JSON');}
   const result=mapRows(provider,payload),observedAt=clock();
+  if(result.rows.some(row=>row.id.includes(apiKey)))fail('CATALOG_RESPONSE');
   if(!Number.isSafeInteger(observedAt)||observedAt<0||observedAt>Number.MAX_SAFE_INTEGER-900000)fail('DISCOVERY_CLOCK');
   return Object.freeze({profile:'sutra-provider-catalog/v1',provider,observedAt,expiresAt:observedAt+900000,complete:result.complete,totalEntries:result.totalEntries,models:Object.freeze(result.rows.map(Object.freeze)),qualification:'discovered-metadata-only'});
  }catch(e){if(controller.signal.aborted)fail(signal?.aborted?'CANCELLED':'DISCOVERY_TIMEOUT');if(typeof e?.code==='string'&&/^[A-Z_]{1,60}$/.test(e.code))fail(e.code);fail('DISCOVERY_FAILED');}

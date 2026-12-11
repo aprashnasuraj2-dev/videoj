@@ -24,6 +24,8 @@ export async function admitPublicFree(env,backend,models,now=Date.now()){
   if(p.profile!=='sutra-public-free/v1'||p.provider!==backend.provider||p.model!==models[0]||!hex(p.credentialBinding)||p.operatorApproved!==true||p.entitlement!=='operator-verified-free-tier'||p.pricing!=='zero-input-output-and-tool-fees'||p.spendCap!=='provider-enforced-zero'||!hex(p.evidenceDigest))return null;
   if(!Array.isArray(p.capabilities)||p.capabilities.length!==caps.length||caps.some((c,i)=>p.capabilities[i]!==c))return null;
   if(!int(p.checkedAt,now-MAX_AGE,now)||!int(p.expiresAt,now+1,p.checkedAt+MAX_AGE)||!int(p.remainingCalls,1,1000)||!int(p.maxConcurrent,1,10))return null;
+  // The local global allowance resets at UTC midnight; do not reuse a prior-day observation after that reset.
+  if(new Date(p.checkedAt).toISOString().slice(0,10)!==new Date(p.expiresAt-1).toISOString().slice(0,10))return null;
   const limits=quotaLimits(env);
   if(!limits||limits.max>p.remainingCalls||limits.maxConcurrent>p.maxConcurrent)return null;
   if(p.credentialBinding!==await freeCredentialBinding(env,backend,models[0]))return null;

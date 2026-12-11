@@ -31,7 +31,9 @@ test('structured failures do not disclose body or retry automatically',async()=>
  assert.equal(classifyProviderStatus(400),'REQUEST_REJECTED');assert.equal(retryAfterMillis('30',clock()),30000);assert.equal(retryAfterMillis('invalid',clock()),null);assert.equal(retryAfterMillis('0',clock()),null);
 });
 test('oversized response, malformed payload and cancellation are explicit',async()=>{
- await assert.rejects(discoverProviderCatalog({...config,fetchImpl:async()=>Response.json({data:[{id:'m',large:'x'.repeat(1048576)}]})}),e=>e.code==='SIZE');
+ await assert.rejects(discoverProviderCatalog({...config,fetchImpl:async()=>Response.json({data:[{id:'m',large:'x'.repeat(262144)}]})}),e=>e.code==='SIZE');
  await assert.rejects(discoverProviderCatalog({...config,fetchImpl:async()=>new Response('{"data":[],"data":[]}',{headers:{'Content-Type':'application/json'}})}),e=>e.code==='CATALOG_JSON');
  const c=new AbortController();c.abort();let calls=0;await assert.rejects(discoverProviderCatalog({...config,signal:c.signal,fetchImpl:async()=>{calls++;return Response.json({data:[]})}}),e=>e.code==='CANCELLED');assert.equal(calls,0);
 });
+
+test('catalog identifiers cannot echo credential canaries',async()=>{await assert.rejects(discoverProviderCatalog({...config,fetchImpl:async()=>Response.json({data:[{id:apiKey}]})}),e=>e.code==='CATALOG_RESPONSE');});
