@@ -1,6 +1,23 @@
-// Bounded deterministic starter; integrate canonical Core before release.
-const money=v=>{if(typeof v!=='string'||!/^\d{1,10}(?:\.\d{1,2})?$/.test(v.trim()))throw Error('Enter a nonnegative amount with at most two decimal places.');const [a,b='']=v.trim().split('.');return BigInt(a)*100n+BigInt(b.padEnd(2,'0'));};
-const count=v=>{if(typeof v!=='string'||!/^\d{1,3}$/.test(v.trim())||Number(v)>120)throw Error('Enter a whole month count between 0 and 120.');return BigInt(v);};
+// Consumer grammar and display only; the canonical exact kernel evaluates expressions.
+import {createVerifier} from '../../../../packages/sutra-knowledge/index.js';
+
 export const display=v=>{const sign=v<0n?'-':'';const n=v<0n?-v:v;return sign+(n/100n)+'.'+String(n%100n).padStart(2,'0');};
-export function comparePlans(p){const n=count(p.months),i=count(p.intro);if(n===0n)throw Error('Choose at least one month.');const initial=n<i?n:i;const a=n*money(p.a)+money(p.setup),b=initial*money(p.b)+(n-initial)*money(p.renewal);return {a,b,savings:a>b?a-b:b-a,winner:a===b?'Tie':a<b?'A':'B'};}
-export function arithmetic(q){const m=/^\s*(\d{1,10}(?:\.\d{1,2})?)\s*([+*\-\/])\s*(\d{1,10}(?:\.\d{1,2})?)\s*$/.exec(q);if(!m)return null;const a=money(m[1]),b=money(m[3]);if(m[2]==='+')return display(a+b);if(m[2]==='-')return display(a-b);if(m[2]==='*'){const v=a*b;return v%100n===0n?display(v/100n):String(v)+' / 10000 (exact)';}if(b===0n)throw Error('Division by zero is undefined.');return a%b===0n?String(a/b):String(a)+' / '+String(b)+' (exact ratio)';}
+const literal=v=>{const [whole,frac='']=v.split('.');return (BigInt(whole)*100n+BigInt(frac.padEnd(2,'0'))).toString()+'/100';};
+const operators=Object.freeze({'+':'add','-':'sub','*':'mul','/':'div'});
+export async function arithmetic(q){
+ const m=/^\s*(\d{1,10}(?:\.\d{1,2})?)\s*([+*\-\/])\s*(\d{1,10}(?:\.\d{1,2})?)\s*$/.exec(q);
+ if(!m)return null;
+ const graph=JSON.stringify({schemaVersion:1,nodes:[
+  {id:'left',kind:'input',value:literal(m[1]),dimension:[0,0,0],basis:'Caller-declared left operand'},
+  {id:'right',kind:'input',value:literal(m[3]),dimension:[0,0,0],basis:'Caller-declared right operand'},
+  {id:'result',kind:'derive',op:operators[m[2]],args:['left','right']}
+ ]});
+ const {report}=await createVerifier().evaluate(graph);
+ const outcome=report.receipts.find(r=>r.id==='result')?.outcome;
+ if(outcome?.reason==='DIVISION_BY_ZERO')throw Error('Division by zero is undefined.');
+ if(outcome?.status!=='computed')throw Error('CORE_RESULT_INVALID');
+ const [n,d]=outcome.value.split('/').map(BigInt);
+ if(m[2]==='/')return d===1n?String(n):String(n)+' / '+String(d)+' (exact ratio)';
+ if(n*100n%d===0n)return display(n*100n/d);
+ return String(n)+' / '+String(d)+' (exact ratio)';
+}
