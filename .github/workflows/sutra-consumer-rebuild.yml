@@ -1,0 +1,31 @@
+name: SUTRA consumer rebuild qualification
+on:
+  push:
+    branches: [feat/sutra-consumer-rebuild]
+  pull_request:
+    branches: [main]
+    paths: ['apps/sutra-v2/src/consumer/**','apps/sutra-v2/index.html','apps/sutra-v2/build.mjs','apps/sutra-v2/vite.config.mjs','apps/sutra-v2/public/agents/consumer.network.json','docs/sutra-v3/**','.github/workflows/sutra-consumer-rebuild.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  consumer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test apps/sutra-v2/src/consumer/*.test.mjs
+      - run: node --check apps/sutra-v2/src/consumer/main.mjs
+      - run: node --check apps/sutra-v2/src/consumer/session.mjs
+      - run: npm ci --prefix apps/sutra-v2
+      - run: npm run build --prefix apps/sutra-v2
+      - run: |
+          test ! -e apps/sutra-v2/dist/offline.html
+          test ! -e apps/sutra-v2/dist/orbit-sw.js
+          test ! -e apps/sutra-v2/dist/orbit.webmanifest
+          test -f apps/sutra-v2/dist/agents/consumer.network.json
+          test -f apps/sutra-v2/dist/runtime.js
+          test -f apps/sutra-v2/dist/knowledge-runtime.js
