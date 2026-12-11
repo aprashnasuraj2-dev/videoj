@@ -1,11 +1,16 @@
 // Clean adaptation of llmwork's registered-provider discovery and error
 // classification, pinned 4df5a26ecdaa7bd598f733a9cc8458f131b6ef33.
 // MIT Copyright (c) 2026 Tashfeen Ahmed; see docs/sutra-v3/LLMWORK-LICENSE.txt.
-// Operator-only metadata inspection, not a public relay or entitlement grant.
+// Explicitly approved operator or BYOK metadata inspection, not a public relay or entitlement grant.
 import {readBoundedCatalogResponse,isFullJson} from '../sutra-runtime/bounded-response.js';
 import {parseUniqueJson} from '../sutra-runtime/strict-json.js';
 import {normalizeCatalog} from './catalog.js';
 const profiles=Object.freeze({
+ otari:Object.freeze({url:'https://api.otari.ai/api/v1/models',auth:'bearer'}),
+ otari_eu:Object.freeze({url:'https://eu.api.otari.ai/api/v1/models',auth:'bearer'}),
+ openai:Object.freeze({url:'https://api.openai.com/v1/models',auth:'bearer'}),
+ nvidia:Object.freeze({url:'https://integrate.api.nvidia.com/v1/models',auth:'bearer'}),
+ cerebras:Object.freeze({url:'https://api.cerebras.ai/v1/models',auth:'bearer'}),
  groq:Object.freeze({url:'https://api.groq.com/openai/v1/models',auth:'bearer'}),
  openrouter:Object.freeze({url:'https://openrouter.ai/api/v1/models',auth:'bearer'}),
  gemini:Object.freeze({url:'https://generativelanguage.googleapis.com/v1beta/models?pageSize=100',auth:'google'})

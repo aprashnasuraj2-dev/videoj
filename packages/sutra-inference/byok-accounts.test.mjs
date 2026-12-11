@@ -1,0 +1,23 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {createByokAccounts,rankByok} from './byok-accounts.js';
+test('paid and unknown-price BYOK eligible, publisher free policy not imported',()=>{
+ const x={id:'a',model:'paid',approved:true,priceHint:'unknown-or-nonzero',health:'ready',reliability:1,speed:1,quality:1};
+ const y={...x,id:'b',model:'free',priceHint:'explicit-zero-components',reliability:.5};
+ assert.deepEqual(rankByok([x,y]).map(x=>x.model),['paid','free']);
+ assert.deepEqual(rankByok([x,y],{allowPaid:false}).map(x=>x.model),['free']);
+ assert.equal(rankByok([{...x,approved:false}]).length,0);
+});
+test('account key stays in closure, exact destination, paid model execution and disconnect',async()=>{
+ const key='FIXTURE_PAID_KEY';let requests=0;
+ const a=createByokAccounts({fetchImpl:async(url,init)=>{requests++;assert.equal(url,'https://api.openai.com/v1/chat/completions');assert.equal(init.headers.Authorization,'Bearer '+key);assert.equal(JSON.parse(init.body).model,'paid-model');return Response.json({model:'paid-model',choices:[{message:{content:'fixture answer'},finish_reason:'stop'}],usage:{prompt_tokens:5,completion_tokens:3,total_tokens:8}});}});
+ const x=a.add({provider:'openai',apiKey:key,model:'paid-model',approved:true});
+ assert.doesNotMatch(JSON.stringify(a.list()),/FIXTURE_PAID_KEY/);
+ assert.equal(a.choose({strategy:'manual',id:x.id}).model,'paid-model');assert.throws(()=>a.choose({strategy:'manual',id:x.id,allowPaid:false}));
+ const adapter=a.createAdapter(x.id);assert.equal((await adapter.chat({messages:[{role:'user',content:'hello'}]})).content,'fixture answer');assert.equal(a.list()[0].usage.totalTokens,8);
+ a.disconnect(x.id);await assert.rejects(adapter.chat({messages:[]}));assert.equal(requests,1);assert.deepEqual(a.list(),[]);
+});
+test('catalog authenticated per account, no automatic inference',async()=>{
+ let calls=0;
+ const a=createByokAccounts({fetchImpl:async(url,init)=>{calls++;assert.equal(url,'https://eu.api.otari.ai/api/v1/models');assert.equal(init.headers.Authorization,'Bearer otk_v1_eu_FIXTURE');return Response.json({data:[{id:'paid-model'}]});}});
+ const x=a.add({provider:'otari_eu',apiKey:'otk_v1_eu_FIXTURE',approved:true});
+ await a.discover(x.id);assert.equal(a.list()[0].catalog.models[0].id,'paid-model');assert.equal(a.list()[0].health,'unknown');a.select(x.id,'paid-model');assert.equal(a.choose({id:x.id}).model,'paid-model');assert.equal(calls,1);
+});
