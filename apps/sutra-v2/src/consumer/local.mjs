@@ -1,0 +1,6 @@
+// Bounded deterministic starter; integrate canonical Core before release.
+const money=v=>{if(typeof v!=='string'||!/^\d{1,10}(?:\.\d{1,2})?$/.test(v.trim()))throw Error('Enter a nonnegative amount with at most two decimal places.');const [a,b='']=v.trim().split('.');return BigInt(a)*100n+BigInt(b.padEnd(2,'0'));};
+const count=v=>{if(typeof v!=='string'||!/^\d{1,3}$/.test(v.trim())||Number(v)>120)throw Error('Enter a whole month count between 0 and 120.');return BigInt(v);};
+export const display=v=>{const sign=v<0n?'-':'';const n=v<0n?-v:v;return sign+(n/100n)+'.'+String(n%100n).padStart(2,'0');};
+export function comparePlans(p){const n=count(p.months),i=count(p.intro);if(n===0n)throw Error('Choose at least one month.');const initial=n<i?n:i;const a=n*money(p.a)+money(p.setup),b=initial*money(p.b)+(n-initial)*money(p.renewal);return {a,b,savings:a>b?a-b:b-a,winner:a===b?'Tie':a<b?'A':'B'};}
+export function arithmetic(q){const m=/^\s*(\d{1,10}(?:\.\d{1,2})?)\s*([+*\-\/])\s*(\d{1,10}(?:\.\d{1,2})?)\s*$/.exec(q);if(!m)return null;const a=money(m[1]),b=money(m[3]);if(m[2]==='+')return display(a+b);if(m[2]==='-')return display(a-b);if(m[2]==='*'){const v=a*b;return v%100n===0n?display(v/100n):String(v)+' / 10000 (exact)';}if(b===0n)throw Error('Division by zero is undefined.');return a%b===0n?String(a/b):String(a)+' / '+String(b)+' (exact ratio)';}

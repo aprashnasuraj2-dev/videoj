@@ -112,6 +112,6 @@ async function makeReleaseInventory(){
 }
 await writeFile(resolve(dist,'release-inventory.json'),JSON.stringify(await makeReleaseInventory(),null,2)+'\n');
 const html=await readFile(resolve(here,'dist/index.html'),'utf8');
-if(!html.includes('SUTRA')||!html.includes('Explore, challenge and solve what matters')||!html.includes('KNOWLEDGE COMPILER'))throw Error('Built artifact is not the canonical SUTRA Open Core workspace entry.');
+if(!html.includes('SUTRA')||!html.includes('The Open Intelligence Web')||!html.includes('consumer-workspace'))throw Error('Built artifact is not the canonical SUTRA consumer workspace entry.');
 for(const file of ['dist/_headers','dist/runtime.js','dist/build-info.json','dist/support-lattice.wasm','dist/sutra-proof-verifier.pyz','dist/sutra-proof-verifier.pyz.sha256','dist/release-inventory.json'])if(!existsSync(resolve(here,file)))throw Error('Missing staged V2 artifact: '+file);
 console.log(JSON.stringify({product:'sutra-v2',entry:'apps/sutra-v2/dist/index.html',ocrAssets:'ocr-assets/v1/',ocrLanguage:'eng',deployment:false}));
