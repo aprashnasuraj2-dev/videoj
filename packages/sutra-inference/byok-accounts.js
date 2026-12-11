@@ -2,11 +2,13 @@
 // not imported. Metadata is never proof of successful inference or zero pricing.
 import {discoverProviderCatalog} from './provider-catalog.js';
 import {createBrowserByokAdapter,inspectBrowserModelConfig} from './browser-byok.js';
+import {createAnthropicByokAdapter} from './anthropic-byok.js';
 export const providers=Object.freeze({
  otari:Object.freeze({label:'Otari',base:'https://api.otari.ai/api/v1',manage:'https://otari.ai/dashboard#/keys'}),
  otari_eu:Object.freeze({label:'Otari EU',base:'https://eu.api.otari.ai/api/v1',manage:'https://otari.ai/dashboard#/keys'}),
  openrouter:Object.freeze({label:'OpenRouter',base:'https://openrouter.ai/api/v1',manage:'https://openrouter.ai/keys'}),
  openai:Object.freeze({label:'OpenAI',base:'https://api.openai.com/v1'}),
+ anthropic:Object.freeze({label:'Anthropic Claude (native JSON)',base:'https://api.anthropic.com/v1'}),
  gemini:Object.freeze({label:'Gemini',base:'https://generativelanguage.googleapis.com/v1beta/openai'}),
  groq:Object.freeze({label:'Groq',base:'https://api.groq.com/openai/v1'}),
  nvidia:Object.freeze({label:'NVIDIA',base:'https://integrate.api.nvidia.com/v1'}),
@@ -33,7 +35,7 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
    if(!Object.hasOwn(providers,provider)||typeof apiKey!=='string'||!apiKey||apiKey.length>4096||/[\x00-\x20\x7f]/.test(apiKey)||approved!==true||entries.size>=8)fail('ACCOUNT_CONFIG');
    const base=provider==='custom'?baseUrl:providers[provider].base;
    inspectBrowserModelConfig({baseUrl:base,model:model||'discovery-pending'});
-   if(typeof stream!=='boolean'||String(base).includes(apiKey)||model.includes(apiKey))fail('ACCOUNT_CONFIG');
+   if(typeof stream!=='boolean'||provider==='anthropic'&&stream||String(base).includes(apiKey)||model.includes(apiKey))fail('ACCOUNT_CONFIG');
    if(model&&!modelOk(model))fail('MODEL_REQUIRED');
    if((provider==='otari'||provider==='otari_eu')&&apiKey.startsWith('otk_v1_eu_')!==(provider==='otari_eu'))fail('ACCOUNT_REGION');
    if([...entries.values()].some(a=>a.base===base&&a.key===apiKey))fail('ACCOUNT_DUPLICATE');
@@ -55,7 +57,8 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
   createAdapter(id,{maxCalls=8}={}){
    const a=get(id);if(!modelOk(a.model))fail('MODEL_REQUIRED');
    const controller=new AbortController();a.active.add(controller);
-   const inner=createBrowserByokAdapter({baseUrl:a.base,apiKey:a.key,model:a.model,providerLabel:a.provider,maxCalls,fetchImpl,stream:a.stream});
+   const options={baseUrl:a.base,apiKey:a.key,model:a.model,providerLabel:a.provider,maxCalls,fetchImpl,stream:a.stream};
+   const inner=a.provider==='anthropic'?createAnthropicByokAdapter(options):createBrowserByokAdapter(options);
    let revoked=false;
    return Object.freeze({...inner,revoke(){if(revoked)return;revoked=true;controller.abort();inner.revoke();a.active.delete(controller);},async chat(args){
     if(revoked||controller.signal.aborted)fail('CANCELLED');const start=clock();a.attempts++;

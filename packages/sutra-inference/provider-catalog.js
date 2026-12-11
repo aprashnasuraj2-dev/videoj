@@ -5,10 +5,12 @@
 import {readBoundedCatalogResponse,isFullJson} from '../sutra-runtime/bounded-response.js';
 import {parseUniqueJson} from '../sutra-runtime/strict-json.js';
 import {normalizeCatalog} from './catalog.js';
+import {anthropicHeaders} from './anthropic-byok.js';
 const profiles=Object.freeze({
  otari:Object.freeze({url:'https://api.otari.ai/api/v1/models',auth:'bearer'}),
  otari_eu:Object.freeze({url:'https://eu.api.otari.ai/api/v1/models',auth:'bearer'}),
  openai:Object.freeze({url:'https://api.openai.com/v1/models',auth:'bearer'}),
+ anthropic:Object.freeze({url:'https://api.anthropic.com/v1/models',auth:'anthropic'}),
  nvidia:Object.freeze({url:'https://integrate.api.nvidia.com/v1/models',auth:'bearer'}),
  cerebras:Object.freeze({url:'https://api.cerebras.ai/v1/models',auth:'bearer'}),
  groq:Object.freeze({url:'https://api.groq.com/openai/v1/models',auth:'bearer'}),
@@ -40,7 +42,7 @@ function mapRows(provider,payload){
   normalized.push({id,pricing:raw.pricing,context_length:safeInt(context)?context:null});
   metadata.set(id,{chatHint,toolsHint,outputLimit:safeInt(out)?out:null});
  }
- return {rows:normalizeCatalog(normalized).map(row=>({...row,...metadata.get(row.id),priceHint:counts.get(row.id)>1?'conflicting-duplicate':row.priceHint,duplicate:counts.get(row.id)>1,admitted:false})),complete:counts.size<=500&&!(provider==='gemini'&&payload.nextPageToken),totalEntries:rows.length};
+ return {rows:normalizeCatalog(normalized).map(row=>({...row,...metadata.get(row.id),priceHint:counts.get(row.id)>1?'conflicting-duplicate':row.priceHint,duplicate:counts.get(row.id)>1,admitted:false})),complete:counts.size<=500&&!(provider==='gemini'&&payload.nextPageToken)&&!(provider==='anthropic'&&payload.has_more),totalEntries:rows.length};
 }
 export async function discoverProviderCatalog({provider,apiKey,approved=false,fetchImpl=fetch,signal,timeoutMs=8000,clock=Date.now}={}){
  if(approved!==true)fail('DISCOVERY_APPROVAL_REQUIRED');
@@ -48,7 +50,7 @@ export async function discoverProviderCatalog({provider,apiKey,approved=false,fe
  const profile=profiles[provider],controller=new AbortController();
  const abort=()=>controller.abort();signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();const timer=setTimeout(abort,timeoutMs);
  try{
-  const headers={Accept:'application/json',...(profile.auth==='google'?{'x-goog-api-key':apiKey}:{Authorization:'Bearer '+apiKey})};
+  const headers={Accept:'application/json',...(profile.auth==='google'?{'x-goog-api-key':apiKey}:profile.auth==='anthropic'?anthropicHeaders(apiKey):{Authorization:'Bearer '+apiKey})};
   let failure=null;
   const {bytes}=await readBoundedCatalogResponse({url:profile.url,fetchImpl,signal:controller.signal,maxBytes:262144,init:{method:'GET',headers},inspect:r=>{
    if(r.status!==200){failure=classifyProviderStatus(r.status);return false;}

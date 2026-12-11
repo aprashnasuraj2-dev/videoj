@@ -33,3 +33,19 @@ test('native SSE tool fragments and reported usage are admitted only after compl
  const x=a.add({provider:'otari',apiKey:key,model:'paid-model',approved:true,stream:true});
  const m=a.createAdapter(x.id);const r=await m.chat({messages:[{role:'user',content:'test'}]});assert.equal(r.toolCalls[0].function.arguments,'{"request":"study"}');assert.equal(r.reportedModel,'paid-model');assert.equal(r.usage.totalTokens,9);truncated=true;await assert.rejects(m.chat({messages:[]}));m.revoke();
 });
+
+test('Claude native Messages maps assistant tool use and tool results without forwarding private keys elsewhere',async()=>{
+ let calls=0;const key='SYNTHETIC_CLAUDE_KEY';
+ const a=createByokAccounts({fetchImpl:async(url,init)=>{
+  calls++;assert.equal(url,'https://api.anthropic.com/v1/messages');assert.equal(init.headers['x-api-key'],key);assert.equal(init.headers.Authorization,undefined);assert.equal(init.headers['anthropic-dangerous-direct-browser-access'],'true');
+  const body=JSON.parse(init.body);assert.equal(body.system,'General agent');assert.equal(body.model,'claude-fixture');assert.equal(body.stream,false);
+  if(calls===1){assert.equal(body.tools[0].name,'analyst');return Response.json({type:'message',role:'assistant',model:'claude-fixture',stop_reason:'tool_use',content:[{type:'tool_use',id:'toolu_fixture',name:'analyst',input:{request:'explain'}}],usage:{input_tokens:10,output_tokens:5}});}
+  assert.equal(body.messages.at(-1).content[0].type,'tool_result');assert.equal(body.messages.at(-1).content[0].tool_use_id,'toolu_fixture');assert.equal(body.messages.at(-2).content[0].type,'tool_use');
+  return Response.json({type:'message',role:'assistant',model:'claude-fixture',stop_reason:'end_turn',content:[{type:'text',text:'A useful result.'}],usage:{input_tokens:20,output_tokens:5}});
+ }});
+ const x=a.add({provider:'anthropic',apiKey:key,model:'claude-fixture',approved:true});
+ const m=a.createAdapter(x.id),messages=[{role:'system',content:'General agent'},{role:'user',content:'Explain'}],tools=[{type:'function',function:{name:'analyst',description:'Review',parameters:{type:'object'}}}];
+ const first=await m.chat({messages,tools});assert.equal(first.toolCalls[0].id,'toolu_fixture');
+ const result=await m.chat({messages:[...messages,{role:'assistant',content:'',tool_calls:first.toolCalls},{role:'tool',tool_call_id:'toolu_fixture',content:'Reviewed'}],tools});
+ assert.equal(result.content,'A useful result.');assert.equal(result.usage.totalTokens,25);assert.equal(calls,2);m.revoke();
+});
