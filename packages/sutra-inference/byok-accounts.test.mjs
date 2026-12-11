@@ -60,3 +60,10 @@ test('explicit model pool ranks both paid and free models within one account; ex
  assert.throws(()=>a.approvePool(x.id,['absent']));
  assert.throws(()=>a.createAdapter(x.id,{model:'not-approved'}));
 });
+
+test('account authorization or quota failure blocks other models under the same account',async()=>{
+ let calls=0;const a=createByokAccounts({fetchImpl:async()=>{calls++;return new Response('',{status:401});}});
+ const x=a.add({provider:'openai',apiKey:'FIXTURE_DISABLED_KEY',model:'one',approved:true});a.select(x.id,'two');a.select(x.id,'one');
+ const m=a.createAdapter(x.id);await assert.rejects(m.chat({messages:[{role:'user',content:'test'}]}),e=>e.code==='AUTHENTICATION');m.revoke();
+ assert.throws(()=>a.createAdapter(x.id,{model:'two'}));assert.throws(()=>a.choose({strategy:'balanced'}));assert.equal(calls,1);
+});

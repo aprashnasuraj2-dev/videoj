@@ -36,7 +36,7 @@ function mapRows(provider,payload){
   const parameters=Array.isArray(raw.supported_parameters)?raw.supported_parameters:[];
   const modalities=raw.architecture?.output_modalities;
   const chatHint=provider==='gemini'?(methods.includes('generateContent')?'listed':'not-listed'):Array.isArray(modalities)?(modalities.includes('text')?'listed':'not-listed'):'unknown';
-  const toolsHint=provider==='openrouter'?(parameters.includes('tools')?'listed':'not-listed'):'unknown';
+  const toolsHint=provider==='openrouter'&&Array.isArray(raw.supported_parameters)?(parameters.includes('tools')?'listed':'not-listed'):'unknown';
   const context=provider==='gemini'?raw.inputTokenLimit:raw.context_length;
   const out=provider==='gemini'?raw.outputTokenLimit:raw.top_provider?.max_completion_tokens??raw.max_completion_tokens;
   normalized.push({id,pricing:raw.pricing,context_length:safeInt(context)?context:null});
