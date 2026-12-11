@@ -1,0 +1,49 @@
+import {createByokAccounts,providers} from '../../../../packages/sutra-inference/byok-accounts.js';
+import {beginAccountConnection,finishAccountConnection} from '../../../../packages/sutra-inference/account-connect.js';
+export function mountConnections({onConnected,onBusy=()=>false}={}){
+ const $=id=>document.getElementById(id),accounts=createByokAccounts();
+ let busy=false;
+ const report=t=>$('account-status').textContent=t;
+ const options=(el,rows,empty)=>{el.replaceChildren(new Option(empty,''),...rows.map(([v,t])=>new Option(t,v)));};
+ const active=()=>accounts.list().find(a=>a.id===$('account-select').value);
+ const error=e=>report('Connection action stopped: '+(/^[A-Z_]{1,80}$/.test(e?.message??'')?e.message:'CONNECTION_FAILED'));
+ const guard=async fn=>{if(busy||onBusy())return;busy=true;try{await fn();}catch(e){error(e);}finally{busy=false;}};
+ const render=(id=$('account-select').value)=>{
+  const rows=accounts.list();options($('account-select'),rows.map(a=>[a.id,a.label+' · '+a.id]),'No account');if(rows.some(a=>a.id===id))$('account-select').value=id;
+  const a=active();$('account-model').value=a?.model??'';
+  options($('discovered-model'),(a?.catalog?.models??[]).map(m=>[m.id,m.id+' · '+(m.priceHint==='explicit-zero-components'?'zero-price metadata':'price unknown or nonzero')]),'Choose a model');
+  $('discover-models').disabled=!a||a.provider==='custom';$('disconnect-account').disabled=!a;$('select-account-model').disabled=!a;
+  $('manage-account').hidden=!a?.manage;if(a?.manage)$('manage-account').href=a.manage;else $('manage-account').removeAttribute('href');
+  $('account-usage').textContent=a?'Health: '+a.health+' · successful model calls '+a.successes+'/'+a.attempts+(a.latencyMs===null?'':' · last latency '+a.latencyMs+' ms')+(a.usage?' · last reported tokens '+a.usage.totalTokens:' · usage not reported'):'';
+ };
+ for(const [id,p] of Object.entries(providers))$('provider').append(new Option(p.label,id));$('provider').value='custom';
+ const providerChanged=()=>{const p=providers[$('provider').value];$('base').value=p.base??'';$('base').readOnly=!!p.base;$('key').value='';};
+ $('provider').addEventListener('change',providerChanged);
+ $('account-select').addEventListener('change',()=>render());
+ $('discovered-model').addEventListener('change',()=>{if($('discovered-model').value)$('account-model').value=$('discovered-model').value;});
+ $('add-account').addEventListener('click',()=>guard(async()=>{
+  const key=$('key').value;$('key').value='';
+  const a=accounts.add({provider:$('provider').value,baseUrl:$('base').value.trim(),model:$('model').value.trim(),apiKey:key,approved:true});render(a.id);report('Account added locally. Discover models or enter an exact model ID. Inference access is not yet verified.');
+ }));
+ $('discover-models').addEventListener('click',()=>guard(async()=>{
+  const a=active();if(!a)return;report('Discovering account model metadata…');const r=await accounts.discover(a.id);render(a.id);report(r.catalog.models.length+' models listed'+(r.catalog.complete?'':' (partial catalog)')+'. Listing is not proof of inference access or free pricing.');
+ }));
+ $('select-account-model').addEventListener('click',()=>guard(async()=>{const a=active();if(!a)return;accounts.select(a.id,$('account-model').value.trim());render(a.id);report('Model selected; successful inference has not yet been verified.');}));
+ $('disconnect-account').addEventListener('click',()=>{if(onBusy())return;const a=active();if(!a)return;accounts.disconnect(a.id);render('');report('Disconnected locally. Revoke the issued key at the provider if required.');});
+ for(const provider of ['otari','openrouter'])$('connect-'+provider).addEventListener('click',()=>guard(async()=>{
+  if(!isSecureContext||top!==self)throw Error('CONNECT_SECURE_CONTEXT');
+  if(accounts.list().length&&!confirm('Provider sign-in reloads this tab and clears existing in-memory accounts. Continue?'))return;
+  const url=await beginAccountConnection({provider,href:location.href,storage:sessionStorage});location.assign(url);
+ }));
+ render();
+ const finish=()=>guard(async()=>{
+  const r=await finishAccountConnection({href:location.href,storage:sessionStorage,restore:path=>history.replaceState(null,'',path)});
+  if(!r)return;const a=accounts.add({...r,approved:true});onConnected?.();render(a.id);report('Provider connection authorized. Discover models to select an available model; no inference has run.');
+ });
+ return Object.freeze({finish,refresh:()=>render(),adapterForRun(){
+  if(busy)throw Error('CONNECTION_BUSY');
+  const a=active();if(!a)throw Error('KEY_REQUIRED');
+  const chosen=accounts.choose({strategy:$('route-strategy').value,id:a.id,allowPaid:$('allow-paid').checked});
+  return accounts.createAdapter(chosen.id,{maxCalls:8});
+ }});
+}

@@ -18,7 +18,7 @@ export async function executeSession({origin,mode,question,byok,approvedInputs,s
  try{const decision=approvedInputs===undefined?null:createDecisionSiteTools({approvedInputs,signal:controller.signal});
  const graph=await loadLocalNetwork({baseUrl:origin+'/agents/',networkName:decision?'consumer_decision':'consumer',expectedOrigin:origin,allowSiteTools:!!decision,signal:controller.signal});
  if(graph.frontMan!=='planner')throw Error('NETWORK_FRONT');
- adapter=mode==='byok'?createBrowserByokAdapter({...byok,maxCalls:8}):await publicAdapter(origin,controller.signal);
+ adapter=mode==='byok'?(byok?.createAdapter?byok.createAdapter():createBrowserByokAdapter({...byok,maxCalls:8})):await publicAdapter(origin,controller.signal);
  onReady?.({model:adapter.approvedModel,provider:adapter.providerLabel,roles:graph.definition.tools.map(t=>t.name)});
  const result=await runNetwork({definition:graph.definition,name:graph.name,frontMan:graph.frontMan,request:question,model:adapter,signal:controller.signal,onEvent,...(decision?{siteTools:decision.siteTools}:{}),limits:{maxDepth:2,maxAgents:3,maxModelCalls:8,maxSteps:4,concurrency:2,timeoutMs:60000,maxToolCalls:6}});
  if(!decision)return result;
