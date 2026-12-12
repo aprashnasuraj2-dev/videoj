@@ -229,10 +229,10 @@ export function createDeclaredPeerMcp(options,{signal}={}){
      seen.add(entry.name);if(!wanted.has(entry.name))continue;
      if(typeof entry.description!=='string'||!entry.description.trim()||entry.description.length>2000||!entry.inputSchema||typeof entry.inputSchema!=='object'||Array.isArray(entry.inputSchema))fail('MCP_TOOLS','Declared peer MCP tool metadata is incomplete.');
      try{checkSchema(entry.inputSchema);}catch{fail('MCP_TOOLS','Declared peer MCP input schema is unsupported.');}
-     if(entry.inputSchema.type!=='object'||entry.inputSchema.additionalProperties!==false||entry.annotations?.readOnlyHint!==true||entry.annotations?.destructiveHint!==false)fail('MCP_TOOLS','Declared peer MCP tool is not an explicit bounded read-only capability.');
+     if(entry.inputSchema.type!=='object'||entry.inputSchema.additionalProperties!==false||entry.annotations?.readOnlyHint!==true||entry.annotations?.destructiveHint===true)fail('MCP_TOOLS','Declared peer MCP tool is not an explicit bounded read-only capability.');
      selected.set(entry.name,Object.freeze({name:entry.name,description:entry.description,inputSchema:structuredClone(entry.inputSchema)}));
     }
-    if(!Object.hasOwn(catalog,'nextCursor')){cursor=undefined;break;}
+    if(!Object.hasOwn(catalog,'nextCursor')||catalog.nextCursor===null){cursor=undefined;break;}
     cursor=catalog.nextCursor;if(typeof cursor!=='string'||!cursor||cursor.length>256||/[\x00-\x1f\x7f]/.test(cursor)||cursors.has(cursor))fail('MCP_TOOLS','Invalid peer MCP catalog cursor.');cursors.add(cursor);
    }
    if(cursor||selected.size!==wanted.size)fail('MCP_TOOLS','Not every publisher-declared peer MCP tool was discovered as read-only.');
