@@ -395,8 +395,8 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
   for(const agent of loaded.definition.tools??[])for(const ref of agent.tools??[])if(plain(ref)&&Array.isArray(ref.tools)){
    const key=JSON.stringify([ref.url,ref.tools]);
    if(peerMcpClients.has(key))continue;
-   const declared=validateDeclaredPeerMcp({url:ref.url,toolNames:ref.tools,expectedOrigin:loaded.origin,fetchImpl:admittedPeer.fetchImpl});
-   peerMcpClients.set(key,createDeclaredPeerMcp(declared,{signal:controller.signal}));
+   validateDeclaredPeerMcp({url:ref.url,toolNames:ref.tools,expectedOrigin:loaded.origin,fetchImpl:admittedPeer.fetchImpl});
+   peerMcpClients.set(key,createDeclaredPeerMcp({url:ref.url,toolNames:ref.tools,expectedOrigin:loaded.origin,fetchImpl:admittedPeer.fetchImpl},{signal:controller.signal}));
   }
   const resolvePeerMcp=async ref=>{
    check();
