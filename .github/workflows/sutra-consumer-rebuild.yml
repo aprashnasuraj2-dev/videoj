@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node --test apps/sutra-v2/src/consumer/*.test.mjs packages/sutra-inference/provider-catalog.test.mjs packages/sutra-inference/account-connect.test.mjs packages/sutra-inference/byok-accounts.test.mjs packages/sutra-runtime/test/external-mcp.test.mjs
+      - run: node --test apps/sutra-v2/src/consumer/*.test.mjs packages/sutra-inference/provider-catalog.test.mjs packages/sutra-inference/account-connect.test.mjs packages/sutra-inference/byok-accounts.test.mjs packages/sutra-inference/anthropic-stream.test.mjs packages/sutra-runtime/test/external-mcp.test.mjs
       - run: node --test services/sutra-api/test/free-admission.test.mjs services/sutra-api/test/status-config.test.mjs services/sutra-api/test/inference.test.mjs
       - run: node --check apps/sutra-v2/src/consumer/main.mjs
       - run: node --check apps/sutra-v2/src/consumer/session.mjs

@@ -9,7 +9,7 @@ export const providers=Object.freeze({
  otari_eu:Object.freeze({label:'Otari EU',base:'https://eu.api.otari.ai/api/v1',manage:'https://otari.ai/dashboard#/keys'}),
  openrouter:Object.freeze({label:'OpenRouter',base:'https://openrouter.ai/api/v1',manage:'https://openrouter.ai/keys'}),
  openai:Object.freeze({label:'OpenAI',base:'https://api.openai.com/v1'}),
- anthropic:Object.freeze({label:'Anthropic Claude (native JSON)',base:'https://api.anthropic.com/v1'}),
+ anthropic:Object.freeze({label:'Anthropic Claude (native JSON/SSE)',base:'https://api.anthropic.com/v1'}),
  gemini:Object.freeze({label:'Gemini',base:'https://generativelanguage.googleapis.com/v1beta/openai'}),
  groq:Object.freeze({label:'Groq',base:'https://api.groq.com/openai/v1'}),
  nvidia:Object.freeze({label:'NVIDIA',base:'https://integrate.api.nvidia.com/v1'}),
@@ -38,7 +38,7 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
    if(!['manual','hosted'].includes(connectionSource)||connectionSource==='hosted'&&!['otari','otari_eu','openrouter'].includes(provider)||!Object.hasOwn(providers,provider)||typeof apiKey!=='string'||!apiKey||apiKey.length>4096||/[\x00-\x20\x7f]/.test(apiKey)||approved!==true||entries.size>=8)fail('ACCOUNT_CONFIG');
    const base=provider==='custom'?baseUrl:providers[provider].base;
    inspectBrowserModelConfig({baseUrl:base,model:model||'discovery-pending'});
-   if(typeof stream!=='boolean'||provider==='anthropic'&&stream||String(base).includes(apiKey)||model.includes(apiKey))fail('ACCOUNT_CONFIG');
+   if(typeof stream!=='boolean'||String(base).includes(apiKey)||model.includes(apiKey))fail('ACCOUNT_CONFIG');
    if(model&&!modelOk(model))fail('MODEL_REQUIRED');
    if((provider==='otari'||provider==='otari_eu')&&apiKey.startsWith('otk_v1_eu_')!==(provider==='otari_eu'))fail('ACCOUNT_REGION');
    if([...entries.values()].some(a=>a.base===base&&a.key===apiKey))fail('ACCOUNT_DUPLICATE');
