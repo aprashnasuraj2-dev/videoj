@@ -41,3 +41,30 @@ test('revoking browser connection fences a transport which ignores abort',async(
  let release;const a=createBrowserByokAdapter({baseUrl:'https://example.test/v1',model:'demo/model',fetchImpl:()=>new Promise(r=>{release=r;})});
  const call=a.chat({messages:[]});await Promise.resolve();a.revoke();await assert.rejects(call,e=>e.code==='CANCELLED');let cancelled=0;release(new Response(new ReadableStream({cancel(){cancelled++;}}),{headers:{'Content-Type':'application/json'}}));await new Promise(r=>setTimeout(r,0));assert.equal(cancelled,1);
 });
+
+test('Groq terminal native usage is admitted only after complete SSE, with matching standard counters when both exist',async()=>{
+ const usage={prompt_tokens:9,completion_tokens:4,total_tokens:13};
+ const frame=x=>'data: '+JSON.stringify(x)+'\n\n';
+ let variant='native',calls=0;
+ const a=createBrowserByokAdapter({baseUrl:'https://api.groq.com/openai/v1',providerLabel:'groq',model:'fixture',apiKey:'SYNTHETIC_GROQ_USAGE_KEY',stream:true,fetchImpl:async(url,init)=>{
+  calls++;assert.equal(JSON.parse(init.body).stream_options,undefined);
+  const x={model:'fixture',choices:[{index:0,delta:{content:'Answer'},finish_reason:'stop'}],x_groq:{usage:{...usage,private_metadata:'NOT_EXPORTED'}}};
+  if(variant==='matching')x.usage={...usage};
+  if(variant==='conflict')x.usage={prompt_tokens:9,completion_tokens:5,total_tokens:14};
+  if(variant==='early')x.choices[0].finish_reason=null;
+  if(variant==='malformed')x.x_groq.usage.total_tokens=1;
+  return new Response(frame(x)+(variant==='truncated'?'':'data: [DONE]\n\n'),{headers:{'Content-Type':'text/event-stream'}});
+ }});
+ for(const v of ['native','matching']){variant=v;const r=await a.chat({messages:[]});assert.deepEqual(r.usage,{promptTokens:9,completionTokens:4,totalTokens:13});assert.doesNotMatch(JSON.stringify(r),/NOT_EXPORTED/);}
+ for(const v of ['conflict','early','malformed','truncated']){variant=v;await assert.rejects(a.chat({messages:[]}));}
+ assert.equal(calls,6);a.revoke();
+});
+test('OpenRouter explicitly requests streamed usage without changing other provider wire profiles',async()=>{
+ for(const [providerLabel,stream] of [['openrouter',true],['openrouter',false],['nvidia',true],['custom',true]]){
+  const a=createBrowserByokAdapter({baseUrl:'https://example.test/v1',providerLabel,model:'fixture',stream,fetchImpl:async(url,init)=>{
+   const b=JSON.parse(init.body);assert.deepEqual(b.stream_options,providerLabel==='openrouter'&&stream?{include_usage:true}:undefined);
+   return stream?new Response('data: {"choices":[{"index":0,"delta":{"content":"Answer"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n',{headers:{'Content-Type':'text/event-stream'}}):Response.json({choices:[{message:{content:'Answer'},finish_reason:'stop'}]});
+  }});
+  const r=await a.chat({messages:[]});assert.equal(r.content,'Answer');assert.equal(r.usage??null,null);a.revoke();
+ }
+});

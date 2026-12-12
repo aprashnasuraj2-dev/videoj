@@ -12,7 +12,7 @@ export function planConsumerQualification({revision,inventoryDigest,provider,mod
  // Exact free suffix is a prerequisite, not evidence of zero billing.
  if(costMode==='verified_free_only'&&(provider!=='openrouter'||!model.endsWith(':free')))fail('FREE_ROUTE_UNQUALIFIED');
  const baseUrl=providers[provider].base;
- const plan={profile:'sutra-v3-consumer-provider-plan/v1',revision,inventoryDigest,provider,model,endpoint:baseUrl+'/chat/completions',baseUrl,costMode,authorizationRef,stream:true,probe:{maxCalls:1,maxOutputTokens:128},task:{maxCalls:5,maxOutputTokens:512},maxCalls:6,maxRequestedOutputTokens:2688,maxRequestBytes:65536,retries:0,automaticFallback:false,disclosure:'One synthetic capability probe and one synthetic general task using public same-origin publication data. No visitor data, peer or external MCP contacts.',qualification:'Owner must separately verify terms, credential ownership, exact model availability and cost/credit constraints. No billing guarantee.'};
+ const plan={profile:'sutra-v3-consumer-provider-plan/v1',revision,inventoryDigest,provider,model,endpoint:baseUrl+'/chat/completions',baseUrl,costMode,authorizationRef,stream:true,streamUsageRequested:provider==='openrouter',probe:{maxCalls:1,maxOutputTokens:128},task:{maxCalls:5,maxOutputTokens:512},maxCalls:6,maxRequestedOutputTokens:2688,maxRequestBytes:65536,retries:0,automaticFallback:false,disclosure:'One synthetic capability probe and one synthetic general task using public same-origin publication data. No visitor data, peer or external MCP contacts.',qualification:'Owner must separately verify terms, credential ownership, exact model availability and cost/credit constraints. No billing guarantee.'};
  return {plan,planPin:sha(JSON.stringify(plan))};
 }
 export function admitConsumerPlan(preview,{pin,approveContact,approveCost}={}){
@@ -22,6 +22,7 @@ export function admitConsumerPlan(preview,{pin,approveContact,approveCost}={}){
 export function admitConsumerRequest({plan,stage,stageCalls,body,bytes}){
  const bound=stage==='probe'?plan.probe:stage==='task'?plan.task:null;
  if(!bound||!Number.isSafeInteger(stageCalls)||stageCalls<0||stageCalls>=bound.maxCalls||!Number.isSafeInteger(bytes)||bytes<1||bytes>plan.maxRequestBytes||!body||body.model!==plan.model||body.stream!==true||body.max_tokens!==bound.maxOutputTokens||!Array.isArray(body.messages)||!body.messages.length||body.messages.length>64)return false;
+ if(plan.streamUsageRequested?(body.stream_options?.include_usage!==true||Object.keys(body.stream_options).length!==1):body.stream_options!==undefined)return false;
  if(stage==='probe')return body.messages.length===1&&body.messages[0]?.role==='user'&&body.messages[0]?.content==='For this capability test, call the supplied check tool exactly once with value ready. Do not answer in prose.'&&Array.isArray(body.tools)&&body.tools.length===1&&body.tools[0]?.function?.name==='check';
  return body.messages.some(m=>m?.role==='user'&&typeof m.content==='string')&&body.messages.every(m=>m&&['system','user','assistant','tool'].includes(m.role));
 }
