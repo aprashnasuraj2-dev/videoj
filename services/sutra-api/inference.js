@@ -12,7 +12,8 @@ const HOSTED_PROFILES=Object.freeze({
  openai:Object.freeze({url:UPSTREAM,tokenField:'max_completion_tokens'}),
  gemini:Object.freeze({url:'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',tokenField:'max_tokens'}),
  groq:Object.freeze({url:'https://api.groq.com/openai/v1/chat/completions',tokenField:'max_tokens'}),
- openrouter:Object.freeze({url:'https://openrouter.ai/api/v1/chat/completions',tokenField:'max_tokens'})
+ openrouter:Object.freeze({url:'https://openrouter.ai/api/v1/chat/completions',tokenField:'max_tokens'}),
+ nvidia:Object.freeze({url:'https://integrate.api.nvidia.com/v1/chat/completions',tokenField:'max_tokens'})
 });
 const WORKERS_AI_PROVIDER='cloudflare_workers_ai';
 export async function clientKeyForRequest(request,secretValue,day=new Date().toISOString().slice(0,10)){
