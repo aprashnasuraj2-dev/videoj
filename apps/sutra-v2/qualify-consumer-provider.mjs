@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import http from 'node:http';
 import {parseUniqueJson} from '../../packages/sutra-runtime/strict-json.js';
-import {sha,planConsumerQualification,admitConsumerPlan,admitConsumerRequest,verifyConsumerObservation,SYNTHETIC_TASK} from './consumer-provider-plan.mjs';
+import {sha,planConsumerQualification,admitConsumerPlan,admitConsumerRequest,verifyConsumerObservation,verifyConsumerUsage,SYNTHETIC_TASK} from './consumer-provider-plan.mjs';
 const here=dirname(fileURLToPath(import.meta.url)),root=resolve(here,'../..'),dist=resolve(here,'dist');
 const fail=code=>{throw Object.assign(Error(code),{code});};
 const git=args=>execFileSync('git',args,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim();
@@ -31,10 +31,10 @@ async function inspect(){
  return {revision,inventoryDigest:sha(bytes),entries,manifestDigest:entries.get('agents/agent-manifest.json').sha256.slice(7),definitionDigest:entries.get('agents/consumer.network.json').sha256.slice(7)};
 }
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.wasm':'application/wasm','.txt':'text/plain','.png':'image/png','.woff2':'font/woff2'};
-async function execute(plan,planPin,build,key){
+async function execute(plan,planPin,build,key,{fixtureTransport}={}){
  const {chromium}=await import('playwright');let browser,context,server,stage='initial',probeCalls=0,taskCalls=0,refusedContacts=0,pageErrors=0;
  const abort=()=>{void context?.close().catch(()=>{});};process.once('SIGINT',abort);process.once('SIGTERM',abort);
- const report={profile:'sutra-v3-consumer-provider-observation/v1',revision:plan.revision,inventoryDigest:plan.inventoryDigest,planPin,provider:plan.provider,requestedModel:plan.model,observedAt:new Date().toISOString(),qualification:'Actual operator-run Chromium direct provider transport if executed. Not HTTPS publication, independent external peer, factual verification or billing evidence.'};
+ const report={profile:'sutra-v3-consumer-provider-observation/v1',revision:plan.revision,inventoryDigest:plan.inventoryDigest,planPin,provider:plan.provider,requestedModel:plan.model,observedAt:new Date().toISOString(),qualification:fixtureTransport?'Controlled browser harness fixture; no real provider contact.':'Actual operator-run Chromium direct provider transport if executed. Not HTTPS publication, independent external peer, factual verification or billing evidence.'};
  try{
   server=http.createServer(async(req,res)=>{try{
    if(!['GET','HEAD'].includes(req.method))fail('STATIC_METHOD');const u=new URL(req.url,'http://127.0.0.1'),name=u.pathname==='/'?'index.html':decodeURIComponent(u.pathname.slice(1)),e=build.entries.get(name);
@@ -49,10 +49,12 @@ async function execute(plan,planPin,build,key){
    try{const r=route.request(),url=r.url(),method=r.method();
     if(new URL(url).origin===origin&&['GET','HEAD'].includes(method))return route.continue();
     if(url!==plan.endpoint||r.redirectedFrom()||!['OPTIONS','POST'].includes(method)||!['probe','task'].includes(stage))throw Error();
-    if(method==='OPTIONS')return route.continue();
+    if(method==='OPTIONS')return fixtureTransport?route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization,content-type,accept','Access-Control-Allow-Methods':'POST,OPTIONS'},body:''}):route.continue();
     const h=await r.allHeaders(),raw=r.postDataBuffer(),body=r.postDataJSON(),calls=stage==='probe'?probeCalls:taskCalls;
     if(h.authorization!=='Bearer '+key||h.cookie||!raw||raw.toString('utf8').includes(key)||!admitConsumerRequest({plan,stage,stageCalls:calls,body,bytes:raw.length}))throw Error();
-    if(stage==='probe')probeCalls++;else taskCalls++;return route.continue();
+    if(stage==='probe')probeCalls++;else taskCalls++;
+    if(fixtureTransport){const response=await fixtureTransport({stage,index:calls,body});return route.fulfill({status:200,headers:{'Access-Control-Allow-Origin':origin,'Content-Type':'text/event-stream'},body:response});}
+    return route.continue();
    }catch{refusedContacts++;try{await route.abort();}catch{}}
   });
   await page.goto(origin,{waitUntil:'load'});await page.locator('input[name=mode][value=byok]').check();
@@ -66,11 +68,19 @@ async function execute(plan,planPin,build,key){
   if(refusedContacts||pageErrors||!(await page.locator('#status').textContent()).startsWith('Completed')||!(await page.locator('#answer').textContent()).trim())fail('TASK_NOT_COMPLETED');
   const download=page.waitForEvent('download');await page.locator('#export-execution').click();const saved=await download;
   try{const bytes=await readFile(await saved.path());if(bytes.length>16384||bytes.toString('utf8').includes(key))fail('RECORD_INVALID');report.execution=verifyConsumerObservation({record:parse(bytes),manifestDigest:build.manifestDigest,definitionDigest:build.definitionDigest,taskCalls});}finally{await saved.delete();}
+  const metadata=await page.locator('#account-usage').getAttribute('data-observation');if(!metadata||metadata.length>8192||metadata.includes(key))fail('USAGE_OBSERVATION');report.accountUsage=verifyConsumerUsage({observation:parseUniqueJson(metadata,{maxChars:8192,maxDepth:8}),plan,probeCalls,taskCalls});
   if(await page.locator('body').textContent().then(s=>s.includes(key)))fail('CREDENTIAL_DISPLAY');
   stage='finished';await page.locator('#disconnect-account').click();if(await page.locator('#account-select').inputValue()!=='')fail('DISCONNECT_REQUIRED');
-  return {...report,status:'passed',nativeProbePassed:true,probeCalls,taskCalls,refusedContacts,pageErrors};
+  return {...report,status:fixtureTransport?'fixture-passed':'passed',nativeProbePassed:true,probeCalls,taskCalls,refusedContacts,pageErrors};
  }catch(e){return {...report,status:'refused',stage,probeCalls,taskCalls,refusedContacts,pageErrors,code:typeof e?.code==='string'&&/^[A-Z_]{1,80}$/.test(e.code)?e.code:'CONSUMER_QUALIFICATION_REFUSED'};}
  finally{key='';process.removeListener('SIGINT',abort);process.removeListener('SIGTERM',abort);await context?.close().catch(()=>{});await browser?.close().catch(()=>{});if(server?.listening)await new Promise(r=>server.close(r));}
+}
+// Only imported by ordinary credential-free regression CI. The live CLI
+// cannot select a fixture transport, and this entry never reads env secrets.
+export async function runQualificationFixture({provider,model,fixtureTransport}={}){
+ if(typeof fixtureTransport!=='function')fail('FIXTURE_TRANSPORT_REQUIRED');
+ const build=await inspect(),p=planConsumerQualification({...build,provider,model,costMode:'approved_credits_or_cost',authorizationRef:'fixture-only'});
+ return execute(p.plan,p.planPin,build,'SYNTHETIC_QUALIFICATION_BROWSER_KEY',{fixtureTransport});
 }
 async function main(){
  const args=process.argv.slice(2),preview=args[0]==='--plan';
@@ -82,4 +92,4 @@ async function main(){
  if(typeof key!=='string'||key.length<8||key.length>4096||/[\x00-\x20\x7f]/.test(key)||model.includes(key)||authorizationRef.includes(key))fail('CREDENTIAL_REQUIRED');
  const r=await execute(plan,p.planPin,build,key);console.log(JSON.stringify(r,null,2));if(r.status!=='passed')process.exitCode=1;
 }
-main().catch(e=>{console.error(JSON.stringify({status:'refused',code:typeof e?.code==='string'&&/^[A-Z_]{1,80}$/.test(e.code)?e.code:'CONSUMER_QUALIFICATION_REFUSED'}));process.exitCode=1;});
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))main().catch(e=>{console.log(JSON.stringify({status:'refused',code:typeof e?.code==='string'&&/^[A-Z_]{1,80}$/.test(e.code)?e.code:'CONSUMER_QUALIFICATION_REFUSED'}));process.exitCode=1;});

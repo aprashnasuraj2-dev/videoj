@@ -22,11 +22,25 @@ export function admitConsumerPlan(preview,{pin,approveContact,approveCost}={}){
 export function admitConsumerRequest({plan,stage,stageCalls,body,bytes}){
  const bound=stage==='probe'?plan.probe:stage==='task'?plan.task:null;
  if(!bound||!Number.isSafeInteger(stageCalls)||stageCalls<0||stageCalls>=bound.maxCalls||!Number.isSafeInteger(bytes)||bytes<1||bytes>plan.maxRequestBytes||!body||body.model!==plan.model||body.stream!==true||body.max_tokens!==bound.maxOutputTokens||!Array.isArray(body.messages)||!body.messages.length||body.messages.length>64)return false;
+ if(Object.keys(body).some(k=>!['model','messages','stream','max_tokens','tools','tool_choice','stream_options'].includes(k)))return false;
+ const offered=body.tools??[];
+ if(!Array.isArray(offered)||offered.length>3||offered.some(t=>t?.type!=='function'||typeof t.function?.name!=='string')||new Set(offered.map(t=>t.function.name)).size!==offered.length||offered.length&&body.tool_choice!=='auto'||!offered.length&&body.tool_choice!==undefined)return false;
  if(plan.streamUsageRequested?(body.stream_options?.include_usage!==true||Object.keys(body.stream_options).length!==1):body.stream_options!==undefined)return false;
  if(stage==='probe')return body.messages.length===1&&body.messages[0]?.role==='user'&&body.messages[0]?.content==='For this capability test, call the supplied check tool exactly once with value ready. Do not answer in prose.'&&Array.isArray(body.tools)&&body.tools.length===1&&body.tools[0]?.function?.name==='check';
- return body.messages.some(m=>m?.role==='user'&&typeof m.content==='string')&&body.messages.every(m=>m&&['system','user','assistant','tool'].includes(m.role));
+ return offered.every(t=>['analyst','critic','website_read_workspace'].includes(t.function.name))&&body.messages.some(m=>m?.role==='user'&&typeof m.content==='string')&&body.messages.every(m=>m&&['system','user','assistant','tool'].includes(m.role))&&(stageCalls!==0||body.messages.some(m=>m?.role==='user'&&m.content===SYNTHETIC_TASK));
 }
 export function verifyConsumerObservation({record,manifestDigest,definitionDigest,taskCalls}){
  if(record?.profile!=='sutra-execution-record/v1'||record.authority!=='browser-observed-metadata-only'||record.mode!=='byok'||record.publication?.network!=='consumer'||record.publication?.front!=='planner'||record.publication.digests?.manifest!==manifestDigest||record.publication.digests?.definition!==definitionDigest||record.publicWorkspaceRead!==true||record.publicMcpRead!==null||record.exactLocalDecisionRead!==false||!Array.isArray(record.completedSpecialists)||record.completedSpecialists.length!==0||!Number.isSafeInteger(taskCalls)||taskCalls<3||taskCalls>5||record.counts?.logicalModelCalls!==taskCalls||!Number.isSafeInteger(record.counts?.agentInvocations)||record.counts.agentInvocations<2||record.counts.agentInvocations>3||!Number.isSafeInteger(record.counts?.observedToolInvocations)||record.counts.observedToolInvocations<2||record.counts.observedToolInvocations>6)fail('OBSERVATION_REQUIRED');
  return {agentInvocations:record.counts.agentInvocations,logicalModelCalls:taskCalls,observedToolInvocations:record.counts.observedToolInvocations,publicWorkspaceRead:true,publication:{network:'consumer',manifestDigest,definitionDigest}};
+}
+
+// Qualification metadata is copied from the already-rendered local account
+// ledger. Missing usage remains missing, and no counter represents billing.
+export function verifyConsumerUsage({observation,plan,probeCalls,taskCalls}){
+ const o=observation,u=o?.usage;
+ if(o?.profile!=='sutra-account-observation/v1'||o.provider!==plan.provider||o.model!==plan.model||o.toolEvidence!=='passed'||o.reportedModel!==null&&(typeof o.reportedModel!=='string'||!/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$/.test(o.reportedModel)))fail('USAGE_OBSERVATION');
+ const calls=probeCalls+taskCalls;
+ const fields=['reservations','dispatched','active','completed','notDispatched','unknownOutcome','reportedCalls','missingUsage','promptTokens','completionTokens','totalTokens','outputCeilingExceeded','reservedOutputTokens'];
+ if(!u||u.authority!=='provider-reported-partial-not-billing'||fields.some(k=>!Number.isSafeInteger(u[k])||u[k]<0||u[k]>6000000)||u.reservations!==calls||u.dispatched!==calls||u.completed!==calls||u.active||u.notDispatched||u.unknownOutcome||u.reportedCalls+u.missingUsage!==calls||u.promptTokens+u.completionTokens!==u.totalTokens||u.reservedOutputTokens!==probeCalls*plan.probe.maxOutputTokens+taskCalls*plan.task.maxOutputTokens||u.outputCeilingExceeded)fail('USAGE_OBSERVATION');
+ return {authority:u.authority,requestedModel:plan.model,reportedModel:o.reportedModel,completedCalls:calls,usageComplete:u.reportedCalls===calls,reportedCalls:u.reportedCalls,missingUsage:u.missingUsage,promptTokens:u.promptTokens,completionTokens:u.completionTokens,totalTokens:u.totalTokens,reservedOutputTokens:u.reservedOutputTokens};
 }

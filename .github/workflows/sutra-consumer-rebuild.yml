@@ -62,6 +62,8 @@ jobs:
         run: node apps/sutra-v2/test/native-claude-browser.mjs
       - name: Two independently selected specialist networks
         run: node apps/sutra-v2/test/two-peer-browser.mjs
+      - name: Credential-free owner qualification harness browser
+        run: node apps/sutra-v2/test/qualification-harness-browser.mjs
       - name: Portable developer studio browser export
         run: node apps/sutra-v2/test/studio-browser.mjs
       - name: Consumer automated accessibility and reflow
