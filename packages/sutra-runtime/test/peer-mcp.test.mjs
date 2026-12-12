@@ -13,8 +13,8 @@ const declared=['find_open_calls','plan_deadlines'];
 
 function toolRows(){
  return [
-  {name:'find_open_calls',description:'Read open calls from the public board.',inputSchema:findSchema,annotations:{readOnlyHint:true,destructiveHint:false}},
-  {name:'plan_deadlines',description:'Read back-planned dates for selected public calls.',inputSchema:planSchema,annotations:{readOnlyHint:true,destructiveHint:false}},
+  {name:'find_open_calls',description:'Read open calls from the public board.',inputSchema:findSchema,annotations:{readOnlyHint:true,openWorldHint:false}},
+  {name:'plan_deadlines',description:'Read back-planned dates for selected public calls.',inputSchema:planSchema,annotations:{readOnlyHint:true,openWorldHint:false}},
   {name:'write_shortlist',description:'Write private state.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:true}}
  ];
 }
@@ -24,7 +24,7 @@ function rpcTransport(log,{mutate=()=>{}}={}){
   assert.equal(opts.headers.Authorization,undefined);assert.equal(opts.headers['MCP-Protocol-Version'],'2026-07-28');
   const body=JSON.parse(opts.body);log.push({url,opts,body});
   let result;
-  if(body.method==='tools/list')result={tools:toolRows()};
+  if(body.method==='tools/list')result={tools:toolRows(),nextCursor:null};
   else if(body.method==='tools/call'){
    assert.ok(declared.includes(body.params.name));assert.equal(opts.headers['Mcp-Name'],body.params.name);
    result={content:[{type:'text',text:body.params.name==='find_open_calls'?'Open Agentic Web Challenge closes January 11, 2027.':'Start drafting seven days before submit-by.'}]};
