@@ -3,14 +3,15 @@ on:
   push:
     branches: [ops/sutra-nvidia-final-bundle]
 permissions:
-  contents: read
+  contents: write
 jobs:
   bundle:
+    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
-        with: {persist-credentials: false}
+        with: {persist-credentials: true}
       - uses: actions/setup-node@v4
         with: {node-version: 24}
       - name: Produce exact reviewed private Worker bundle
@@ -21,6 +22,17 @@ jobs:
           npx --yes wrangler@4.166.0 deploy --dry-run --config services/sutra-api/wrangler.private.jsonc --outdir "$RUNNER_TEMP/sutra-private-worker"
           sha256sum "$RUNNER_TEMP/sutra-private-worker"/* | sort || true
           find "$RUNNER_TEMP/sutra-private-worker" -maxdepth 2 -type f -printf '%P %s bytes\n' | sort
+      - name: Publish temporary exact bundle transport on ops branch
+        run: |
+          set -euo pipefail
+          mkdir -p deploy/tmp
+          gzip -n -9 -c "$RUNNER_TEMP/sutra-private-worker/worker.js" | base64 -w0 > deploy/tmp/sutra-nvidia-final-worker.js.gz.b64
+          printf '\n' >> deploy/tmp/sutra-nvidia-final-worker.js.gz.b64
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add deploy/tmp/sutra-nvidia-final-worker.js.gz.b64
+          git commit -m "artifact(sutra): temporary exact private Worker transport [skip ci]"
+          git push origin HEAD:ops/sutra-nvidia-final-bundle
       - uses: actions/upload-artifact@v4
         with:
           name: sutra-nvidia-final-private-worker-bundle
