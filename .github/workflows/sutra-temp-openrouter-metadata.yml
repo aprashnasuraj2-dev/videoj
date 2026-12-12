@@ -1,0 +1,78 @@
+name: SUTRA temporary OpenRouter free-route metadata
+on:
+  push:
+    branches: [feat/sutra-competition-readiness]
+permissions:
+  contents: read
+jobs:
+  metadata:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    environment: sutra-live-research
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Inspect OpenRouter key and account-filtered catalog only
+        env:
+          OPENROUTER_KEY: ${{ secrets.SUTRA_HOSTED_OPENROUTER || secrets.OPENROUTER_API_KEY || secrets.OPENROUTER_KEY || secrets.OPENROUTER_API || secrets.OPEN_ROUTER_API_KEY || secrets.OPEN_ROUTER || secrets.OPENROUTER }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/sutra-openrouter"
+          node --input-type=module <<'JS' > "$RUNNER_TEMP/sutra-openrouter/report.json"
+          import {discoverProviderCatalog} from './packages/sutra-inference/provider-catalog.js';
+          const key=process.env.OPENROUTER_KEY;
+          const fail=(code)=>{console.log(JSON.stringify({profile:'sutra-openrouter-free-metadata/v1',status:'refused',code,inferenceRequests:0},null,2));process.exitCode=1;};
+          if(!key||key.length<8){fail('OPENROUTER_KEY_NOT_CONFIGURED');}
+          else {
+            let keyMeta=null,keyStatus='unavailable';
+            try{
+              const r=await fetch('https://openrouter.ai/api/v1/key',{headers:{Authorization:'Bearer '+key,Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(8000)});
+              keyStatus=r.status===200?'accepted':r.status===401||r.status===403?'rejected':'unavailable';
+              if(r.status===200){
+                const p=await r.json(),d=p?.data??p??{};
+                keyMeta={
+                  is_free_tier:typeof d.is_free_tier==='boolean'?d.is_free_tier:null,
+                  limit:Number.isFinite(d.limit)?d.limit:null,
+                  limit_remaining:Number.isFinite(d.limit_remaining)?d.limit_remaining:null,
+                  usage:Number.isFinite(d.usage)?d.usage:null,
+                  usage_daily:Number.isFinite(d.usage_daily)?d.usage_daily:null,
+                  usage_weekly:Number.isFinite(d.usage_weekly)?d.usage_weekly:null,
+                  usage_monthly:Number.isFinite(d.usage_monthly)?d.usage_monthly:null
+                };
+              } else await r.body?.cancel().catch(()=>{});
+            }catch{}
+            if(keyStatus==='rejected')fail('AUTHENTICATION');
+            else {
+              try{
+                const catalog=await discoverProviderCatalog({provider:'openrouter',apiKey:key,approved:true,scope:'account',maxPages:10});
+                const freeTools=catalog.models.filter(m=>m.id.endsWith(':free')&&m.toolsHint==='listed'&&m.priceHint==='zero'&&!m.duplicate).map(m=>({id:m.id,context_length:m.context_length,outputLimit:m.outputLimit,chatHint:m.chatHint,toolsHint:m.toolsHint,priceHint:m.priceHint})).slice(0,50);
+                console.log(JSON.stringify({
+                  profile:'sutra-openrouter-free-metadata/v1',
+                  status:'metadata-observed',
+                  observedAt:catalog.observedAt,
+                  keyStatus,
+                  keyMeta,
+                  catalogScope:catalog.scope,
+                  catalogComplete:catalog.complete,
+                  totalEntries:catalog.totalEntries,
+                  pages:catalog.pages,
+                  exactFreeToolModels:freeTools,
+                  exactFreeToolModelCount:freeTools.length,
+                  inferenceRequests:0
+                },null,2));
+              }catch(e){fail(typeof e?.code==='string'?e.code:'CATALOG_REFUSED');}
+            }
+          }
+          JS
+          cat "$RUNNER_TEMP/sutra-openrouter/report.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sutra-openrouter-free-metadata
+          path: ${{ runner.temp }}/sutra-openrouter/report.json
+          if-no-files-found: warn
+          retention-days: 1
