@@ -1,17 +1,14 @@
 // New consumer orchestration: no legacy frontend dependency.
 import {loadLocalNetwork,runNetwork} from '../../../../packages/sutra-runtime/index.js';
-import {readBoundedResponse,isFullJson} from '../../../../packages/sutra-runtime/bounded-response.js';
-import {parseUniqueJson} from '../../../../packages/sutra-runtime/strict-json.js';
 import {createProviderAdapter} from '../../../../packages/sutra-inference/client.js';
 import {createBrowserByokAdapter} from '../../../../packages/sutra-inference/browser-byok.js';
 import {createDecisionSiteTools} from './decision-tools.mjs';
-import {admitPublicStatus} from './public-status.mjs';
+import {admitPublicStatus,readPublicStatus} from './public-status.mjs';
 import {linkPeer,peerInvocation,peerSelections,admitComposedPeer} from './peer.mjs';
 import {bindWorkspaceTool,createWorkspaceTools} from './workspace-tools.mjs';
 import {bindMcp,createMcpSession} from './mcp.mjs';
 import {loadComposedStarter} from './studio.mjs';
-async function publicAdapter(origin,signal){const {bytes}=await readBoundedResponse({url:origin+'/api/status',signal,maxBytes:8192,init:{method:'GET',headers:{Accept:'application/json'}},inspect:r=>{if(!isFullJson(r))throw Error('PUBLIC_ROUTE_UNAVAILABLE');return true;}});
- const r=parseUniqueJson(new TextDecoder('utf-8',{fatal:true}).decode(bytes),{maxChars:8192,maxDepth:16});
+async function publicAdapter(origin,signal){const r=await readPublicStatus({origin,signal});
  if(!admitPublicStatus(r,Date.now()))throw Error('PUBLIC_ROUTE_UNAVAILABLE');
  const adapter=createProviderAdapter({origin,model:r.model,fetchImpl:(url,init)=>{if(url!==origin+'/api/v1/chat/completions')throw Error('ROUTE_MISMATCH');if(!admitPublicStatus(r,Date.now()))throw Error('PUBLIC_ROUTE_UNAVAILABLE');return fetch(url,{...init,headers:{...init.headers,'X-Sutra-Inference-Contract':r.inferenceContractId,'X-Sutra-Public-Free':'v1'}});}});
  return {...adapter,providerLabel:r.provider};

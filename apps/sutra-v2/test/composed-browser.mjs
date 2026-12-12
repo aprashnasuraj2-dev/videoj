@@ -41,7 +41,8 @@ try{
  const submit=async()=>{turn=0;await page.locator('#submit').click();};
  const approve=async()=>{await page.locator('#contact-approval').waitFor({state:'visible'});assert.match(await page.locator('#approval-details').textContent(),/Local unpublished.*Exact graph SHA-256/s);await page.locator('#approval-allow').click();};
  const complete=async()=>status('Completed · selected local team participated; model output is unverified.');
- await page.goto(origin);await page.locator('#studio-panel summary').click();
+ await page.route(origin+'/api/status',route=>{assert.equal(route.request().method(),'GET');assert.equal(route.request().postData(),null);return route.fulfill({json:{inference:'disabled'}});},{times:1});
+ await page.goto(origin);await page.waitForFunction(()=>document.getElementById('public-availability').textContent.includes('disabled on this deployment'));await page.locator('#studio-panel summary').click();
  await page.locator('#studio-name').fill('reading_team');await page.locator('#studio-scope').fill('Plan a community reading club.');await page.locator('#studio-specialist-brief').fill('Prefer accessible activities');await page.locator('#studio-critic').uncheck();
  await page.locator('#studio-form button[type=submit]').click();await page.waitForFunction(()=>document.getElementById('studio-status').textContent.startsWith('Validated locally.'));
  assert.match(await page.locator('#studio-run-status').textContent(),/Default published/);
