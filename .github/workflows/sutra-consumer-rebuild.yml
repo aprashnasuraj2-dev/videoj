@@ -86,9 +86,13 @@ jobs:
         run: node --test packages/sutra-runtime/test/*.test.mjs packages/sutra-inference/test/*.test.mjs packages/sutra-consent/test/*.test.mjs packages/sutra-actions/test/*.test.mjs
       - name: Inventory remaining retired frontend source references
         run: node apps/sutra-v2/test/legacy-source-inventory.mjs
+      - name: Resolve exact tracked legacy source references
+        run: node apps/sutra-v2/test/legacy-exact-references.mjs
       - name: Preserve migration source inventory
         uses: actions/upload-artifact@v4
         with:
           name: sutra-v3-legacy-source-inventory
-          path: apps/sutra-v2/test-output/legacy-source-inventory.json
+          path: |
+            apps/sutra-v2/test-output/legacy-source-inventory.json
+            apps/sutra-v2/test-output/legacy-exact-references.json
           if-no-files-found: error
