@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {admitPublicFree,freeCredentialBinding} from '../free-admission.js';
-import {inferenceBackend,configuredModels,handleInference,inferenceContractId} from '../inference.js';
+import {inferenceBackend,configuredModels,handleInference,inferenceContractId,resolveHostedCredential} from '../inference.js';
 const env={SUTRA_PUBLIC_FREE_ONLY:'true',SUTRA_ENABLE_INFERENCE:'true',SUTRA_INFERENCE_BACKEND:'hosted',SUTRA_HOSTED_PROVIDER:'groq',SUTRA_MODELS:'fixture-model',SUTRA_PROVIDER_KEY:'SYNTHETIC_FIXTURE_KEY',SUTRA_CLIENT_HASH_SECRET:'x'.repeat(32),SUTRA_ALLOWED_ORIGIN:'https://sutra.test',SUTRA_MAX_OUTPUT_TOKENS:'512',SUTRA_MAX_DAILY_CALLS:'10',SUTRA_MAX_CLIENT_CALLS:'8',SUTRA_MAX_CONCURRENT:'1',SUTRA_QUOTA:{}};
 async function fixture(now=Date.now()){
  const p={profile:'sutra-public-free/v1',provider:'groq',model:'fixture-model',credentialBinding:await freeCredentialBinding(env,inferenceBackend(env),'fixture-model'),operatorApproved:true,entitlement:'operator-verified-free-tier',pricing:'zero-input-output-and-tool-fees',spendCap:'provider-enforced-zero',capabilities:['chat','tools','sse','usage'],checkedAt:now-100,expiresAt:now+60000,remainingCalls:10,maxConcurrent:1,evidenceDigest:'a'.repeat(64)};
@@ -164,4 +164,32 @@ test('NVIDIA free endpoint evidence survives hourly and UTC rollover but is boun
  assert.equal(await admit({...config,SUTRA_FREE_ADMISSION:JSON.stringify({...record,expiresAt:checkedAt+31*86400000+1})},checkedAt+1),null);
  const a={...config,SUTRA_FREE_ADMISSION:JSON.stringify(record)},b={...a,SUTRA_PROVIDER_KEY:'ROTATED_NVIDIA_FIXTURE_KEY'};
  assert.notEqual(await inferenceContractId(a),await inferenceContractId(b));
+});
+
+
+test('sealed NVIDIA credential decrypts only in Worker memory and overrides retained rollback provider key',async()=>{
+ const algorithm={name:'RSA-OAEP',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'};
+ const pair=await crypto.subtle.generateKey(algorithm,false,['encrypt','decrypt']);
+ const credential='nvapi-'+ 'A'.repeat(48);
+ const encrypted=new Uint8Array(await crypto.subtle.encrypt({name:'RSA-OAEP'},pair.publicKey,new TextEncoder().encode(credential)));
+ const ciphertext=Buffer.from(encrypted).toString('base64'),model='nvidia/nemotron-3.5-lightning-30b-a3b',now=Date.now();
+ const base={...env,SUTRA_HOSTED_PROVIDER:'nvidia',SUTRA_MODELS:model,SUTRA_PROVIDER_KEY:'LEGACY_GEMINI_ROLLBACK_KEY',
+  SUTRA_NVIDIA_KEY_CIPHERTEXT:ciphertext,SUTRA_NVIDIA_DECRYPT_KEY:pair.privateKey,SUTRA_MAX_DAILY_CALLS:'1',SUTRA_MAX_CLIENT_CALLS:'1',SUTRA_MAX_OUTPUT_TOKENS:'64'};
+ const backend=inferenceBackend(base);assert.equal(backend.provider,'nvidia');assert.equal(Object.hasOwn(backend,'credential'),false);
+ assert.equal(await resolveHostedCredential(backend),credential);
+ const record={profile:'sutra-public-free/v1',provider:'nvidia',model,credentialBinding:'0'.repeat(64),operatorApproved:true,
+  entitlement:'nvidia-build-free-endpoint',pricing:'free-hosted-prototype-endpoint',spendCap:'provider-free-endpoint-no-paid-fallback',
+  capabilities:['chat','tools','sse','usage'],checkedAt:now-100,expiresAt:now+60000,remainingCalls:1,maxConcurrent:1,evidenceDigest:'1'.repeat(64)};
+ const e={...base,SUTRA_FREE_ADMISSION:JSON.stringify(record),SUTRA_QUOTA:{idFromName:x=>x,get:()=>({fetch:async url=>new URL(url).pathname==='/release'?Response.json({released:true}):Response.json({allowed:true,lease:'00000000-0000-4000-8000-000000000992'})})}};
+ const pin=await inferenceContractId(e),usage={prompt_tokens:1,completion_tokens:1,total_tokens:2};let contacts=0;
+ const request=new Request('https://sutra.test/api/v1/chat/completions',{method:'POST',headers:{Origin:'https://sutra.test','Content-Type':'application/json','X-Sutra-Public-Free':'v1','X-Sutra-Inference-Contract':pin},body:JSON.stringify({model,stream:true,messages:[{role:'user',content:'synthetic'}],tools:[]})});
+ const response=await handleInference(request,e,{fetchImpl:async(url,opts)=>{
+  contacts++;assert.equal(opts.headers.Authorization,'Bearer '+credential);assert.doesNotMatch(opts.headers.Authorization,/LEGACY_GEMINI/);
+  return new Response('data: '+JSON.stringify({choices:[{index:0,delta:{content:'ok'},finish_reason:null}]})+'\n\n'+'data: '+JSON.stringify({choices:[{index:0,delta:{},finish_reason:'stop'}],usage})+'\n\n'+'data: [DONE]\n\n',{headers:{'Content-Type':'text/event-stream'}});
+ }});
+ assert.equal(response.status,200);assert.match(await response.text(),/\[DONE\]/);assert.equal(contacts,1);
+ const wrong=await crypto.subtle.generateKey(algorithm,false,['encrypt','decrypt']);
+ const broken=inferenceBackend({...base,SUTRA_NVIDIA_DECRYPT_KEY:wrong.privateKey});
+ await assert.rejects(resolveHostedCredential(broken),/SEALED_CREDENTIAL/);
+ await assert.rejects(inferenceContractId({...e,SUTRA_NVIDIA_DECRYPT_KEY:wrong.privateKey}),/SEALED_CREDENTIAL/);
 });
