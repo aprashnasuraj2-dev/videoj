@@ -9,7 +9,7 @@ import {inventory as scanInventory} from './build.mjs';
 import {inventory} from './core-kit-verify.mjs';
 import {verify} from './workspace-kit-verify.mjs';
 const here=dirname(fileURLToPath(import.meta.url)),repo=resolve(here,'../..');
-const sourceNames=['index.mjs','studio.mjs','task-brief.mjs','living-outcome.mjs','execution-record.mjs','package.json','README.md'];
+const sourceNames=['index.mjs','studio.mjs','task-brief.mjs','living-outcome.mjs','computational-outcome.mjs','collaboration.mjs','execution-record.mjs','package.json','README.md'];
 const git=(...args)=>execFileSync('git',args,{cwd:repo,encoding:'utf8'});
 export async function buildWorkspaceKit(destination){
  const out=resolve(await realpath(dirname(resolve(destination))),relative(dirname(resolve(destination)),resolve(destination)));

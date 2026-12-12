@@ -34,3 +34,7 @@ summary{display:list-item;align-content:center}
 .demo-discovery{margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid var(--line)}.demo-discovery h3{font-size:clamp(1.2rem,3vw,1.8rem);margin:.45rem 0}.demo-discovery h4{margin:0 0 .45rem;color:var(--muted);font-size:.85rem}.demo-discovery p{overflow-wrap:anywhere}.demo-discovery #discovery-aggregate{color:#a5dbb9}.demo-discovery #discovery-adjusted{color:#ffbb9c}.demo-discovery #discovery-evidence{font-size:.8rem}.demo-discovery details ul{overflow-wrap:anywhere;font-size:.85rem}.demo-discovery button{white-space:normal;text-align:left}
 
 .guided-demo>.demo-discovery{margin-top:0;padding-top:0;border-top:0}.demo-divider{border-top:1px solid var(--line);margin:1.5rem 0}.guided-demo #discovery-run{font-size:1rem;padding:.85rem 1.1rem}.guided-demo #discovery-review{border-left:3px solid var(--accent);padding-left:.85rem;line-height:1.55}
+
+.living-plan{margin:0 auto 1.5rem;max-width:1050px}.living-plan .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:.5rem 1rem;margin-top:1rem}.living-plan .fields label{min-width:0;font-size:.85rem}.living-plan .demo-outcomes{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}.living-plan details{margin:1rem 0}.living-plan li{overflow-wrap:anywhere;margin:.35rem 0}.living-plan .demo-buttons label{max-width:100%;min-width:0;font-size:.85rem}.living-plan input[type=file]{max-width:100%}
+
+.intro-actions{justify-content:center}

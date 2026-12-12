@@ -318,6 +318,6 @@ test('dated pivot CI evidence requires exact-mapped verification and does not wa
 
 
 test('shared V3 workspace SDK files require consumer, detached-kit and ingress qualification without waiving unknown files',()=>{
- const files=["packages/sutra-workspace/index.mjs","packages/sutra-workspace/studio.mjs","packages/sutra-workspace/task-brief.mjs","packages/sutra-workspace/living-outcome.mjs","packages/sutra-workspace/execution-record.mjs","packages/sutra-workspace/package.json"];
+ const files=["packages/sutra-workspace/index.mjs","packages/sutra-workspace/studio.mjs","packages/sutra-workspace/task-brief.mjs","packages/sutra-workspace/living-outcome.mjs","packages/sutra-workspace/computational-outcome.mjs","packages/sutra-workspace/collaboration.mjs","packages/sutra-workspace/execution-record.mjs","packages/sutra-workspace/package.json"];
  const r=classifyChangedFiles(files,map);assert.deepEqual(r.unmapped,[]);assert.ok(r.affectedSuites.includes('v3-workspace-sdk'));for(const workflow of ['SUTRA consumer rebuild qualification','Validate SUTRA Open Kit candidate','Validate SUTRA Cloudflare ingress'])assert.ok(r.requiredWorkflows.includes(workflow));assert.ok(r.invalidatedMetrics.includes('publication_inventory'));const unknown='packages/sutra-workspace/unreviewed-extension.mjs';assert.deepEqual(classifyChangedFiles([unknown],map).unmapped,[unknown]);
 });

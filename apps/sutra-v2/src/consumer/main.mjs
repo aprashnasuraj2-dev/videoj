@@ -1,4 +1,6 @@
 import './style.css';
+import {mountComputationalOutcome} from './computational-outcome.mjs';
+import {proposeCollaboration} from '../../../../packages/sutra-workspace/collaboration.mjs';
 import {mountGuidedDemo} from './guided-demo.mjs';
 import {mountDiscoveryDemo} from './discovery-demo.mjs';
 import {arithmetic,display} from './local.mjs';
@@ -53,10 +55,19 @@ $('modes').addEventListener('change',syncMode);syncMode();
 const approvals=mountApprovalDialog();
 mountGuidedDemo();
 mountDiscoveryDemo();
+mountComputationalOutcome({onBusy:()=>!!active,onReview:text=>{clearReview();composerBrief=null;$('question').value=text.slice(0,1000);$('question').focus();status('Review prepared. Choose an available authorized AI route and submit when ready. Nothing sent.');}});
 const connections=mountConnections({onBusy:()=>!!active,requestApproval:approvals.request,onConnected:()=>{document.querySelector('input[name=mode][value=byok]').checked=true;syncMode();}});
 void connections.finish();
 const peerSelector=mountPeerSelector({onBusy:()=>!!active,decide:approvals.decide});
 const mcpSelector=mountMcpSelector({decide:approvals.decide});
+let proposedCollaboration=null;
+const proposalStatus=$('collaboration-proposal'),applyProposal=$('apply-collaboration');
+function proposeCurrent(){const q=$('question').value.trim();return {q,plan:proposeCollaboration(q,peerSelector.reviewed())};}
+function clearProposal(){proposedCollaboration=null;applyProposal.disabled=true;proposalStatus.textContent='';}
+$('question').addEventListener('input',clearProposal);
+$('modes').addEventListener('change',clearProposal);
+$('propose-collaboration').addEventListener('click',()=>{if(active)return;clearProposal();if(mode()==='local'){proposalStatus.textContent='Model-independent mode: no AI team required. Use local computation or select an authorized AI route.';return;}try{const p=proposeCurrent();proposedCollaboration=p;proposalStatus.textContent='Published default: planner → analyst + critic. '+(p.plan.external.length?p.plan.external.map(x=>x.name+' @ '+x.origin+' (matched '+x.matched.join(', ')+')').join('; '):'No relevant previously inspected external network matched. Inspect a published capability if needed.')+' Local metadata suggestion only; no contact or inference. Existing custom network, source and route settings are not changed.';applyProposal.disabled=!p.plan.external.length;}catch{proposalStatus.textContent='Enter your objective first.';}});
+applyProposal.addEventListener('click',()=>{if(active||!proposedCollaboration||mode()==='local')return;try{const next=proposeCurrent();if(JSON.stringify(next)!==JSON.stringify(proposedCollaboration))throw Error('STALE');if(studio.forRun()||pendingReview||$('workspace-tool').checked||mcpSelector.forRun())throw Error('CUSTOM');peerSelector.applyRecommendation(next.plan.external);$('show-peer-contributions').checked=true;applyProposal.disabled=true;proposalStatus.textContent+=' Proposed external specialists selected for next task. Run still requires existing contact approvals.';}catch{clearProposal();proposalStatus.textContent='Proposal changed or conflicts with advanced settings. Restore the default network or refresh the proposal; nothing was linked.';}});
 const studio=mountStudio({onBusy:()=>!!active});
 const outcome=mountLivingOutcome({onBusy:()=>!!active,getCompleted:()=>completedTask,onUse:(text,brief)=>{clearReview();composerBrief=brief;$('question').value=text;$('question').focus();status('Saved question copied for a new task. Nothing submitted.');},onEditBrief:brief=>{taskBrief.editFromOutcome(brief);$('task-brief-panel').open=true;$('brief-goal').focus();}});
 const taskBrief=mountTaskBrief({onBusy:()=>!!active,onUse:(text,brief)=>{clearReview();composerBrief=brief;$('question').value=text;$('question').focus();status('Task brief copied to the composer. Nothing submitted.');},onRetain:brief=>{outcome.prepareLocal(brief);$('living-outcome').open=true;$('outcome-notes').focus();}});

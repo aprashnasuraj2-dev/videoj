@@ -430,6 +430,8 @@
         "packages/sutra-workspace/studio.mjs",
         "packages/sutra-workspace/task-brief.mjs",
         "packages/sutra-workspace/living-outcome.mjs",
+        "packages/sutra-workspace/computational-outcome.mjs",
+        "packages/sutra-workspace/collaboration.mjs",
         "packages/sutra-workspace/execution-record.mjs",
         "packages/sutra-workspace/package.json"
       ],
