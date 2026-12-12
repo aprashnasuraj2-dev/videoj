@@ -1,0 +1,60 @@
+name: SUTRA one-use Otari qualification
+on:
+  push:
+    branches: [ops/sutra-otari-qualify]
+permissions:
+  contents: read
+jobs:
+  metadata:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    environment: sutra-live-research
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: Inspect issued Otari key without inference
+        env:
+          OTARI_GLOBAL: ${{ secrets.SUTRA_HOSTED_OTARI || secrets.OTARI_API_KEY || secrets.OTARI }}
+          OTARI_EU: ${{ secrets.SUTRA_HOSTED_OTARI_EU || secrets.OTARI_EU_API_KEY }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          const candidates=[
+            {region:'global',base:'https://api.otari.ai/api/v1',key:process.env.OTARI_GLOBAL},
+            {region:'eu',base:'https://eu.api.otari.ai/api/v1',key:process.env.OTARI_EU}
+          ];
+          const report={profile:'sutra-otari-metadata/v1',inferenceRequests:0,candidates:[]};
+          for(const c of candidates){
+            if(!c.key||c.key.length<8){report.candidates.push({region:c.region,status:'not-configured'});continue;}
+            const headers={Authorization:'Bearer '+c.key,Accept:'application/json'};
+            const row={region:c.region,status:'unknown'};
+            try{
+              const models=await fetch(c.base+'/models',{headers,redirect:'error',signal:AbortSignal.timeout(8000)});
+              row.modelsStatus=models.status;
+              if(models.status===200){
+                const p=await models.json(),data=Array.isArray(p?.data)?p.data:Array.isArray(p)?p:[];
+                row.models=data.map(x=>x?.id).filter(x=>typeof x==='string').slice(0,50);
+                row.hasRecommended=row.models.includes('alibaba/qwen3.8-flash');
+                row.status='accepted';
+              }else{await models.body?.cancel().catch(()=>{});row.status=[401,403].includes(models.status)?'rejected':'unavailable';}
+            }catch{row.status='unavailable';}
+            if(row.status==='accepted'){
+              for(const [name,path] of [['orgUsage','/organizations/me/usage/summary?dimensions=none'],['usage','/usage/summary?dimensions=none']]){
+                try{
+                  const res=await fetch(c.base+path,{headers,redirect:'error',signal:AbortSignal.timeout(8000)});
+                  row[name+'Status']=res.status;
+                  if(res.status===200){
+                    const p=await res.json();
+                    const safe={};
+                    for(const k of ['cost_usd','total_cost_usd','requests','request_count','prompt_tokens','completion_tokens','total_tokens','budget_remaining','remaining_budget'])if(p?.[k]!==undefined)safe[k]=p[k];
+                    row[name]=safe;
+                  }else await res.body?.cancel().catch(()=>{});
+                }catch{row[name+'Status']='unavailable';}
+              }
+            }
+            report.candidates.push(row);
+          }
+          console.log(JSON.stringify(report,null,2));
+          JS
