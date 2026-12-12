@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {inspectPeer,linkPeer,peerInvocation,discoverPeerDirectory,peerSelections,describeInspectedPeer} from './peer.mjs';
+import {inspectPeer,linkPeer,peerInvocation,discoverPeerDirectory,peerSelections,describeInspectedPeer,admitComposedPeer} from './peer.mjs';
 import {runNetwork} from '../../../../packages/sutra-runtime/index.js';
 const root='https://example.test/agents/',url=root+'specialist';
 const graph=JSON.parse(await readFile(new URL('../../public/agents/consumer.network.json',import.meta.url),'utf8'));
@@ -61,3 +61,4 @@ test('review preserves true leaf label without hiding other tool declarations',a
  assert.match(describeInspectedPeer(p),/specialist · leaf/);
  const other={...p,agents:[{...p.agents[0],otherDeclarations:1}]};assert.match(describeInspectedPeer(other),/Other tool declarations: 1/);assert.doesNotMatch(describeInspectedPeer(other),/specialist · leaf/);
 });
+test('composed peer profile permits only a single inspected leaf',async()=>{const f=fixture(),a=await inspectPeer({url,fetchImpl:f.fetchImpl,decide:()=> 'allow'});assert.equal(admitComposedPeer([a]),a);for(const rows of [[a,{...a,peerUrl:a.peerUrl+'2'}],[{...a,agents:[{...a.agents[0],otherDeclarations:1}]}],[{...a,agents:[{...a.agents[0],delegates:['nested']}]}]])assert.throws(()=>admitComposedPeer(rows),/STUDIO_PEER_PROFILE/);});

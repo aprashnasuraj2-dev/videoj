@@ -10,12 +10,14 @@ const root=fileURLToPath(new URL('../',import.meta.url)),origin='http://127.0.0.
 const server=await preview({root,configFile:root+'vite.config.mjs',preview:{host:'127.0.0.1',port:4180,strictPort:true}});let browser;
 try{
  browser=await chromium.launch({headless:true});const page=await browser.newPage({viewport:{width:390,height:844}});page.setDefaultTimeout(12000);
- const errors=[],unexpected=[],publicationReads=[],key='SYNTHETIC_COMPOSED_KEY';let calls=0,turn=0,omit=false,expectedCritic=false,held=null;
+ const errors=[],unexpected=[],publicationReads=[],key='SYNTHETIC_COMPOSED_KEY';let calls=0,turn=0,omit=false,expectedCritic=false,held=null,hybrid=false,peerReads=0;
+ const peerOrigin='https://club-peer.example',peerName='club_adviser';const baseGraph=JSON.parse(await readFile(new URL('../public/agents/consumer.network.json',import.meta.url),'utf8'));
  const cors={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization,content-type,accept','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',async route=>{
   const req=route.request(),u=new URL(req.url());
   if(u.origin===origin){if(u.pathname.startsWith('/agents/'))publicationReads.push(u.pathname);if(u.pathname.startsWith('/api/')){unexpected.push(u.pathname);return route.abort();}return route.continue();}
+  if(u.origin===peerOrigin){assert.equal(req.method(),'GET');assert.equal(req.headers().authorization,undefined);assert.equal(req.headers().cookie,undefined);peerReads++;if(u.pathname==='/agents/agent-manifest.json')return route.fulfill({status:200,headers:cors,json:{networks:[{name:peerName,front_man:peerName,hocon:'./peer.network.json'}]}});if(u.pathname==='/agents/peer.network.json')return route.fulfill({status:200,headers:cors,json:{metadata:{description:'Public club adviser'},max_steps:4,tools:[{...baseGraph.tools[1],name:peerName,instructions:'Offer a community venue suggestion.',tools:[]}]}});}
   if(u.href==='https://api.openai.com/v1/chat/completions'){
    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors,body:''});
    calls++;assert.equal(req.headers().authorization,'Bearer '+key);const b=req.postDataJSON();assert.equal(b.model,'fixture-model');assert.ok(!JSON.stringify(b).includes(key));const tools=b.tools??[],system=b.messages[0].content;
@@ -23,12 +25,13 @@ try{
    let message,finish_reason='stop';
    if(!tools.length){
     if(system.includes('Prefer accessible activities'))message={content:'Specialist: use accessible meeting formats.'};
+    else if(hybrid&&system.includes('Offer a community venue suggestion'))message={content:'External adviser: ask the public library about meeting space.'};
     else {assert.ok(expectedCritic);assert.match(system,/Check volunteer workload/);message={content:'Critic: limit volunteer workload.'};}
    }else{
-    assert.deepEqual(tools.map(t=>t.function.name),expectedCritic?['specialist','critic']:['specialist']);
+    const localNames=expectedCritic?['specialist','critic']:['specialist'];assert.deepEqual(tools.slice(0,localNames.length).map(t=>t.function.name),localNames);assert.equal(tools.length,localNames.length+(hybrid?1:0));
     if(omit)message={content:'Incomplete composition.'};
-    else if(turn<(expectedCritic?2:1)){const name=tools[turn++].function.name;message={content:null,tool_calls:[{id:'local-'+turn,type:'function',function:{name,arguments:JSON.stringify({request:'Plan the reading club'})}}]};finish_reason='tool_calls';}
-    else{assert.match(JSON.stringify(b.messages),/accessible meeting formats/);if(expectedCritic)assert.match(JSON.stringify(b.messages),/limit volunteer workload/);message={content:'Synthesized club plan.'};}
+    else if(turn<tools.length){const name=tools[turn++].function.name;message={content:null,tool_calls:[{id:'local-'+turn,type:'function',function:{name,arguments:JSON.stringify({request:'Plan the reading club'})}}]};finish_reason='tool_calls';}
+    else{assert.match(JSON.stringify(b.messages),/accessible meeting formats/);if(expectedCritic)assert.match(JSON.stringify(b.messages),/limit volunteer workload/);if(hybrid)assert.match(JSON.stringify(b.messages),/public library about meeting space/);message={content:'Synthesized club plan.'};}
    }
    return route.fulfill({status:200,headers:cors,json:{model:b.model,choices:[{message,finish_reason}]}});
   }
@@ -60,6 +63,13 @@ try{
  let started,release,finished;const began=new Promise(r=>started=r),gate=new Promise(r=>release=r),done=new Promise(r=>finished=r);held={started,release:gate,finished};await submit();await approve();await began;await page.locator('#cancel').click();await status('Cancelled.');release();await done;assert.equal(calls,9);assert.equal(await page.locator('#export-execution').isDisabled(),true);assert.doesNotMatch(await page.locator('#answer').textContent(),/LATE_CANCELLED_COMPOSED_RESULT/);
  omit=true;await submit();await approve();await status('Unable to complete: STUDIO_CONTRIBUTION_REQUIRED');assert.equal(calls,10);assert.equal(await page.locator('#export-execution').isDisabled(),true);assert.doesNotMatch(await page.locator('#answer').textContent(),/Incomplete composition/);
  await page.locator('#studio-scope').fill('Changed scope');await submit();await status('Unable to complete: STUDIO_SELECTION_STALE');assert.equal(calls,10);
+ hybrid=true;omit=false;expectedCritic=false;
+ await page.locator('#studio-critic').uncheck();await page.locator('#studio-form button[type=submit]').click();await page.waitForFunction(()=>document.getElementById('studio-status').textContent.startsWith('Validated locally.'));await page.locator('#studio-use-generated').click();
+ await page.locator('#peer-panel summary').click();await page.locator('#peer-url').fill(peerOrigin+'/agents/'+peerName);await page.locator('#peer-inspect').click();
+ const allowContact=async()=>{await page.locator('#contact-approval').waitFor({state:'visible'});await page.locator('#approval-allow').click();};await allowContact();await allowContact();await page.waitForFunction(()=>document.getElementById('peer-status').textContent.includes('Inspected public graph'));await page.locator('#peer-use').check();await page.locator('#show-peer-contributions').check();assert.equal(peerReads,2);assert.equal(calls,10);
+ await submit();await approve();await allowContact();await allowContact();await status('Completed · selected local team and external specialist participated; model output is unverified.');assert.equal(calls,15);assert.equal(peerReads,4);assert.match(await page.locator('#peer-contribution-list').textContent(),/public library about meeting space/);
+ const hp=page.waitForEvent('download');await page.locator('#export-execution').click();const hd=await hp;try{const v=JSON.parse(await readFile(await hd.path(),'utf8'));assert.equal(v.profile,'sutra-execution-record/v3');assert.equal(v.publication,null);assert.equal(v.completedSpecialists[0].origin,peerOrigin);assert.equal(v.localComposition.completedRoles.length,2);}finally{await hd.delete();}
+ await page.locator('#outcome-capture').click();assert.match(await page.locator('#outcome-preview').textContent(),/sutra-execution-record\/v3/);
  assert.deepEqual(publicationReads,[]);assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);assert.doesNotMatch(await page.locator('body').textContent(),/SYNTHETIC_COMPOSED_KEY/);
- console.log(JSON.stringify({fixture:'composed-team-browser',generated:true,imported:true,explicitSelection:true,requiredRoleOmissionRefused:true,cancelledLateResultFenced:true,exactBoundRootDigest:true,staleRefused:true,deniedBeforeInference:true,unsupportedCombinationRefused:true,localIdentity:true,outcomeCaptured:true,scriptedModelCalls:calls,actualProviderRequests:0,unexpectedRequests:0,pageErrors:0}));
+ console.log(JSON.stringify({fixture:'composed-team-browser',generated:true,imported:true,hybridLeaf:true,peerReads,explicitSelection:true,requiredRoleOmissionRefused:true,cancelledLateResultFenced:true,exactBoundRootDigest:true,staleRefused:true,deniedBeforeInference:true,unsupportedCombinationRefused:true,localIdentity:true,outcomeCaptured:true,scriptedModelCalls:calls,actualProviderRequests:0,unexpectedRequests:0,pageErrors:0}));
 }finally{try{await browser?.close();}finally{await new Promise((resolve,reject)=>server.httpServer.close(err=>err?reject(err):resolve()));}}
