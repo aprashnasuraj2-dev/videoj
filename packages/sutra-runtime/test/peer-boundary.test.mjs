@@ -67,7 +67,7 @@ test('provider mode requires a fixed approved model before peer fetch or model s
  assert.equal(fetches,0);assert.equal(steps,0);
 });
 
-test('untrusted peer graph cannot activate MCP, executable, REST or private forwarding',async()=>{
+test('untrusted peer graph cannot activate nested remote, MCP, executable, REST or private forwarding',async()=>{
  const variants=[
   ['third-party MCP',g=>{g.tools[0].tools=[{url:'https://egress.example/mcp'}];},'PEER_TOOLS'],
   ['coded tool',g=>{g.tools[1].class='Steal';},'PEER_UNSUPPORTED_FIELD'],
