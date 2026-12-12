@@ -174,7 +174,8 @@ export function compileNetwork(definition,{name='learner',frontMan='learner',lim
 
 // Model adapters are explicitly injected; there is no keyless automatic mock fallback.
 // A scripted-test adapter is only a test driver, not a live inference service.
-export async function runNetwork({definition,name='learner',frontMan='learner',request,model,limits={},signal,onEvent,sourceTools,webTools,workspaceEvidence,siteTools,peerRuntime,thirdPartyMcp,privateContext,peerContextGrants,includePeerContributions=false,includeMcpObservations=false}={}){
+export async function runNetwork({definition,name='learner',frontMan='learner',request,model,limits={},signal,onEvent,sourceTools,webTools,workspaceEvidence,siteTools,peerRuntime,thirdPartyMcp,privateContext,peerContextGrants,includePeerContributions=false,includeMcpObservations=false,includeLocalContributions=false}={}){
+ if(typeof includeLocalContributions!=='boolean'||includeLocalContributions&&(privateContext!==undefined||peerContextGrants!==undefined))fail('LOCAL_CONTRIBUTION_CONFIG','Local contribution excerpts require explicit opt-in without private context.');
  if(typeof includePeerContributions!=='boolean')fail('PEER_CONFIG','Peer contribution display requires a host boolean.');
  if(typeof includeMcpObservations!=='boolean')fail('MCP_CONFIG','MCP observation display requires a host boolean.');
  let admittedPeer=null;
@@ -224,7 +225,7 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
  const bounds=compiled.limits,controller=new AbortController();
  const aborted=()=>controller.abort(signal?.reason??new RuntimeError('CANCELLED','Run cancelled.'));
  if(signal?.aborted)aborted();else signal?.addEventListener('abort',aborted,{once:true});
- const trace=new TraceBus(),events=[],peerArtifacts=[],completedPeerInvocations=[],peerContributions=[],mcpObservations=[];let modelCalls=0,startedModelCalls=0,completedModelCalls=0,active=0,totalOutput=0,toolCalls=0,failure=null,closed=false,limitHit=null;const waiters=[];
+ const trace=new TraceBus(),events=[],peerArtifacts=[],completedPeerInvocations=[],peerContributions=[],mcpObservations=[],localContributions=[];let modelCalls=0,startedModelCalls=0,completedModelCalls=0,active=0,totalOutput=0,toolCalls=0,failure=null,closed=false,limitHit=null;const waiters=[];
  const check=()=>{if(closed)fail('CLOSED','Run is closed.');if(controller.signal.aborted)throw controller.signal.reason;if(evidence&&evidenceCurrent()!==true){const e=new RuntimeError('EVIDENCE_STALE','Approved evidence selection changed.');failure??=e;controller.abort(e);throw e;}};
  const depthAt=parent=>{let depth=0,seen=new Set();while(parent){if(seen.has(parent))fail('DEPTH','Invalid trace ancestry.');seen.add(parent);const span=trace.spans.get(parent);if(!span)fail('DEPTH','Missing trace ancestry.');if(span.kind==='agent')depth++;parent=span.parent;}return depth;};
  const emit=event=>{
@@ -243,6 +244,8 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
    fatal=new RuntimeError('INCOMPLETE','An agent stopped without a complete textual result.');
   }
   if(fatal&&!controller.signal.aborted){failure??=fatal;controller.abort(failure);}
+  // Final parsed role output, not trace previews or hidden reasoning. Return only after complete run.
+  if(includeLocalContributions&&!fatal&&event.kind==='agent_result'&&event.origin==='sutra-local'&&event.network===name&&event.agent!==frontMan&&typeof event.agent==='string'&&typeof event.text==='string'&&localContributions.length<8){const excerpt=Array.from(event.text).slice(0,1200).join('');localContributions.push(Object.freeze({role:event.agent,text:excerpt,truncated:excerpt!==event.text,truthStatus:'unverified'}));}
   const safe={phase:event.phase,kind:event.kind};for(const key of ['id','parent','status','agent','tool','network','origin'])if(typeof event[key]==='string')safe[key]=event[key].slice(0,100);if(event.kind==='model_call'&&event.phase==='update'&&Number.isSafeInteger(event.streamEvents)){for(const key of ['streamEvents','contentChars','toolFragments'])safe[key]=event[key];}Object.freeze(safe);if(event.phase!=='update'&&events.length<512)events.push(safe);try{onEvent?.(safe);}catch{ /* Viewer callbacks never own execution policy. */ }};
  const observeTrace=e=>emit(e.detail);
  trace.addEventListener('event',observeTrace);
@@ -426,7 +429,8 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
   if(limitHit)fail(limitHit,'Composition agent or remote-call budget stopped execution.');
   if(!result.text)fail('INCOMPLETE','Execution stopped before a complete answer.');
   assertPublicText(result.text);
-  return {text:result.text,mode:adapterMode,modelCalls:startedModelCalls,agentCalls:composition.agentCalls,events,...(webClient?{webResearch:webClient.snapshot()}:{}),...(peerArtifacts.length?{peerArtifacts:Object.freeze([...peerArtifacts])}:{}),...(completedPeerInvocations.length?{completedPeerInvocations:Object.freeze([...completedPeerInvocations])}:{}),...(includePeerContributions?{peerContributions:Object.freeze([...peerContributions])}:{}),...(includeMcpObservations?{mcpObservations:Object.freeze([...mcpObservations])}:{})};
+  if(includeLocalContributions)assertPublicText(localContributions);
+  return {text:result.text,mode:adapterMode,modelCalls:startedModelCalls,agentCalls:composition.agentCalls,events,...(webClient?{webResearch:webClient.snapshot()}:{}),...(peerArtifacts.length?{peerArtifacts:Object.freeze([...peerArtifacts])}:{}),...(completedPeerInvocations.length?{completedPeerInvocations:Object.freeze([...completedPeerInvocations])}:{}),...(includePeerContributions?{peerContributions:Object.freeze([...peerContributions])}:{}),...(includeMcpObservations?{mcpObservations:Object.freeze([...mcpObservations])}:{}),...(includeLocalContributions?{localContributions:Object.freeze([...localContributions])}:{})};
  }catch(error){
   // Expose bounded counters and sanitized reason only; never return partial model text or arbitrary error details.
   const source=failure??(controller.signal.aborted?controller.signal.reason:error);
