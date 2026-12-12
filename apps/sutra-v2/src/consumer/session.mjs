@@ -22,7 +22,8 @@ export async function executeSession({origin,mode,question,byok,approvedInputs,p
  const decision=approvedInputs===undefined?null:createDecisionSiteTools({approvedInputs,signal:controller.signal});
  const graph=await loadLocalNetwork({baseUrl:origin+'/agents/',networkName:decision?'consumer_decision':'consumer',expectedOrigin:origin,allowSiteTools:!!decision,signal:controller.signal});
  if(graph.frontMan!=='planner')throw Error('NETWORK_FRONT');
- adapter=mode==='byok'?(byok?.createAdapter?byok.createAdapter():createBrowserByokAdapter({...byok,maxCalls:8})):await publicAdapter(origin,controller.signal);
+ adapter=mode==='byok'?(byok?.createAdapter?await byok.createAdapter({signal:controller.signal}):createBrowserByokAdapter({...byok,maxCalls:8})):await publicAdapter(origin,controller.signal);
+ if(controller.signal.aborted)throw Error('CANCELLED');
  onReady?.({model:adapter.approvedModel,provider:adapter.providerLabel,roles:graph.definition.tools.map(t=>t.name)});
  const connected=peer?linkPeer(graph.definition,peer.selection):graph.definition;
  const workspace=workspaceTool&&!decision?createWorkspaceTools(graph,controller.signal):null;

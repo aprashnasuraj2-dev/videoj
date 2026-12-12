@@ -11,22 +11,26 @@ export function mountApprovalDialog(){
  allow.addEventListener('click',()=>settle('allow'));deny.addEventListener('click',()=>settle('deny'));
  dialog.addEventListener('cancel',e=>{e.preventDefault();settle('deny');});
  dialog.addEventListener('close',()=>{if(!dialog.open)settle('deny');});
- return Object.freeze({
-  decide(contact,{signal}={}){
+ function request({title,lines,signal}){
    if(pending||signal?.aborted)return Promise.resolve('deny');
-   const kind=contact.kind;
-   heading.textContent=kind==='mcp_call'?'Approve a public MCP query':kind==='mcp_discovery'?'Approve MCP discovery':'Approve public agent metadata';
-   const lines=['Destination: '+(contact.resource??contact.origin),'Purpose: '+contact.purpose];
-   if(contact.network)lines.push('Network: '+contact.network);
-   if(kind==='mcp_call')lines.push('Tool: '+contact.preview['tool name'],'Exact query: '+contact.preview['query text'],'Only the approved query and protocol metadata will be sent. No provider credential or cookies.');
-   else if(kind==='mcp_discovery')lines.push('Initialize, acknowledge, and list the fixed read-only tool. No question or provider credentials are sent.');
-   else lines.push('Public metadata only. No question, cookies or provider credentials are sent.');
-   details.textContent=lines.join('\n');
+   heading.textContent=title;details.textContent=lines.join('\n');
    return new Promise(resolve=>{
     const abort=()=>settle('deny');pending={resolve,signal,abort};signal?.addEventListener('abort',abort,{once:true});
     if(signal?.aborted){abort();return;}
     try{dialog.showModal();deny.focus();}catch{settle('deny');}
    });
+ }
+ return Object.freeze({
+  request,
+  decide(contact,{signal}={}){
+   const kind=contact.kind;
+   const title=kind==='mcp_call'?'Approve a public MCP query':kind==='mcp_discovery'?'Approve MCP discovery':'Approve public agent metadata';
+   const lines=['Destination: '+(contact.resource??contact.origin),'Purpose: '+contact.purpose];
+   if(contact.network)lines.push('Network: '+contact.network);
+   if(kind==='mcp_call')lines.push('Tool: '+contact.preview['tool name'],'Exact query: '+contact.preview['query text'],'Only the approved query and protocol metadata will be sent. No provider credential or cookies.');
+   else if(kind==='mcp_discovery')lines.push('Initialize, acknowledge, and list the fixed read-only tool. No question or provider credentials are sent.');
+   else lines.push('Public metadata only. No question, cookies or provider credentials are sent.');
+   return request({title,lines,signal});
   },
   cancel(){settle('deny');}
  });

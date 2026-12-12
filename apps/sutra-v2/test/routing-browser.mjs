@@ -15,7 +15,8 @@ try{
  const calls=[],errors=[],unexpected=[],dialogs=[];let phase='roles',rejectApproval=false,primaryTurns=0;
  const cors={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization,content-type,accept','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
  page.on('pageerror',e=>errors.push(e.message));
- page.on('dialog',async d=>{dialogs.push(d.message());if(rejectApproval)await d.dismiss();else await d.accept();});
+ page.on('dialog',async d=>{await d.dismiss();throw Error('Unexpected blocking confirmation');});
+ const approveRoute=async()=>{await page.locator('#contact-approval').waitFor({state:'visible'});dialogs.push(await page.locator('#approval-details').textContent());await page.locator(rejectApproval?'#approval-deny':'#approval-allow').click();};
  await page.route('**/*',async route=>{
   const req=route.request(),u=new URL(req.url());if(u.origin===origin)return route.continue();
   const provider=endpoints[u.origin+u.pathname];if(!provider){unexpected.push(u.origin+u.pathname);return route.abort();}
@@ -39,17 +40,17 @@ try{
  await add('openai','primary-model');await add('groq','specialist-model');
  await page.locator('#account-select').selectOption('account-1');
  await page.locator('#analyst-route').selectOption(JSON.stringify({id:'account-2',model:'specialist-model'}));
- await page.locator('#question').fill('How should I learn a language? Ask an analyst to review.');await page.locator('#submit').click();
+ await page.locator('#question').fill('How should I learn a language? Ask an analyst to review.');await page.locator('#submit').click();await approveRoute();
  await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Completed'));
  assert.deepEqual(calls.map(c=>c.provider),['openai','groq','openai']);assert.equal(await page.locator('#agent-count').textContent(),'2');assert.equal(await page.locator('#model-count').textContent(),'3');
  assert.match(await page.locator('#answer').textContent(),/active recall/);assert.match(await page.locator('#run-mode').textContent(),/approved caller route pool/);assert.match(await page.locator('#events').textContent(),/analyst · Requested groq \/ specialist-model/);
  assert.equal(dialogs.length,1);assert.match(dialogs[0],/analyst: groq \/ specialist-model/);
  // Deny the same multi-provider disclosure. No further model requests.
- rejectApproval=true;await page.locator('#submit').click();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('ROUTE_APPROVAL_DENIED'));assert.equal(calls.length,3);assert.equal(dialogs.length,2);
+ rejectApproval=true;await page.locator('#submit').click();await approveRoute();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('ROUTE_APPROVAL_DENIED'));assert.equal(calls.length,3);assert.equal(dialogs.length,2);
  rejectApproval=false;phase='fallback';
  await page.locator('#analyst-route').selectOption('');await page.locator('#quality-preference').selectOption('1');await page.locator('#set-quality').click();
  await page.locator('#route-strategy').selectOption('quality');await page.locator('#allow-fallback').check();
- await page.locator('#submit').click();await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Completed'));
+ await page.locator('#submit').click();await approveRoute();await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Completed'));
  assert.deepEqual(calls.slice(3).map(c=>c.provider),['openai','groq']);
  assert.equal(await page.locator('#model-count').textContent(),'1');assert.match(await page.locator('#route-observation').textContent(),/Provider attempts: 2/);
  assert.match(await page.locator('#events').textContent(),/Initial quota rejection; switching to approved groq/);

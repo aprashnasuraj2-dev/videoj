@@ -1,6 +1,6 @@
 import {createByokAccounts,providers} from '../../../../packages/sutra-inference/byok-accounts.js';
 import {beginAccountConnection,finishAccountConnection} from '../../../../packages/sutra-inference/account-connect.js';
-export function mountConnections({onConnected,onBusy=()=>false}={}){
+export function mountConnections({onConnected,onBusy=()=>false,requestApproval}={}){
  const $=id=>document.getElementById(id),accounts=createByokAccounts();
  let busy=false;
  const report=t=>$('account-status').textContent=t;
@@ -49,13 +49,19 @@ export function mountConnections({onConnected,onBusy=()=>false}={}){
   const r=await finishAccountConnection({href:location.href,storage:sessionStorage,restore:path=>history.replaceState(null,'',path)});
   if(!r)return;const a=accounts.add({...r,approved:true,stream:true});onConnected?.();render(a.id);report('Provider connection authorized. Discover models to select an available model; no inference has run.');
  });
- return Object.freeze({finish,refresh:()=>render(),adapterForRun({onAttempt}={}){
+ return Object.freeze({finish,refresh:()=>render(),async adapterForRun({onAttempt,signal}={}){
   if(busy)throw Error('CONNECTION_BUSY');
   const a=active();if(!a)throw Error('KEY_REQUIRED');
   const roleRoutes={};for(const role of ['analyst','critic']){const value=$(role+'-route').value;if(value)roleRoutes[role]=JSON.parse(value);}
-  const adapter=accounts.createRunAdapter({strategy:$('route-strategy').value,id:a.id,allowPaid:$('allow-paid').checked,allowFallback:$('allow-fallback').checked,roleRoutes,maxCalls:8,onAttempt});
+  const strategy=$('route-strategy').value;
+  const adapter=accounts.createRunAdapter({strategy,id:a.id,allowPaid:$('allow-paid').checked,allowFallback:$('allow-fallback').checked,roleRoutes,maxCalls:8,onAttempt});
   const p=adapter.routePlan;const additional=Object.entries(p.roles).map(([role,r])=>role+': '+r.provider+' / '+r.model);if(p.fallback)additional.push('Initial quota fallback: '+p.fallback.provider+' / '+p.fallback.model);
-  if(additional.length&&!confirm(['Use these approved routes for this task?','Default: '+p.primary.provider+' / '+p.primary.model,...additional,'Task context may reach each listed provider. Charges may apply; at most eight attempted model requests.'].join('\n'))){adapter.revoke();throw Error('ROUTE_APPROVAL_DENIED');}
-  return adapter;
+  try{
+   if(signal?.aborted)throw Error('CANCELLED');
+   if(additional.length||strategy!=='manual'){
+    if(typeof requestApproval!=='function'||await requestApproval({title:'Approve model routes for this task',lines:['Default: '+p.primary.provider+' / '+p.primary.model,...additional,'Task context may reach each listed provider. Charges may apply; at most eight attempted model requests.'],signal})!=='allow')throw Error('ROUTE_APPROVAL_DENIED');
+   }
+   if(signal?.aborted)throw Error('CANCELLED');return adapter;
+  }catch(e){adapter.revoke();throw e;}
  }});
 }
