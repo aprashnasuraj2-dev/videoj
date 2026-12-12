@@ -179,3 +179,15 @@ test('local validation and caller cancellation do not poison observed model reli
  s=a.list()[0];assert.equal(s.health,'ready');assert.equal(s.failures,0);assert.equal(s.cancelledAfterDispatch,1);assert.equal(s.dispatched,2);
  phase='failure';await assert.rejects(adapter.chat(input));s=a.list()[0];assert.equal(s.health,'degraded');assert.equal(s.failures,1);assert.equal(s.dispatched,3);assert.equal(s.accountUsage.active,0);assert.equal(s.accountUsage.unknownOutcome,2);adapter.revoke();
 });
+
+test('tool-call response observation is distinct from passing a named capability probe',async()=>{
+ let now=100000,mode='wrong';
+ const a=createByokAccounts({clock:()=>now,fetchImpl:async()=>{
+  now+=20;return Response.json({model:'fixture-model',choices:[{finish_reason:'tool_calls',message:{content:null,tool_calls:[{id:'call-1',type:'function',function:{name:mode==='wrong'?'other':'check',arguments:'{"value":"ready"}'}}]}}]});
+ }});
+ const x=a.add({provider:'openai',apiKey:'FIXTURE_TOOL_EVIDENCE_KEY',model:'fixture-model',approved:true});
+ const adapter=a.createAdapter(x.id);await adapter.chat({messages:[{role:'user',content:'test'}]});adapter.revoke();
+ let s=a.list()[0];assert.equal(s.toolsVerified,false);assert.equal(s.toolProbeAt,null);assert.equal(s.toolResponseObservedAt,100020);assert.equal(s.lastCompletedAt,100020);
+ assert.equal((await a.probe(x.id,{approved:true})).probe,'tool-call-not-verified');s=a.list()[0];assert.equal(s.toolsVerified,false);assert.equal(s.toolProbeAt,100040);
+ mode='right';assert.equal((await a.probe(x.id,{approved:true})).probe,'tool-call-verified');s=a.list()[0];assert.equal(s.toolsVerified,true);assert.equal(s.toolProbeAt,100060);
+});
