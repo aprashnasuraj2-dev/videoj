@@ -23,6 +23,21 @@ export async function clientKeyForRequest(request,secretValue,day=new Date().toI
  const signature=await crypto.subtle.sign('HMAC',secret,new TextEncoder().encode(identity));
  return Array.from(new Uint8Array(signature),b=>b.toString(16).padStart(2,'0')).join('');
 }
+const validNvidiaDecryptKey=key=>!!key&&typeof key==='object'&&key.type==='private'&&key.algorithm?.name==='RSA-OAEP'&&Array.isArray(key.usages)&&key.usages.includes('decrypt');
+const sealedCipherPattern=/^[A-Za-z0-9+/]{160,1024}={0,2}$/;
+const decodeBase64=value=>{
+ try{const raw=atob(value),out=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out;}catch{throw Error('SEALED_CREDENTIAL');}
+};
+export async function resolveHostedCredential(backend){
+ if(backend?.mode!=='hosted')return null;
+ if(typeof backend.credential==='string'&&backend.credential.length>=8)return backend.credential;
+ if(backend.provider!=='nvidia'||!sealedCipherPattern.test(backend.credentialCiphertext??'')||!validNvidiaDecryptKey(backend.decryptKey))throw Error('SEALED_CREDENTIAL');
+ let bytes;
+ try{bytes=await crypto.subtle.decrypt({name:'RSA-OAEP'},backend.decryptKey,decodeBase64(backend.credentialCiphertext));}catch{throw Error('SEALED_CREDENTIAL');}
+ let credential;try{credential=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{throw Error('SEALED_CREDENTIAL');}
+ if(!/^nvapi-[A-Za-z0-9_-]{20,256}$/.test(credential))throw Error('SEALED_CREDENTIAL');
+ return credential;
+}
 // No inference backend is selected implicitly. The self-hosted mode requires a
 // private authenticated HTTPS gateway; never forward to caller-supplied URLs.
 export function inferenceBackend(env={}){
@@ -38,6 +53,9 @@ export function inferenceBackend(env={}){
   const provider=env.SUTRA_HOSTED_PROVIDER===undefined?'openai':env.SUTRA_HOSTED_PROVIDER;
   if(typeof provider!=='string'||!Object.hasOwn(HOSTED_PROFILES,provider))return null;
   if(provider==='openrouter'&&configuredModels(env).some(m=>['openrouter/auto','openrouter/free'].includes(m)))return null;
+  if(provider==='nvidia'&&typeof env.SUTRA_NVIDIA_KEY_CIPHERTEXT==='string'&&sealedCipherPattern.test(env.SUTRA_NVIDIA_KEY_CIPHERTEXT)&&validNvidiaDecryptKey(env.SUTRA_NVIDIA_DECRYPT_KEY)){
+   return Object.freeze({mode,provider,...HOSTED_PROFILES[provider],credentialCiphertext:env.SUTRA_NVIDIA_KEY_CIPHERTEXT,decryptKey:env.SUTRA_NVIDIA_DECRYPT_KEY});
+  }
   return typeof env.SUTRA_PROVIDER_KEY==='string'&&env.SUTRA_PROVIDER_KEY.length>=8
    ?Object.freeze({mode,provider,...HOSTED_PROFILES[provider],credential:env.SUTRA_PROVIDER_KEY}):null;
  }
@@ -135,7 +153,8 @@ export async function inferenceContractId(env={},snapshot={backend:inferenceBack
  const {backend,models,maxOutput}=snapshot;
  if(!backend||typeof env.SUTRA_CLIENT_HASH_SECRET!=='string'||env.SUTRA_CLIENT_HASH_SECRET.length<32)throw Error('CONTRACT_CONFIG');
  const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(env.SUTRA_CLIENT_HASH_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
- const message=JSON.stringify(['sutra-inference-contract-v4',env.SUTRA_PUBLIC_FREE_ONLY??null,env.SUTRA_FREE_ADMISSION??null,backend.mode,backend.provider,backend.tokenField,backend.url??null,backend.credential??backend.bindingIdentity??null,models,maxOutput,env.SUTRA_ALLOWED_ORIGIN,quotaLimits(env),sourceQuotaLimits(env),[env.SUTRA_CONTENT_MODE,env.SUTRA_CONTENT_VERSION,env.SUTRA_CATALOG_SHA256,env.SUTRA_TRANSCRIPT_SHA256]]);
+ const credentialIdentity=backend.mode==='hosted'?await resolveHostedCredential(backend):backend.bindingIdentity??null;
+ const message=JSON.stringify(['sutra-inference-contract-v4',env.SUTRA_PUBLIC_FREE_ONLY??null,env.SUTRA_FREE_ADMISSION??null,backend.mode,backend.provider,backend.tokenField,backend.url??null,credentialIdentity,models,maxOutput,env.SUTRA_ALLOWED_ORIGIN,quotaLimits(env),sourceQuotaLimits(env),[env.SUTRA_CONTENT_MODE,env.SUTRA_CONTENT_VERSION,env.SUTRA_CATALOG_SHA256,env.SUTRA_TRANSCRIPT_SHA256]]);
  const signature=await crypto.subtle.sign('HMAC',key,enc.encode(message));
  return Array.from(new Uint8Array(signature),b=>b.toString(16).padStart(2,'0')).join('');
 }
@@ -159,6 +178,8 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   if(!matches)return Response.json({error:{code:'INFERENCE_CONTRACT_MISMATCH'}},{status:409,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Sutra-Precondition':'inference'}});
  }
  if(request.signal.aborted)return error('CANCELLED',499);
+ let hostedCredential=null;
+ if(backend.mode==='hosted'){try{hostedCredential=await resolveHostedCredential(backend);}catch{return error('CONFIG',503);}}
  let body;try{body=validPayload(await readJson(request),models);}catch{return error(request.signal.aborted?'CANCELLED':'PAYLOAD',request.signal.aborted?499:400);}
  if(request.signal.aborted)return error('CANCELLED',499);
  const upstreamPayload={...body,
@@ -210,7 +231,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
    }
    // Cloudflare Workers supports manual, not redirect:'error'. Never follow
    // a redirect carrying a server credential; require exact full SSE 200.
-   return fetchImpl(backend.url,{method:'POST',redirect:'manual',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:`Bearer ${backend.credential}`},body:upstreamBody,signal:controller.signal});
+   return fetchImpl(backend.url,{method:'POST',redirect:'manual',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:`Bearer ${hostedCredential}`},body:upstreamBody,signal:controller.signal});
   }).then(value=>{
    if(finished||controller.signal.aborted){dispose(value?.body);throw Error('Cancelled upstream');}
    received=value;return value;
