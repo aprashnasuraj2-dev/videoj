@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "description": "Consumer decision assistant. Candidate model answers and bounded specialist review; no external evidence retrieval or actions."
+    "description": "General-purpose Open Intelligence workspace. Candidate answers and bounded specialist review; no external evidence retrieval or actions in this base graph."
   },
   "max_steps": 4,
   "tools": [

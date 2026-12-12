@@ -119,6 +119,8 @@ jobs:
         run: node apps/sutra-v2/test/native-claude-browser.mjs
       - name: Two independently selected specialist networks
         run: node apps/sutra-v2/test/two-peer-browser.mjs
+      - name: Portable developer studio browser export
+        run: node apps/sutra-v2/test/studio-browser.mjs
       - name: Consumer automated accessibility and reflow
         run: node apps/sutra-v2/test/consumer-accessibility.mjs
       - name: Retain automated accessibility evidence

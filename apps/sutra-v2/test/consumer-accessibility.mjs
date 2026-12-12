@@ -35,7 +35,7 @@ try{
   assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
   await page.locator('input[name=mode][value=local]').check();await page.locator('#question').fill('125 * 8');await page.locator('#submit').click();
   await page.waitForFunction(()=>document.getElementById('status').textContent==='Completed locally.');
-  await scan('local-result');
+  await scan('local-result');await page.locator('#studio-panel summary').click();await page.locator('#studio-form button[type=submit]').click();await page.waitForFunction(()=>document.getElementById('studio-status').textContent.startsWith('Validated locally.'));await scan('validated-studio');
   assert.equal(await page.locator('#answer').textContent(),'1000.00');await page.close();
  }
  console.log(JSON.stringify({fixture:'consumer-accessibility',viewports:3,states:output.length,seriousOrCritical:0,externalRequests:0,pageErrors:0,qualification:'automated only'}));
