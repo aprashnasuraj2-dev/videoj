@@ -56,11 +56,12 @@ export function mountConnections({onConnected,onBusy=()=>false,requestApproval}=
   const roleRoutes={};for(const role of ['analyst','critic']){const value=$(role+'-route').value;if(value)roleRoutes[role]=JSON.parse(value);}
   const strategy=$('route-strategy').value;
   const adapter=accounts.createRunAdapter({strategy,id:a.id,allowPaid:$('allow-paid').checked,allowFallback:$('allow-fallback').checked,roleRoutes,maxCalls:Number($('run-max-calls').value),maxOutputTokens:Number($('run-max-output').value),onAttempt});
-  const p=adapter.routePlan;const additional=Object.entries(p.roles).map(([role,r])=>role+': '+r.provider+' / '+r.model);if(p.fallback)additional.push('Initial quota fallback: '+p.fallback.provider+' / '+p.fallback.model);
+  const p=adapter.routePlan;const describe=r=>r.provider+' / '+r.model+' ('+r.id+')\nDestination: '+r.endpoint;
+  const additional=Object.entries(p.roles).map(([role,r])=>role+': '+describe(r));if(p.fallback)additional.push('Initial quota fallback: '+describe(p.fallback));
   try{
    if(signal?.aborted)throw Error('CANCELLED');
-   if(additional.length||strategy!=='manual'){
-    if(typeof requestApproval!=='function'||await requestApproval({title:'Approve model routes for this task',lines:['Default: '+p.primary.provider+' / '+p.primary.model,...additional,'Task context may reach each listed provider. Charges may apply. Maximum attempted calls: '+$('run-max-calls').value+'; output token ceiling per request: '+$('run-max-output').value+'. Not a currency spending guarantee.'],signal})!=='allow')throw Error('ROUTE_APPROVAL_DENIED');
+   if(additional.length||strategy!=='manual'||p.primary.provider==='custom'){
+    if(typeof requestApproval!=='function'||await requestApproval({title:'Approve model routes for this task',lines:['Default: '+describe(p.primary),...additional,'Task context may reach each listed provider. Charges may apply. Maximum attempted calls: '+$('run-max-calls').value+'; output token ceiling per request: '+$('run-max-output').value+'. Not a currency spending guarantee.'],signal})!=='allow')throw Error('ROUTE_APPROVAL_DENIED');
    }
    if(signal?.aborted)throw Error('CANCELLED');return adapter;
   }catch(e){adapter.revoke();throw e;}

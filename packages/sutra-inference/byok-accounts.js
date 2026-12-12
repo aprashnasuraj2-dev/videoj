@@ -104,7 +104,7 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
    const rows=[...entries.values()].flatMap(a=>[...a.pool].map(model=>eligible(a,model)));
    const ranked=rankByok(rows,{strategy,allowPaid,now:clock()});
    const primary=registry.choose({strategy,id,allowPaid});
-   const route=(a,model)=>Object.freeze({id:a.id,provider:a.provider,model});
+   const route=(a,model)=>Object.freeze({id:a.id,provider:a.provider,model,endpoint:a.provider==='anthropic'?'https://api.anthropic.com/v1/messages':inspectBrowserModelConfig({baseUrl:a.base,model}).endpoint});
    const first=route(primary,primary.model);
    const overrides=new Map();
    for(const [role,r] of Object.entries(roleRoutes)){

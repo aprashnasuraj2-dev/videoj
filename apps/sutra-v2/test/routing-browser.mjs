@@ -44,7 +44,7 @@ try{
  await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Completed'));
  assert.deepEqual(calls.map(c=>c.provider),['openai','groq','openai']);assert.equal(await page.locator('#agent-count').textContent(),'2');assert.equal(await page.locator('#model-count').textContent(),'3');
  assert.match(await page.locator('#answer').textContent(),/active recall/);assert.match(await page.locator('#run-mode').textContent(),/approved caller route pool/);assert.match(await page.locator('#events').textContent(),/analyst · Selected route groq \/ specialist-model/);
- assert.equal(dialogs.length,1);assert.match(dialogs[0],/analyst: groq \/ specialist-model/);
+ assert.equal(dialogs.length,1);assert.match(dialogs[0],/analyst: groq \/ specialist-model/);assert.match(dialogs[0],/Destination: https:\/\/api\.openai\.com\/v1\/chat\/completions/);assert.match(dialogs[0],/Destination: https:\/\/api\.groq\.com\/openai\/v1\/chat\/completions/);
  // Deny the same multi-provider disclosure. No further model requests.
  rejectApproval=true;await page.locator('#submit').click();await approveRoute();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('ROUTE_APPROVAL_DENIED'));assert.equal(calls.length,3);assert.equal(dialogs.length,2);
  rejectApproval=false;phase='fallback';
@@ -60,7 +60,10 @@ try{
  await page.locator('#local-rpm').fill('1');await page.locator('#set-local-rpm').click();await page.waitForFunction(()=>document.getElementById('account-status').textContent.includes('Local request limit saved'));
  await page.locator('#submit').click();await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Unable to complete'));assert.equal(calls.length,6);assert.match(await page.locator('#route-observation').textContent(),/LOCAL_REQUEST_LIMIT/);
  assert.match(await page.locator('#account-usage').textContent(),/account transport attempts 3/);assert.match(await page.locator('#account-usage').textContent(),/reported tokens 33 across 3 calls/);
- const pageText=await page.locator('body').textContent();assert.ok(!Object.values(keys).some(k=>pageText.includes(k)));
+ // A manually entered custom endpoint requires separate task consent.
+ await page.locator('#provider').selectOption('custom');await page.locator('#base').fill('https://custom.example/v1');await page.locator('#model').fill('custom-fixture');await page.locator('#key').fill('SYNTHETIC_CUSTOM_ROUTE_KEY');await page.locator('#add-account').click();await page.waitForFunction(()=>document.getElementById('account-status').textContent.includes('Account added locally'));
+ rejectApproval=true;await page.locator('#submit').click();await approveRoute();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('ROUTE_APPROVAL_DENIED'));assert.match(dialogs.at(-1),/Destination: https:\/\/custom\.example\/v1\/chat\/completions/);assert.equal(calls.length,6);
+ const pageText=await page.locator('body').textContent();assert.doesNotMatch(pageText,/SYNTHETIC_CUSTOM_ROUTE_KEY/);assert.ok(!Object.values(keys).some(k=>pageText.includes(k)));
  assert.equal(await page.evaluate(()=>Object.keys(localStorage).length+Object.keys(sessionStorage).length),0);
  assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
  console.log(JSON.stringify({fixture:'caller-model-routing-browser',roleRequests:3,roleAssignment:true,deniedRouteApproval:true,fallbackRequests:2,logicalFallbackModelCalls:1,providerAttemptCounter:true,explicitOutputCap:true,localAccountCapRefused:true,unexpectedRequests:unexpected.length,pageErrors:errors.length}));

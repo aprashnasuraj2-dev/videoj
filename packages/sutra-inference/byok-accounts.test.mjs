@@ -191,3 +191,12 @@ test('tool-call response observation is distinct from passing a named capability
  assert.equal((await a.probe(x.id,{approved:true})).probe,'tool-call-not-verified');s=a.list()[0];assert.equal(s.toolsVerified,false);assert.equal(s.toolProbeAt,100040);
  mode='right';assert.equal((await a.probe(x.id,{approved:true})).probe,'tool-call-verified');s=a.list()[0];assert.equal(s.toolsVerified,true);assert.equal(s.toolProbeAt,100060);
 });
+
+test('route plan discloses exact inference destinations without credentials',()=>{
+ const a=createByokAccounts();
+ const one=a.add({provider:'anthropic',apiKey:'FIXTURE_CLAUDE_ROUTE_KEY',model:'claude-fixture',approved:true});
+ const two=a.add({provider:'custom',baseUrl:'https://gateway.example/compatible/v1',apiKey:'FIXTURE_CUSTOM_ROUTE_KEY',model:'custom-fixture',approved:true});
+ const r=a.createRunAdapter({id:one.id,roleRoutes:{analyst:{id:two.id,model:two.model}}});
+ assert.equal(r.routePlan.primary.endpoint,'https://api.anthropic.com/v1/messages');assert.equal(r.routePlan.roles.analyst.endpoint,'https://gateway.example/compatible/v1/chat/completions');
+ assert.doesNotMatch(JSON.stringify(r.routePlan),/FIXTURE_.*_KEY/);r.revoke();
+});
