@@ -8,3 +8,15 @@ test('stream progress aggregates exact monotonic counters without double countin
  a.accept({...p,streamEvents:3,contentChars:20});a.accept({kind:'model_call',phase:'end',id:'m1',status:'ok'});assert.equal(a.accept({...p,streamEvents:4}),null);
  a.accept({kind:'model_call',phase:'start',id:'m2'});a.accept({...p,id:'m2'});assert.deepEqual(a.snapshot().stream,{events:5,contentChars:32,toolFragments:2});assert.doesNotMatch(JSON.stringify(a.snapshot()),/PRIVATE_TEXT/);
 });
+
+test('observed handoffs resolve tool ancestry and preserve same-name peers on different origins',()=>{
+ const a=createActivity();
+ a.accept({kind:'agent',phase:'start',id:'p',agent:'planner',origin:'sutra-local'});
+ a.accept({kind:'tool',phase:'start',id:'t',parent:'p'});
+ const first=a.accept({kind:'agent',phase:'start',id:'x',parent:'t',agent:'analyst',origin:'https://one.example',network:'research'});
+ const second=a.accept({kind:'agent',phase:'start',id:'y',parent:'t',agent:'analyst',origin:'https://two.example',network:'research'});
+ assert.equal(first.parent,'planner');assert.equal(second.parent,'planner');assert.notEqual(first.who,second.who);
+ assert.deepEqual(a.snapshot().edges,[{from:'planner',to:'analyst @ https://one.example / research',invocations:1},{from:'planner',to:'analyst @ https://two.example / research',invocations:1}]);
+ a.accept({kind:'agent',phase:'end',id:'x',status:'ok'});assert.deepEqual(a.snapshot().nodes,[['planner','running'],['analyst @ https://one.example / research','ok'],['analyst @ https://two.example / research','running']]);
+ a.finish('cancelled');assert.equal(a.snapshot().nodes[2][1],'cancelled');
+});
