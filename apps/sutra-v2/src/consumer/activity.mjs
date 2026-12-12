@@ -1,5 +1,5 @@
 // Projection of observed runtime events; no model text, prompts, keys or private thoughts.
-export const roles=Object.freeze({planner:'✳',analyst:'◇',critic:'◎',local:'⊞'});
+export const roles=Object.freeze({planner:'✳',analyst:'◇',specialist:'◇',critic:'◎',local:'⊞'});
 const kinds=new Set(['agent','model_call','tool']);
 const agentIdentity=e=>typeof e.agent!=='string'?null:typeof e.origin==='string'&&e.origin!=='sutra-local'?e.agent+' @ '+e.origin+(e.network?' / '+e.network:''):e.agent;
 export function createActivity(){

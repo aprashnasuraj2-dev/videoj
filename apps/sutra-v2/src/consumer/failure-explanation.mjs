@@ -16,6 +16,10 @@ const messages=Object.freeze({
  WORKSPACE_TOOL_REQUIRED:'The expected public workspace read was not completed by the model.',
  MCP_INVOCATION_REQUIRED:'The selected public MCP read did not complete. Check the endpoint and approved tool profile.',
  MCP_REQUIRES_GENERAL_TASK:'Use a general task for the selected public MCP read.',
+ STUDIO_SELECTION_STALE:'Revalidate and select the edited local network, or explicitly restore the published default.',
+ STUDIO_RUN_COMBINATION:'Local composed execution requires Your keys and cannot combine with external peers, site tools, MCP or comparison review. Remove those selections or restore the published default.',
+ STUDIO_ROUTE_COMBINATION:'Use Manual routing with no role overrides or fallback for the selected local team. All roles use the approved default model.',
+ STUDIO_CONTRIBUTION_REQUIRED:'The selected local team did not complete every configured role. No completed collaborative answer is claimed.',
  CANCELLED:'The task was cancelled.'
 });
 export function failureExplanation(error,mode){

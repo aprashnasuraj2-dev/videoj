@@ -70,6 +70,8 @@ jobs:
         run: node apps/sutra-v2/test/qualification-harness-browser.mjs
       - name: Portable developer studio browser export
         run: node apps/sutra-v2/test/studio-browser.mjs
+      - name: Execute the explicitly selected local composed team
+        run: node apps/sutra-v2/test/composed-browser.mjs
       - name: Consumer automated accessibility and reflow
         run: node apps/sutra-v2/test/consumer-accessibility.mjs
       - name: Retain automated accessibility evidence

@@ -60,18 +60,19 @@ export function mountConnections({onConnected,onBusy=()=>false,requestApproval}=
   const r=await finishAccountConnection({href:location.href,storage:sessionStorage,restore:path=>history.replaceState(null,'',path)});
   if(!r)return;const a=accounts.add({...r,approved:true,stream:true});onConnected?.();render(a.id);report('Provider connection authorized. Discover models to select an available model; no inference has run.');
  });
- return Object.freeze({finish,refresh:()=>render(),async adapterForRun({onAttempt,signal}={}){
+ return Object.freeze({finish,refresh:()=>render(),async adapterForRun({onAttempt,signal,localComposition=null}={}){
   if(busy)throw Error('CONNECTION_BUSY');
   const a=active();if(!a)throw Error('KEY_REQUIRED');
   const roleRoutes={};for(const role of ['analyst','critic']){const value=$(role+'-route').value;if(value)roleRoutes[role]=JSON.parse(value);}
   const strategy=$('route-strategy').value;
+  if(localComposition&&(strategy!=='manual'||Object.keys(roleRoutes).length||$('allow-fallback').checked))throw Error('STUDIO_ROUTE_COMBINATION');
   const adapter=accounts.createRunAdapter({strategy,id:a.id,allowPaid:$('allow-paid').checked,allowFallback:$('allow-fallback').checked,roleRoutes,maxCalls:Number($('run-max-calls').value),maxOutputTokens:Number($('run-max-output').value),onAttempt});
   const p=adapter.routePlan;const describe=r=>r.provider+' / '+r.model+' ('+r.id+')\nDestination: '+r.endpoint;
   const additional=Object.entries(p.roles).map(([role,r])=>role+': '+describe(r));if(p.fallback)additional.push('Initial quota fallback: '+describe(p.fallback));
   try{
    if(signal?.aborted)throw Error('CANCELLED');
-   if(additional.length||strategy!=='manual'||p.primary.provider==='custom'){
-    if(typeof requestApproval!=='function'||await requestApproval({title:'Approve model routes for this task',lines:['Default: '+describe(p.primary),...additional,'Task context may reach each listed provider. Charges may apply. Maximum attempted calls: '+$('run-max-calls').value+'; output token ceiling per request: '+$('run-max-output').value+'. Not a currency spending guarantee.'],signal})!=='allow')throw Error('ROUTE_APPROVAL_DENIED');
+   if(localComposition||additional.length||strategy!=='manual'||p.primary.provider==='custom'){
+    if(typeof requestApproval!=='function'||await requestApproval({title:'Approve model routes for this task',lines:[...(localComposition?['Local unpublished '+localComposition.source+' network: '+localComposition.name+' · roles '+localComposition.roles.join(', ')+'\nExact graph SHA-256: '+localComposition.digests.definition+'\nReviewed agent instructions and task content will be sent to this provider. No external tools.']:[]),'Default: '+describe(p.primary),...additional,'Task context may reach each listed provider. Charges may apply. Maximum attempted calls: '+$('run-max-calls').value+'; output token ceiling per request: '+$('run-max-output').value+'. Not a currency spending guarantee.'],signal})!=='allow')throw Error('ROUTE_APPROVAL_DENIED');
    }
    if(signal?.aborted)throw Error('CANCELLED');return adapter;
   }catch(e){adapter.revoke();throw e;}

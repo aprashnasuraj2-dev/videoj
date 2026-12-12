@@ -16,3 +16,9 @@ test('strict outcome rejects unknown fields, false metadata, mismatched context 
  const v=createLivingOutcome({execution});for(const x of [{...v,apiKey:'secret'},{...v,execution:{...execution,apiKey:'secret'}},{...v,execution:{...execution,counts:{...execution.counts,logicalModelCalls:99}}},{...v,revision:2},{...v,brief,question:'different'},{...v,execution:null,brief,modelAnswer:'not executed'}])assert.throws(()=>parseLivingOutcome(JSON.stringify(x)));
  assert.throws(()=>parseLivingOutcome('{"profile":"x","profile":"y"}'));
 });
+
+test('local composition record round trips without falsely declaring a public publication',()=>{
+ const roles=['planner','specialist'],record=createExecutionRecord({mode:'byok',graph:null,result:{agentCalls:2,modelCalls:3,boundRootGraphDigest:'d'.repeat(64),localComposition:{name:'club',front:'planner',source:'imported',digests:{manifest:'a'.repeat(64),definition:'b'.repeat(64),links:'c'.repeat(64)},roles,completedRoles:roles}},activity:{tools:1}});
+ const v=createLivingOutcome({execution:record});assert.deepEqual(parseLivingOutcome(JSON.stringify(v)),v);
+ assert.throws(()=>parseLivingOutcome(JSON.stringify({...v,execution:{...record,profile:'sutra-execution-record/v1'}})));
+});

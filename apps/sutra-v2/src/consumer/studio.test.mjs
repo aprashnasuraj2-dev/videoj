@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {createPortableStarter,inspectPortableStarter} from './studio.mjs';
+import {createPortableStarter,inspectPortableStarter,loadComposedStarter} from './studio.mjs';
 import {loadPeerNetwork} from '../../../../packages/sutra-runtime/index.js';
 import {createConsentInspector} from '../../../../packages/sutra-consent/index.js';
 const sha=s=>createHash('sha256').update(s).digest('hex');
@@ -48,4 +48,12 @@ test('custom public role briefs are bounded, preserved in exact exports and neve
  assert.deepEqual(i.roles,s.roles);assert.match(i.roles[1].instructions,/accessible meeting formats/);assert.match(i.roles[2].instructions,/volunteer time/);
  assert.deepEqual(i.roles.map(r=>r.delegates),[['specialist','critic'],[],[]]);
  for(const patch of [{specialistBrief:'x'.repeat(801)},{criticBrief:'x\x00'},{includeCritic:false},{specialistBrief:123}])await assert.rejects(createPortableStarter({...input,...patch}),/STUDIO_INPUT/);
+});
+test('execution re-admits the exact reviewed closed graph and rejects modified bytes',async()=>{
+ const s=await createPortableStarter({name:'club',scope:'Plan a club.',includeCritic:false,specialistBrief:'Prefer accessible activities.'});
+ const selection={source:'generated',files:s.files,digests:{manifest:s.files[0].sha256,definition:s.files[1].sha256,links:s.files[2].sha256}};
+ const g=await loadComposedStarter(selection);assert.equal(g.name,'club');assert.deepEqual(g.identity.roles,['planner','specialist']);assert.match(g.definition.tools[1].instructions,/accessible activities/);
+ assert.equal(g.identity.digests.definition,s.files[1].sha256);
+ await assert.rejects(loadComposedStarter({...selection,files:s.files.map((f,i)=>i===1?{...f,content:f.content+' '}:f)}),/STUDIO_SELECTION_STALE/);
+ await assert.rejects(loadComposedStarter({...selection,source:'published'}));
 });

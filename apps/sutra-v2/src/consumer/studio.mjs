@@ -58,6 +58,16 @@ export async function inspectPortableStarter(files){
  compileNetwork(graph,{name:n.name,frontMan:n.front_man,limits:{maxDepth:2,maxSteps:4,maxAgents:3,maxModelCalls:8}});
  return Object.freeze({name:n.name,front:n.front_man,agents:Object.freeze(expected),description:n.description,roles:summarizeRoles(graph),files:Object.freeze(await Promise.all(files.map(async f=>Object.freeze({filename:f.filename,sha256:await digest(f.content)})))),qualification:'local-closed-starter-inspection-only'});
 }
+// Re-admit reviewed bytes at the execution boundary. No network load.
+export async function loadComposedStarter(selection){
+ if(!selection||!['generated','imported'].includes(selection.source)||!Array.isArray(selection.files))reject();
+ const files=selection.files.map(f=>({filename:f.filename,content:f.content}));
+ const inspected=await inspectPortableStarter(files);
+ const pins=Object.fromEntries(inspected.files.map(f=>[f.filename,f.sha256]));
+ if(!selection.digests||selection.digests.manifest!==pins['agent-manifest.json']||selection.digests.definition!==pins[inspected.name+'.network.json']||selection.digests.links!==pins['links.json'])throw Error('STUDIO_SELECTION_STALE');
+ const definition=parseUniqueJson(files.find(f=>f.filename===inspected.name+'.network.json').content,{maxChars:65536,maxDepth:24});
+ return {name:inspected.name,frontMan:inspected.front,definition,identity:Object.freeze({name:inspected.name,front:inspected.front,source:selection.source,digests:Object.freeze({manifest:selection.digests.manifest,definition:selection.digests.definition,links:selection.digests.links}),roles:inspected.agents})};
+}
 // Render the validated closed graph only. Text nodes are never interpreted as markup.
 function renderTopology(target,roles){
  target.replaceChildren();
@@ -78,27 +88,44 @@ function renderTopology(target,roles){
 export function mountStudio({onBusy=()=>false}={}){
 
  const $=id=>document.getElementById(id),form=$('studio-form'),status=$('studio-status'),preview=$('studio-preview'),buttons=[...form.querySelectorAll('[data-studio-file]')];
- let epoch=0,starter=null,inspectionEpoch=0;
+ let epoch=0,starter=null,inspectionEpoch=0,imported=null,selection=null,stale=false;
  const topology=$('studio-topology'),importTopology=$('studio-import-topology'),criticBrief=$('studio-critic-brief');
  const syncCritic=()=>{criticBrief.disabled=!$('studio-critic').checked;};$('studio-critic').addEventListener('change',syncCritic);syncCritic();
  const input=$('studio-import-files'),inspectStatus=$('studio-import-status'),inspectPreview=$('studio-import-preview');
- input.addEventListener('change',()=>{inspectionEpoch++;inspectStatus.textContent='Inspect the selected files locally.';inspectPreview.textContent='';importTopology.replaceChildren();});
+ const selectGenerated=$('studio-use-generated'),selectImported=$('studio-use-imported'),defaultGraph=$('studio-use-default'),runStatus=$('studio-run-status');
+ function updateSelection(){
+  runStatus.textContent=stale?'Selected local network changed. Revalidate and select it again, or explicitly restore the published default.':selection?'Selected '+selection.source+' local network: '+selection.name+' · '+selection.roles.join(' → ')+' · Graph SHA-256: '+selection.digests.definition+' · BYOK only; default model for all roles; no external tools.':'Default published consumer network selected.';
+  defaultGraph.disabled=!selection&&!stale;
+ }
+ function invalidate(source){if(selection?.source===source){selection=null;stale=true;updateSelection();}}
+ function choose(value,source){
+  if(onBusy()||!value)return;
+  const files=Object.freeze(value.files.map(f=>Object.freeze({filename:f.filename,content:f.content})));
+  const pins=Object.fromEntries(value.files.map(f=>[f.filename,f.sha256]));
+  selection=Object.freeze({name:value.name,source,roles:value.agents,files,digests:Object.freeze({manifest:pins['agent-manifest.json'],definition:pins[value.name+'.network.json'],links:pins['links.json']})});
+  stale=false;updateSelection();
+ }
+ selectGenerated.addEventListener('click',()=>choose(starter,'generated'));
+ selectImported.addEventListener('click',()=>choose(imported,'imported'));
+ defaultGraph.addEventListener('click',()=>{if(onBusy())return;selection=null;stale=false;updateSelection();});
+ updateSelection();
+ input.addEventListener('change',()=>{inspectionEpoch++;imported=null;selectImported.disabled=true;invalidate('imported');inspectStatus.textContent='Inspect the selected files locally.';inspectPreview.textContent='';importTopology.replaceChildren();});
  $('studio-import-inspect').addEventListener('click',async()=>{
-  if(onBusy())return;const selected=[...input.files],generation=++inspectionEpoch;inspectPreview.textContent='';importTopology.replaceChildren();
+  if(onBusy())return;const selected=[...input.files],generation=++inspectionEpoch;imported=null;selectImported.disabled=true;invalidate('imported');inspectPreview.textContent='';importTopology.replaceChildren();
   try{
    if(selected.length!==3||selected.some(f=>f.size>65536))reject();
-   const value=await inspectPortableStarter(await Promise.all(selected.map(async f=>({filename:f.name,content:new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await f.arrayBuffer())}))));
-   if(generation!==inspectionEpoch)return;renderTopology(importTopology,value.roles);inspectPreview.textContent=value.name+' · '+value.agents[0]+' → '+value.agents.slice(1).join(', ')+'\nPublic scope: '+value.description+'\n\n'+describeRoles(value.roles)+'\n\n'+value.files.map(f=>f.filename+'\nSHA-256: '+f.sha256).join('\n');inspectStatus.textContent='Compatible closed starter inspected locally. No network contact, inference or publication.';
+   const bytes=await Promise.all(selected.map(async f=>({filename:f.name,content:new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await f.arrayBuffer())})));const value=await inspectPortableStarter(bytes);
+   if(generation!==inspectionEpoch)return;imported=Object.freeze({...value,files:Object.freeze(value.files.map(f=>Object.freeze({...f,content:bytes.find(b=>b.filename===f.filename).content})))});selectImported.disabled=false;renderTopology(importTopology,value.roles);inspectPreview.textContent=value.name+' · '+value.agents[0]+' → '+value.agents.slice(1).join(', ')+'\nPublic scope: '+value.description+'\n\n'+describeRoles(value.roles)+'\n\n'+value.files.map(f=>f.filename+'\nSHA-256: '+f.sha256).join('\n');inspectStatus.textContent='Compatible closed starter inspected locally. No network contact, inference or publication.';
   }catch{if(generation===inspectionEpoch)inspectStatus.textContent='Files refused. Select one compatible closed starter manifest, graph and empty links file (each at most 64 KiB).';}
  });
- const clear=()=>{epoch++;starter=null;preview.textContent='';topology.replaceChildren();for(const b of buttons)b.disabled=true;status.textContent='Validate your edited public starter before downloading.';};
+ const clear=()=>{epoch++;starter=null;selectGenerated.disabled=true;invalidate('generated');preview.textContent='';topology.replaceChildren();for(const b of buttons)b.disabled=true;status.textContent='Validate your edited public starter before downloading.';};
  form.addEventListener('input',clear);form.addEventListener('change',clear);
  form.addEventListener('submit',async e=>{
   e.preventDefault();if(onBusy())return;clear();const generation=epoch;
   try{
    const value=await createPortableStarter({name:$('studio-name').value.trim(),scope:$('studio-scope').value,focus:$('studio-focus').value,includeCritic:$('studio-critic').checked,specialistBrief:$('studio-specialist-brief').value,criticBrief:criticBrief.disabled?'':criticBrief.value});
    if(generation!==epoch)return;starter=value;renderTopology(topology,value.roles);preview.textContent=value.agents[0]+' → '+value.agents.slice(1).join(', ')+'\n\n'+describeRoles(value.roles)+'\n\n'+value.files.map(f=>f.filename+'\nSHA-256: '+f.sha256).join('\n');
-   for(const b of buttons)b.disabled=false;status.textContent='Validated locally. No model calls or publication. Download the three files together into a new public folder after reviewing the instructions.';
+   for(const b of buttons)b.disabled=false;selectGenerated.disabled=false;status.textContent='Validated locally. No model calls or publication. Download the three files together into a new public folder after reviewing the instructions.';
   }catch{if(generation===epoch)status.textContent='Starter not valid. Use a simple network name and nonempty bounded public scope.';}
  });
  for(const b of buttons)b.addEventListener('click',()=>{
@@ -107,4 +134,5 @@ export function mountStudio({onBusy=()=>false}={}){
   const url=URL.createObjectURL(new Blob([f.content],{type:'application/json'})),a=document.createElement('a');
   a.href=url;a.download=f.filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  });
+ return Object.freeze({forRun(){if(stale)throw Error('STUDIO_SELECTION_STALE');return selection;}});
 }

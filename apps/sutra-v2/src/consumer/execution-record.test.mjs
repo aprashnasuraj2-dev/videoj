@@ -13,3 +13,13 @@ test('execution metadata refuses malformed pins, origins, counts and unsupported
 test('bound root graph identity is separate from the published artifact identity',()=>{
  const r=createExecutionRecord({...base,result:{...base.result,boundRootGraphDigest:'c'.repeat(64)}});assert.equal(r.boundRootGraphDigest,'c'.repeat(64));assert.equal(r.publication.digests.definition,pins.definition);assert.throws(()=>createExecutionRecord({...base,result:{...base.result,boundRootGraphDigest:'bad'}}),/EXECUTION_RECORD_INVALID/);
 });
+
+test('local composition uses a distinct v2 record and never claims publication or external tools',()=>{
+ const roles=['planner','specialist'],localComposition={name:'club',front:'planner',source:'generated',digests:{...pins,links:'c'.repeat(64)},roles,completedRoles:roles};
+ const result={agentCalls:2,modelCalls:3,boundRootGraphDigest:'d'.repeat(64),localComposition};
+ const record=createExecutionRecord({mode:'byok',graph:null,result,activity:{tools:1}});
+ assert.equal(record.profile,'sutra-execution-record/v2');assert.equal(record.publication,null);assert.equal(record.localComposition.network,'club');assert.deepEqual(record.localComposition.completedRoles,roles);
+ for(const patch of [{localComposition:{...localComposition,completedRoles:['planner']}},{workspaceMetadata:true},{groundedDecision:true},{completedPeerInvocations:base.result.completedPeerInvocations}])assert.throws(()=>createExecutionRecord({mode:'byok',graph:null,result:{...result,...patch},activity:{tools:1}}));
+ assert.throws(()=>createExecutionRecord({mode:'public',graph:null,result,activity:{tools:1}}));
+ assert.throws(()=>createExecutionRecord({mode:'byok',graph:base.graph,result,activity:{tools:1}}));
+});

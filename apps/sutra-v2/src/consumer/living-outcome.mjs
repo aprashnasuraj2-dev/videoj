@@ -10,9 +10,9 @@ const digest=async v=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-
 const canonical=v=>Array.isArray(v)?v.map(canonical):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
 function validateExecution(e){
  if(e===null)return null;
- if(!e||!e.publication||!e.counts||!Array.isArray(e.completedSpecialists))fail();
+ if(!e||!e.counts||!Array.isArray(e.completedSpecialists)||!(e.publication||e.localComposition))fail();
  const m=e.publicMcpRead;
- const normalized=createExecutionRecord({mode:e.mode,graph:{name:e.publication.network,front:e.publication.front,digests:e.publication.digests},activity:{tools:e.counts.observedToolInvocations},result:{boundRootGraphDigest:e.boundRootGraphDigest,agentCalls:e.counts.agentInvocations,modelCalls:e.counts.logicalModelCalls,completedPeerInvocations:e.completedSpecialists.map(p=>({name:p.network,front:p.front,origin:p.origin,digests:p.digests})),workspaceMetadata:e.publicWorkspaceRead,groundedDecision:e.exactLocalDecisionRead,mcpRead:m?{...m,reads:m.completedReads}:null}});
+ const normalized=createExecutionRecord({mode:e.mode,graph:e.publication?{name:e.publication.network,front:e.publication.front,digests:e.publication.digests}:null,activity:{tools:e.counts.observedToolInvocations},result:{localComposition:e.localComposition?{...e.localComposition,name:e.localComposition.network}:null,boundRootGraphDigest:e.boundRootGraphDigest,agentCalls:e.counts.agentInvocations,modelCalls:e.counts.logicalModelCalls,completedPeerInvocations:e.completedSpecialists.map(p=>({name:p.network,front:p.front,origin:p.origin,digests:p.digests})),workspaceMetadata:e.publicWorkspaceRead,groundedDecision:e.exactLocalDecisionRead,mcpRead:m?{...m,reads:m.completedReads}:null}});
  if(JSON.stringify(canonical(e))!==JSON.stringify(canonical(normalized)))fail();
  return normalized;
 }
