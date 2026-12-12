@@ -1,114 +1,98 @@
-name: SUTRA credentialed live model smoke
+name: SUTRA V3 provider qualification
 on:
   workflow_dispatch:
     inputs:
-      approve:
-        description: 'Approve actual provider contact and applicable cost (legacy: 1–2 requests/provider; V3: 6 requests, 2688 requested output tokens total)'
-        required: true
-        type: boolean
-        default: false
-      structured:
-        description: 'Run two-call synthetic JSON tool proposal/read/cited-answer challenge instead of single inference'
-        required: true
-        type: boolean
-        default: false
-      native:
-        description: 'Use provider-native function call instead of JSON proposal (structured must be false); two calls per provider'
-        required: true
-        type: boolean
-        default: false
-      models:
-        description: 'Legacy: optional provider-to-model JSON. V3: one exact model ID, not JSON (required)'
-        required: false
-        type: string
       operation:
-        description: 'Legacy smoke on main, or V3 qualification on the consumer branch'
+        description: 'Start with catalog (metadata only), then preview, then separately approved live'
         type: choice
-        options: [legacy, catalog, preview, live]
-        default: legacy
-      revision:
-        description: 'V3 exact 40-character branch commit'
-        type: string
-        required: false
+        options: [catalog, preview, live]
+        default: catalog
+        required: true
+      approve:
+        description: 'Approve selected contact; catalog=true, preview=false, live=true after plan review'
+        required: true
+        type: boolean
+        default: false
       provider:
-        description: 'V3 selected provider'
+        description: 'Select one provider; use the issued inference credential only'
         type: choice
         options: [openrouter, groq, nvidia, gemini, otari, otari_eu]
         default: openrouter
+        required: true
+      revision:
+        description: 'Exact 40-character V3 branch HEAD (copy from branch commit)'
+        type: string
+        required: true
+      authorization_ref:
+        description: 'Non-secret owner approval reference (e.g. owner-release-018)'
+        type: string
+        required: true
+      models:
+        description: 'Catalog: blank. Preview/live: one exact model ID, NOT JSON'
+        required: false
+        type: string
       cost_mode:
-        description: 'V3 owner-reviewed free route or explicitly approved cost/credits'
+        description: 'Free only for verified exact OpenRouter :free; other routes require separate cost/credits approval'
         type: choice
         options: [verified_free_only, approved_credits_or_cost]
         default: verified_free_only
-      authorization_ref:
-        description: 'V3 non-secret owner approval reference'
-        type: string
-        required: false
+        required: true
       plan_pin:
-        description: 'V3 SHA-256 plan pin from prior successful preview'
+        description: 'Catalog/preview: blank. Live: exact 64-hex pin from reviewed preview'
         type: string
         required: false
 permissions:
   contents: read
 jobs:
-  live-model:
-    if: github.ref == 'refs/heads/main' && inputs.operation == 'legacy' && inputs.approve == true
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    environment: sutra-live-research
+  dispatch-preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Preview selected model challenge
+      - name: Validate branch, input shape and explicit operation approval (no credentials)
         env:
-          SUTRA_SMOKE_MODELS_JSON: ${{ inputs.models }}
-          SUTRA_SMOKE_STRUCTURED: ${{ inputs.structured }}
-          SUTRA_SMOKE_NATIVE: ${{ inputs.native }}
-        run: node apps/sutra-v2/live-model-smoke.mjs --plan > /tmp/sutra-model-plan.json
-      - name: Credentialed inference challenges
-        env:
-          SUTRA_SMOKE_MODELS_JSON: ${{ inputs.models }}
-          SUTRA_SMOKE_STRUCTURED: ${{ inputs.structured }}
-          SUTRA_SMOKE_NATIVE: ${{ inputs.native }}
-          SUTRA_HOSTED_GEMINI: ${{ secrets.SUTRA_HOSTED_GEMINI || secrets.GEMINI_API_KEY || secrets.GOOGLE_API_KEY || secrets.GEMINI_KEY || secrets.GEMINI_API || secrets.GEMINI }}
-          SUTRA_HOSTED_GROQ: ${{ secrets.SUTRA_HOSTED_GROQ || secrets.GROQ_API_KEY || secrets.GROQ_KEY || secrets.GROQ_API || secrets.GROQ }}
-          SUTRA_HOSTED_OPENROUTER: ${{ secrets.SUTRA_HOSTED_OPENROUTER || secrets.OPENROUTER_API_KEY || secrets.OPENROUTER_KEY || secrets.OPENROUTER_API || secrets.OPEN_ROUTER_API_KEY || secrets.OPEN_ROUTER }}
+          SELECTED_REVISION: ${{ inputs.revision }}
+          OPERATION: ${{ inputs.operation }}
+          APPROVED: ${{ inputs.approve }}
+          SELECTED_MODEL: ${{ inputs.models }}
+          SELECTED_PROVIDER: ${{ inputs.provider }}
+          COST_MODE: ${{ inputs.cost_mode }}
+          AUTHORIZATION_REF: ${{ inputs.authorization_ref }}
+          APPROVED_PIN: ${{ inputs.plan_pin }}
         run: |
-          if [ -z "$SUTRA_SMOKE_MODELS_JSON" ]; then
-            export SUTRA_SMOKE_MODELS_JSON="$(node --input-type=module -e 'import {SMOKE_MODELS} from "./packages/sutra-research/live-model-smoke.js";const entries=Object.entries(SMOKE_MODELS).filter(([v])=>Boolean(process.env["SUTRA_HOSTED_"+v.toUpperCase()]));console.log(JSON.stringify(Object.fromEntries(entries)))')"
-            node --input-type=module -e 'import {SMOKE_MODELS} from "./packages/sutra-research/live-model-smoke.js";const selected=JSON.parse(process.env.SUTRA_SMOKE_MODELS_JSON);console.log(JSON.stringify({configuredProviders:Object.keys(selected),missingProviders:Object.keys(SMOKE_MODELS).filter(v=>!Object.hasOwn(selected,v))}))'
-            if [ "$SUTRA_SMOKE_MODELS_JSON" = "{}" ]; then
-              echo '{"status":"REFUSED","reason":"NO_CONFIGURED_MODEL_CREDENTIALS"}' > /tmp/sutra-model-smoke.json
-              cat /tmp/sutra-model-smoke.json
+          set -eu
+          if [[ "$GITHUB_REF" != refs/heads/feat/sutra-consumer-rebuild ]]; then
+            echo "::error::Select feat/sutra-consumer-rebuild in the Run workflow branch dropdown."
+            exit 1
+          fi
+          if [[ ! "$SELECTED_REVISION" =~ ^[a-f0-9]{40}$ || "$SELECTED_REVISION" != "$GITHUB_SHA" ]]; then
+            echo "::error::Revision must equal the selected branch HEAD. Copy the current exact commit."
+            exit 1
+          fi
+          [[ "$AUTHORIZATION_REF" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{2,79}$ ]] || { echo "::error::Invalid non-secret authorization reference."; exit 1; }
+          case "$OPERATION" in
+            catalog) [[ "$APPROVED" == true && -z "$SELECTED_MODEL" && -z "$APPROVED_PIN" ]] || { echo "::error::Catalog requires approve=true and blank model and pin."; exit 1; };;
+            preview) [[ "$APPROVED" == false && -n "$SELECTED_MODEL" && -z "$APPROVED_PIN" ]] || { echo "::error::Preview requires approve=false, exact model and blank pin."; exit 1; };;
+            live) [[ "$APPROVED" == true && -n "$SELECTED_MODEL" && "$APPROVED_PIN" =~ ^[a-f0-9]{64}$ ]] || { echo "::error::Live requires approve=true, exact model and reviewed 64-hex pin."; exit 1; };;
+            *) exit 1;;
+          esac
+          if [[ "$OPERATION" != catalog ]]; then
+            [[ "$SELECTED_MODEL" =~ ^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$ ]] || { echo "::error::Enter one exact model ID, not JSON."; exit 1; }
+            if [[ "$COST_MODE" == verified_free_only && ( "$SELECTED_PROVIDER" != openrouter || "$SELECTED_MODEL" != *:free ) ]]; then
+              echo "::error::This harness admits verified_free_only only for an owner-verified exact OpenRouter :free route."
               exit 1
             fi
           fi
-          node apps/sutra-v2/live-model-smoke.mjs --plan > /tmp/sutra-model-plan.json
-          PIN="$(node -p 'JSON.parse(require("fs").readFileSync("/tmp/sutra-model-plan.json")).planPin')"
-          set +e
-          node apps/sutra-v2/live-model-smoke.mjs --execute-live-model-smoke --approve-provider-contact --approve-estimated-cost --approve-plan "$PIN" > /tmp/sutra-model-smoke.json
-          STATUS=$?
-          cat /tmp/sutra-model-smoke.json
-          exit "$STATUS"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: sutra-live-model-smoke
-          path: /tmp/sutra-model-smoke.json
-          retention-days: 7
+          echo "Dispatch input checks passed. This does not establish free entitlement."
   v3-regression:
     if: github.event_name == 'workflow_dispatch' && (inputs.operation == 'preview' || inputs.operation == 'live') && github.ref == 'refs/heads/feat/sutra-consumer-rebuild'
+    needs: [dispatch-preflight]
     uses: ./.github/workflows/sutra-consumer-rebuild.yml
     permissions:
       contents: read
   v3-preview:
     if: github.event_name == 'workflow_dispatch' && (inputs.operation == 'preview' || inputs.operation == 'live') && github.ref == 'refs/heads/feat/sutra-consumer-rebuild'
     needs: [v3-regression]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -144,11 +128,11 @@ jobs:
           name: sutra-consumer-provider-plan
           path: ${{ runner.temp }}/sutra-consumer-plan.json
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 90
   owner-live-consumer:
     if: github.event_name == 'workflow_dispatch' && inputs.operation == 'live' && inputs.approve == true && github.ref == 'refs/heads/feat/sutra-consumer-rebuild'
     needs: [v3-preview]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     environment: sutra-live-research
     concurrency:
@@ -195,7 +179,7 @@ jobs:
           COST_MODE: ${{ inputs.cost_mode }}
           AUTHORIZATION_REF: ${{ inputs.authorization_ref }}
           APPROVED_PIN: ${{ inputs.plan_pin }}
-          SUTRA_BROWSER_QUALIFICATION_KEY: ${{ (inputs.provider == 'nvidia' && (secrets.SUTRA_HOSTED_NVIDIA || secrets.NVIDIA_API_KEY || secrets.NVIDIA_KEY || secrets.NVIDIA)) || (inputs.provider == 'groq' && (secrets.SUTRA_HOSTED_GROQ || secrets.GROQ_API_KEY || secrets.GROQ_KEY || secrets.GROQ_API || secrets.GROQ)) || (inputs.provider == 'openrouter' && (secrets.SUTRA_HOSTED_OPENROUTER || secrets.OPENROUTER_API_KEY || secrets.OPENROUTER_KEY || secrets.OPENROUTER_API || secrets.OPEN_ROUTER_API_KEY || secrets.OPEN_ROUTER)) || (inputs.provider == 'gemini' && (secrets.SUTRA_HOSTED_GEMINI || secrets.GEMINI_API_KEY || secrets.GOOGLE_API_KEY || secrets.GEMINI_KEY || secrets.GEMINI_API || secrets.GEMINI)) || (inputs.provider == 'otari' && (secrets.SUTRA_HOSTED_OTARI || secrets.OTARI_API_KEY)) || (inputs.provider == 'otari_eu' && (secrets.SUTRA_HOSTED_OTARI_EU || secrets.OTARI_EU_API_KEY)) || '' }}
+          SUTRA_BROWSER_QUALIFICATION_KEY: ${{ (inputs.provider == 'nvidia' && (secrets.SUTRA_HOSTED_NVIDIA || secrets.NVIDIA_API_KEY || secrets.NVIDIA_KEY || secrets.NVIDIA)) || (inputs.provider == 'groq' && (secrets.SUTRA_HOSTED_GROQ || secrets.GROQ_API_KEY || secrets.GROQ_KEY || secrets.GROQ_API || secrets.GROQ)) || (inputs.provider == 'openrouter' && (secrets.SUTRA_HOSTED_OPENROUTER || secrets.OPENROUTER_API_KEY || secrets.OPENROUTER_KEY || secrets.OPENROUTER_API || secrets.OPEN_ROUTER_API_KEY || secrets.OPEN_ROUTER || secrets.OPENROUTER)) || (inputs.provider == 'gemini' && (secrets.SUTRA_HOSTED_GEMINI || secrets.GEMINI_API_KEY || secrets.GOOGLE_API_KEY || secrets.GEMINI_KEY || secrets.GEMINI_API || secrets.GEMINI)) || (inputs.provider == 'otari' && (secrets.SUTRA_HOSTED_OTARI || secrets.OTARI_API_KEY)) || (inputs.provider == 'otari_eu' && (secrets.SUTRA_HOSTED_OTARI_EU || secrets.OTARI_EU_API_KEY)) || '' }}
         run: |
           set -eu
           node apps/sutra-v2/qualify-consumer-provider.mjs --execute --approve-provider-contact --approve-estimated-cost --approve-plan "$APPROVED_PIN" "$SELECTED_PROVIDER" "$SELECTED_MODEL" "$COST_MODE" "$AUTHORIZATION_REF" > "$RUNNER_TEMP/sutra-live-consumer-observation.json"
@@ -206,12 +190,13 @@ jobs:
           name: sutra-live-consumer-observation
           path: ${{ runner.temp }}/sutra-live-consumer-observation.json
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 90
 
   owner-catalog:
     if: github.event_name == 'workflow_dispatch' && inputs.operation == 'catalog' && inputs.approve == true && github.ref == 'refs/heads/feat/sutra-consumer-rebuild'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 3
+    needs: [dispatch-preflight]
     environment: sutra-live-research
     permissions:
       contents: read
@@ -231,7 +216,7 @@ jobs:
         env:
           SELECTED_PROVIDER: ${{ inputs.provider }}
           AUTHORIZATION_REF: ${{ inputs.authorization_ref }}
-          SUTRA_BROWSER_QUALIFICATION_KEY: ${{ (inputs.provider == 'nvidia' && (secrets.SUTRA_HOSTED_NVIDIA || secrets.NVIDIA_API_KEY || secrets.NVIDIA_KEY || secrets.NVIDIA)) || (inputs.provider == 'groq' && (secrets.SUTRA_HOSTED_GROQ || secrets.GROQ_API_KEY || secrets.GROQ_KEY || secrets.GROQ_API || secrets.GROQ)) || (inputs.provider == 'openrouter' && (secrets.SUTRA_HOSTED_OPENROUTER || secrets.OPENROUTER_API_KEY || secrets.OPENROUTER_KEY || secrets.OPENROUTER_API || secrets.OPEN_ROUTER_API_KEY || secrets.OPEN_ROUTER)) || (inputs.provider == 'gemini' && (secrets.SUTRA_HOSTED_GEMINI || secrets.GEMINI_API_KEY || secrets.GOOGLE_API_KEY || secrets.GEMINI_KEY || secrets.GEMINI_API || secrets.GEMINI)) || (inputs.provider == 'otari' && (secrets.SUTRA_HOSTED_OTARI || secrets.OTARI_API_KEY)) || (inputs.provider == 'otari_eu' && (secrets.SUTRA_HOSTED_OTARI_EU || secrets.OTARI_EU_API_KEY)) || '' }}
+          SUTRA_BROWSER_QUALIFICATION_KEY: ${{ (inputs.provider == 'nvidia' && (secrets.SUTRA_HOSTED_NVIDIA || secrets.NVIDIA_API_KEY || secrets.NVIDIA_KEY || secrets.NVIDIA)) || (inputs.provider == 'groq' && (secrets.SUTRA_HOSTED_GROQ || secrets.GROQ_API_KEY || secrets.GROQ_KEY || secrets.GROQ_API || secrets.GROQ)) || (inputs.provider == 'openrouter' && (secrets.SUTRA_HOSTED_OPENROUTER || secrets.OPENROUTER_API_KEY || secrets.OPENROUTER_KEY || secrets.OPENROUTER_API || secrets.OPEN_ROUTER_API_KEY || secrets.OPEN_ROUTER || secrets.OPENROUTER)) || (inputs.provider == 'gemini' && (secrets.SUTRA_HOSTED_GEMINI || secrets.GEMINI_API_KEY || secrets.GOOGLE_API_KEY || secrets.GEMINI_KEY || secrets.GEMINI_API || secrets.GEMINI)) || (inputs.provider == 'otari' && (secrets.SUTRA_HOSTED_OTARI || secrets.OTARI_API_KEY)) || (inputs.provider == 'otari_eu' && (secrets.SUTRA_HOSTED_OTARI_EU || secrets.OTARI_EU_API_KEY)) || '' }}
         run: |
           set -eu
           node apps/sutra-v2/qualify-provider-catalog.mjs --approve-catalog "$SELECTED_PROVIDER" "$AUTHORIZATION_REF" > "$RUNNER_TEMP/sutra-owner-provider-catalog.json"
@@ -241,4 +226,4 @@ jobs:
           name: sutra-owner-provider-catalog
           path: ${{ runner.temp }}/sutra-owner-provider-catalog.json
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 90
