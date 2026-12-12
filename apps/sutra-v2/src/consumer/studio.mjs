@@ -12,6 +12,8 @@ const roles=Object.freeze({
 const parameters=()=>({type:'object',properties:{request:{type:'string',minLength:1,maxLength:2000}},required:['request'],additionalProperties:false});
 const agent=(name,description,instructions,tools=[])=>({name,function:{description,parameters:parameters()},instructions,tools});
 const text=v=>JSON.stringify(v,null,2)+'\n';
+const summarizeRoles=graph=>Object.freeze(graph.tools.map(a=>Object.freeze({name:a.name,description:a.function.description,instructions:a.instructions,delegates:Object.freeze([...a.tools])})));
+const describeRoles=roles=>roles.map(a=>a.name+' · '+a.description+'\nDelegates: '+(a.delegates.join(', ')||'none')+'\nPublic instructions: '+a.instructions).join('\n\n');
 const digest=async v=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))),b=>b.toString(16).padStart(2,'0')).join('');
 export async function createPortableStarter({name,scope,focus='planning',includeCritic=true}={}){
  if(typeof name!=='string'||!/^[A-Za-z][A-Za-z0-9_]{0,59}$/.test(name)||['constructor','prototype','__proto__'].includes(name)||typeof scope!=='string'||!scope.trim()||scope.length>600||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(scope)||!Object.hasOwn(roles,focus)||typeof includeCritic!=='boolean')reject();
@@ -26,7 +28,7 @@ export async function createPortableStarter({name,scope,focus='planning',include
  const manifest={networks:[{name,front_man:'planner',hocon:'./'+name+'.network.json',description:cleanScope}],llm_router:{available:false,mock:false,reason:'Caller-owned inference only; no publisher default route is supplied.'},allowed_peers:[],peer_policy:{mode:'closed',deny_origins:[],note:'No external capabilities or automatic peer bindings in this starter.',verification:'unverified'}};
  const values=[['agent-manifest.json',manifest],[name+'.network.json',definition],['links.json',{version:1,networks:{}}]];
  const files=await Promise.all(values.map(async ([filename,value])=>{const content=text(value);return Object.freeze({filename,content,sha256:await digest(content)});}));
- return Object.freeze({name,front:'planner',agents:Object.freeze(['planner',...delegates]),files:Object.freeze(files),qualification:'locally-compiled-data-only-starter'});
+ return Object.freeze({name,front:'planner',agents:Object.freeze(['planner',...delegates]),roles:summarizeRoles(definition),files:Object.freeze(files),qualification:'locally-compiled-data-only-starter'});
 }
 // Inspect the exact closed portable-starter profile from local bytes.
 // This is not a general publisher validator, inference, or a file upload.
@@ -47,10 +49,12 @@ export async function inspectPortableStarter(files){
  if(!exact(graph,['metadata','max_steps','tools'])||!exact(graph.metadata,['description'])||graph.metadata.description!==n.description||!Array.isArray(graph.tools)||graph.tools.length<2||graph.tools.length>3||graph.max_steps!==4)reject();
  const expected=graph.tools.length===3?['planner','specialist','critic']:['planner','specialist'];
  for(const [i,a] of graph.tools.entries()){
-  if(!exact(a,['name','function','instructions','tools'])||a.name!==expected[i]||!Array.isArray(a.tools)||JSON.stringify(a.tools)!==JSON.stringify(i===0?expected.slice(1):[])||typeof a.instructions!=='string'||a.instructions.length>4000)reject();
+  if(!exact(a,['name','function','instructions','tools'])||a.name!==expected[i]||!Array.isArray(a.tools)||JSON.stringify(a.tools)!==JSON.stringify(i===0?expected.slice(1):[])||typeof a.instructions!=='string'||!a.instructions.trim()||a.instructions.length>4000||!exact(a.function,['description','parameters'])||typeof a.function.description!=='string'||!a.function.description.trim()||a.function.description.length>600)reject();
+  const p=a.function.parameters;
+  if(!exact(p,['type','properties','required','additionalProperties'])||p.type!=='object'||p.additionalProperties!==false||!Array.isArray(p.required)||p.required.length!==1||p.required[0]!=='request'||!exact(p.properties,['request'])||!exact(p.properties.request,['type','minLength','maxLength'])||p.properties.request.type!=='string'||p.properties.request.minLength!==1||p.properties.request.maxLength!==2000)reject();
  }
  compileNetwork(graph,{name:n.name,frontMan:n.front_man,limits:{maxDepth:2,maxSteps:4,maxAgents:3,maxModelCalls:8}});
- return Object.freeze({name:n.name,front:n.front_man,agents:Object.freeze(expected),description:n.description,files:Object.freeze(await Promise.all(files.map(async f=>Object.freeze({filename:f.filename,sha256:await digest(f.content)})))),qualification:'local-closed-starter-inspection-only'});
+ return Object.freeze({name:n.name,front:n.front_man,agents:Object.freeze(expected),description:n.description,roles:summarizeRoles(graph),files:Object.freeze(await Promise.all(files.map(async f=>Object.freeze({filename:f.filename,sha256:await digest(f.content)})))),qualification:'local-closed-starter-inspection-only'});
 }
 export function mountStudio({onBusy=()=>false}={}){
 
@@ -63,7 +67,7 @@ export function mountStudio({onBusy=()=>false}={}){
   try{
    if(selected.length!==3||selected.some(f=>f.size>65536))reject();
    const value=await inspectPortableStarter(await Promise.all(selected.map(async f=>({filename:f.name,content:new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await f.arrayBuffer())}))));
-   if(generation!==inspectionEpoch)return;inspectPreview.textContent=value.name+' · '+value.agents[0]+' → '+value.agents.slice(1).join(', ')+'\nPublic scope: '+value.description+'\n'+value.files.map(f=>f.filename+'\nSHA-256: '+f.sha256).join('\n');inspectStatus.textContent='Compatible closed starter inspected locally. No network contact, inference or publication.';
+   if(generation!==inspectionEpoch)return;inspectPreview.textContent=value.name+' · '+value.agents[0]+' → '+value.agents.slice(1).join(', ')+'\nPublic scope: '+value.description+'\n\n'+describeRoles(value.roles)+'\n\n'+value.files.map(f=>f.filename+'\nSHA-256: '+f.sha256).join('\n');inspectStatus.textContent='Compatible closed starter inspected locally. No network contact, inference or publication.';
   }catch{if(generation===inspectionEpoch)inspectStatus.textContent='Files refused. Select one compatible closed starter manifest, graph and empty links file (each at most 64 KiB).';}
  });
  const clear=()=>{epoch++;starter=null;preview.textContent='';for(const b of buttons)b.disabled=true;status.textContent='Validate your edited public starter before downloading.';};
@@ -72,7 +76,7 @@ export function mountStudio({onBusy=()=>false}={}){
   e.preventDefault();if(onBusy())return;clear();const generation=epoch;
   try{
    const value=await createPortableStarter({name:$('studio-name').value.trim(),scope:$('studio-scope').value,focus:$('studio-focus').value,includeCritic:$('studio-critic').checked});
-   if(generation!==epoch)return;starter=value;preview.textContent=value.agents[0]+' → '+value.agents.slice(1).join(', ')+'\n'+value.files.map(f=>f.filename+'\nSHA-256: '+f.sha256).join('\n');
+   if(generation!==epoch)return;starter=value;preview.textContent=value.agents[0]+' → '+value.agents.slice(1).join(', ')+'\n\n'+describeRoles(value.roles)+'\n\n'+value.files.map(f=>f.filename+'\nSHA-256: '+f.sha256).join('\n');
    for(const b of buttons)b.disabled=false;status.textContent='Validated locally. No model calls or publication. Download the three files together into a new public folder after reviewing the instructions.';
   }catch{if(generation===epoch)status.textContent='Starter not valid. Use a simple network name and nonempty bounded public scope.';}
  });

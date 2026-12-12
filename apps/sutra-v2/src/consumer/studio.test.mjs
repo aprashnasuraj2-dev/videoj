@@ -30,3 +30,14 @@ test('local starter inspector preserves byte identities and rejects external or 
  const change=(filename,fn)=>s.files.map(f=>f.filename===filename?{...f,content:JSON.stringify(fn(JSON.parse(f.content)))}:f);
  for(const rows of [s.files.slice(0,2),change('agent-manifest.json',m=>({...m,allowed_peers:['https://elsewhere.example']})),change('library.network.json',g=>({...g,tools:[{...g.tools[0],tools:['https://elsewhere.example/agents/read']},...g.tools.slice(1)]})),change('links.json',l=>({...l,networks:{library:{}}})),change('agent-manifest.json',m=>({...m,llm_router:{...m.llm_router,available:true}})),change('agent-manifest.json',m=>({...m,networks:[{...m.networks[0],hocon:'../other.json'}]}))])await assert.rejects(inspectPortableStarter(rows));
 });
+
+test('starter review exposes exact public instructions and delegation without executing them',async()=>{
+ const s=await createPortableStarter({name:'library',scope:'Review <example> as literal text.',includeCritic:true});
+ const imported=await inspectPortableStarter(s.files);
+ assert.deepEqual(imported.roles,s.roles);
+ assert.deepEqual(imported.roles[0].delegates,['specialist','critic']);
+ assert.match(imported.roles[0].instructions,/<example>/);
+ assert.ok(Object.isFrozen(imported.roles[0].delegates));
+ const mutate=fn=>s.files.map(f=>f.filename.endsWith('.network.json')?{...f,content:JSON.stringify(fn(JSON.parse(f.content)))}:f);
+ for(const rows of [mutate(g=>({...g,tools:g.tools.map((a,i)=>i===0?{...a,function:{...a.function,parameters:{...a.function.parameters,additionalProperties:true}}}:a)})),mutate(g=>({...g,tools:g.tools.map((a,i)=>i===0?{...a,instructions:''}:a)}))])await assert.rejects(inspectPortableStarter(rows),/STUDIO_INPUT/);
+});
