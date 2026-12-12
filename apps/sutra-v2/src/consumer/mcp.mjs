@@ -2,12 +2,12 @@
 // Reuse the bounded, consent-aware runtime; do not grant arbitrary tools.
 import {createConsentInspector} from '../../../../packages/sutra-consent/index.js';
 import {validateExternalMcpConfig} from '../../../../packages/sutra-runtime/external-mcp.js';
-export function createMcpSession({url,decide}){
+export function createMcpSession({url,decide,protocolVersion}){
  const inspector=createConsentInspector({decide});
- const admitted=validateExternalMcpConfig({url,inspector});
+ const admitted=validateExternalMcpConfig({url,inspector,protocolVersion});
  return Object.freeze({
-  options:Object.freeze({url:admitted.url,inspector}),
-  completed(){const count=inspector.exportEvents().filter(e=>e.type==='outcome'&&e.contactKind==='mcp_call'&&e.status==='completed').length;return count?Object.freeze({origin:admitted.origin,endpoint:admitted.url,reads:count,truthStatus:'unverified'}):null;},
+  options:Object.freeze({url:admitted.url,inspector,protocolVersion:admitted.protocolVersion}),
+  completed(){const count=inspector.exportEvents().filter(e=>e.type==='outcome'&&e.contactKind==='mcp_call'&&e.status==='completed').length;return count?Object.freeze({origin:admitted.origin,endpoint:admitted.url,reads:count,protocolVersion:admitted.protocolVersion,truthStatus:'unverified'}):null;},
   revoke(){inspector.clearSession();}
  });
 }
@@ -22,9 +22,10 @@ export function mountMcpSelector({decide}={}){
  if(typeof decide!=='function')throw Error('APPROVAL_HANDLER_REQUIRED');
  const $=id=>document.getElementById(id);
  $('mcp-url').addEventListener('input',()=>{$('mcp-use').checked=false;});
+ $('mcp-protocol').addEventListener('change',()=>{$('mcp-use').checked=false;});
  return Object.freeze({forRun(){
   if(!$('mcp-use').checked)return null;
   const url=$('mcp-url').value.trim();
-  return {url,decide};
+  return {url,decide,protocolVersion:$('mcp-protocol').value};
  }});
 }

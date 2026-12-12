@@ -188,3 +188,25 @@ test('external MCP host dispatch hook gates first fetch once for the bounded RPC
  const requests=[],allowed=createExternalReadMcp({url:target,inspector:inspector(),beforeDispatch:async()=>{hooks++;},fetchImpl:mockTransport(requests)});
  await allowed.listTools();assert.equal(hooks,2);assert.deepEqual(requests.map(r=>r.body.method),['initialize','notifications/initialized','tools/list']);
 });
+
+test('explicit modern stateless MCP uses per-request metadata and finite SSE without handshake',async()=>{
+ const requests=[],decisions=[];
+ const transport=async(url,opts)=>{
+  const body=JSON.parse(opts.body);requests.push(body.method);
+  assert.equal(url,target);assert.equal(opts.headers['MCP-Protocol-Version'],'2026-07-28');assert.equal(opts.headers['Mcp-Method'],body.method);
+  assert.equal(body.params._meta['io.modelcontextprotocol/protocolVersion'],'2026-07-28');
+  assert.deepEqual(body.params._meta['io.modelcontextprotocol/clientCapabilities'],{});
+  assert.equal(opts.credentials,'omit');assert.equal(opts.headers.Authorization,undefined);
+  const result=body.method==='tools/list'?{tools:[{name:'read_public',inputSchema:schema,annotations:{readOnlyHint:true}}]}:{structuredContent:{version:1,truthStatus:'unverified',items:[{id:'source',excerpt:'Public study information.'}]}};
+  if(body.method==='tools/call')assert.equal(opts.headers['Mcp-Name'],'read_public');
+  return new Response(': keepalive\r\n\r\ndata: '+JSON.stringify({jsonrpc:'2.0',id:body.id,result})+'\r\n\r\n',{headers:{'Content-Type':'text/event-stream'}});
+ };
+ const r=await run({thirdPartyMcp:{url:target,protocolVersion:'2026-07-28',inspector:inspector(c=>{decisions.push(c.kind);return 'allow';}),fetchImpl:transport}});
+ assert.match(r.text,/Public study information/);assert.deepEqual(requests,['tools/list','tools/call']);assert.deepEqual(decisions,['mcp_discovery','mcp_call']);
+});
+test('finite SSE rejects incomplete, server requests, duplicate result and incorrect ID',async()=>{
+ const {parseMcpResponse}=await import('../mcp-response.js');const enc=new TextEncoder(),bad=code=>{throw Error(code);};
+ const frame=(id=1)=>'data: '+JSON.stringify({jsonrpc:'2.0',id,result:{ok:true}})+'\n\n';
+ assert.deepEqual(parseMcpResponse(enc.encode(frame()),1,'text/event-stream',bad),{ok:true});
+ for(const s of [frame().trimEnd(),frame()+frame(),frame(2),'data: {"jsonrpc":"2.0","id":1,"method":"sampling/createMessage"}\n\n'+frame()])assert.throws(()=>parseMcpResponse(enc.encode(s),1,'text/event-stream',bad));
+});

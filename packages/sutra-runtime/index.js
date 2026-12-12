@@ -330,7 +330,7 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
  const webClient=webTools?createWebAccess(webTools,{signal:controller.signal}):null;
  const guardSource=method=>async(...args)=>{check();try{const result=await rawSourceClient[method](...args);check();return result;}catch(cause){if(controller.signal.aborted)throw controller.signal.reason;const safe=['SOURCE_QUOTA','SOURCE_VERSION','SOURCE_UNAVAILABLE','SOURCE_EVIDENCE_LIMIT','SOURCE_QUERY_TOO_BROAD'].includes(cause?.code)?cause.code:'CAPABILITY_UNAVAILABLE';return stopRun(new RuntimeError(safe,'Source retrieval failed ('+safe+'); no completed source result is claimed.'));}};
  const sourceClient=rawSourceClient?{listTools:guardSource('listTools'),callTool:guardSource('callTool')}:null;
- const rawExternal=third?createExternalReadMcp({url:third.url,inspector:third.inspector,fetchImpl:third.fetchImpl},{signal:controller.signal}):null;
+ const rawExternal=third?createExternalReadMcp({url:third.url,inspector:third.inspector,fetchImpl:third.fetchImpl,protocolVersion:third.protocolVersion},{signal:controller.signal}):null;
  const guardExternal=method=>async(...args)=>{
   check();
   try{const result=await rawExternal[method](...args);check();return result;}
