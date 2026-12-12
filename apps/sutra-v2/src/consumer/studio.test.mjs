@@ -41,3 +41,11 @@ test('starter review exposes exact public instructions and delegation without ex
  const mutate=fn=>s.files.map(f=>f.filename.endsWith('.network.json')?{...f,content:JSON.stringify(fn(JSON.parse(f.content)))}:f);
  for(const rows of [mutate(g=>({...g,tools:g.tools.map((a,i)=>i===0?{...a,function:{...a.function,parameters:{...a.function.parameters,additionalProperties:true}}}:a)})),mutate(g=>({...g,tools:g.tools.map((a,i)=>i===0?{...a,instructions:''}:a)}))])await assert.rejects(inspectPortableStarter(rows),/STUDIO_INPUT/);
 });
+
+test('custom public role briefs are bounded, preserved in exact exports and never create additional tools',async()=>{
+ const input={name:'club',scope:'Plan a reading club.',specialistBrief:'Suggest accessible meeting formats.',criticBrief:'Check the assumptions about volunteer time.'};
+ const s=await createPortableStarter(input),i=await inspectPortableStarter(s.files);
+ assert.deepEqual(i.roles,s.roles);assert.match(i.roles[1].instructions,/accessible meeting formats/);assert.match(i.roles[2].instructions,/volunteer time/);
+ assert.deepEqual(i.roles.map(r=>r.delegates),[['specialist','critic'],[],[]]);
+ for(const patch of [{specialistBrief:'x'.repeat(801)},{criticBrief:'x\x00'},{includeCritic:false},{specialistBrief:123}])await assert.rejects(createPortableStarter({...input,...patch}),/STUDIO_INPUT/);
+});

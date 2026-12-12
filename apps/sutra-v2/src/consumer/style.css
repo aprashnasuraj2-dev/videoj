@@ -20,3 +20,6 @@ summary{display:list-item;align-content:center}
 @media(max-width:380px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 #peer-contribution-list article{border:1px solid var(--line);border-radius:12px;padding:.8rem;margin:.5rem 0;min-width:0;overflow-wrap:anywhere}#peer-contribution-list h4{margin:0;color:var(--accent);font-size:.9rem}#peer-contribution-list p{white-space:pre-wrap;margin:.5rem 0;line-height:1.5}
+
+/* Closed studio graph: declared relationships, not runtime execution. */
+.studio-role{border:1px solid #47607b;border-radius:12px;background:#0c1726;padding:.8rem;min-width:0;overflow-wrap:anywhere}.studio-role h4{margin:0;color:var(--accent)}.studio-role p{margin:.4rem 0;font-size:.83rem;white-space:pre-wrap}.studio-role details{margin:0}.studio-branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:.65rem}.studio-branches>div{min-width:0}.studio-edge{margin:.4rem 0;text-align:center;color:var(--accent);font-size:.8rem}#studio-topology:empty,#studio-import-topology:empty{display:none}
