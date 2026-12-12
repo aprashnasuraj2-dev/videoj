@@ -4,7 +4,8 @@
   "compatibility_date": "2026-11-23",
   "workers_dev": false,
   "preview_urls": false,
-  "browser": {"binding": "SUTRA_BROWSER"},\n  "ai": {"binding": "AI"},
+  "browser": {"binding": "SUTRA_BROWSER"},
+  "ai": {"binding": "AI"},
   "vars": {
     "SUTRA_ENABLE_INFERENCE": "false",
     "SUTRA_PUBLIC_FREE_ONLY": "true",
