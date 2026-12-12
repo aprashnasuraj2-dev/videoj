@@ -75,3 +75,46 @@ test('publisher terminal success requires actual bounded usage; native Groq usag
  }
  assert.equal(contacts,5);assert.equal(released,5);
 });
+
+
+test('Workers AI backend requires explicit Workers Free proof and reuses the bounded SSE pipeline',async()=>{
+ const model='@cf/zai-org/glm-4.7-flash',calls=[];
+ const base={
+  SUTRA_PUBLIC_FREE_ONLY:'true',SUTRA_ENABLE_INFERENCE:'true',SUTRA_INFERENCE_BACKEND:'workers_ai',SUTRA_MODELS:model,
+  SUTRA_CLIENT_HASH_SECRET:'w'.repeat(32),SUTRA_ALLOWED_ORIGIN:'https://sutra.test',SUTRA_MAX_OUTPUT_TOKENS:'256',
+  SUTRA_MAX_DAILY_CALLS:'3',SUTRA_MAX_CLIENT_CALLS:'2',SUTRA_MAX_CONCURRENT:'1',
+  AI:{run:async(selected,input)=>{
+   calls.push({selected,input});
+   const usage={prompt_tokens:7,completion_tokens:3,total_tokens:10};
+   const text='data: '+JSON.stringify({choices:[{index:0,delta:{content:'worker answer'},finish_reason:null}]})+'\n\n'
+    +'data: '+JSON.stringify({choices:[{index:0,delta:{},finish_reason:'stop'}],usage})+'\n\n'
+    +'data: [DONE]\n\n';
+   const bytes=new TextEncoder().encode(text);
+   return new ReadableStream({start(controller){controller.enqueue(bytes);controller.close();}});
+  }},
+  SUTRA_QUOTA:{idFromName:x=>x,get:()=>({fetch:async(url)=>{
+   return new URL(url).pathname==='/release'?Response.json({released:true}):Response.json({allowed:true,lease:'00000000-0000-4000-8000-000000000771'});
+  }})}
+ };
+ const backend=inferenceBackend(base);assert.equal(backend.provider,'cloudflare_workers_ai');assert.equal(backend.mode,'workers_ai');
+ const now=Date.now(),record={
+  profile:'sutra-public-free/v1',provider:'cloudflare_workers_ai',model,
+  credentialBinding:await freeCredentialBinding(base,backend,model),operatorApproved:true,
+  entitlement:'operator-verified-workers-free-plan',pricing:'included-daily-free-allocation',spendCap:'provider-enforced-no-overage',
+  capabilities:['chat','tools','sse','usage'],checkedAt:now-100,expiresAt:now+60000,remainingCalls:3,maxConcurrent:1,evidenceDigest:'c'.repeat(64)
+ };
+ const config={...base,SUTRA_FREE_ADMISSION:JSON.stringify(record)};
+ assert.ok(await admit(config,now));
+ for(const patch of [
+  {entitlement:'operator-verified-free-tier'},{pricing:'zero-input-output-and-tool-fees'},{spendCap:'provider-enforced-zero'}
+ ])assert.equal(await admit({...config,SUTRA_FREE_ADMISSION:JSON.stringify({...record,...patch})},now),null);
+ const pin=await inferenceContractId(config);
+ const request=new Request('https://sutra.test/api/v1/chat/completions',{method:'POST',headers:{
+  Origin:'https://sutra.test','Content-Type':'application/json','X-Sutra-Public-Free':'v1','X-Sutra-Inference-Contract':pin
+ },body:JSON.stringify({model,stream:true,messages:[{role:'user',content:'synthetic'}],tools:[]})});
+ let externalFetches=0;
+ const response=await handleInference(request,config,{fetchImpl:async()=>{externalFetches++;throw Error('Workers AI must use its binding');}});
+ assert.equal(response.status,200);const body=await response.text();assert.match(body,/worker answer/);assert.match(body,/\[DONE\]/);
+ assert.equal(externalFetches,0);assert.equal(calls.length,1);assert.equal(calls[0].selected,model);assert.equal(Object.hasOwn(calls[0].input,'model'),false);
+ assert.equal(calls[0].input.stream,true);assert.equal(calls[0].input.max_completion_tokens,256);assert.deepEqual(calls[0].input.stream_options,{include_usage:true});
+});
