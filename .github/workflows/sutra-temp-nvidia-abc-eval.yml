@@ -21,7 +21,7 @@ jobs:
           set -euo pipefail
           node --input-type=module <<'JS'
           import {runNetwork} from './packages/sutra-runtime/index.js';
-          import {readSse,makeAccumulator} from './packages/sutra-inference/protocol.js';
+          import {readSse} from './packages/sutra-inference/protocol.js';
           import {createConsentInspector} from './packages/sutra-consent/index.js';
 
           const key=process.env.NVIDIA_KEY;
@@ -41,12 +41,29 @@ jobs:
                   const body={model:modelId,messages,tools,stream:true,max_tokens:256,stream_options:{include_usage:true},...(tools.length?{tool_choice:'auto'}:{})};
                   const r=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json',Accept:'text/event-stream'},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.any([signal??new AbortController().signal,AbortSignal.timeout(25000)])});
                   if(r.status!==200){await r.body?.cancel().catch(()=>{});throw Object.assign(Error('NVIDIA_'+r.status),{code:'NVIDIA_'+r.status});}
-                  const acc=makeAccumulator();
-                  for await(const frame of readSse(r,{signal})){if(frame.done)break;acc.accept(frame.data);}
-                  const out=acc.finish(),u=out.usage;
-                  if(!u)throw Error('NVIDIA_USAGE_MISSING');
-                  totals.promptTokens+=u.prompt_tokens;totals.completionTokens+=u.completion_tokens;totals.totalTokens+=u.total_tokens;totals.elapsedMs+=Date.now()-started;
-                  return out;
+                  let content='',finishReason=null,usage=null;const calls=new Map();
+                  for await(const frame of readSse(r,{signal})){
+                    if(frame.done)break;
+                    const p=frame.data;if(p.usage)usage=p.usage;
+                    for(const choice of p.choices??[]){
+                      if(choice.finish_reason)finishReason=choice.finish_reason;
+                      const delta=choice.delta??{};
+                      if(typeof delta.content==='string')content+=delta.content;
+                      for(const tc of delta.tool_calls??[]){
+                        const k=tc.index??tc.id??0,row=calls.get(k)??{id:tc.id??'',type:'function',function:{name:'',arguments:''}};
+                        if(typeof tc.id==='string'&&tc.id)row.id=tc.id;
+                        if(typeof tc.function?.name==='string')row.function.name+=tc.function.name;
+                        if(typeof tc.function?.arguments==='string')row.function.arguments+=tc.function.arguments;
+                        calls.set(k,row);
+                      }
+                    }
+                  }
+                  if(!usage)throw Error('NVIDIA_USAGE_MISSING');
+                  const toolCalls=[...calls.values()];
+                  if(!finishReason)finishReason=toolCalls.length?'tool_calls':'stop';
+                  if(toolCalls.some(x=>!x.id||!x.function.name))throw Error('NVIDIA_TOOL_FRAGMENT');
+                  totals.promptTokens+=usage.prompt_tokens;totals.completionTokens+=usage.completion_tokens;totals.totalTokens+=usage.total_tokens;totals.elapsedMs+=Date.now()-started;
+                  return {content,toolCalls,finishReason,usage};
                 }
               }
             };
@@ -108,7 +125,7 @@ jobs:
               definition,name:'sutra_eval',frontMan:'planner',request:c.prompt,model:p.adapter,
               peerRuntime:peer?{inspector:createConsentInspector({decide}),fetchImpl:fetch}:undefined,
               includePeerContributions:!!peer,onEvent:e=>events.push(e),
-              limits:{maxDepth:4,maxAgents:8,maxRemoteCalls:2,maxModelCalls:8,maxSteps:5,maxToolCalls:5,maxOutputChars:5000,timeoutMs:45000}
+              limits:{maxDepth:4,maxAgents:8,maxModelCalls:8,maxSteps:5,maxToolCalls:5,maxOutputChars:5000,timeoutMs:45000}
             });
             return {text:result.text,elapsedMs:Date.now()-started,modelCalls:result.modelCalls,tokens:p.totals,peerCalls:result.completedPeerInvocations?.length??0,peerArtifacts:(result.peerArtifacts??[]).map(x=>({name:x.name,front:x.front,origin:x.origin,digests:x.digests})),peerContributions:result.peerContributions??[],events:events.length};
           }
