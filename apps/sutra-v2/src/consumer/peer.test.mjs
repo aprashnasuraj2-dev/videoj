@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {inspectPeer,linkPeer,peerInvocation} from './peer.mjs';
+import {inspectPeer,linkPeer,peerInvocation,discoverPeerDirectory} from './peer.mjs';
 import {runNetwork} from '../../../../packages/sutra-runtime/index.js';
 const root='https://example.test/agents/',url=root+'specialist';
 const graph=JSON.parse(await readFile(new URL('../../public/agents/consumer.network.json',import.meta.url),'utf8'));
@@ -22,4 +22,13 @@ test('general task executes selected external graph with caller-owned model and 
  }};
  const r=await runNetwork({definition:local,name:'consumer',frontMan:'planner',request:'Help me learn a new language',model,peerRuntime,limits:{maxDepth:3,maxAgents:5,maxSteps:4,maxModelCalls:8,timeoutMs:10000}});
  assert.equal(n,3);assert.equal(r.peerArtifacts[0].origin,'https://example.test');assert.match(r.text,/spaced retrieval/);assert.equal(f.requests.length,4);
+});
+
+test('public directory listing is separately consented metadata only and rejects duplicate network identities',async()=>{
+ let calls=0;const base=root+'agent-manifest.json';const options={url:base,decide:()=> 'allow',fetchImpl:async(u,init)=>{calls++;assert.equal(u,base);assert.equal(init.credentials,'omit');return Response.json(manifest);}};
+ const result=await discoverPeerDirectory(options);
+ assert.deepEqual(result.networks,[{name:'specialist',front:'specialist',peerUrl:url}]);assert.equal(result.qualification,'metadata-only');assert.match(result.sha256,/^[a-f0-9]{64}$/);assert.equal(calls,1);
+ await assert.rejects(discoverPeerDirectory({...options,decide:()=> 'deny'}));assert.equal(calls,1);
+ await assert.rejects(discoverPeerDirectory({...options,url:base+'?secret=invalid'}));assert.equal(calls,1);
+ await assert.rejects(discoverPeerDirectory({...options,fetchImpl:async()=>Response.json({networks:[manifest.networks[0],manifest.networks[0]]})}),/PEER_DIRECTORY_SCHEMA/);
 });

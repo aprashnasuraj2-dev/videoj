@@ -89,13 +89,19 @@ try{
   assert.equal(await page.locator('#key').inputValue(),'');
   await page.locator('#discover-models').click();await page.waitForFunction(()=>document.getElementById('account-status').textContent.includes('models listed'));assert.equal(catalog,1);
   await page.locator('#discovered-model').selectOption('paid-fixture');await page.locator('#select-account-model').click();
-  await page.locator('#peer-panel summary').click();await page.locator('#peer-url').fill('https://study-peer.example/agents/specialist');await page.locator('#peer-inspect').click();
+  await page.locator('input[name=mode][value=local]').check();await page.locator('#peer-panel summary').click();
+  await page.locator('#peer-directory-url').fill('https://study-peer.example/agents/agent-manifest.json');await page.locator('#peer-directory-list').click();
+  await page.waitForFunction(()=>document.getElementById('peer-directory-result').textContent.includes('listed networks'));
+  assert.equal(modelCalls,0);assert.equal(approvals,1);assert.deepEqual(peerContacts,['/agents/agent-manifest.json']);
+  await page.locator('#peer-directory-select').selectOption('specialist');await page.locator('#peer-directory-pick').click();assert.equal(await page.locator('#peer-url').inputValue(),'https://study-peer.example/agents/specialist');
+  await page.locator('#peer-inspect').click();
   await page.waitForFunction(()=>document.getElementById('peer-status').textContent.includes('Inspected public graph'));
-  assert.equal(approvals,2);assert.equal(modelCalls,0);
+  assert.equal(approvals,3);assert.equal(modelCalls,0);assert.match(await page.locator('#peer-identity').textContent(),/specialist · leaf/);
+  await page.locator('input[name=mode][value=byok]').check();
   await page.locator('#peer-use').check();await page.locator('#workspace-tool').check();
   await page.locator('#question').fill('How can I learn a new language using this agent workspace?');await page.locator('#submit').click();
   await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Completed · external agent participated'));
-  assert.equal(approvals,4);assert.equal(modelCalls,4);assert.deepEqual(peerContacts,['/agents/agent-manifest.json','/agents/specialist.network.json','/agents/agent-manifest.json','/agents/specialist.network.json']);
+  assert.equal(approvals,5);assert.equal(modelCalls,4);assert.deepEqual(peerContacts,['/agents/agent-manifest.json','/agents/agent-manifest.json','/agents/specialist.network.json','/agents/agent-manifest.json','/agents/specialist.network.json']);
   assert.match(await page.locator('#grounded-result').textContent(),/Observed public workspace action/);assert.match(await page.locator('#grounded-result').textContent(),/specialist @ https:\/\/study-peer.example/);
   assert.match(await page.locator('#answer').textContent(),/spaced retrieval/);assert.equal(await page.locator('#agent-count').textContent(),'2');
   // A second general task uses an actual external MCP protocol sequence, not a local stand-in.
@@ -103,15 +109,15 @@ try{
   await page.locator('#mcp-panel summary').click();await page.locator('#mcp-url').fill('https://public-records.example/mcp');await page.locator('#mcp-use').check();
   await page.locator('#question').fill('What public study methods are listed?');await page.locator('#submit').click();
   await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Completed · public MCP read observed'));
-  assert.deepEqual(mcpContacts,['initialize','notifications/initialized','tools/list','tools/call']);assert.equal(approvals,6);assert.equal(modelCalls,6);
+  assert.deepEqual(mcpContacts,['initialize','notifications/initialized','tools/list','tools/call']);assert.equal(approvals,7);assert.equal(modelCalls,6);
   assert.match(await page.locator('#grounded-result').textContent(),/https:\/\/public-records.example\/mcp · completed reads 1/);assert.match(await page.locator('#answer').textContent(),/spaced recall/);
   mcpSkip=true;await page.locator('#submit').click();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('MCP_INVOCATION_REQUIRED'));
-  assert.equal(mcpContacts.filter(x=>x==='tools/call').length,1);assert.equal(approvals,7);assert.equal(modelCalls,7);
+  assert.equal(mcpContacts.filter(x=>x==='tools/call').length,1);assert.equal(approvals,8);assert.equal(modelCalls,7);
   mcpSkip=false;denyRead=true;await page.locator('#submit').click();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('EXTERNAL_CONSENT_DENIED'));
-  assert.equal(mcpContacts.filter(x=>x==='tools/call').length,1);assert.equal(approvals,9);assert.equal(modelCalls,8);
+  assert.equal(mcpContacts.filter(x=>x==='tools/call').length,1);assert.equal(approvals,10);assert.equal(modelCalls,8);
   await page.locator('#disconnect-account').click();assert.equal(await page.locator('#account-select').inputValue(),'');
   assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({fixture:'hosted-connection-general-agent-browser',provider,authorization:auth,exchange,catalog,modelCalls,peerContacts:peerContacts.length,approvals,paidModel:true,workspaceAction:true,actualPeerContribution:true,mcpRead:true,mcpOmissionRefused:true,mcpCallDenied:true,mcpRpcContacts:mcpContacts.length,localDisconnect:true,unexpectedRequests:unexpected.length,pageErrors:errors.length}));
+  console.log(JSON.stringify({fixture:'hosted-connection-general-agent-browser',provider,authorization:auth,exchange,catalog,modelCalls,peerContacts:peerContacts.length,approvals,paidModel:true,modelIndependentDirectory:true,workspaceAction:true,actualPeerContribution:true,mcpRead:true,mcpOmissionRefused:true,mcpCallDenied:true,mcpRpcContacts:mcpContacts.length,localDisconnect:true,unexpectedRequests:unexpected.length,pageErrors:errors.length}));
   await page.close();
  }
 }finally{try{await browser?.close();}finally{await new Promise((resolve,reject)=>server.httpServer.close(err=>err?reject(err):resolve()));}}
