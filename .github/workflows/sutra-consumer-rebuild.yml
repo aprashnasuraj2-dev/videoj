@@ -81,6 +81,27 @@ jobs:
           name: sutra-v3-consumer-accessibility
           path: apps/sutra-v2/test-output/consumer-accessibility.json
           if-no-files-found: warn
+      - name: Materialize detached Core SDK from the exact tested V3 build
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/sutra-v3-core-sdk"
+          node tools/sutra-open-kit/core-kit.mjs "$out"
+          cd "$out"
+          node verify.mjs
+          node example.mjs ./knowledge-runtime.js
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf "$RUNNER_TEMP/sutra-v3-core-sdk.tar" .
+          mkdir "$RUNNER_TEMP/core-sdk-roundtrip"
+          tar -xf "$RUNNER_TEMP/sutra-v3-core-sdk.tar" -C "$RUNNER_TEMP/core-sdk-roundtrip"
+          cd "$RUNNER_TEMP/core-sdk-roundtrip"
+          node verify.mjs
+          node example.mjs ./knowledge-runtime.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sutra-v3-core-sdk
+          path: ${{ runner.temp }}/sutra-v3-core-sdk.tar
+          if-no-files-found: error
+          retention-days: 90
   shared-regressions:
     runs-on: ubuntu-latest
     timeout-minutes: 15

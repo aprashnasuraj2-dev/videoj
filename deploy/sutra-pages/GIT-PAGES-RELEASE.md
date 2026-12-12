@@ -1,42 +1,31 @@
-# SUTRA — manual Cloudflare Pages Git release
+# SUTRA V3 — Cloudflare Pages release runbook
 
-Desired hostname: **https://sutra.pages.dev**. The currently allocated project hostname reported for this account is **https://sutra-c70.pages.dev**; do not claim the desired hostname until Cloudflare actually assigns it. Project name: **sutra**. Use this browser-first release path for the canonical `main` branch. Do not select a dist, historical learner, retired product or experimental branch.
+Current allocated main hostname: https://sutra-c70.pages.dev (project sutra). Reference peer: https://sutra-guide-hul.pages.dev (project sutra-guide; same-owner, not independent community adoption). Do not claim desired or unassigned hostnames. Prior production remains the rollback reference until an authorized promotion. Use a fresh isolated origin for the first V3 hosted qualification to avoid retired service-worker caches. Do not merge, switch aliases or enable inference simply because CI is green.
 
-| Dashboard setting | Value |
-| --- | --- |
-| Repository | aprashnasuraj2-dev/videoj |
-| Production branch | main |
-| Framework preset | None |
-| Root directory | repository root (blank) |
-| Build command | npm run build:pages |
-| Build output directory | apps/sutra-v2/dist |
-| Build image | v3 |
-| NODE_VERSION | 22.23.5 |
-| PYTHON_VERSION | 3.13.3 |
-| SKIP_DEPENDENCY_INSTALL | true |
+| Dashboard setting | Main V3 application | Reference peer |
+| --- | --- | --- |
+| Repository | aprashnasuraj2-dev/videoj | same |
+| Production branch | main after approved promotion | main after approved promotion |
+| Root | repository root | apps/sutra-peer |
+| Build command | npm run build:pages | npm run build |
+| Output | apps/sutra-v2/dist | dist |
+| Build image | v3 | v3 |
+| Node | 22.23.5 | 22+ |
+| SKIP_DEPENDENCY_INSTALL | true | optional (no dependency install required) |
 
-The root build command installs the locked V2 dependencies, prepares the exact Rust WASM target, runs the canonical V2 build and build-contract tests, and refuses an incomplete artifact. It does not call Wrangler deploy, change DNS, provision a Worker or enable publisher-funded inference. No secret or API token is needed to build.
+Main build installs the locked app dependencies, pins Rust 1.100.0, emits V3 browser/runtime/Core artifacts, checks contracts and excludes the old UI shell. No deploy command, secret or live provider contact occurs during build. Existing private Worker and Pages Functions are separately compiled/staged by the Cloudflare ingress workflow; the retained candidate includes disabled-inference policy and exact file fingerprint. Never copy prior Worker secret values to output or assume GitHub secrets configure Cloudflare. Preview and production bindings are distinct.
 
-## What the single Pages project publishes
+## V3 product surface
+General-purpose composer, three modes, direct BYOK, explicitly selected local portable studio and one inspected external leaf in the bounded hybrid BYOK profile, per-contact approvals, completed role outputs, structured task briefs and portable living outcomes. No provider mode supports genuine local authoring/inspection and optional deterministic computation. Public AI is unavailable unless the exact backend route is admitted by provider-enforced free entitlement and current attestation. No prior orbital UI or offline service worker is advertised. Runtime and Core SDK modules, licenses and release inventory remain included.
 
-- Full V2 orbital workspace, Event Horizon modules, reviewed semantic compiler and living knowledge UI.
-- Canonical portable agent manifest, six-role network and runtime, browser direct BYOK, public action bridge and consent controls. Providers and external MCP must allow browser CORS.
-- Knowledge links, pinned public investigation and revision artifacts, local replay/challenge/revision/fork export, source snapshots, Proof Capsule verifier.
-- Zero-server browser web mode for explicitly approved CORS-enabled public HTTPS text/HTML/JSON/CSV, plus clearly limited English-Wikipedia discovery/read. Search leads remain discovery-only; retrieved text remains unverified until reviewed.
-- Machine-readable release inventory with SHA-256 pins/license metadata, pinned Open Agentic Web conformance basis and master reconciliation evidence.
-- Local OCR assets: exact locked Tesseract worker, both core variants and English model; no remote runtime OCR dependency.
-- Rust WASM support-lattice and local proof calculation; static security headers and optional offline shell.
+## Exact release artifact family
+The dedicated consumer job builds the actual application and detached Core SDK from the same source revision. Open Kit job builds the source starter/evidence/consent kit and detached V3 Workspace SDK; all are development candidates, not npm publication or certification. Cloudflare ingress job retains application, guide, private Worker, Functions and disabled-inference policy with fingerprint. Verify archive source revisions match, retain hashes and licenses, and keep candidate artifacts available through judging. No package credentials or public release automation is added.
 
-## What is not a Pages static runtime
+## Ordered release gates
+1. Exact revision: dedicated and broader workflows, candidate fingerprint and independent upstream conformance check. Record actual tested assets and licenses.
+2. Owner-authorized provider catalog, exact preview plan and separately approved live request budget; review actual observations. Issued inference credentials only, not implementation/authorization codes. Strictly free Public AI must verify zero-charge conditions and bounded quota independently; account-owned paid BYOK remains separate.
+3. Qualify isolated HTTPS preview with explicitly approved deployment and binding policy. Confirm no old service worker, exact build identity, both public publication origins, CORS, CSP, local experience, direct BYOK and consented hybrid runtime. Retain failures, not only happy paths.
+4. Verify actual no-key public route, live required action and peer delegation, daily capacity and valid admission renewals through judging. Use the existing bounded admission contract; never replace it with quota-only or assumed free access.
+5. Confirm rights and entrant review, production binding/policy, rollback artifact and URLs. Promote only after mandatory gates pass. Record deployed revision, fingerprint and health observations; keep a rollback path. No Devpost submission until separate entrant review.
 
-The repository retains Node/Linux research gateway, Obscura renderer, PDF sandbox, database recovery, broader source-search adapters and private Worker code. Connecting main to Pages does not start those processes or deploy the guide peer, create storage, establish a private service binding, or enable a funded model route. Direct browser public reads are subject to CORS, bounded content types and explicit one-use approval; they cannot impersonate unrestricted browser rendering. Static Pages still has no browser PDF text/raster pipeline. The host-backed research panel must report unavailable if its separate trusted service is not configured. Do not expose an arbitrary URL proxy to work around these limits.
-
-The isolated `deploy/sutra-pages` private-worker ingress is an optional separate deployment profile. Keep publisher inference disabled until its quotas, service binding, caller origin and operator credentials have been verified. It is not required for the standalone Pages browser build.
-
-## Post-deploy checks
-
-Open the exact hostname Cloudflare assigned to the deployment (currently expected to be `https://sutra-c70.pages.dev/` unless the desired hostname becomes available) in a clean browser. Check the DevTools network/console, first paint, OCR on a small English image, local computation, portable replay/challenge/revision, canonical browser manifest/runtime and approved BYOK with a CORS-capable endpoint. Check the manifest and knowledge JSON response content types/CORS; deny an external peer contact and verify no request occurs. Inspect deployed SHA/build logs before calling this candidate production-tested.
-
-The configured guide hostname is a candidate only until retained HTTPS/CORS observations and an actual consented cross-origin execution exist. Public interoperability involving a separate guide therefore remains a release evidence gate. A loopback fixture or mocked model in CI is not proof of live external execution. Do not conflate source digest integrity with factual verification.
-
-No automatic release or Cloudflare mutation is performed by this repository build.
+Do not claim successful production release from fixture execution, idle preview records or successful local build. See docs/sutra-v3/LIVE-QUALIFICATION.md, MASTER-CHECKLIST.md and DEVPOST-ALIGNMENT.md.

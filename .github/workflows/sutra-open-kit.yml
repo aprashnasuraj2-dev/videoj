@@ -34,7 +34,6 @@ jobs:
           mkdir "$RUNNER_TEMP/sutra-open-kit-roundtrip"
           tar -xf "$RUNNER_TEMP/sutra-open-kit-development.tar" -C "$RUNNER_TEMP/sutra-open-kit-roundtrip"
           node tools/sutra-open-kit/build.mjs verify "$RUNNER_TEMP/sutra-open-kit-roundtrip"
-          rm "$RUNNER_TEMP/sutra-open-kit-development.tar"
           cd "$target/evidence-validator"
           node cli.mjs examples/receipt.json examples/sources.json
           cd "$target/consent-inspector"
@@ -43,6 +42,12 @@ jobs:
           npm install --ignore-scripts --offline --no-audit --no-fund
           npm run verify:vendor
           npm test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sutra-open-kit-development
+          path: ${{ runner.temp }}/sutra-open-kit-development.tar
+          if-no-files-found: error
+          retention-days: 90
 
   workspace-sdk:
     runs-on: ubuntu-24.04
@@ -77,4 +82,4 @@ jobs:
           name: sutra-v3-workspace-sdk
           path: ${{ runner.temp }}/sutra-v3-workspace-sdk.tar
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
