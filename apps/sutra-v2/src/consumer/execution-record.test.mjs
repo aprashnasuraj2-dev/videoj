@@ -9,3 +9,7 @@ test('execution metadata is a narrow projection of completed identities and coun
 test('execution metadata refuses malformed pins, origins, counts and unsupported modes',()=>{
  for(const patch of [{mode:'local'},{graph:{...base.graph,digests:{...pins,definition:'bad'}}},{result:{...base.result,modelCalls:9}},{result:{...base.result,mcpRead:{...base.result.mcpRead,endpoint:'https://elsewhere.example/mcp'}}},{result:{...base.result,completedPeerInvocations:[{...base.result.completedPeerInvocations[0],origin:'https://x.example/?secret=bad'}]}}])assert.throws(()=>createExecutionRecord({...base,...patch}),/EXECUTION_RECORD_INVALID/);
 });
+
+test('bound root graph identity is separate from the published artifact identity',()=>{
+ const r=createExecutionRecord({...base,result:{...base.result,boundRootGraphDigest:'c'.repeat(64)}});assert.equal(r.boundRootGraphDigest,'c'.repeat(64));assert.equal(r.publication.digests.definition,pins.definition);assert.throws(()=>createExecutionRecord({...base,result:{...base.result,boundRootGraphDigest:'bad'}}),/EXECUTION_RECORD_INVALID/);
+});

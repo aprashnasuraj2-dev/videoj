@@ -26,6 +26,7 @@ export function createExecutionRecord({mode,graph,result,activity}){
   publicMcpRead:null,
   exactLocalDecisionRead:!!result.groundedDecision
  };
+ if(result.boundRootGraphDigest!==undefined)record.boundRootGraphDigest=digest(result.boundRootGraphDigest);
  if(result.mcpRead){
   const m=result.mcpRead;
   if(!['2025-06-18','2025-11-25','2026-07-28'].includes(m.protocolVersion)||!['public_records','public_search'].includes(m.toolProfile)||m.truthStatus!=='unverified')reject();

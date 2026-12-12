@@ -16,7 +16,7 @@ import {failureExplanation} from './failure-explanation.mjs';
 const $=id=>document.getElementById(id);let active=null,sequence=0,modeRevision=0;
 let executionRecord=null,completedTask=null,composerBrief=null;
 function clearExecutionRecord(){executionRecord=null;completedTask=null;$('outcome-capture').disabled=true;$('execution-record').hidden=true;$('execution-record-summary').textContent='';$('export-execution').disabled=true;}
-function showExecutionRecord(record){executionRecord=record;$('execution-record-summary').textContent=record.publication.network+' · publication SHA-256: '+record.publication.digests.definition+' · '+record.completedSpecialists.length+' completed external specialist(s).';$('execution-record').hidden=false;$('export-execution').disabled=false;}
+function showExecutionRecord(record){executionRecord=record;$('execution-record-summary').textContent=record.publication.network+' · publication SHA-256: '+record.publication.digests.definition+' · '+record.completedSpecialists.length+' completed external specialist(s).'+(record.boundRootGraphDigest?'\nBound root graph JSON SHA-256: '+record.boundRootGraphDigest:'');$('execution-record').hidden=false;$('export-execution').disabled=false;}
 let decisionWorkspace=createDecisionWorkspace(),decisionEpoch=0,lastDecision=null,comparing=false,pendingReview=null;
 const setReviewEnabled=enabled=>{for(const b of document.querySelectorAll('[data-review-mode]'))b.disabled=!enabled;};
 function clearReview(){pendingReview=null;$('review-context').hidden=true;$('review-summary').textContent='';}

@@ -30,16 +30,19 @@ export async function executeSession({origin,mode,question,byok,approvedInputs,p
  const workspace=workspaceTool&&!decision?createWorkspaceTools(graph,controller.signal):null;
  const withWorkspace=workspace?bindWorkspaceTool(connected):connected;
  const definition=mcpSession?bindMcp(withWorkspace,mcpSession.options.url,mcpSession.options.toolProfile):withWorkspace;
+ // Hash the actual root JSON passed to the runtime, not the original public artifact.
+ const boundRootGraphDigest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(definition)))),b=>b.toString(16).padStart(2,'0')).join('');
+ if(controller.signal.aborted)throw Error('CANCELLED');
  const peerRuntime=peer?peerInvocation(selectedPeers,peer.decide):undefined;
  const result=await runNetwork({definition,name:graph.name,frontMan:graph.frontMan,request:question,model:adapter,signal:controller.signal,onEvent,includePeerContributions:!!peer&&includePeerContributions===true,includeMcpObservations:!!mcp&&mcp.includeObservations===true,...(decision?{siteTools:decision.siteTools}:workspace?{siteTools:workspace.siteTools}:{}),...(peerRuntime?{peerRuntime}:{}),...(mcpSession?{thirdPartyMcp:mcpSession.options}:{}),limits:{maxDepth:peer?3:2,maxAgents:peer?8:3,maxModelCalls:8,maxSteps:4,concurrency:selectedPeers.length>1?1:2,timeoutMs:60000,maxToolCalls:6}});
  if(peer&&(result.completedPeerInvocations?.length!==selectedPeers.length||selectedPeers.some(s=>!result.completedPeerInvocations.some(r=>r.peerUrl===s.peerUrl&&r.digests.manifest===s.digests.manifest&&r.digests.definition===s.digests.definition))))throw Error('PEER_INVOCATION_REQUIRED');
  if(workspace&&!workspace.getResult())throw Error('WORKSPACE_TOOL_REQUIRED');
  const mcpRead=mcpSession?.completed();if(mcpSession&&!mcpRead)throw Error('MCP_INVOCATION_REQUIRED');
  const publication=Object.freeze({name:graph.name,front:graph.frontMan,digests:graph.artifactDigests});
- if(!decision)return {...result,publication,...(workspace?{workspaceMetadata:workspace.getResult()}:{}),...(mcpRead?{mcpRead}:{})};
+ if(!decision)return {...result,publication,boundRootGraphDigest,...(workspace?{workspaceMetadata:workspace.getResult()}:{}),...(mcpRead?{mcpRead}:{})};
  const groundedDecision=decision.getResult();
  if(!groundedDecision)throw Error('DECISION_TOOL_REQUIRED');
  if(result.agentCalls<2)throw Error('DECISION_DELEGATION_REQUIRED');
- return {...result,publication,groundedDecision};
+ return {...result,publication,boundRootGraphDigest,groundedDecision};
  }finally{clearTimeout(deadline);signal?.removeEventListener('abort',cancel);adapter?.revoke?.();mcpSession?.revoke();controller.abort();}
 }
