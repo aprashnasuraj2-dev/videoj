@@ -22,3 +22,14 @@ test('disabled deployment, invalid response, and unreachable service are distinc
  assert.equal(await checkPublicAvailability({origin,fetchImpl:async()=>new Response('no service',{status:503})}),'unreachable');
  await assert.rejects(readPublicStatus({origin,fetchImpl:async()=>new Promise(()=>{}),timeoutMs:10}),/PUBLIC_ROUTE_UNAVAILABLE/);
 });
+
+
+test('verified Workers AI public status admits only the exact @cf route',()=>{
+ const now=Date.UTC(2026,11,12,12),model='@cf/zai-org/glm-4.7-flash';
+ const p={profile:'sutra-public-free/v1',provider:'cloudflare_workers_ai',model,checkedAt:now,expiresAt:now+60000,capabilities:['chat','tools','sse','usage'],qualification:'operator-attested',evidenceDigest:'c'.repeat(64)};
+ const r={inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'workers_ai',provider:p.provider,model,inferenceContractId:'d'.repeat(64),publicFree:p};
+ assert.equal(admitPublicStatus(r,now),true);
+ assert.equal(!!admitPublicStatus({...r,backend:'hosted'},now),true,'status shape stays transport-agnostic once provider evidence matches');
+ assert.equal(!!admitPublicStatus({...r,model:'@cf/zai-org/glm-5.3',publicFree:{...p,model:'@cf/zai-org/glm-5.3'}},now),true,'plan/model eligibility is server admission evidence, not browser guesswork');
+ assert.equal(!!admitPublicStatus({...r,model:'@evil/model',publicFree:{...p,model:'@evil/model'}},now),false);
+});
