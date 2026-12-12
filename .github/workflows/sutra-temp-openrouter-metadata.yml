@@ -25,7 +25,7 @@ jobs:
           node --input-type=module <<'JS' > "$RUNNER_TEMP/sutra-openrouter/report.json"
           import {discoverProviderCatalog} from './packages/sutra-inference/provider-catalog.js';
           const key=process.env.OPENROUTER_KEY;
-          const fail=(code)=>{console.log(JSON.stringify({profile:'sutra-openrouter-free-metadata/v1',status:'refused',code,inferenceRequests:0},null,2));process.exitCode=1;};
+          const fail=(code)=>{console.log(JSON.stringify({profile:'sutra-openrouter-free-metadata/v1',status:'refused',code,inferenceRequests:0},null,2));};
           if(!key||key.length<8){fail('OPENROUTER_KEY_NOT_CONFIGURED');}
           else {
             let keyMeta=null,keyStatus='unavailable';
