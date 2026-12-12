@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {createPortableStarter} from './studio.mjs';
+import {createPortableStarter,inspectPortableStarter} from './studio.mjs';
 import {loadPeerNetwork} from '../../../../packages/sutra-runtime/index.js';
 import {createConsentInspector} from '../../../../packages/sutra-consent/index.js';
 const sha=s=>createHash('sha256').update(s).digest('hex');
@@ -22,4 +22,11 @@ test('starter scope and role choices validate locally; never creates external to
  const base={name:'learning',scope:'Explain a concept.',focus:'explanation',includeCritic:false};
  const s=await createPortableStarter(base);assert.deepEqual(s.agents,['planner','specialist']);assert.deepEqual(JSON.parse(s.files[2].content),{version:1,networks:{}});
  for(const patch of [{name:'bad/name'},{name:'constructor'},{scope:''},{scope:'x'.repeat(601)},{focus:'other'},{includeCritic:'false'},{scope:'bad\x00text'}])await assert.rejects(createPortableStarter({...base,...patch}),/STUDIO_INPUT/);
+});
+
+test('local starter inspector preserves byte identities and rejects external or mismatched declarations',async()=>{
+ const s=await createPortableStarter({name:'library',scope:'Plan training.'});
+ const r=await inspectPortableStarter(s.files);assert.equal(r.name,'library');assert.deepEqual(r.files.map(f=>f.sha256),s.files.map(f=>f.sha256));assert.equal(r.qualification,'local-closed-starter-inspection-only');
+ const change=(filename,fn)=>s.files.map(f=>f.filename===filename?{...f,content:JSON.stringify(fn(JSON.parse(f.content)))}:f);
+ for(const rows of [s.files.slice(0,2),change('agent-manifest.json',m=>({...m,allowed_peers:['https://elsewhere.example']})),change('library.network.json',g=>({...g,tools:[{...g.tools[0],tools:['https://elsewhere.example/agents/read']},...g.tools.slice(1)]})),change('links.json',l=>({...l,networks:{library:{}}})),change('agent-manifest.json',m=>({...m,llm_router:{...m.llm_router,available:true}})),change('agent-manifest.json',m=>({...m,networks:[{...m.networks[0],hocon:'../other.json'}]}))])await assert.rejects(inspectPortableStarter(rows));
 });

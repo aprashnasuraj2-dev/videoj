@@ -2,6 +2,7 @@
 // only. It does not publish, execute, load modules, make contacts or read
 // accounts, task history or credentials.
 import {compileNetwork} from '../../../../packages/sutra-runtime/index.js';
+import {parseUniqueJson} from '../../../../packages/sutra-runtime/strict-json.js';
 const reject=()=>{throw Error('STUDIO_INPUT');};
 const roles=Object.freeze({
  explanation:'Provide a clear explanation with a useful analogy and explicitly identify uncertain assumptions.',
@@ -27,9 +28,44 @@ export async function createPortableStarter({name,scope,focus='planning',include
  const files=await Promise.all(values.map(async ([filename,value])=>{const content=text(value);return Object.freeze({filename,content,sha256:await digest(content)});}));
  return Object.freeze({name,front:'planner',agents:Object.freeze(['planner',...delegates]),files:Object.freeze(files),qualification:'locally-compiled-data-only-starter'});
 }
+// Inspect the exact closed portable-starter profile from local bytes.
+// This is not a general publisher validator, inference, or a file upload.
+export async function inspectPortableStarter(files){
+ if(!Array.isArray(files)||files.length!==3||new Set(files.map(f=>f?.filename)).size!==3)reject();
+ const map=new Map();
+ for(const f of files){
+  if(typeof f?.filename!=='string'||! /^(?:agent-manifest\.json|links\.json|[A-Za-z][A-Za-z0-9_]{0,59}\.network\.json)$/.test(f.filename)||typeof f.content!=='string'||new TextEncoder().encode(f.content).length>65536)reject();
+  map.set(f.filename,f.content);
+ }
+ const parse=name=>{if(!map.has(name))reject();return parseUniqueJson(map.get(name),{maxChars:65536,maxDepth:24});};
+ const exact=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
+ const m=parse('agent-manifest.json'),links=parse('links.json');
+ if(!exact(m,['networks','llm_router','allowed_peers','peer_policy'])||!Array.isArray(m.networks)||m.networks.length!==1||!exact(m.llm_router,['available','mock','reason'])||m.llm_router.available!==false||m.llm_router.mock!==false||!Array.isArray(m.allowed_peers)||m.allowed_peers.length||!exact(m.peer_policy,['mode','deny_origins','note','verification'])||m.peer_policy.mode!=='closed'||!Array.isArray(m.peer_policy.deny_origins)||m.peer_policy.deny_origins.length||m.peer_policy.verification!=='unverified'||!exact(links,['version','networks'])||links.version!==1||!exact(links.networks,[]))reject();
+ const n=m.networks[0];
+ if(!exact(n,['name','front_man','hocon','description'])||typeof n.name!=='string'||!/^[A-Za-z][A-Za-z0-9_]{0,59}$/.test(n.name)||['constructor','prototype','__proto__'].includes(n.name)||n.front_man!=='planner'||n.hocon!=='./'+n.name+'.network.json'||typeof n.description!=='string'||!n.description.trim()||n.description.length>600)reject();
+ const graph=parse(n.name+'.network.json');
+ if(!exact(graph,['metadata','max_steps','tools'])||!exact(graph.metadata,['description'])||graph.metadata.description!==n.description||!Array.isArray(graph.tools)||graph.tools.length<2||graph.tools.length>3||graph.max_steps!==4)reject();
+ const expected=graph.tools.length===3?['planner','specialist','critic']:['planner','specialist'];
+ for(const [i,a] of graph.tools.entries()){
+  if(!exact(a,['name','function','instructions','tools'])||a.name!==expected[i]||!Array.isArray(a.tools)||JSON.stringify(a.tools)!==JSON.stringify(i===0?expected.slice(1):[])||typeof a.instructions!=='string'||a.instructions.length>4000)reject();
+ }
+ compileNetwork(graph,{name:n.name,frontMan:n.front_man,limits:{maxDepth:2,maxSteps:4,maxAgents:3,maxModelCalls:8}});
+ return Object.freeze({name:n.name,front:n.front_man,agents:Object.freeze(expected),description:n.description,files:Object.freeze(await Promise.all(files.map(async f=>Object.freeze({filename:f.filename,sha256:await digest(f.content)})))),qualification:'local-closed-starter-inspection-only'});
+}
 export function mountStudio({onBusy=()=>false}={}){
+
  const $=id=>document.getElementById(id),form=$('studio-form'),status=$('studio-status'),preview=$('studio-preview'),buttons=[...form.querySelectorAll('[data-studio-file]')];
- let epoch=0,starter=null;
+ let epoch=0,starter=null,inspectionEpoch=0;
+ const input=$('studio-import-files'),inspectStatus=$('studio-import-status'),inspectPreview=$('studio-import-preview');
+ input.addEventListener('change',()=>{inspectionEpoch++;inspectStatus.textContent='Inspect the selected files locally.';inspectPreview.textContent='';});
+ $('studio-import-inspect').addEventListener('click',async()=>{
+  if(onBusy())return;const selected=[...input.files],generation=++inspectionEpoch;inspectPreview.textContent='';
+  try{
+   if(selected.length!==3||selected.some(f=>f.size>65536))reject();
+   const value=await inspectPortableStarter(await Promise.all(selected.map(async f=>({filename:f.name,content:new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await f.arrayBuffer())}))));
+   if(generation!==inspectionEpoch)return;inspectPreview.textContent=value.name+' · '+value.agents[0]+' → '+value.agents.slice(1).join(', ')+'\nPublic scope: '+value.description+'\n'+value.files.map(f=>f.filename+'\nSHA-256: '+f.sha256).join('\n');inspectStatus.textContent='Compatible closed starter inspected locally. No network contact, inference or publication.';
+  }catch{if(generation===inspectionEpoch)inspectStatus.textContent='Files refused. Select one compatible closed starter manifest, graph and empty links file (each at most 64 KiB).';}
+ });
  const clear=()=>{epoch++;starter=null;preview.textContent='';for(const b of buttons)b.disabled=true;status.textContent='Validate your edited public starter before downloading.';};
  form.addEventListener('input',clear);form.addEventListener('change',clear);
  form.addEventListener('submit',async e=>{

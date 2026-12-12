@@ -23,7 +23,11 @@ try{
  const calls=[],inspector=createConsentInspector({decide:()=> 'allow'});
  const peer=await loadPeerNetwork({peerUrl:'https://publisher.example/agents/reading_club',inspector,fetchImpl:async(url,init)=>{calls.push(url);assert.equal(init.credentials,'omit');const bytes=files.get(new URL(url).pathname.split('/').pop());assert.ok(bytes);return new Response(bytes,{headers:{'Content-Type':'application/json'}});}});
  assert.equal(peer.name,'reading_club');assert.deepEqual(peer.definition.tools.map(a=>a.name),['planner','specialist']);assert.equal(calls.length,2);
+ const uploads=[...files].map(([name,content])=>({name,mimeType:'application/json',buffer:Buffer.from(content)}));
+ await page.locator('#studio-import-files').setInputFiles(uploads);await page.locator('#studio-import-inspect').click();await page.waitForFunction(()=>document.getElementById('studio-import-status').textContent.startsWith('Compatible closed starter'));
+ const imported=await page.locator('#studio-import-preview').textContent();for(const bytes of files.values())assert.ok(imported.includes(createHash('sha256').update(bytes).digest('hex')));
+ await page.locator('#studio-import-files').setInputFiles(uploads.slice(0,2));await page.locator('#studio-import-inspect').click();await page.waitForFunction(()=>document.getElementById('studio-import-status').textContent.startsWith('Files refused'));assert.equal(await page.locator('#studio-import-preview').textContent(),'');
  await page.locator('#studio-name').fill('changed');assert.equal(await page.locator('[data-studio-file="0"]').isDisabled(),true);assert.equal(await page.locator('#studio-preview').textContent(),'');
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.deepEqual(localInference,[]);
- console.log(JSON.stringify({fixture:'portable-studio-browser',downloadedFiles:3,exactByteDigests:true,separateLoaderAccepted:true,editedExportInvalidated:true,actualProviderRequests:0,unexpectedRequests:0,pageErrors:0}));
+ console.log(JSON.stringify({fixture:'portable-studio-browser',downloadedFiles:3,exactByteDigests:true,separateLoaderAccepted:true,localImportExactDigests:true,missingFileRefused:true,editedExportInvalidated:true,actualProviderRequests:0,unexpectedRequests:0,pageErrors:0}));
 }finally{try{await browser?.close();}finally{await new Promise((ok,reject)=>server.httpServer.close(e=>e?reject(e):ok()));}}
