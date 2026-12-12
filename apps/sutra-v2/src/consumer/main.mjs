@@ -1,5 +1,6 @@
 import './style.css';
 import {mountGuidedDemo} from './guided-demo.mjs';
+import {mountDiscoveryDemo} from './discovery-demo.mjs';
 import {arithmetic,display} from './local.mjs';
 import {createDecisionWorkspace} from './decision.mjs';
 import {executeSession} from './session.mjs';
@@ -51,6 +52,7 @@ function syncMode(){modeRevision++;active?.controller.abort();clearReview();clea
 $('modes').addEventListener('change',syncMode);syncMode();
 const approvals=mountApprovalDialog();
 mountGuidedDemo();
+mountDiscoveryDemo();
 const connections=mountConnections({onBusy:()=>!!active,requestApproval:approvals.request,onConnected:()=>{document.querySelector('input[name=mode][value=byok]').checked=true;syncMode();}});
 void connections.finish();
 const peerSelector=mountPeerSelector({onBusy:()=>!!active,decide:approvals.decide});

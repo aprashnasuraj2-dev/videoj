@@ -5,6 +5,7 @@ import {preview} from 'vite';
 import {readFile} from 'node:fs/promises';
 import {executeCore} from '../../../packages/sutra-knowledge/public-core.js';
 import {chromium} from 'playwright';
+import {coreObservationFiles} from '../../../tools/sutra-knowledge-publisher/core-observation.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const server=await preview({root,configFile:root+'vite.config.mjs',preview:{host:'127.0.0.1',port:4173,strictPort:true}});
@@ -36,6 +37,23 @@ try{
  const demoRecord=JSON.parse(await readFile(await (await demoDownload).path(),'utf8'));
  assert.equal(demoRecord.inputs.months,'36');assert.equal(demoRecord.profile,'sutra-consumer-decision/v1');
  console.log('GUIDED_DEMO: real runtime, exact local decision reversal, portable receipt, no inference.');
+ // Controlled cross-origin publication bytes, no actual external request.
+ const guide='https://sutra-guide-hul.pages.dev',publication=await coreObservationFiles(),contacts=[];
+ await page.route(guide+'/**',async route=>{const req=route.request(),path=new URL(req.url()).pathname;assert.equal(req.method(),'GET');assert.equal(req.headers().authorization,undefined);assert.equal(req.headers().cookie,undefined);contacts.push(path);assert.ok(Object.hasOwn(publication,path));await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:publication[path]});});
+ assert.deepEqual(contacts,[],'No public data contact before visitor approval');
+ await page.locator('#discovery-run').click();
+ await page.waitForFunction(()=>document.getElementById('discovery-status').textContent.startsWith('Completed · public data'));
+ assert.deepEqual(contacts,['/agents/agent-manifest.json','/sutra-core-contract.json','/knowledge/grouped-breakdown.capsule.json']);
+ assert.equal(await page.locator('#discovery-aggregate').textContent(),'+10.83 pp');
+ assert.equal(await page.locator('#discovery-adjusted').textContent(),'-4.50 pp');
+ assert.match(await page.locator('#discovery-verdict').textContent(),/conclusion reverses/);
+ const discoveryDownload=page.waitForEvent('download');await page.locator('#discovery-export').click();
+ const discoveryRecord=JSON.parse(await readFile(await (await discoveryDownload).path(),'utf8'));
+ assert.equal(discoveryRecord.providerCalls,0);assert.equal(discoveryRecord.source.origin,guide);
+ const discoveryReplay=await executeCore(JSON.stringify({profile:'sutra-core/v1',operation:'replay_graph',input:{graphText:discoveryRecord.graphText,reportText:discoveryRecord.reportText}}));
+ assert.equal(discoveryReplay.status,'completed');assert.equal(discoveryReplay.result,true);
+ await page.unroute(guide+'/**');
+ console.log('DISCOVERY_DEMO: three intercepted public reads, real exact replay, no provider or actual external request.');
  const status=async expected=>{await page.waitForFunction(s=>document.getElementById('status').textContent===s,expected);};
  const submit=async question=>{
   await page.locator('#question').fill(question);
