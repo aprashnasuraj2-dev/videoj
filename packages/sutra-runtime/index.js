@@ -134,7 +134,7 @@ export function compileNetwork(definition,{name='learner',frontMan='learner',lim
    if(!accepted&&typeof peerMcpOrigin==='string'&&plain(ref)&&Object.keys(ref).sort().join(',')==='tools,url'){
     try{validateDeclaredPeerMcp({url:ref.url,toolNames:ref.tools,expectedOrigin:peerMcpOrigin});accepted=true;}catch{}
    }
-   if(!accepted)fail('TOOLS','Agent needs a bounded local or explicitly admitted peer capability list.');
+   if(!accepted)fail('TOOLS','Agent needs a bounded local tool list or explicitly admitted peer capability.');
   }
   if(new Set(agent.tools.map(r=>JSON.stringify(r))).size!==agent.tools.length)fail('TOOLS','Duplicate local references are unsupported.');
   const steps=agent.max_steps??raw.max_steps??bounds.maxSteps;
