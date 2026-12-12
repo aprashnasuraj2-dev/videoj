@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {admitPublicStatus} from './public-status.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {admitPublicStatus,checkPublicAvailability,readPublicStatus} from './public-status.mjs';
 test('public status requires exact recent operator-attested free route',()=>{
  const now=Date.UTC(2026,11,12,12),p={profile:'sutra-public-free/v1',provider:'groq',model:'fixture',checkedAt:now,expiresAt:now+60000,capabilities:['chat','tools','sse','usage'],qualification:'operator-attested',evidenceDigest:'a'.repeat(64)};
  const r={inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted',provider:'groq',model:'fixture',inferenceContractId:'a'.repeat(64),publicFree:p};
@@ -13,4 +13,12 @@ test('public status mirrors exact free OpenRouter route and UTC quota-day bounda
  for(const model of ['vendor/model','openrouter/auto','openrouter/free'])assert.equal(!!admitPublicStatus({...r,model,publicFree:{...p,model}},now),false);
  assert.equal(!!admitPublicStatus({...r,publicFree:{...p,expiresAt:now+1800001}},now),false);
  assert.equal(admitPublicStatus({...r,publicFree:{...p,expiresAt:now+1800000}},now),true);
+});
+
+test('disabled deployment, invalid response, and unreachable service are distinct',async()=>{
+ const origin='https://sutra.example',response=value=>async(url,init)=>{assert.equal(url,origin+'/api/status');assert.equal(init.method,'GET');assert.equal(init.credentials,'omit');assert.equal(init.redirect,'error');return Response.json(value);};
+ assert.equal(await checkPublicAvailability({origin,fetchImpl:response({inference:'disabled'})}),'disabled');
+ assert.equal(await checkPublicAvailability({origin,fetchImpl:response({inference:'configured'})}),'unqualified');
+ assert.equal(await checkPublicAvailability({origin,fetchImpl:async()=>new Response('no service',{status:503})}),'unreachable');
+ await assert.rejects(readPublicStatus({origin,fetchImpl:async()=>new Promise(()=>{}),timeoutMs:10}),/PUBLIC_ROUTE_UNAVAILABLE/);
 });

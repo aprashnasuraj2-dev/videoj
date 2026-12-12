@@ -1,5 +1,19 @@
+import {readBoundedResponse,isFullJson} from '../../../../packages/sutra-runtime/bounded-response.js';
+import {parseUniqueJson} from '../../../../packages/sutra-runtime/strict-json.js';
 // A status declaration is an operator attestation, not independent provider proof.
 export function admitPublicStatus(r,now){
  const p=r?.publicFree;
  return Number.isSafeInteger(now)&&now>=0&&r?.inference==='configured'&&r.routerBase==='/api/v1'&&r.publisherFunded===true&&r.byok===false&&r.backend==='hosted'&&['gemini','groq','openrouter'].includes(r.provider)&&typeof r.model==='string'&&/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$/.test(r.model)&&!['mock-1','openrouter/auto','openrouter/free'].includes(r.model)&&(r.provider!=='openrouter'||r.model.endsWith(':free'))&&typeof r.inferenceContractId==='string'&&/^[a-f0-9]{64}$/.test(r.inferenceContractId)&&p?.profile==='sutra-public-free/v1'&&p.provider===r.provider&&p.model===r.model&&p.qualification==='operator-attested'&&typeof p.evidenceDigest==='string'&&/^[a-f0-9]{64}$/.test(p.evidenceDigest)&&Number.isSafeInteger(p.checkedAt)&&p.checkedAt<=now&&now-p.checkedAt<=3600000&&Number.isSafeInteger(p.expiresAt)&&p.expiresAt>now&&p.expiresAt<=p.checkedAt+3600000&&Math.floor(p.checkedAt/86400000)===Math.floor((p.expiresAt-1)/86400000)&&Array.isArray(p.capabilities)&&p.capabilities.length===4&&['chat','tools','sse','usage'].every((v,i)=>p.capabilities[i]===v);
+}
+
+export async function readPublicStatus({origin,signal,fetchImpl=fetch,timeoutMs=5000}={}){
+ const controller=new AbortController(),abort=()=>controller.abort();signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();const timer=setTimeout(abort,timeoutMs);
+ try{
+  const {bytes}=await readBoundedResponse({url:origin+'/api/status',signal:controller.signal,fetchImpl,maxBytes:8192,init:{method:'GET',headers:{Accept:'application/json'}},inspect:r=>{if(!isFullJson(r))throw Error('PUBLIC_ROUTE_UNAVAILABLE');return true;}});
+  return parseUniqueJson(new TextDecoder('utf-8',{fatal:true}).decode(bytes),{maxChars:8192,maxDepth:16});
+ }catch{throw Error(signal?.aborted?'CANCELLED':'PUBLIC_ROUTE_UNAVAILABLE');}
+ finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);controller.abort();}
+}
+export async function checkPublicAvailability(options){
+ try{const r=await readPublicStatus(options);return admitPublicStatus(r,Date.now())?'admitted':r?.inference==='disabled'?'disabled':'unqualified';}catch{return 'unreachable';}
 }
