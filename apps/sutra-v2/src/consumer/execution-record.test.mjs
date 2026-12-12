@@ -23,3 +23,10 @@ test('local composition uses a distinct v2 record and never claims publication o
  assert.throws(()=>createExecutionRecord({mode:'public',graph:null,result,activity:{tools:1}}));
  assert.throws(()=>createExecutionRecord({mode:'byok',graph:base.graph,result,activity:{tools:1}}));
 });
+
+test('hybrid v3 records retain a distinct local identity and exactly one completed peer',()=>{
+ const roles=['planner','specialist'],localComposition={name:'club',front:'planner',source:'imported',digests:{...pins,links:'c'.repeat(64)},roles,completedRoles:roles};
+ const result={agentCalls:3,modelCalls:5,boundRootGraphDigest:'d'.repeat(64),localComposition,completedPeerInvocations:base.result.completedPeerInvocations};
+ const record=createExecutionRecord({mode:'byok',graph:null,result,activity:{tools:2}});assert.equal(record.profile,'sutra-execution-record/v3');assert.equal(record.publication,null);assert.equal(record.completedSpecialists.length,1);assert.equal(record.localComposition.source,'imported');
+ assert.throws(()=>createExecutionRecord({mode:'byok',graph:null,result:{...result,completedPeerInvocations:[...result.completedPeerInvocations,...result.completedPeerInvocations]},activity:{tools:2}}));
+});

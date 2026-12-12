@@ -94,7 +94,7 @@ export function mountStudio({onBusy=()=>false}={}){
  const input=$('studio-import-files'),inspectStatus=$('studio-import-status'),inspectPreview=$('studio-import-preview');
  const selectGenerated=$('studio-use-generated'),selectImported=$('studio-use-imported'),defaultGraph=$('studio-use-default'),runStatus=$('studio-run-status');
  function updateSelection(){
-  runStatus.textContent=stale?'Selected local network changed. Revalidate and select it again, or explicitly restore the published default.':selection?'Selected '+selection.source+' local network: '+selection.name+' · '+selection.roles.join(' → ')+' · Graph SHA-256: '+selection.digests.definition+' · BYOK only; default model for all roles; no external tools.':'Default published consumer network selected.';
+  runStatus.textContent=stale?'Selected local network changed. Revalidate and select it again, or explicitly restore the published default.':selection?'Selected '+selection.source+' local network: '+selection.name+' · '+selection.roles.join(' → ')+' · Graph SHA-256: '+selection.digests.definition+' · BYOK only; default model for all roles; optional one separately inspected external leaf; no site or MCP tools.':'Default published consumer network selected.';
   defaultGraph.disabled=!selection&&!stale;
  }
  function invalidate(source){if(selection?.source===source){selection=null;stale=true;updateSelection();}}

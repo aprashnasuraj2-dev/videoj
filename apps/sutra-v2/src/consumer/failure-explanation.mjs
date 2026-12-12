@@ -17,7 +17,8 @@ const messages=Object.freeze({
  MCP_INVOCATION_REQUIRED:'The selected public MCP read did not complete. Check the endpoint and approved tool profile.',
  MCP_REQUIRES_GENERAL_TASK:'Use a general task for the selected public MCP read.',
  STUDIO_SELECTION_STALE:'Revalidate and select the edited local network, or explicitly restore the published default.',
- STUDIO_RUN_COMBINATION:'Local composed execution requires Your keys and cannot combine with external peers, site tools, MCP or comparison review. Remove those selections or restore the published default.',
+ STUDIO_RUN_COMBINATION:'Local composed execution requires Your keys and supports at most one inspected external leaf and cannot combine with site tools, MCP or comparison review. Remove those selections or restore the published default.',
+ STUDIO_PEER_PROFILE:'Select exactly one inspected external leaf agent with no declared tools or remove external specialists for this local team.',
  STUDIO_ROUTE_COMBINATION:'Use Manual routing with no role overrides or fallback for the selected local team. All roles use the approved default model.',
  STUDIO_CONTRIBUTION_REQUIRED:'The selected local team did not complete every configured role. No completed collaborative answer is claimed.',
  CANCELLED:'The task was cancelled.'

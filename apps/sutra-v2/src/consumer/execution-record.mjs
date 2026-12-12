@@ -19,7 +19,7 @@ export function createExecutionRecord({mode,graph,result,activity}){
  if(!Array.isArray(selected)||selected.length>2)reject();
  const peers=selected.map(p=>({network:name(p.name),front:name(p.front),origin:endpoint(p.origin,true),digests:pins(p.digests)}));
  const record={
-  profile:local?'sutra-execution-record/v2':'sutra-execution-record/v1',authority:'browser-observed-metadata-only',mode,
+  profile:local?(peers.length?'sutra-execution-record/v3':'sutra-execution-record/v2'):'sutra-execution-record/v1',authority:'browser-observed-metadata-only',mode,
   publication:local?null:{network:name(graph.name),front:name(graph.front),digests:pins(graph.digests)},
   counts:{agentInvocations:count(result.agentCalls,8),logicalModelCalls:count(result.modelCalls,8),observedToolInvocations:count(activity.tools,64)},
   completedSpecialists:peers,
@@ -27,7 +27,7 @@ export function createExecutionRecord({mode,graph,result,activity}){
   publicMcpRead:null,
   exactLocalDecisionRead:!!result.groundedDecision
  };
- if(local){const roles=local.roles,expected=roles?.length===3?['planner','specialist','critic']:['planner','specialist'];if(!['generated','imported'].includes(local.source)||local.front!=='planner'||JSON.stringify(roles)!==JSON.stringify(expected)||JSON.stringify(local.completedRoles)!==JSON.stringify(expected)||peers.length||result.workspaceMetadata||result.groundedDecision||result.mcpRead||result.boundRootGraphDigest===undefined)reject();record.localComposition={network:name(local.name),front:'planner',source:local.source,digests:{...pins(local.digests),links:digest(local.digests.links)},roles:[...roles],completedRoles:[...local.completedRoles]};}
+ if(local){const roles=local.roles,expected=roles?.length===3?['planner','specialist','critic']:['planner','specialist'];if(!['generated','imported'].includes(local.source)||local.front!=='planner'||JSON.stringify(roles)!==JSON.stringify(expected)||JSON.stringify(local.completedRoles)!==JSON.stringify(expected)||peers.length>1||result.workspaceMetadata||result.groundedDecision||result.mcpRead||result.boundRootGraphDigest===undefined)reject();if(peers.length&&(record.counts.agentInvocations<roles.length+1||record.counts.logicalModelCalls<roles.length+1))reject();record.localComposition={network:name(local.name),front:'planner',source:local.source,digests:{...pins(local.digests),links:digest(local.digests.links)},roles:[...roles],completedRoles:[...local.completedRoles]};}
  if(result.boundRootGraphDigest!==undefined)record.boundRootGraphDigest=digest(result.boundRootGraphDigest);
  if(result.mcpRead){
   const m=result.mcpRead;

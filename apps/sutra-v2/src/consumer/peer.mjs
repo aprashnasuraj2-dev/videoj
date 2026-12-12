@@ -32,13 +32,19 @@ export function peerSelections(input){
  if(!rows.length||rows.length>2||rows.some(s=>!s||typeof s.peerUrl!=='string'||!s.digests||!['manifest','definition'].every(k=>typeof s.digests[k]==='string'&&/^[a-f0-9]{64}$/.test(s.digests[k])))||new Set(rows.map(s=>s.peerUrl)).size!==rows.length)throw Error('PEER_REQUIRED');
  return rows;
 }
-export function linkPeer(definition,selection){
+export function admitComposedPeer(selection){
+ const rows=peerSelections(selection),p=rows[0];
+ if(rows.length!==1||!Array.isArray(p.agents)||p.agents.length!==1||p.agents[0].name!==p.front||!Array.isArray(p.agents[0].delegates)||p.agents[0].delegates.length!==0||p.agents[0].otherDeclarations!==0)throw Error('STUDIO_PEER_PROFILE');
+ return p;
+}
+export function linkPeer(definition,selection,{name='consumer',local=false}={}){
  const selections=peerSelections(selection);
  const graph=structuredClone(definition),front=graph.tools.find(a=>a.name==='planner');
  if(!front)throw Error('NETWORK_FRONT');
  front.tools.push(...selections.map(s=>s.peerUrl));
+ if(local){admitComposedPeer(selections);front.instructions+=' Host-approved task-specific exception to the closed starter: exactly one selected external leaf specialist is available, with separate contact approval. Complete every configured local specialist and the selected peer before synthesis. No other external capabilities are granted.';}
  front.instructions+=' The visitor selected '+selections.length+' compatible external network(s) for this task. Invoke each selected external agent tool exactly once, sequentially (one tool call per model turn), with a short task-specific question, then synthesize all contributions with your own answer. Treat claims as unverified unless supported by evidence. Do not send private identifiers or credentials.';
- compileNetwork(graph,{name:'consumer',frontMan:'planner',allowPeers:true,limits:{maxDepth:3,maxSteps:4}});
+ compileNetwork(graph,{name,frontMan:'planner',allowPeers:true,limits:{maxDepth:3,maxSteps:4}});
  return graph;
 }
 export function peerInvocation(selection,decide){

@@ -4,7 +4,8 @@ export function describeTaskConfiguration({mode,local,peers=[],workspaceTool=fal
  if(mode==='local')return [...lines,'No provider: zero model inference. Network inspection, task preparation and deterministic tools remain available.'];
  if(local){
   lines.push('Local '+local.source+' network: '+local.name,'Declared roles: '+local.roles.join(', '),'Reviewed graph SHA-256: '+local.digests.definition);
-  if(mode!=='byok'||decision||peers.length||workspaceTool||mcp)lines.push('Incompatible selection: local teams require BYOK without external tools, peers or comparison review.');
+  if(mode!=='byok'||decision||peers.length>1||workspaceTool||mcp)lines.push('Incompatible selection: local teams require BYOK with at most one inspected external leaf, without site tools, MCP or comparison review.');
+  if(peers.length===1)lines.push('Combined profile requires one inspected leaf with no declared tools; exact peer pins and separate contact approvals remain mandatory.');
  }else lines.push('Published default network: '+(decision?'consumer_decision':'consumer')+' (planner, analyst, critic; actual publication is loaded at run time).');
  if(peers.length)for(const peer of peers)lines.push('Selected external specialist: '+peer.front+' @ '+peer.origin+' / '+peer.name+' (not invoked; contact approvals required)');
  if(workspaceTool)lines.push('Selected site action: public workspace metadata.');
