@@ -1,0 +1,158 @@
+name: SUTRA one-use NVIDIA A-B-C required-peer evaluation
+on:
+  push:
+    branches: [ops/sutra-nvidia-abc-required]
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment: sutra-live-research
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: Run same-model A/B/C evaluation against three live independent peers
+        env:
+          NVIDIA_KEY: ${{ secrets.SUTRA_HOSTED_NVIDIA || secrets.NVIDIA_API_KEY || secrets.NVIDIA_KEY || secrets.NVIDIA }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {runNetwork} from './packages/sutra-runtime/index.js';
+          import {readSse} from './packages/sutra-inference/protocol.js';
+          import {createConsentInspector} from './packages/sutra-consent/index.js';
+
+          const key=process.env.NVIDIA_KEY;
+          if(!key||key.length<8)throw Error('NVIDIA_KEY_NOT_CONFIGURED');
+          const endpoint='https://integrate.api.nvidia.com/v1/chat/completions';
+          const modelId='nvidia/nemotron-3.5-lightning-30b-a3b';
+          const encoder=new TextEncoder();
+
+          function provider(){
+            const totals={requests:0,promptTokens:0,completionTokens:0,totalTokens:0,elapsedMs:0};
+            return {
+              totals,
+              adapter:{
+                mode:'provider',approvedModel:modelId,
+                async chat({messages,tools,signal}){
+                  const started=Date.now();totals.requests++;
+                  const body={model:modelId,messages,tools,stream:true,max_tokens:256,stream_options:{include_usage:true},chat_template_kwargs:{enable_thinking:false},...(tools.length?{tool_choice:'auto'}:{})};
+                  const r=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json',Accept:'text/event-stream'},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.any([signal??new AbortController().signal,AbortSignal.timeout(25000)])});
+                  if(r.status!==200){await r.body?.cancel().catch(()=>{});throw Object.assign(Error('NVIDIA_'+r.status),{code:'NVIDIA_'+r.status});}
+                  let content='',finishReason=null,usage=null;const calls=new Map();
+                  for await(const frame of readSse(r,{signal})){
+                    if(frame.done)break;
+                    const p=frame.data;if(p.usage)usage=p.usage;
+                    for(const choice of p.choices??[]){
+                      if(choice.finish_reason)finishReason=choice.finish_reason;
+                      const delta=choice.delta??{};
+                      if(typeof delta.content==='string')content+=delta.content;
+                      for(const tc of delta.tool_calls??[]){
+                        const k=tc.index??tc.id??0,row=calls.get(k)??{id:tc.id??'',type:'function',function:{name:'',arguments:''}};
+                        if(typeof tc.id==='string'&&tc.id)row.id=tc.id;
+                        if(typeof tc.function?.name==='string')row.function.name+=tc.function.name;
+                        if(typeof tc.function?.arguments==='string')row.function.arguments+=tc.function.arguments;
+                        calls.set(k,row);
+                      }
+                    }
+                  }
+                  if(!usage)throw Error('NVIDIA_USAGE_MISSING');
+                  const toolCalls=[...calls.values()];
+                  if(!finishReason)finishReason=toolCalls.length?'tool_calls':'stop';
+                  if(toolCalls.some(x=>!x.id||!x.function.name))throw Error('NVIDIA_TOOL_FRAGMENT');
+                  totals.promptTokens+=usage.prompt_tokens;totals.completionTokens+=usage.completion_tokens;totals.totalTokens+=usage.total_tokens;totals.elapsedMs+=Date.now()-started;
+                  return {content,toolCalls,finishReason,usage};
+                }
+              }
+            };
+          }
+          const cases=[
+            {
+              id:'plainly',peer:'https://sainath998.github.io/plainly-agent/plainly_document_helper',
+              prompt:'Synthetic memo: The Maple Library trial starts 4 February 2027. Registration costs $0. Children under 13 need a guardian. Explain this to a 12-year-old in no more than 3 bullets. Preserve the date, zero cost, and guardian rule.',
+              checks:[
+                ['date',s=>/4\s+(?:February|Feb)\s+2027/i.test(s)],
+                ['zero-cost',s=>/(?:\$\s*0|free|no\s+(?:cost|fee)|zero\s+(?:cost|fee))/i.test(s)],
+                ['guardian',s=>/guardian/i.test(s)],
+                ['age',s=>/(?:under\s+13|younger\s+than\s+13|below\s+13)/i.test(s)],
+                ['concise',s=>(s.match(/^\s*[-*•]/gm)||[]).length<=3&&s.length<=700]
+              ]
+            },
+            {
+              id:'bacajelas',peer:'https://bacajelas-agentic.web.app/bacajelas',
+              prompt:'Translate and simplify this synthetic Indonesian notice into one clear English sentence while preserving every fact: "Lokakarya dimulai 20 Januari 2027. Biaya pendaftaran Rp0. Peserta di bawah 16 tahun harus didampingi wali."',
+              checks:[
+                ['date',s=>/20\s+January\s+2027/i.test(s)],
+                ['zero-cost',s=>/(?:Rp\s*0|free|no\s+(?:cost|fee)|zero\s+(?:cost|fee))/i.test(s)],
+                ['age',s=>/(?:under\s+16|younger\s+than\s+16|below\s+16)/i.test(s)],
+                ['guardian',s=>/(?:guardian|accompanied)/i.test(s)],
+                ['concise',s=>s.length<=450]
+              ]
+            },
+            {
+              id:'voiceloom',peer:'https://linhnguyen-gt.github.io/voiceloom/voiceloom',
+              prompt:'Rewrite this synthetic notice for screen-reader-friendly listening in exactly 2 short sentences: "For the accessibility drill, Room 204 opens at 09:30 on 7 March 2027; visitors must bring ID, and the elevator is on the east side." Preserve Room 204, 09:30, the date, ID requirement, and east-side elevator.',
+              checks:[
+                ['room',s=>/Room\s+204/i.test(s)],
+                ['time',s=>/09:30/.test(s)],
+                ['date',s=>/7\s+March\s+2027/i.test(s)],
+                ['id',s=>/\bID\b/i.test(s)],
+                ['elevator',s=>/elevator/i.test(s)&&/east/i.test(s)]
+              ]
+            }
+          ];
+          const root=(peer,instructions)=>({metadata:{description:'SUTRA evaluation caller.'},tools:[{
+            name:'planner',
+            function:{description:'Answer the user task.',parameters:{type:'object',properties:{request:{type:'string'}},required:['request'],additionalProperties:false}},
+            instructions,
+            tools:peer?[peer]:[]
+          }]});
+          const decide=async()=>({decision:'allow',scope:'once'});
+          const score=(c,text)=>{const rows=c.checks.map(([name,fn])=>({name,pass:!!fn(text)}));return {passed:rows.filter(x=>x.pass).length,total:rows.length,rate:rows.filter(x=>x.pass).length/rows.length,checks:rows};};
+          async function direct(c){
+            const p=provider(),started=Date.now();
+            const out=await p.adapter.chat({messages:[{role:'system',content:'Answer the user request directly. Do not invent facts.'},{role:'user',content:c.prompt}],tools:[]});
+            return {text:out.content,elapsedMs:Date.now()-started,modelCalls:p.totals.requests,tokens:p.totals,peerCalls:0};
+          }
+          async function sutra(c,peer){
+            const p=provider(),started=Date.now(),events=[];
+            const definition=root(peer,peer
+              ?'You are the SUTRA caller. You MUST invoke the available independent specialist exactly once before answering. Send it the full task and then synthesize its returned contribution. Preserve every explicit constraint.'
+              :'You are the SUTRA caller. Answer the task yourself, preserving every explicit constraint. No external specialist is available.');
+            const result=await runNetwork({
+              definition,name:'sutra_eval',frontMan:'planner',request:c.prompt,model:p.adapter,
+              peerRuntime:peer?{inspector:createConsentInspector({decide}),fetchImpl:fetch}:undefined,
+              requiredPeerUrls:peer?[peer]:[],
+              includePeerContributions:!!peer,onEvent:e=>events.push(e),
+              limits:{maxDepth:4,maxAgents:8,maxModelCalls:8,maxSteps:5,maxToolCalls:5,maxOutputChars:5000,timeoutMs:45000}
+            });
+            return {text:result.text,elapsedMs:Date.now()-started,modelCalls:result.modelCalls,tokens:p.totals,peerCalls:result.completedPeerInvocations?.length??0,peerArtifacts:(result.peerArtifacts??[]).map(x=>({name:x.name,front:x.front,origin:x.origin,digests:x.digests})),peerContributions:result.peerContributions??[],events:events.length};
+          }
+
+          const report={profile:'sutra-nvidia-abc-evaluation/v1',model:modelId,provider:'nvidia-build-free-endpoint',inferenceCostClass:'free-hosted-prototype-endpoint',cases:[],startedAt:new Date().toISOString()};
+          for(const c of cases){
+            const row={id:c.id,peer:c.peer};
+            for(const [label,fn] of [['A',()=>direct(c)],['B',()=>sutra(c,null)],['C',()=>sutra(c,c.peer)]]){
+              const started=Date.now();
+              try{
+                const r=await fn(),sc=score(c,r.text);
+                row[label]={status:'completed',...r,score:sc,wallMs:Date.now()-started};
+              }catch(e){
+                row[label]={status:'failed',code:typeof e?.code==='string'?e.code:String(e?.message??'FAILED').slice(0,100),wallMs:Date.now()-started};
+              }
+            }
+            report.cases.push(row);
+          }
+          report.finishedAt=new Date().toISOString();
+          report.summary={
+            completed:report.cases.reduce((n,c)=>n+['A','B','C'].filter(k=>c[k].status==='completed').length,0),
+            expected:report.cases.length*3,
+            independentCompleted:report.cases.filter(c=>c.C.status==='completed'&&c.C.peerCalls===1).length,
+            totalModelCalls:report.cases.reduce((n,c)=>n+['A','B','C'].reduce((m,k)=>m+(c[k].tokens?.requests??0),0),0),
+            totalTokens:report.cases.reduce((n,c)=>n+['A','B','C'].reduce((m,k)=>m+(c[k].tokens?.totalTokens??0),0),0)
+          };
+          console.log(JSON.stringify(report,null,2));
+          if(report.summary.independentCompleted<3||report.summary.completed<9)process.exitCode=1;
+          JS
