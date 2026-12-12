@@ -18,3 +18,6 @@ Build now excludes retired root offline.html, orbit-sw.js and orbit.webmanifest 
 
 ## Competition priority
 Use DEVPOST-ALIGNMENT.md. The constellation and conversation are evidence displays for real grounded and peer execution, not the primary novelty. Ship the living decision flagship before optional broad modules; no legacy UI imports. Keep actual results visible even if optional HUD fails.
+
+## Session 009 implementation evidence
+The general consumer interface now exposes explicit MCP version selection for a restricted public-read profile, per-task model attempts/output ceilings and local rolling-minute account reservations. HUD names attempt reservations accurately, not proven outbound calls; completed response labels include requested versus provider-reported model. Keyboard skip to question, labelled groups, timeline focus and responsive 360/768/1440 scans were added. Exact code bc3b0f4fb5830a6fe0f0587dea7f91b652843cfa, workflow 48918655100: 12 automated accessibility states, zero serious/critical violations. Human screen-reader qualification remains pending. Dist now excludes retired shell and four historical graphs; legacy sources remain for regression and must not be described as physically retired. Binding general-purpose product correction continues to supersede historical Living Decisions references.
