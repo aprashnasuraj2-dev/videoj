@@ -14,3 +14,5 @@ test('unknown failure prose and prototype properties are never displayed',()=>{
 test('runtime provider-prefixed errors keep the correct fixed guidance',()=>{
  assert.equal(failureExplanation({code:'PROVIDER_QUOTA'},'byok').code,'PROVIDER_QUOTA');assert.match(failureExplanation({code:'PROVIDER_QUOTA'},'byok').message,/quota limit/);assert.equal(failureExplanation({code:'PROVIDER_constructor'},'byok').code,'RUN_FAILED');
 });
+
+test('model discovery and routing errors have actionable fixed guidance',()=>{for(const code of ['CATALOG_REFRESH_REQUIRED','NO_ELIGIBLE_MODEL','MODEL_POOL_CONFIG','MODEL_POOL_LIMIT','MODEL_OUTPUT_LIMIT'])assert.equal(failureExplanation(Error(code),'byok').code,code);});

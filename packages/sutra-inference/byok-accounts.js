@@ -20,6 +20,7 @@ export const providers=Object.freeze({
 });
 const modelOk=v=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$/.test(v)&&v!=='mock-1';
 const fail=code=>{throw Error(code);};
+const catalogCandidate=r=>!!r&&modelOk(r.id)&&!r.duplicate&&!['openrouter/free','openrouter/auto'].includes(r.id)&&r.chatHint!=='not-listed'&&r.toolsHint!=='not-listed';
 // Local observations are time-limited, not provider guarantees. Keep a bounded
 // sample, shrink low-count reliability toward neutral, and never clear an
 // account authorization failure simply because time has elapsed.
@@ -42,9 +43,9 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
  const entries=new Map();let next=0;
  const get=id=>{const a=entries.get(id);if(!a)fail('ACCOUNT_REQUIRED');return a;};
  const stats=(a,model)=>{let s=a.observed.get(model);if(!s){s={health:'unknown',attempts:0,dispatched:0,successes:0,failures:0,cancelledAfterDispatch:0,latencyMs:null,usage:null,cooldownUntil:0,reportedModel:null,toolsVerified:false,toolProbeAt:null,toolResponseObservedAt:null,lastCompletedAt:null,recent:[],quality:.5};a.observed.set(model,s);}return s;};
- const snapshot=(a,model=a.model)=>{const {recent,...s}=stats(a,model);return ({id:a.id,provider:a.provider,label:providers[a.provider].label,base:a.base,model,stream:a.stream,manage:providers[a.provider].manage??null,approved:a.approved,catalog:a.catalog,approvedModels:[...a.pool],localQuota:a.quota.snapshot(),accountUsage:a.usage.snapshot(),canRevokeHosted:a.connectionSource==='hosted'&&['otari','otari_eu'].includes(a.provider),...s,...recentEvidence({...s,recent},clock())});};
+ const snapshot=(a,model=a.model)=>{const {recent,...s}=stats(a,model);return ({id:a.id,provider:a.provider,label:providers[a.provider].label,base:a.base,model,stream:a.stream,manage:providers[a.provider].manage??null,approved:a.approved,catalog:a.catalog,approvedModels:[...a.pool],localQuota:a.quota.snapshot(),accountUsage:a.usage.snapshot(),canRevokeHosted:a.connectionSource==='hosted'&&['otari','otari_eu'].includes(a.provider),...s,health:a.disabled?'disabled':s.health,cooldownUntil:Math.max(s.cooldownUntil,a.cooldownUntil),...recentEvidence({...s,recent},clock())});};
  const catalogRow=(a,model,now=clock())=>a.catalog?.expiresAt>now&&a.catalog.observedAt<=now?a.catalog.models.find(m=>m.id===model):null;
- const eligible=(a,model)=>{const now=clock(),row=catalogRow(a,model,now),s=stats(a,model),e=recentEvidence(s,now);return {id:a.id,model,approved:a.approved&&a.pool.has(model),health:a.disabled?'disabled':s.health,cooldownUntil:Math.max(s.cooldownUntil,a.cooldownUntil),priceHint:row?.priceHint,toolsHint:e.toolEvidence==='passed'?'verified':row?.toolsHint,chatHint:row?.chatHint,outputLimit:row?.outputLimit,localQuota:a.quota.snapshot(),reliability:e.reliability,speed:e.speed,quality:s.quality};};
+ const eligible=(a,model)=>{const now=clock(),row=catalogRow(a,model,now),s=stats(a,model),e=recentEvidence(s,now);return {id:a.id,model,approved:a.approved&&a.pool.has(model),health:a.disabled?'disabled':s.health,cooldownUntil:Math.max(s.cooldownUntil,a.cooldownUntil),priceHint:row?.priceHint,toolsHint:e.toolEvidence==='passed'?'verified':row?.toolsHint,chatHint:row?.duplicate?'not-listed':row?.chatHint,outputLimit:row?.outputLimit,localQuota:a.quota.snapshot(),reliability:e.reliability,speed:e.speed,quality:s.quality};};
  const canReserve=(row,limit)=>row.localQuota.remaining>0&&row.localQuota.remainingOutputTokens>=limit&&(!row.outputLimit||row.outputLimit>=limit);
  const checkOutput=(a,model,limit)=>{const row=catalogRow(a,model);if(row?.outputLimit&&limit>row.outputLimit)fail('MODEL_OUTPUT_LIMIT');};
  const observe=(s,ok,at,latencyMs=null)=>{s.recent.push({ok,at,latencyMs});if(s.recent.length>16)s.recent.shift();};
@@ -68,8 +69,17 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
    finally{if(entries.get(id)===a)registry.disconnect(id);}
   },
   select(id,model){const a=get(id);if(!modelOk(model)||model.includes(a.key))fail('MODEL_REQUIRED');if(!a.pool.has(model)&&a.pool.size>=8)fail('MODEL_POOL_LIMIT');a.pool.add(model);a.model=model;return snapshot(a);},
-  approvePool(id,models){const a=get(id);if(!Array.isArray(models)||models.length<1||models.length>8||new Set(models).size!==models.length||models.some(m=>!modelOk(m)||m.includes(a.key)||!a.catalog?.models.some(r=>r.id===m))||!(a.catalog.expiresAt>clock()))fail('MODEL_POOL_CONFIG');
+  approvePool(id,models){const a=get(id);if(!Array.isArray(models)||models.length<1||models.length>8||new Set(models).size!==models.length||models.some(m=>!modelOk(m)||m.includes(a.key)||!catalogCandidate(catalogRow(a,m))))fail('MODEL_POOL_CONFIG');
    a.pool=new Set(models);if(!a.pool.has(a.model))a.model=models[0];return snapshot(a);
+  },
+  suggestPool(id,{allowPaid=true,maxOutputTokens=512,limit=4}={}){
+   const a=get(id),now=clock();
+   if(typeof allowPaid!=='boolean'||!Number.isSafeInteger(maxOutputTokens)||maxOutputTokens<16||maxOutputTokens>2048||!Number.isSafeInteger(limit)||limit<1||limit>8)fail('MODEL_POOL_CONFIG');
+   if(!a.catalog||a.catalog.observedAt>now||a.catalog.expiresAt<=now)fail('CATALOG_REFRESH_REQUIRED');
+   const rows=a.catalog.models.filter(catalogCandidate).map(m=>{const r=eligible(a,m.id),e=recentEvidence(stats(a,m.id),now);return {...r,approved:true,toolEvidence:e.toolEvidence,knownText:m.chatHint==='listed',current:m.id===a.model};});
+   const ranked=rankByok(rows,{strategy:'balanced',allowPaid,now}).filter(r=>r.toolEvidence!=='failed'&&canReserve(r,maxOutputTokens));
+   ranked.sort((x,y)=>Number(y.toolEvidence==='passed')-Number(x.toolEvidence==='passed')||Number(y.toolsHint==='listed')-Number(x.toolsHint==='listed')||Number(y.knownText)-Number(x.knownText)||y.score-x.score||Number(y.current)-Number(x.current)||x.model.localeCompare(y.model));
+   return Object.freeze(ranked.slice(0,limit).map(r=>r.model));
   },
   setLocalQuota(id,maxRequestsPerMinute,maxOutputTokensPerMinute){const a=get(id);a.quota.configure(maxRequestsPerMinute,maxOutputTokensPerMinute);return snapshot(a);},
   setQuality(id,model,value){const a=get(id);if(!a.pool.has(model)||typeof value!=='number'||!Number.isFinite(value)||value<0||value>1)fail('QUALITY_PREFERENCE');stats(a,model).quality=value;return snapshot(a);},
@@ -77,6 +87,7 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
    const a=get(id);if(a.provider==='custom')fail('DISCOVERY_UNSUPPORTED');
    const c=new AbortController(),abort=()=>c.abort();signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();a.active.add(c);
    try{const catalog=await discoverProviderCatalog({provider:a.provider,apiKey:a.key,approved:true,fetchImpl,signal:c.signal,clock,scope:'account',maxPages:10,timeoutMs:10000});if(c.signal.aborted||entries.get(id)!==a)fail('CANCELLED');a.catalog=catalog;return snapshot(a);}
+   catch(e){if(!c.signal.aborted&&entries.get(id)===a&&['AUTHENTICATION','FORBIDDEN','PAYMENT_REQUIRED'].includes(e?.code)){a.catalog=null;a.disabled=true;for(const v of a.observed.values())v.health='disabled';}throw e;}
    finally{a.active.delete(c);signal?.removeEventListener('abort',abort);c.abort();}
   },
   choose({strategy='manual',id,allowPaid=true}={}){
@@ -113,6 +124,9 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
   // Never retry a partially received result, a transport ambiguity, or a later
   // conversation turn. Initial explicit quota rejection may switch once to a
   // separately approved, distinct known provider if the visitor opted in.
+  // An initial explicit model/endpoint-not-found rejection may instead switch
+  // to a different approved model on the same account, or the cross-provider
+  // alternative. Account-wide quota/auth failures never cycle sibling models.
   createRunAdapter({strategy='manual',id,allowPaid=true,roleRoutes={},allowFallback=false,maxCalls=8,maxOutputTokens=512,onAttempt=()=>{}}={}){
    if(!Number.isSafeInteger(maxCalls)||maxCalls<1||maxCalls>8||!Number.isSafeInteger(maxOutputTokens)||maxOutputTokens<16||maxOutputTokens>2048||typeof allowFallback!=='boolean'||typeof allowPaid!=='boolean'||typeof onAttempt!=='function'||!roleRoutes||typeof roleRoutes!=='object'||Array.isArray(roleRoutes)||Object.keys(roleRoutes).some(k=>!['analyst','critic'].includes(k)))fail('ROUTING_POLICY');
    const rows=[...entries.values()].flatMap(a=>[...a.pool].map(model=>eligible(a,model)));
@@ -133,10 +147,12 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
    const family=p=>p==='otari_eu'?'otari':p;
    const alt=allowFallback&&strategy!=='manual'&&first.provider!=='custom'?feasible.find(r=>{const a=get(r.id);return a.provider!=='custom'&&family(a.provider)!==family(first.provider)&&(!r.outputLimit||r.outputLimit>=maxOutputTokens);}):null;
    const fallback=alt?route(get(alt.id),alt.model):null;
+   const sibling=allowFallback&&strategy!=='manual'&&first.provider!=='custom'?feasible.find(r=>r.id===first.id&&r.model!==first.model&&r.localQuota.remaining>=2&&r.localQuota.remainingOutputTokens>=2*maxOutputTokens):null;
+   const modelFallback=sibling?route(get(sibling.id),sibling.model):fallback;
    let selected=first,attempts=0,successes=0,active=0,revoked=false,switched=false;
    const adapters=new Map(),controller=new AbortController();
-   const planned=Object.freeze({primary:first,roles:Object.freeze(Object.fromEntries(overrides)),fallback});
-   const pool=overrides.size>0||!!fallback;
+   const planned=Object.freeze({primary:first,roles:Object.freeze(Object.fromEntries(overrides)),fallback,modelFallback});
+   const pool=overrides.size>0||!!fallback||!!modelFallback;
    const key=r=>JSON.stringify([r.id,r.model]);
    const allowed=r=>rankByok([eligible(get(r.id),r.model)],{strategy,allowPaid,now:clock()}).length===1;
    const announce=(phase,r,role,extra={})=>{try{onAttempt(Object.freeze({phase,provider:r.provider,requestedModel:r.model,role,attempts,...extra}));}catch{}};
@@ -160,9 +176,11 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
      const override=overrides.get(role),target=override??selected;
      const firstCall=attempts===0&&active===0;active++;
      try{try{return await dispatch(target,args,role,signal);}catch(e){
-      if(!fallback||override||!firstCall||switched||successes!==0||attempts!==1||active!==1||e?.code!=='QUOTA'||signal.aborted||revoked)throw e;
-      switched=true;selected=fallback;announce('switch',fallback,role,{reason:'QUOTA'});
-      return await dispatch(fallback,args,role,signal);
+      const alternate=e?.code==='QUOTA'?fallback:e?.code==='MODEL_OR_ENDPOINT_NOT_FOUND'?modelFallback:null;
+      if(!alternate||override||!firstCall||switched||successes!==0||attempts!==1||attempts>=maxCalls||active!==1||signal.aborted||revoked)throw e;
+      if(!allowed(alternate)||!canReserve(eligible(get(alternate.id),alternate.model),maxOutputTokens))throw e;
+      switched=true;selected=alternate;announce('switch',alternate,role,{reason:e.code});
+      return await dispatch(alternate,args,role,signal);
      }}finally{active--;}
     }
    });

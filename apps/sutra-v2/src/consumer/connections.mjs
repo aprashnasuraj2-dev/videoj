@@ -21,7 +21,7 @@ export function mountConnections({onConnected,onBusy=()=>false,requestApproval}=
   const a=active();$('account-model').value=a?.model??'';$('local-rpm').value=String(a?.localQuota.requestsPerMinute??60);$('local-output-minute').value=String(a?.localQuota.outputTokensPerMinute??32768);$('set-local-rpm').disabled=!a;
   for(const role of ['analyst','critic']){const el=$(role+'-route'),prior=el.value;const choices=rows.flatMap(a=>a.approvedModels.map(m=>[JSON.stringify({id:a.id,model:m}),a.label+' / '+m]));options(el,choices,'Use default route');if(choices.some(([v])=>v===prior))el.value=prior;}
   renderCatalog();
-  $('model-pool').replaceChildren(...(a?.catalog?.models??[]).map(m=>new Option(m.id,m.id,false,a.approvedModels.includes(m.id))));$('approve-model-pool').disabled=!a?.catalog;$('quality-preference').value=String(a?.quality??.5);$('set-quality').disabled=!a?.model;$('probe-model').disabled=!a?.model;
+  $('model-pool').replaceChildren(...(a?.catalog?.models??[]).map(m=>new Option(m.id,m.id,false,a.approvedModels.includes(m.id))));$('approve-model-pool').disabled=!a?.catalog;$('suggest-model-pool').disabled=!a?.catalog;$('quality-preference').value=String(a?.quality??.5);$('set-quality').disabled=!a?.model;$('probe-model').disabled=!a?.model;
   $('discover-models').disabled=!a||a.provider==='custom';$('disconnect-account').disabled=!a;$('select-account-model').disabled=!a;
   $('revoke-hosted').hidden=!a?.canRevokeHosted;$('revoke-hosted').disabled=!a?.canRevokeHosted;
   $('manage-account').hidden=!a?.manage;if(a?.manage)$('manage-account').href=a.manage;else $('manage-account').removeAttribute('href');
@@ -39,9 +39,10 @@ export function mountConnections({onConnected,onBusy=()=>false,requestApproval}=
   const a=accounts.add({provider:$('provider').value,baseUrl:$('base').value.trim(),model:$('model').value.trim(),apiKey:key,approved:true,stream:$('account-stream').checked});render(a.id);report('Account added locally. Discover models or enter an exact model ID. Inference access is not yet verified.');
  }));
  $('discover-models').addEventListener('click',()=>guard(async()=>{
-  const a=active();if(!a)return;report('Discovering account model metadata…');const r=await accounts.discover(a.id);render(a.id);report(r.catalog.models.length+' models listed'+(r.catalog.complete?'':' (partial catalog)')+' · '+r.catalog.pages+' page(s) · '+(r.catalog.scope==='account-filtered'?'account-filtered':'provider listing')+'. Listing is not proof of inference access or free pricing.');
+  const a=active();if(!a)return;report('Discovering account model metadata…');let r;try{r=await accounts.discover(a.id);}finally{render(a.id);}report(r.catalog.models.length+' models listed'+(r.catalog.complete?'':' (partial catalog)')+' · '+r.catalog.pages+' page(s) · '+(r.catalog.scope==='account-filtered'?'account-filtered':'provider listing')+'. Listing is not proof of inference access or free pricing.');
  }));
  $('select-account-model').addEventListener('click',()=>guard(async()=>{const a=active();if(!a)return;accounts.select(a.id,$('account-model').value.trim());render(a.id);report('Model selected; successful inference has not yet been verified.');}));
+ $('suggest-model-pool').addEventListener('click',()=>guard(async()=>{const a=active();if(!a)return;const models=accounts.suggestPool(a.id,{allowPaid:$('allow-paid').checked,maxOutputTokens:Number($('run-max-output').value)});if(!models.length){report('No compatible candidates under the current price and output limits. Refresh the catalog or review the account settings.');return;}for(const option of $('model-pool').options)option.selected=models.includes(option.value);report('Suggested '+models.length+' models: '+models.join(', ')+'. Review the selection and approve the pool. No inference or new authorization yet.');}));
  $('approve-model-pool').addEventListener('click',()=>guard(async()=>{const a=active();if(!a)return;accounts.approvePool(a.id,[...$('model-pool').selectedOptions].map(x=>x.value));render(a.id);report('Approved model pool saved. Automatic routing chooses within this pool; explicit local role routes and optional initial fallback are selected before each run.');}));
  $('set-local-rpm').addEventListener('click',()=>guard(async()=>{const a=active();if(!a)return;accounts.setLocalQuota(a.id,Number($('local-rpm').value),Number($('local-output-minute').value));render(a.id);report('Local request limit saved. It applies to this in-memory account, including capability tests. Provider quotas may differ.');}));
  $('set-quality').addEventListener('click',()=>guard(async()=>{const a=active();if(!a)return;accounts.setQuality(a.id,a.model,Number($('quality-preference').value));render(a.id);report('User preference saved. No benchmark claim.');}));
@@ -68,7 +69,7 @@ export function mountConnections({onConnected,onBusy=()=>false,requestApproval}=
   if(localComposition&&(strategy!=='manual'||Object.keys(roleRoutes).length||$('allow-fallback').checked))throw Error('STUDIO_ROUTE_COMBINATION');
   const adapter=accounts.createRunAdapter({strategy,id:a.id,allowPaid:$('allow-paid').checked,allowFallback:$('allow-fallback').checked,roleRoutes,maxCalls:Number($('run-max-calls').value),maxOutputTokens:Number($('run-max-output').value),onAttempt});
   const p=adapter.routePlan;const describe=r=>r.provider+' / '+r.model+' ('+r.id+')\nDestination: '+r.endpoint;
-  const additional=Object.entries(p.roles).map(([role,r])=>role+': '+describe(r));if(p.fallback)additional.push('Initial quota fallback: '+describe(p.fallback));
+  const additional=Object.entries(p.roles).map(([role,r])=>role+': '+describe(r));if(p.fallback)additional.push('Initial quota fallback: '+describe(p.fallback));if(p.modelFallback)additional.push('Initial unavailable model fallback: '+describe(p.modelFallback));
   try{
    if(signal?.aborted)throw Error('CANCELLED');
    if(localComposition||additional.length||strategy!=='manual'||p.primary.provider==='custom'){

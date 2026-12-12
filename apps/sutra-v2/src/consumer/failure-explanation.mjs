@@ -2,6 +2,11 @@
 // response bodies or arbitrary exception messages as instructions.
 const messages=Object.freeze({
  PUBLIC_ROUTE_UNAVAILABLE:'Public AI has no currently admitted route. Choose BYOK or No provider explicitly.',
+ CATALOG_REFRESH_REQUIRED:'Discover models again before suggesting or approving a fresh routing pool.',
+ NO_ELIGIBLE_MODEL:'No approved model fits the current price, availability and local limits. Review the model pool or reconnect a refused account.',
+ MODEL_POOL_CONFIG:'Choose one to eight compatible models from a current catalog. Conflicting, unsupported and automatic aliases are excluded.',
+ MODEL_POOL_LIMIT:'The approved pool already contains eight models. Review and replace the pool before adding another model.',
+ MODEL_OUTPUT_LIMIT:'The selected model advertises a smaller output limit. Reduce the requested output tokens or select another model.',
  KEY_REQUIRED:'Connect your own provider account before starting a BYOK task.',
  AUTHENTICATION:'The provider rejected authentication. Check the selected account at the provider before reconnecting.',
  FORBIDDEN:'The provider refused access. Check account permissions and the selected model.',
