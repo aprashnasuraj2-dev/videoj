@@ -210,3 +210,15 @@ test('finite SSE rejects incomplete, server requests, duplicate result and incor
  assert.deepEqual(parseMcpResponse(enc.encode(frame()),1,'text/event-stream',bad),{ok:true});
  for(const s of [frame().trimEnd(),frame()+frame(),frame(2),'data: {"jsonrpc":"2.0","id":1,"method":"sampling/createMessage"}\n\n'+frame()])assert.throws(()=>parseMcpResponse(enc.encode(s),1,'text/event-stream',bad));
 });
+
+test('explicit November 2025 legacy revision preserves initialize and exact selected version',async()=>{
+ const requests=[];
+ const transport=async(url,opts)=>{
+  const body=JSON.parse(opts.body);requests.push(body.method);
+  assert.equal(opts.headers['MCP-Protocol-Version'],'2025-11-25');assert.equal(opts.headers['Mcp-Method'],undefined);
+  if(body.method==='initialize'){assert.equal(body.params.protocolVersion,'2025-11-25');return Response.json({jsonrpc:'2.0',id:body.id,result:{protocolVersion:'2025-11-25',capabilities:{tools:{}}}});}
+  return mockTransport([])(url,opts);
+ };
+ const r=await run({thirdPartyMcp:{url:target,protocolVersion:'2025-11-25',inspector:inspector(),fetchImpl:transport}});
+ assert.match(r.text,/third_party_unverified/);assert.deepEqual(requests,['initialize','notifications/initialized','tools/list','tools/call']);
+});

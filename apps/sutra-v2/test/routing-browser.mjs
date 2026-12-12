@@ -43,7 +43,7 @@ try{
  await page.locator('#question').fill('How should I learn a language? Ask an analyst to review.');await page.locator('#submit').click();await approveRoute();
  await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Completed'));
  assert.deepEqual(calls.map(c=>c.provider),['openai','groq','openai']);assert.equal(await page.locator('#agent-count').textContent(),'2');assert.equal(await page.locator('#model-count').textContent(),'3');
- assert.match(await page.locator('#answer').textContent(),/active recall/);assert.match(await page.locator('#run-mode').textContent(),/approved caller route pool/);assert.match(await page.locator('#events').textContent(),/analyst · Requested groq \/ specialist-model/);
+ assert.match(await page.locator('#answer').textContent(),/active recall/);assert.match(await page.locator('#run-mode').textContent(),/approved caller route pool/);assert.match(await page.locator('#events').textContent(),/analyst · Selected route groq \/ specialist-model/);
  assert.equal(dialogs.length,1);assert.match(dialogs[0],/analyst: groq \/ specialist-model/);
  // Deny the same multi-provider disclosure. No further model requests.
  rejectApproval=true;await page.locator('#submit').click();await approveRoute();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('ROUTE_APPROVAL_DENIED'));assert.equal(calls.length,3);assert.equal(dialogs.length,2);
@@ -52,7 +52,7 @@ try{
  await page.locator('#route-strategy').selectOption('quality');await page.locator('#allow-fallback').check();
  await page.locator('#submit').click();await approveRoute();await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Completed'));
  assert.deepEqual(calls.slice(3).map(c=>c.provider),['openai','groq']);
- assert.equal(await page.locator('#model-count').textContent(),'1');assert.match(await page.locator('#route-observation').textContent(),/Provider attempts: 2/);
+ assert.equal(await page.locator('#model-count').textContent(),'1');assert.match(await page.locator('#route-observation').textContent(),/Model attempt reservations: 2/);
  assert.match(await page.locator('#events').textContent(),/Initial quota rejection; switching to approved groq/);
  assert.equal(dialogs.length,3);assert.match(dialogs[2],/Initial quota fallback: groq \/ specialist-model/);
  phase='cap';await page.locator('#account-select').selectOption('account-2');await page.locator('#route-strategy').selectOption('manual');await page.locator('#allow-fallback').uncheck();await page.locator('#run-max-calls').fill('1');await page.locator('#run-max-output').fill('96');
