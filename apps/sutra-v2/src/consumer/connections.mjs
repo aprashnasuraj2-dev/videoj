@@ -1,3 +1,4 @@
+import {failureExplanation} from './failure-explanation.mjs';
 import {createByokAccounts,providers} from '../../../../packages/sutra-inference/byok-accounts.js';
 import {beginAccountConnection,finishAccountConnection} from '../../../../packages/sutra-inference/account-connect.js';
 import {catalogView,catalogModelLabel} from './catalog-view.mjs';
@@ -7,7 +8,7 @@ export function mountConnections({onConnected,onBusy=()=>false,requestApproval}=
  const report=t=>$('account-status').textContent=t;
  const options=(el,rows,empty)=>{el.replaceChildren(new Option(empty,''),...rows.map(([v,t])=>new Option(t,v)));};
  const active=()=>accounts.list().find(a=>a.id===$('account-select').value);
- const error=e=>report('Connection action stopped: '+(/^[A-Z_]{1,80}$/.test(e?.message??'')?e.message:'CONNECTION_FAILED'));
+ const error=e=>{const failure=failureExplanation(e,'byok');report('Connection action stopped: '+failure.code+'. '+failure.message);};
  const guard=async fn=>{if(busy||onBusy())return;busy=true;try{await fn();}catch(e){error(e);}finally{busy=false;}};
  const renderCatalog=()=>{
   const a=active(),el=$('discovered-model'),prior=el.value,view=catalogView(a?.catalog,{query:$('catalog-search').value,filter:$('catalog-filter').value});

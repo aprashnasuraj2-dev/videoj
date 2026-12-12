@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {failureExplanation} from './failure-explanation.mjs';
+test('failure guidance distinguishes account, cost, quota and public route refusal',()=>{
+ for(const [code,pattern] of [['AUTHENTICATION',/authentication/],['PAYMENT_REQUIRED',/payment or credits/],['QUOTA',/quota limit/],['MODEL_OR_ENDPOINT_NOT_FOUND',/Rediscover/],['PUBLIC_ROUTE_UNAVAILABLE',/no currently admitted route/],['MCP_INVOCATION_REQUIRED',/MCP read/]])assert.match(failureExplanation({code},'byok').message,pattern);
+ assert.equal(failureExplanation(Error('ROUTE_APPROVAL_DENIED'),'byok').code,'ROUTE_APPROVAL_DENIED');
+});
+test('unknown failure prose and prototype properties are never displayed',()=>{
+ for(const error of [Error('secret-key https://private.example'),{code:'constructor'},{code:'PRIVATE_TOKEN'},{code:'__proto__'},null]){
+  const f=failureExplanation(error,'public');assert.equal(f.code,'RUN_FAILED');assert.doesNotMatch(f.message,/secret-key|private.example|PRIVATE_TOKEN/);
+ }
+});
