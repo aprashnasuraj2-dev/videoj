@@ -30,6 +30,17 @@ try{
  const imported=await page.locator('#studio-import-preview').textContent();assert.match(imported,/Public instructions: Public scope:/);assert.match(imported,/Delegates: specialist/);assert.match(previewText,/Public instructions:/);for(const bytes of files.values())assert.ok(imported.includes(createHash('sha256').update(bytes).digest('hex')));
  await page.locator('#studio-import-files').setInputFiles(uploads.slice(0,2));await page.locator('#studio-import-inspect').click();await page.waitForFunction(()=>document.getElementById('studio-import-status').textContent.startsWith('Files refused'));assert.equal(await page.locator('#studio-import-preview').textContent(),'');
  await page.locator('#studio-name').fill('changed');assert.equal(await page.locator('[data-studio-file="0"]').isDisabled(),true);assert.equal(await page.locator('#studio-preview').textContent(),'');assert.equal(await page.locator('#studio-topology [data-role]').count(),0);assert.equal(await page.locator('#studio-import-topology [data-role]').count(),0);
+ await page.locator('#task-brief-panel summary').click();
+ await page.locator('#brief-goal').fill('Plan a reading club');await page.locator('#brief-facts').fill('Three volunteers');await page.locator('#brief-constraints').fill('No venue budget');await page.locator('#brief-outcome').fill('A four-week schedule');
+ await page.locator('#task-brief-form button[type=submit]').click();assert.match(await page.locator('#brief-preview').textContent(),/No venue budget/);
+ const briefDownload=page.waitForEvent('download');await page.locator('#brief-export').click();const bd=await briefDownload;let briefBytes;try{briefBytes=await readFile(await bd.path());}finally{await bd.delete();}
+ assert.equal(JSON.parse(briefBytes.toString()).goal,'Plan a reading club');
+ await page.locator('#brief-use').click();assert.match(await page.locator('#question').inputValue(),/A four-week schedule/);
+ assert.equal(await page.locator('input[name=mode][value=local]').isChecked(),true);
+ await page.locator('#brief-goal').fill('Changed');assert.equal(await page.locator('#brief-export').isDisabled(),true);
+ await page.locator('#brief-clear').click();await page.locator('#brief-import').setInputFiles({name:'brief.json',mimeType:'application/json',buffer:briefBytes});await page.locator('#brief-open').click();
+ await page.waitForFunction(()=>document.getElementById('brief-status').textContent.startsWith('Loaded locally.'));assert.equal(await page.locator('#brief-goal').inputValue(),'Plan a reading club');
+ await page.locator('#brief-import').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{"profile":"other"}')});await page.locator('#brief-open').click();await page.waitForFunction(()=>document.getElementById('brief-status').textContent.startsWith('File refused.'));assert.equal(await page.locator('#brief-export').isDisabled(),true);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.deepEqual(localInference,[]);
  console.log(JSON.stringify({fixture:'portable-studio-browser',downloadedFiles:3,exactByteDigests:true,separateLoaderAccepted:true,localImportExactDigests:true,missingFileRefused:true,editedExportInvalidated:true,actualProviderRequests:0,unexpectedRequests:0,pageErrors:0}));
 }finally{try{await browser?.close();}finally{await new Promise((ok,reject)=>server.httpServer.close(e=>e?reject(e):ok()));}}
