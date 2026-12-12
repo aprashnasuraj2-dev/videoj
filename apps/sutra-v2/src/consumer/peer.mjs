@@ -24,7 +24,7 @@ export async function inspectPeer({url,decide,signal,fetchImpl=fetch}){
  const inspector=createConsentInspector({decide});
  try{
   const loaded=await loadPeerNetwork({peerUrl:url,inspector,signal,fetchImpl,timeoutMs:60000});
-  return Object.freeze({peerUrl:url,origin:loaded.origin,name:loaded.name,front:loaded.frontMan,description:loaded.definition.metadata.description,inspectedAt:Date.now(),agents:Object.freeze(loaded.definition.tools.map(a=>Object.freeze({name:a.name,description:a.function.description,instructions:a.instructions,delegates:Object.freeze(a.tools.filter(t=>typeof t==='string')),otherDeclarations:a.tools.filter(t=>typeof t!=='string').length}))),digests:loaded.artifactDigests});
+  return Object.freeze({peerUrl:url,origin:loaded.origin,name:loaded.name,front:loaded.frontMan,description:loaded.definition.metadata.description,inspectedAt:Date.now(),compatibility:loaded.compatibility??Object.freeze([]),agents:Object.freeze(loaded.definition.tools.map(a=>Object.freeze({name:a.name,description:a.function.description,instructions:a.instructions,delegates:Object.freeze(a.tools.filter(t=>typeof t==='string')),otherDeclarations:a.tools.filter(t=>typeof t!=='string').length}))),digests:loaded.artifactDigests});
  }finally{inspector.clearSession();}
 }
 export function peerSelections(input){
@@ -53,7 +53,7 @@ export function peerInvocation(selection,decide){
 // Review-only projection. Loaded instructions are public publisher declarations,
 // not trusted advice, completed actions or permission to run.
 export function describeInspectedPeer(p){
- return [p.name+' @ '+p.origin,'Entry agent: '+p.front,p.description,'Inspected: '+new Date(p.inspectedAt).toISOString(),'Manifest SHA-256: '+p.digests.manifest,'Graph SHA-256: '+p.digests.definition,'Declared agent topology (not executed):',...p.agents.map(a=>a.name+(a.delegates.length?' → '+a.delegates.join(', '):a.otherDeclarations?' · no string delegations':' · leaf')+'\nDescription: '+a.description+'\nPublic instructions: '+a.instructions+(a.otherDeclarations?'\nOther tool declarations: '+a.otherDeclarations+' (not execution permission)':''))].join('\n');
+ return [p.name+' @ '+p.origin,'Entry agent: '+p.front,p.description,'Inspected: '+new Date(p.inspectedAt).toISOString(),'Manifest SHA-256: '+p.digests.manifest,'Graph SHA-256: '+p.digests.definition,...(p.compatibility?.length?['Caller compatibility projection: '+p.compatibility.join(', ')+'. Original public bytes pinned; site actions and private context unavailable.']:[]),'Declared agent topology (not executed):',...p.agents.map(a=>a.name+(a.delegates.length?' → '+a.delegates.join(', '):a.otherDeclarations?' · no string delegations':' · leaf')+'\nDescription: '+a.description+'\nPublic instructions: '+a.instructions+(a.otherDeclarations?'\nOther tool declarations: '+a.otherDeclarations+' (not execution permission)':''))].join('\n');
 }
 export function mountPeerSelector({onBusy=()=>false,decide}={}){
  const $=id=>document.getElementById(id);let selection=null,saved=null,controller=null,directory=null,directoryController=null;
@@ -68,6 +68,7 @@ export function mountPeerSelector({onBusy=()=>false,decide}={}){
  if(typeof decide!=='function')throw Error('APPROVAL_HANDLER_REQUIRED');
  function clearDirectory(){directory=null;$('peer-directory-select').replaceChildren(new Option('List networks first',''));$('peer-directory-pick').disabled=true;$('peer-directory-result').textContent='';}
  $('peer-directory-url').addEventListener('input',()=>{directoryController?.abort();clearDirectory();});
+ $('peer-plainly-example').addEventListener('click',()=>{if(onBusy()||controller||directoryController)return;clear();$('peer-url').value='https://sainath998.github.io/plainly-agent/plainly_document_helper';report('Independent publisher selected. Inspect its exact graph before linking. Use only public or synthetic text: inference goes to your selected provider. Plainly site actions are not available here.');});
  $('peer-directory-list').addEventListener('click',async()=>{
   if(directoryController||controller||onBusy())return;clearDirectory();const c=new AbortController();directoryController=c;$('peer-directory-list').disabled=true;
   try{const r=await discoverPeerDirectory({url:$('peer-directory-url').value.trim(),decide,signal:c.signal});if(c.signal.aborted)return;directory=r;$('peer-directory-select').replaceChildren(new Option('Select a published network',''),...r.networks.map(n=>new Option(n.name+' · front '+n.front,n.name)));$('peer-directory-pick').disabled=false;$('peer-directory-result').textContent=r.networks.length+' listed networks (metadata only; not execution-qualified). Manifest SHA-256: '+r.sha256;}

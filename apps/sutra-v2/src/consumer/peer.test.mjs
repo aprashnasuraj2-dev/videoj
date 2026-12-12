@@ -62,3 +62,9 @@ test('review preserves true leaf label without hiding other tool declarations',a
  const other={...p,agents:[{...p.agents[0],otherDeclarations:1}]};assert.match(describeInspectedPeer(other),/Other tool declarations: 1/);assert.doesNotMatch(describeInspectedPeer(other),/specialist · leaf/);
 });
 test('composed peer profile permits only a single inspected leaf',async()=>{const f=fixture(),a=await inspectPeer({url,fetchImpl:f.fetchImpl,decide:()=> 'allow'});assert.equal(admitComposedPeer([a]),a);for(const rows of [[a,{...a,peerUrl:a.peerUrl+'2'}],[{...a,agents:[{...a.agents[0],otherDeclarations:1}]}],[{...a,agents:[{...a.agents[0],delegates:['nested']}]}]])assert.throws(()=>admitComposedPeer(rows),/STUDIO_PEER_PROFILE/);});
+
+test('peer compatibility review discloses projection and keeps original pins',async()=>{
+ const g=structuredClone(specialist);g.commondefs={replacement_strings:{name:'Independent reader'}};g.tools[0].instructions='You are {name}.';delete g.tools[0].function.parameters.additionalProperties;g.max_steps=10;
+ const selection=await inspectPeer({url,decide:()=> 'allow',fetchImpl:async u=>Response.json(u.endsWith('agent-manifest.json')?manifest:g)});
+ assert.match(describeInspectedPeer(selection),/Caller compatibility projection/);assert.match(describeInspectedPeer(selection),/Independent reader/);assert.match(describeInspectedPeer(selection),/site actions and private context unavailable/);
+});

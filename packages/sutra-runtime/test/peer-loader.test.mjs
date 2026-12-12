@@ -194,3 +194,26 @@ test('query-bearing publication resource is refused before graph consent or fetc
  await assert.rejects(loadPeerNetwork({peerUrl,inspector,fetchImpl:async url=>{calls.push(url);return response(manifest('./transit.network.json?private=synthetic-canary'));}}),e=>e.code==='ARTIFACT_ORIGIN'&&!e.message.includes('synthetic-canary'));
  assert.deepEqual(calls,['https://peer.example/agents/agent-manifest.json']);assert.deepEqual(decisions,['peer_manifest']);
 });
+
+test('public peer shared text and implicit object closure project safely with original artifact pin',async()=>{
+ const g=structuredClone(graph);g.commondefs={replacement_strings:{brand:'Independent helper',rules:'Use only the supplied public text.'}};g.max_steps=10;g.tools[0].instructions='Welcome to {brand}. {rules}';delete g.tools[0].function.parameters.additionalProperties;
+ const inspector=createConsentInspector({decide:()=> 'allow'});
+ const loaded=await loadPeerNetwork({peerUrl,inspector,fetchImpl:async url=>response(url.endsWith('agent-manifest.json')?manifest():g)});
+ assert.equal(loaded.definition.tools[0].instructions,'Welcome to Independent helper. Use only the supplied public text.');
+ assert.equal(loaded.definition.tools[0].function.parameters.additionalProperties,false);assert.equal(loaded.definition.max_steps,4);assert.equal(g.max_steps,10);
+ assert.deepEqual(loaded.compatibility,['expanded-public-instruction-text','closed-implicit-invocation-schema','host-step-ceiling']);
+ const bytes=new TextEncoder().encode(JSON.stringify(g));const pin=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+ assert.equal(loaded.artifactDigests.definition,pin);
+});
+test('peer compatibility rejects remote actions, unknown definitions, explicit open schemas and excessive expansion',async()=>{
+ for(const change of [
+  g=>{g.commondefs={replacement_values:{a:'b'}};},
+  g=>{g.commondefs={replacement_strings:{a:'x'.repeat(9000)}};g.tools[0].instructions='{a}{a}';},
+  g=>{g.tools[0].function.parameters.additionalProperties=true;},
+  g=>{g.commondefs={replacement_strings:{a:'hello'}};g.tools[0].tools=['https://other.example/agents/worker'];},
+  g=>{g.commondefs={replacement_strings:{a:'hello'}};g.tools[0].allow={to_downstream:{sly_data:['*']}};}
+ ]){
+  const g=structuredClone(graph);change(g);const inspector=createConsentInspector({decide:()=> 'allow'});
+  await assert.rejects(loadPeerNetwork({peerUrl,inspector,fetchImpl:async url=>response(url.endsWith('agent-manifest.json')?manifest():g)}));
+ }
+});

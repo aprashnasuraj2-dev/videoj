@@ -608,6 +608,47 @@ export function resolveSymbolicPeerLinks(definition,document,networkName,callerO
  return result;
 }
 
+// Narrow public-peer compatibility projection. Raw artifact pins remain unchanged.
+// Only shared instruction text, a missing closed-schema flag and excessive
+// declared step ceilings are normalized. Never import remote code, actions,
+// private-context grants, arbitrary common definitions or external tool links.
+function projectPeerDefinition(input){
+ const raw=snapshotJsonData(input,65536);
+ if(!plain(raw))fail('NETWORK_DATA','Network must be an object.');
+ const changes=[];
+ if(Object.hasOwn(raw,'commondefs')){
+  const defs=raw.commondefs;
+  if(!plain(defs)||Object.keys(defs).length!==1||!plain(defs.replacement_strings))fail('UNSUPPORTED_FIELD','Only public replacement_strings are supported for peer instruction text.');
+  const strs=defs.replacement_strings,entries=Object.entries(strs);
+  if(entries.length>32||entries.some(([k,v])=>!(/^[A-Za-z0-9_]{1,60}$/.test(k))||typeof v!=='string'||v.length>12000))fail('UNSUPPORTED_FIELD','Peer text definitions exceed the supported profile.');
+  if(!Array.isArray(raw.tools))fail('AGENTS','Peer requires agents.');
+  for(const a of raw.tools){
+   if(!plain(a)||typeof a.instructions!=='string')fail('INSTRUCTIONS','Peer instructions must be public text.');
+   let length=0;
+   const segments=a.instructions.split(/(\{[A-Za-z0-9_]+\})/g).map(s=>{
+    const match=/^\{([A-Za-z0-9_]+)\}$/.exec(s);
+    const v=match&&Object.hasOwn(strs,match[1])?strs[match[1]]:s;
+    length+=v.length;if(length>12000)fail('INSTRUCTIONS','Expanded peer instructions exceed their bound.');return v;
+   });
+   a.instructions=segments.join('');
+  }
+  delete raw.commondefs;changes.push('expanded-public-instruction-text');
+ }
+ if(!Array.isArray(raw.tools))fail('AGENTS','Peer requires agents.');
+ for(const a of raw.tools){
+  const schema=a?.function?.parameters;
+  if(plain(schema)&&schema.type==='object'&&!Object.hasOwn(schema,'additionalProperties')){
+   schema.additionalProperties=false;if(!changes.includes('closed-implicit-invocation-schema'))changes.push('closed-implicit-invocation-schema');
+  }
+ }
+ // Consumer peer runs already enforce at most four steps per agent. Lower
+ // larger published ceilings only for projected peers, not existing graphs.
+ if(changes.length){
+  for(const a of [raw,...raw.tools])if(plain(a)&&Number.isSafeInteger(a.max_steps)&&a.max_steps>4){a.max_steps=4;if(!changes.includes('host-step-ceiling'))changes.push('host-step-ceiling');}
+ }
+ return {definition:snapshotJsonData(raw,65536),changes:Object.freeze(changes)};
+}
+
 async function loadPeerNetworkData({peerUrl,inspector,fetchImpl=fetch,signal,allowSourceTools=false,contactTimeoutMs,expectedArtifactDigests}={}){
  const {base,networkName}=parsePeerNetworkReference(peerUrl);
  const manifestUrl=new URL('agent-manifest.json',base);
@@ -638,8 +679,9 @@ async function loadPeerNetworkData({peerUrl,inspector,fetchImpl=fetch,signal,all
   url:graphUrl.href,fetchImpl,maxBytes:65536,signal,timeoutMs:contactTimeoutMs,withDigest:true
  });if(expectedArtifactDigests&&definitionReceipt.sha256!==expectedArtifactDigests.definition)fail('ARTIFACT_CHANGED','Peer definition changed after inspection.');definition=definitionReceipt.value;}
  catch(error){if(/^CONTACT_(?:FAILED|RESPONSE|SIZE|JSON|FETCH|REDIRECT|TIMEOUT)$/.test(error?.code??''))fail('GRAPH_UNAVAILABLE','The declared peer graph was unavailable or not a valid public JSON response.');throw error;}
+ const projected=projectPeerDefinition(definition);definition=projected.definition;
  compileNetwork(definition,{name:networkName,frontMan:entry.front_man,allowSourceTools});
- return {definition,name:networkName,frontMan:entry.front_man,artifacts:{manifest:manifestUrl.href,definition:graphUrl.href},origin:base.origin,artifactDigests:Object.freeze({manifest:manifestReceipt.sha256,definition:definitionReceipt.sha256}),artifactBytes:Object.freeze({manifest:manifestReceipt.bytes,definition:definitionReceipt.bytes}),...(publishedActions?{publishedActions}:{})};
+ return {definition,compatibility:projected.changes,name:networkName,frontMan:entry.front_man,artifacts:{manifest:manifestUrl.href,definition:graphUrl.href},origin:base.origin,artifactDigests:Object.freeze({manifest:manifestReceipt.sha256,definition:definitionReceipt.sha256}),artifactBytes:Object.freeze({manifest:manifestReceipt.bytes,definition:definitionReceipt.bytes}),...(publishedActions?{publishedActions}:{})};
 }
 
 /**
