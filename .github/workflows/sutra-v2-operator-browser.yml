@@ -10,15 +10,43 @@ permissions:
   contents: read
 jobs:
   operator-browser:
+    name: Current V3 account authorization and lifecycle
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Assert current V3 candidate revision
+        env:
+          EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test packages/sutra-inference/account-connect.test.mjs packages/sutra-inference/byok-accounts.test.mjs packages/sutra-inference/test/*.test.mjs packages/sutra-consent/test/*.test.mjs
+      - run: npm ci --prefix apps/sutra-v2
+      - name: Build current V3 artifact with pinned WASM toolchain
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
+          RUSTUP_TOOLCHAIN=1.100.0 npm run build --prefix apps/sutra-v2
+          node --test apps/sutra-v2/test/build-contract.test.mjs
+      - run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
+      - run: node apps/sutra-v2/test/connections-browser.mjs
+      - run: node apps/sutra-v2/test/routing-browser.mjs
+      - run: node apps/sutra-v2/test/native-claude-browser.mjs
+  # Frozen baseline: retired operator console and its consent tests remain intact.
+  historical-v2-operator-browser:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Assert exact candidate revision
+          ref: 85b8c56b9651db81eeff620e7f482762a043fbd4
+      - name: Assert frozen historical V2 revision
         env:
-          EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+          EXPECTED_REVISION: 85b8c56b9651db81eeff620e7f482762a043fbd4
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
       - uses: actions/setup-node@v4
         with:

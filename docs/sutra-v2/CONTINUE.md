@@ -1,3 +1,5 @@
+> HISTORICAL V2 authority only. Current work follows [V3 master checklist](../sutra-v3/MASTER-CHECKLIST.md) and [V3 progress](../sutra-v3/PROGRESS.md). The original text below is retained as historical evidence; do not use its execution instructions for V3.
+
 # Continue with SUTRA — Open Core + Workspace pivot
 
 User direction (2026-11-30): an unqualified **"continue with SUTRA"** means work on the new SUTRA Open Core + Workspace revision using only [PIVOT-CHECKLIST.md](PIVOT-CHECKLIST.md).

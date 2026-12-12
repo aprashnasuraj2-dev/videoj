@@ -10,15 +10,54 @@ permissions:
   contents: read
 jobs:
   workspace-browser:
+    name: Current V3 workspace and preserved component regressions
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Assert current V3 candidate revision
+        env:
+          EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test packages/sutra-runtime/test/site-tools.test.mjs packages/sutra-runtime/test/web-access.test.mjs packages/sutra-inference/test/browser-byok.test.mjs apps/sutra-v2/test/browser-public-web.test.mjs apps/sutra-v2/test/council-activity.test.mjs apps/sutra-v2/test/execution-channel.test.mjs apps/sutra-v2/test/investigation-graph.test.mjs apps/sutra-v2/test/frame-driver.test.mjs apps/sutra-v2/test/impact-projection.test.mjs apps/sutra-v2/test/research-source-handoff.test.mjs apps/sutra-v2/test/research-activity.test.mjs apps/sutra-v2/test/reviewed-answer.test.mjs apps/sutra-v2/test/browser-run-receipt.test.mjs apps/sutra-v2/test/history-host.test.mjs
+      - run: node --test apps/sutra-v2/test/event-horizon.test.mjs apps/sutra-v2/test/event-horizon-acceptance.test.mjs apps/sutra-v2/test/ocr-queue.test.mjs
+      - run: node packages/sutra-runtime/verify-vendor.mjs
+      - run: npm ci --prefix apps/sutra-v2
+      - name: Build current V3 artifact with pinned WASM toolchain
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
+          RUSTUP_TOOLCHAIN=1.100.0 npm run build --prefix apps/sutra-v2
+          node --test apps/sutra-v2/test/build-contract.test.mjs
+      - run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
+      - run: node apps/sutra-v2/test/consumer-browser.mjs
+      - run: node apps/sutra-v2/test/two-peer-browser.mjs
+      - run: node apps/sutra-v2/test/consumer-accessibility.mjs
+      - run: node apps/sutra-v2/test/action-bridge-browser.cjs
+      - run: node tools/sutra-neutral-consumer/browser.cjs --v2-dist
+      - name: Retain current V3 browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-v3-workspace-evidence
+          path: apps/sutra-v2/test-output/
+          if-no-files-found: warn
+  # Frozen baseline: retired DOM assertions are not current release evidence.
+  historical-v2-workspace-browser:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Assert exact candidate revision
+          ref: 85b8c56b9651db81eeff620e7f482762a043fbd4
+      - name: Assert frozen historical V2 revision
         env:
-          EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+          EXPECTED_REVISION: 85b8c56b9651db81eeff620e7f482762a043fbd4
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
       - uses: actions/setup-node@v4
         with:
@@ -54,7 +93,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sutra-public-source-admission
+          name: historical-v2-sutra-public-source-admission
           path: apps/sutra-v2/test-output/public-source-admission.json
           if-no-files-found: warn
       - name: Verify search-only Worker research contract and synchronous result in Chromium
@@ -77,7 +116,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sutra-release-switch
+          name: historical-v2-sutra-release-switch
           path: apps/sutra-v2/test-output/release-switch.json
           if-no-files-found: warn
       - name: Verify mobile emulation, offline OCR asset reuse, cancellation and image replacement
@@ -86,7 +125,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sutra-ocr-mobile-offline
+          name: historical-v2-sutra-ocr-mobile-offline
           path: apps/sutra-v2/test-output/ocr-mobile-offline.json
           if-no-files-found: warn
       - name: Verify adaptive workspace and explicit legacy mode
@@ -95,7 +134,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sutra-event-horizon-viewports
+          name: historical-v2-sutra-event-horizon-viewports
           path: apps/sutra-v2/test-output/event-horizon-*.png
           if-no-files-found: warn
       - run: node --test apps/sutra-v2/test/demo-guide.test.mjs
@@ -116,7 +155,7 @@ jobs:
       - name: Preserve browser-download independent replay evidence
         uses: actions/upload-artifact@v4
         with:
-          name: sutra-browser-offline-replay
+          name: historical-v2-sutra-browser-offline-replay
           path: |
             apps/sutra-v2/test-output/sutra-proof-verifier.pyz
             apps/sutra-v2/test-output/sutra-proof-verifier.pyz.sha256
@@ -139,7 +178,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sutra-authenticated-workspace-observation
+          name: historical-v2-sutra-authenticated-workspace-observation
           path: |
             apps/sutra-v2/test-output/authenticated-workspace-path.*
             apps/sutra-v2/test-output/observation-*.json
@@ -158,7 +197,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sutra-workspace-security-integration
+          name: historical-v2-sutra-workspace-security-integration
           path: |
             apps/sutra-v2/test-output/poisoned-document-*
             apps/sutra-v2/test-output/cross-peer-isolation.json
@@ -170,7 +209,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sutra-portable-history-lines
+          name: historical-v2-sutra-portable-history-lines
           path: apps/sutra-v2/test-output/portable-history*
           if-no-files-found: warn
       - name: Consume canonical V2 build from independent browser origin
@@ -185,7 +224,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sutra-pivot-keyless-preflight
+          name: historical-v2-sutra-pivot-keyless-preflight
           path: apps/sutra-v2/test-output/pivot-release-preflight/
           if-no-files-found: warn
           retention-days: 30
@@ -193,7 +232,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sutra-core-integration-maturity
+          name: historical-v2-sutra-core-integration-maturity
           path: apps/sutra-v2/test-output/core-integration-maturity/
           if-no-files-found: warn
           retention-days: 30
@@ -201,7 +240,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sutra-neutral-conformance
+          name: historical-v2-sutra-neutral-conformance
           path: apps/sutra-v2/test-output/neutral-conformance.json
           if-no-files-found: warn
           retention-days: 30
@@ -209,14 +248,14 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sutra-orbital-viewport-screenshots
+          name: historical-v2-sutra-orbital-viewport-screenshots
           path: apps/sutra-v2/test-output/orbit-*.png
           if-no-files-found: ignore
       - name: Preserve synthetic competition browser screenshots and receipts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sutra-competition-fixture-evidence
+          name: historical-v2-sutra-competition-fixture-evidence
           path: apps/sutra-v2/test-output/competition-fixture-*
           if-no-files-found: warn
           retention-days: 30
@@ -227,7 +266,7 @@ jobs:
       - name: Preserve workspace performance measurements
         uses: actions/upload-artifact@v4
         with:
-          name: sutra-workspace-performance
+          name: historical-v2-sutra-workspace-performance
           path: apps/sutra-v2/test-output/workspace-performance.json
           if-no-files-found: error
           retention-days: 30
@@ -237,7 +276,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sutra-product-maturity-adverse
+          name: historical-v2-sutra-product-maturity-adverse
           path: apps/sutra-v2/test-output/maturity-adverse/
           if-no-files-found: error
       - name: Scope boundary
