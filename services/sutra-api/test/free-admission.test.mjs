@@ -148,7 +148,7 @@ test('NVIDIA hosted route stays fixed to integrate API and reuses bounded SSE us
  const usage={prompt_tokens:4,completion_tokens:2,total_tokens:6};
  const response=await handleInference(req,e,{fetchImpl:async(url,opts)=>{
   contacts++;assert.equal(url,'https://integrate.api.nvidia.com/v1/chat/completions');assert.equal(opts.headers.Authorization,'Bearer SYNTHETIC_FIXTURE_KEY');
-  assert.equal(JSON.parse(opts.body).model,model);
+  const outbound=JSON.parse(opts.body);assert.equal(outbound.model,model);assert.deepEqual(outbound.chat_template_kwargs,{enable_thinking:false});
   return new Response('data: '+JSON.stringify({choices:[{index:0,delta:{content:'nvidia answer'},finish_reason:null}]})+'\n\n'+'data: '+JSON.stringify({choices:[{index:0,delta:{},finish_reason:'stop'}],usage})+'\n\n'+'data: [DONE]\n\n',{headers:{'Content-Type':'text/event-stream'}});
  }});
  const text=await response.text();assert.equal(contacts,1);assert.match(text,/nvidia answer/);assert.match(text,/\[DONE\]/);assert.match(text,/"total_tokens":6/);
