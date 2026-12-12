@@ -53,3 +53,25 @@ test('admitted free route sends only the exact model to its fixed endpoint and r
  }
  assert.equal(contacts,6);assert.equal(reserved,6);assert.equal(released,6);
 });
+
+test('publisher OpenRouter admission additionally requires an exact :free model',async()=>{
+ const {p,now}=await fixture();
+ for(const model of ['fixture/model','fixture/model:free']){
+  const config={...env,SUTRA_HOSTED_PROVIDER:'openrouter',SUTRA_MODELS:model};
+  const record={...p,provider:'openrouter',model,credentialBinding:await freeCredentialBinding(config,inferenceBackend(config),model)};
+  const result=await admit({...config,SUTRA_FREE_ADMISSION:JSON.stringify(record)},now);
+  assert.equal(!!result,model.endsWith(':free'));
+ }
+});
+test('publisher terminal success requires actual bounded usage; native Groq usage is normalized',async()=>{
+ const {config}=await fixture();let contacts=0,released=0;
+ const e={...config,SUTRA_QUOTA:{idFromName:x=>x,get:()=>({fetch:async(url)=>new URL(url).pathname==='/release'?(released++,Response.json({released:true})):Response.json({allowed:true,lease:'00000000-0000-4000-8000-000000000111'})})}};
+ const pin=await inferenceContractId(e),req=()=>new Request('https://sutra.test/api/v1/chat/completions',{method:'POST',headers:{Origin:'https://sutra.test','Content-Type':'application/json','X-Sutra-Public-Free':'v1','X-Sutra-Inference-Contract':pin},body:JSON.stringify({model:'fixture-model',stream:true,messages:[{role:'user',content:'synthetic'}],tools:[]})});
+ const frame=x=>'data: '+JSON.stringify(x)+'\n\n',usage={prompt_tokens:8,completion_tokens:4,total_tokens:12};
+ for(const [extra,expected] of [[{x_groq:{usage}},true],[{usage},true],[{},false],[{usage:{prompt_tokens:8,completion_tokens:513,total_tokens:521}},false],[{usage,x_groq:{usage:{prompt_tokens:8,completion_tokens:5,total_tokens:13}}},false]]){
+  const response=await handleInference(req(),e,{fetchImpl:async()=>{contacts++;return new Response(frame({choices:[{index:0,delta:{content:'answer'},finish_reason:null}]})+frame({choices:[{index:0,delta:{},finish_reason:'stop'}],...extra})+'data: [DONE]\n\n',{headers:{'Content-Type':'text/event-stream'}});}});
+  const text=await response.text();assert.equal(text.includes('[DONE]'),expected);assert.equal(text.includes('INCOMPLETE_STREAM'),!expected);assert.doesNotMatch(text,/x_groq|SYNTHETIC_FIXTURE_KEY/);
+  if(expected)assert.match(text,/"total_tokens":12/);
+ }
+ assert.equal(contacts,5);assert.equal(released,5);
+});

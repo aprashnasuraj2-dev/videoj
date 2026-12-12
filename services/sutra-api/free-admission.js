@@ -19,6 +19,9 @@ export async function freeCredentialBinding(env,backend,model){
 export async function admitPublicFree(env,backend,models,now=Date.now()){
  try{
   if(env.SUTRA_PUBLIC_FREE_ONLY!=='true'||backend?.mode!=='hosted'||!allowed.has(backend.provider)||models.length!==1||!int(now,0,Number.MAX_SAFE_INTEGER)||typeof env.SUTRA_FREE_ADMISSION!=='string'||env.SUTRA_FREE_ADMISSION.length>4096)return null;
+  // Do not admit a paid or automatic OpenRouter model under a free-only label.
+  // The suffix is necessary but not sufficient evidence of free entitlement.
+  if(backend.provider==='openrouter'&&!models[0].endsWith(':free'))return null;
   const p=parseUniqueJson(env.SUTRA_FREE_ADMISSION,{maxChars:4096,maxDepth:8});
   if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length!==keys.length||keys.some(k=>!Object.hasOwn(p,k)))return null;
   if(p.profile!=='sutra-public-free/v1'||p.provider!==backend.provider||p.model!==models[0]||!hex(p.credentialBinding)||p.operatorApproved!==true||p.entitlement!=='operator-verified-free-tier'||p.pricing!=='zero-input-output-and-tool-fees'||p.spendCap!=='provider-enforced-zero'||!hex(p.evidenceDigest))return null;

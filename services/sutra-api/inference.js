@@ -5,6 +5,7 @@ import {quotaLimits,sourceQuotaLimits,MAX_INPUT_BYTES,admissionWindow,ADMISSION_
 import {readQuotaReply} from './quota-transport.js';
 import {admitPublicFree} from './free-admission.js';
 import {classifyProviderStatus,retryAfterMillis} from '../../packages/sutra-inference/provider-errors.js';
+import {groqUsageChunk} from '../../packages/sutra-inference/groq-usage.js';
 export const UPSTREAM='https://api.openai.com/v1/chat/completions';
 // Operator-selected exact routes. No client-directed endpoint or fallback.
 const HOSTED_PROFILES=Object.freeze({
@@ -253,7 +254,11 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
     controller.signal.throwIfAborted();
     if(frame.done)throw new InferenceError('INCOMPLETE_STREAM');
     if(frame.value.done){
-     accumulator.finish();controller.signal.throwIfAborted();
+     const completed=accumulator.finish();controller.signal.throwIfAborted();
+     // The publisher admission promises usage capability. Missing or over-cap
+     // reported output cannot be certified as a successful free-route result.
+     // Legacy generic relay behavior remains unchanged.
+     if(freeRequired&&(!completed.usage||completed.usage.completion_tokens>maxOutput))throw new InferenceError('FREE_USAGE_UNQUALIFIED');
      const doneBytes=encoder.encode('data: [DONE]\n\n');
      if(doneBytes.byteLength>MAX_SSE_BYTES-emitted)throw new InferenceError('STREAM_SIZE');
      // Do not expose successful terminal completion before the bounded lease
@@ -265,7 +270,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
      try{out.enqueue(doneBytes);out.close();}catch{try{out.error(new InferenceError('INCOMPLETE_STREAM'));}catch{}}
      return;
     }
-    const clean=accumulator.accept(frame.value.data);
+    const clean=accumulator.accept(backend.provider==='groq'?groqUsageChunk(frame.value.data):frame.value.data);
     send(out,`data: ${JSON.stringify(clean)}\n\n`);
    }catch{
     if(terminal)return;
