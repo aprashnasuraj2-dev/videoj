@@ -1,4 +1,5 @@
 import './style.css';
+import {mountComputationalOutcome} from './computational-outcome.mjs';
 import {mountGuidedDemo} from './guided-demo.mjs';
 import {mountDiscoveryDemo} from './discovery-demo.mjs';
 import {arithmetic,display} from './local.mjs';
@@ -53,6 +54,7 @@ $('modes').addEventListener('change',syncMode);syncMode();
 const approvals=mountApprovalDialog();
 mountGuidedDemo();
 mountDiscoveryDemo();
+mountComputationalOutcome({onBusy:()=>!!active,onReview:text=>{clearReview();composerBrief=null;$('question').value=text.slice(0,1000);$('question').focus();status('Review prepared. Choose an available authorized AI route and submit when ready. Nothing sent.');}});
 const connections=mountConnections({onBusy:()=>!!active,requestApproval:approvals.request,onConnected:()=>{document.querySelector('input[name=mode][value=byok]').checked=true;syncMode();}});
 void connections.finish();
 const peerSelector=mountPeerSelector({onBusy:()=>!!active,decide:approvals.decide});
