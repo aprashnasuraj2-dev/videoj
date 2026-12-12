@@ -59,6 +59,7 @@ try{
  await page.locator('#submit').click();await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Completed'));assert.equal(calls.length,6);
  await page.locator('#local-rpm').fill('1');await page.locator('#set-local-rpm').click();await page.waitForFunction(()=>document.getElementById('account-status').textContent.includes('Local request limit saved'));
  await page.locator('#submit').click();await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Unable to complete'));assert.equal(calls.length,6);assert.match(await page.locator('#route-observation').textContent(),/LOCAL_REQUEST_LIMIT/);
+ assert.match(await page.locator('#account-usage').textContent(),/account transport attempts 3/);assert.match(await page.locator('#account-usage').textContent(),/reported tokens 33 across 3 calls/);
  const pageText=await page.locator('body').textContent();assert.ok(!Object.values(keys).some(k=>pageText.includes(k)));
  assert.equal(await page.evaluate(()=>Object.keys(localStorage).length+Object.keys(sessionStorage).length),0);
  assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);

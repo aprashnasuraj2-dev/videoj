@@ -147,3 +147,16 @@ test('explicit task attempt and output ceilings bind the provider request',async
  assert.equal(r.budget().reservedOutputTokens,96);assert.equal(r.budget().remainingCalls,0);
  await assert.rejects(r.chat({messages:[]}),/CALL_LIMIT/);assert.equal(calls,1);r.revoke();
 });
+
+test('tab-local output reservations and account usage reconcile across models without inventing charges',async()=>{
+ let now=100000,calls=0;
+ const a=createByokAccounts({clock:()=>now,fetchImpl:async()=>{calls++;if(calls===3)throw Error('fixture transport uncertain');return Response.json({choices:[{message:{content:'answer'},finish_reason:'stop'}],...(calls===1?{usage:{prompt_tokens:10,completion_tokens:4,total_tokens:14}}:{})});}});
+ const x=a.add({provider:'openai',apiKey:'FIXTURE_USAGE_LEDGER_KEY',model:'one',approved:true});a.select(x.id,'two');a.setLocalQuota(x.id,10,128);
+ const one=a.createAdapter(x.id,{model:'one',maxOutputTokens:64}),two=a.createAdapter(x.id,{model:'two',maxOutputTokens:64});
+ const args={messages:[{role:'user',content:'test'}]};
+ await one.chat(args);await two.chat(args);
+ await assert.rejects(one.chat(args),e=>e.code==='LOCAL_OUTPUT_LIMIT');assert.equal(calls,2);
+ let u=a.list()[0].accountUsage;assert.equal(u.dispatched,2);assert.equal(u.completed,2);assert.equal(u.reportedCalls,1);assert.equal(u.missingUsage,1);assert.equal(u.totalTokens,14);assert.equal(u.reservedOutputTokens,128);
+ now+=60000;await assert.rejects(one.chat(args));u=a.list()[0].accountUsage;assert.equal(u.dispatched,3);assert.equal(u.unknownOutcome,1);assert.equal(u.active,0);assert.equal(u.totalTokens,14);
+ one.revoke();two.revoke();assert.doesNotMatch(JSON.stringify(a.list()),/FIXTURE_USAGE_LEDGER_KEY/);
+});

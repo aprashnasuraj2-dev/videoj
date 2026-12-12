@@ -5,6 +5,7 @@ import {createBrowserByokAdapter,inspectBrowserModelConfig} from './browser-byok
 import {createAnthropicByokAdapter} from './anthropic-byok.js';
 import {revokeHostedOtariKey} from './account-connect.js';
 import {createVisitorQuota} from './visitor-quota.js';
+import {createVisitorUsage} from './visitor-usage.js';
 export const providers=Object.freeze({
  otari:Object.freeze({label:'Otari',base:'https://api.otari.ai/api/v1',manage:'https://otari.ai/dashboard#/keys'}),
  otari_eu:Object.freeze({label:'Otari EU',base:'https://eu.api.otari.ai/api/v1',manage:'https://otari.ai/dashboard#/keys'}),
@@ -31,7 +32,7 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
  const entries=new Map();let next=0;
  const get=id=>{const a=entries.get(id);if(!a)fail('ACCOUNT_REQUIRED');return a;};
  const stats=(a,model)=>{let s=a.observed.get(model);if(!s){s={health:'unknown',attempts:0,successes:0,latencyMs:null,usage:null,cooldownUntil:0,reportedModel:null,toolsVerified:false,quality:.5};a.observed.set(model,s);}return s;};
- const snapshot=(a,model=a.model)=>({id:a.id,provider:a.provider,label:providers[a.provider].label,base:a.base,model,stream:a.stream,manage:providers[a.provider].manage??null,approved:a.approved,catalog:a.catalog,approvedModels:[...a.pool],localQuota:a.quota.snapshot(),canRevokeHosted:a.connectionSource==='hosted'&&['otari','otari_eu'].includes(a.provider),...stats(a,model)});
+ const snapshot=(a,model=a.model)=>({id:a.id,provider:a.provider,label:providers[a.provider].label,base:a.base,model,stream:a.stream,manage:providers[a.provider].manage??null,approved:a.approved,catalog:a.catalog,approvedModels:[...a.pool],localQuota:a.quota.snapshot(),accountUsage:a.usage.snapshot(),canRevokeHosted:a.connectionSource==='hosted'&&['otari','otari_eu'].includes(a.provider),...stats(a,model)});
  const eligible=(a,model)=>{const row=a.catalog?.expiresAt>clock()?a.catalog.models.find(m=>m.id===model):null;const s=stats(a,model);return {id:a.id,model,approved:a.approved&&a.pool.has(model),health:a.disabled?'disabled':s.health,cooldownUntil:Math.max(s.cooldownUntil,a.cooldownUntil),priceHint:row?.priceHint,toolsHint:s.toolsVerified?'verified':row?.toolsHint,chatHint:row?.chatHint,reliability:s.attempts?s.successes/s.attempts:.5,speed:s.latencyMs===null?.5:1/(1+s.latencyMs/2000),quality:s.quality};};
  const registry={
   list:()=>[...entries.values()].map(a=>snapshot(a)),
@@ -43,7 +44,7 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
    if(model&&!modelOk(model))fail('MODEL_REQUIRED');
    if((provider==='otari'||provider==='otari_eu')&&apiKey.startsWith('otk_v1_eu_')!==(provider==='otari_eu'))fail('ACCOUNT_REGION');
    if([...entries.values()].some(a=>a.base===base&&a.key===apiKey))fail('ACCOUNT_DUPLICATE');
-   const a={id:'account-'+(++next),provider,base,key:apiKey,model,stream,connectionSource,approved:true,catalog:null,pool:new Set(model?[model]:[]),observed:new Map(),disabled:false,cooldownUntil:0,active:new Set(),quota:createVisitorQuota({clock})};entries.set(a.id,a);return snapshot(a);
+   const a={id:'account-'+(++next),provider,base,key:apiKey,model,stream,connectionSource,approved:true,catalog:null,pool:new Set(model?[model]:[]),observed:new Map(),disabled:false,cooldownUntil:0,active:new Set(),quota:createVisitorQuota({clock}),usage:createVisitorUsage()};entries.set(a.id,a);return snapshot(a);
   },
   disconnect(id){const a=get(id);for(const x of a.active)x.abort();a.key='';entries.delete(id);},
   async revokeHosted(id,{approved=false,signal}={}){
@@ -56,7 +57,7 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
   approvePool(id,models){const a=get(id);if(!Array.isArray(models)||models.length<1||models.length>8||new Set(models).size!==models.length||models.some(m=>!modelOk(m)||m.includes(a.key)||!a.catalog?.models.some(r=>r.id===m))||!(a.catalog.expiresAt>clock()))fail('MODEL_POOL_CONFIG');
    a.pool=new Set(models);if(!a.pool.has(a.model))a.model=models[0];return snapshot(a);
   },
-  setLocalQuota(id,maxRequestsPerMinute){const a=get(id);a.quota.configure(maxRequestsPerMinute);return snapshot(a);},
+  setLocalQuota(id,maxRequestsPerMinute,maxOutputTokensPerMinute){const a=get(id);a.quota.configure(maxRequestsPerMinute,maxOutputTokensPerMinute);return snapshot(a);},
   setQuality(id,model,value){const a=get(id);if(!a.pool.has(model)||typeof value!=='number'||!Number.isFinite(value)||value<0||value>1)fail('QUALITY_PREFERENCE');stats(a,model).quality=value;return snapshot(a);},
   async discover(id,{signal}={}){
    const a=get(id);if(a.provider==='custom')fail('DISCOVERY_UNSUPPORTED');
@@ -72,14 +73,17 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
   createAdapter(id,{maxCalls=8,maxOutputTokens=512,model}={}){
    const a=get(id);model??=a.model;if(!modelOk(model)||!a.pool.has(model))fail('MODEL_REQUIRED');if(a.disabled||a.cooldownUntil>clock()||stats(a,model).health==='disabled')fail('NO_ELIGIBLE_MODEL');const s=stats(a,model);
    const controller=new AbortController();a.active.add(controller);
-   const options={baseUrl:a.base,apiKey:a.key,model,providerLabel:a.provider,maxCalls,maxOutputTokens,fetchImpl,stream:a.stream};
-   const inner=a.provider==='anthropic'?createAnthropicByokAdapter(options):createBrowserByokAdapter(options);
-   let revoked=false;
-   return Object.freeze({...inner,revoke(){if(revoked)return;revoked=true;controller.abort();inner.revoke();a.active.delete(controller);},async chat(args){
-    if(revoked||controller.signal.aborted)fail('CANCELLED');if(a.disabled||a.cooldownUntil>clock()||s.health==='disabled'||s.cooldownUntil>clock()||!a.pool.has(model))fail('NO_ELIGIBLE_MODEL');const start=clock();if(args.signal?.aborted)fail('CANCELLED');a.quota.reserve();s.attempts++;
+   const options={baseUrl:a.base,model,providerLabel:a.provider,maxCalls,maxOutputTokens,fetchImpl,stream:a.stream};
+   const factory=a.provider==='anthropic'?createAnthropicByokAdapter:createBrowserByokAdapter;
+   const template=factory({...options,apiKey:a.key});template.revoke();
+   let revoked=false,calls=0;const inFlight=new Set();
+   return Object.freeze({...template,budget:()=>Object.freeze({attemptedCalls:calls,reservedOutputTokens:calls*maxOutputTokens,remainingCalls:maxCalls-calls,usage:'provider-reported-partial'}),revoke(){if(revoked)return;revoked=true;controller.abort();for(const inner of inFlight)inner.revoke();a.active.delete(controller);},async chat(args){
+    if(revoked||controller.signal.aborted)fail('CANCELLED');if(a.disabled||a.cooldownUntil>clock()||s.health==='disabled'||s.cooldownUntil>clock()||!a.pool.has(model))fail('NO_ELIGIBLE_MODEL');const start=clock();if(args.signal?.aborted)fail('CANCELLED');if(calls>=maxCalls)fail('CALL_LIMIT');a.quota.reserve(maxOutputTokens);calls++;s.attempts++;const lease=a.usage.reserve(maxOutputTokens);
+    const inner=factory({...options,apiKey:a.key,maxCalls:1,fetchImpl:(...args)=>{lease.dispatch();return fetchImpl(...args);}});inFlight.add(inner);
     const signal=args.signal?AbortSignal.any([args.signal,controller.signal]):controller.signal;
-    try{const r=await inner.chat({...args,signal});if(signal.aborted)fail('CANCELLED');if(JSON.stringify(r).includes(a.key))fail('RESPONSE');s.successes++;s.health='ready';s.latencyMs=clock()-start;if(r.usage)s.usage=Object.freeze({...r.usage});if(r.reportedModel)s.reportedModel=r.reportedModel;if(r.toolCalls?.length)s.toolsVerified=true;return r;}
+    try{const r=await inner.chat({...args,signal});if(signal.aborted)fail('CANCELLED');if(JSON.stringify(r).includes(a.key))fail('RESPONSE');s.successes++;s.health='ready';s.latencyMs=clock()-start;if(r.usage)s.usage=Object.freeze({...r.usage});if(r.reportedModel)s.reportedModel=r.reportedModel;if(r.toolCalls?.length)s.toolsVerified=true;lease.finish(true,r.usage);return r;}
     catch(e){if(!signal.aborted){s.health=['AUTHENTICATION','PAYMENT_REQUIRED','FORBIDDEN','MODEL_OR_ENDPOINT_NOT_FOUND'].includes(e.code)?'disabled':'degraded';if(e.code==='QUOTA'){s.cooldownUntil=clock()+Math.max(60000,Number.isSafeInteger(e.retryAfterMs)?e.retryAfterMs:0);a.cooldownUntil=s.cooldownUntil;}if(['AUTHENTICATION','PAYMENT_REQUIRED','FORBIDDEN'].includes(e.code)){a.disabled=true;for(const v of a.observed.values())v.health='disabled';}}throw e;}
+    finally{lease.finish(false);inner.revoke();inFlight.delete(inner);}
    }});
   },
   // One run-scoped pool with explicit host routes, no graph-controlled model selection.
