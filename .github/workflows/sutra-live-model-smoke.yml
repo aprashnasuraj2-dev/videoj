@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       approve:
-        description: 'Approve bounded inference per selected provider (one request or two with structured=true or native=true); billing may apply'
+        description: 'Approve actual provider contact and applicable cost (legacy: 1–2 requests/provider; V3: 6 requests, 2688 requested output tokens total)'
         required: true
         type: boolean
         default: false
@@ -18,14 +18,41 @@ on:
         type: boolean
         default: false
       models:
-        description: 'Optional JSON object of provider to exact model ID; empty uses smoke examples'
+        description: 'Legacy: optional provider-to-model JSON. V3: one exact model ID, not JSON (required)'
         required: false
         type: string
+      operation:
+        description: 'Legacy smoke on main, or V3 qualification on the consumer branch'
+        type: choice
+        options: [legacy, preview, live]
+        default: legacy
+      revision:
+        description: 'V3 exact 40-character branch commit'
+        type: string
+        required: false
+      provider:
+        description: 'V3 selected provider'
+        type: choice
+        options: [openrouter, groq, nvidia]
+        default: openrouter
+      cost_mode:
+        description: 'V3 owner-reviewed free route or explicitly approved cost/credits'
+        type: choice
+        options: [verified_free_only, approved_credits_or_cost]
+        default: verified_free_only
+      authorization_ref:
+        description: 'V3 non-secret owner approval reference'
+        type: string
+        required: false
+      plan_pin:
+        description: 'V3 SHA-256 plan pin from prior successful preview'
+        type: string
+        required: false
 permissions:
   contents: read
 jobs:
   live-model:
-    if: github.ref == 'refs/heads/main' && inputs.approve == true
+    if: github.ref == 'refs/heads/main' && inputs.operation == 'legacy' && inputs.approve == true
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: sutra-live-research
@@ -72,4 +99,111 @@ jobs:
         with:
           name: sutra-live-model-smoke
           path: /tmp/sutra-model-smoke.json
+          retention-days: 7
+  v3-regression:
+    if: github.event_name == 'workflow_dispatch' && (inputs.operation == 'preview' || inputs.operation == 'live') && github.ref == 'refs/heads/feat/sutra-consumer-rebuild'
+    uses: ./.github/workflows/sutra-consumer-rebuild.yml
+    permissions:
+      contents: read
+  v3-preview:
+    if: github.event_name == 'workflow_dispatch' && (inputs.operation == 'preview' || inputs.operation == 'live') && github.ref == 'refs/heads/feat/sutra-consumer-rebuild'
+    needs: [v3-regression]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify exact V3 revision without credentials
+        env:
+          SELECTED_REVISION: ${{ inputs.revision }}
+        run: test "$(git rev-parse HEAD)" = "$SELECTED_REVISION"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --prefix apps/sutra-v2
+      - run: rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
+      - name: Build exact candidate without credentials
+        env:
+          RUSTUP_TOOLCHAIN: 1.100.0
+        run: npm run build --prefix apps/sutra-v2
+      - name: Preview exact owner-selected plan (no credentials)
+        env:
+          SELECTED_PROVIDER: ${{ inputs.provider }}
+          SELECTED_MODEL: ${{ inputs.models }}
+          COST_MODE: ${{ inputs.cost_mode }}
+          AUTHORIZATION_REF: ${{ inputs.authorization_ref }}
+        run: |
+          set -eu
+          node apps/sutra-v2/qualify-consumer-provider.mjs --plan "$SELECTED_PROVIDER" "$SELECTED_MODEL" "$COST_MODE" "$AUTHORIZATION_REF" > "$RUNNER_TEMP/sutra-consumer-plan.json"
+          cat "$RUNNER_TEMP/sutra-consumer-plan.json"
+      - name: Retain owner-reviewed qualification plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-consumer-provider-plan
+          path: ${{ runner.temp }}/sutra-consumer-plan.json
+          if-no-files-found: error
+          retention-days: 7
+  owner-live-consumer:
+    if: github.event_name == 'workflow_dispatch' && inputs.operation == 'live' && inputs.approve == true && github.ref == 'refs/heads/feat/sutra-consumer-rebuild'
+    needs: [v3-preview]
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment: sutra-live-research
+    concurrency:
+      group: sutra-owner-live-consumer
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check owner-selected exact revision and approval pin
+        env:
+          SELECTED_REVISION: ${{ inputs.revision }}
+          APPROVED_PIN: ${{ inputs.plan_pin }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$SELECTED_REVISION"
+          [[ "$APPROVED_PIN" =~ ^[a-f0-9]{64}$ ]]
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --prefix apps/sutra-v2
+      - run: rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
+      - name: Rebuild exact candidate without credentials
+        env:
+          RUSTUP_TOOLCHAIN: 1.100.0
+        run: npm run build --prefix apps/sutra-v2
+      - run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Compare rebuilt plan to owner-reviewed pin
+        env:
+          SELECTED_PROVIDER: ${{ inputs.provider }}
+          SELECTED_MODEL: ${{ inputs.models }}
+          COST_MODE: ${{ inputs.cost_mode }}
+          AUTHORIZATION_REF: ${{ inputs.authorization_ref }}
+          APPROVED_PIN: ${{ inputs.plan_pin }}
+        run: |
+          set -eu
+          node apps/sutra-v2/qualify-consumer-provider.mjs --plan "$SELECTED_PROVIDER" "$SELECTED_MODEL" "$COST_MODE" "$AUTHORIZATION_REF" > "$RUNNER_TEMP/sutra-live-rebuilt-plan.json"
+          test "$(node -p 'JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP+"/sutra-live-rebuilt-plan.json")).planPin')" = "$APPROVED_PIN"
+      - name: Execute only owner-approved synthetic browser qualification
+        env:
+          SELECTED_PROVIDER: ${{ inputs.provider }}
+          SELECTED_MODEL: ${{ inputs.models }}
+          COST_MODE: ${{ inputs.cost_mode }}
+          AUTHORIZATION_REF: ${{ inputs.authorization_ref }}
+          APPROVED_PIN: ${{ inputs.plan_pin }}
+          SUTRA_BROWSER_QUALIFICATION_KEY: ${{ (inputs.provider == 'nvidia' && (secrets.SUTRA_HOSTED_NVIDIA || secrets.NVIDIA_API_KEY || secrets.NVIDIA_KEY || secrets.NVIDIA)) || (inputs.provider == 'groq' && (secrets.SUTRA_HOSTED_GROQ || secrets.GROQ_API_KEY || secrets.GROQ_KEY || secrets.GROQ_API || secrets.GROQ)) || (inputs.provider == 'openrouter' && (secrets.SUTRA_HOSTED_OPENROUTER || secrets.OPENROUTER_API_KEY || secrets.OPENROUTER_KEY || secrets.OPENROUTER_API || secrets.OPEN_ROUTER_API_KEY || secrets.OPEN_ROUTER)) || '' }}
+        run: |
+          set -eu
+          node apps/sutra-v2/qualify-consumer-provider.mjs --execute --approve-provider-contact --approve-estimated-cost --approve-plan "$APPROVED_PIN" "$SELECTED_PROVIDER" "$SELECTED_MODEL" "$COST_MODE" "$AUTHORIZATION_REF" > "$RUNNER_TEMP/sutra-live-consumer-observation.json"
+      - name: Retain sanitized live observation
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-live-consumer-observation
+          path: ${{ runner.temp }}/sutra-live-consumer-observation.json
+          if-no-files-found: warn
           retention-days: 7
