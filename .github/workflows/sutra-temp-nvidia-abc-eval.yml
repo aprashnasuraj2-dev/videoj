@@ -38,7 +38,7 @@ jobs:
                 mode:'provider',approvedModel:modelId,
                 async chat({messages,tools,signal}){
                   const started=Date.now();totals.requests++;
-                  const body={model:modelId,messages,tools,stream:true,max_tokens:256,stream_options:{include_usage:true},...(tools.length?{tool_choice:'auto'}:{})};
+                  const body={model:modelId,messages,tools,stream:true,max_tokens:256,stream_options:{include_usage:true},chat_template_kwargs:{enable_thinking:false},...(tools.length?{tool_choice:'auto'}:{})};
                   const r=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json',Accept:'text/event-stream'},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.any([signal??new AbortController().signal,AbortSignal.timeout(25000)])});
                   if(r.status!==200){await r.body?.cancel().catch(()=>{});throw Object.assign(Error('NVIDIA_'+r.status),{code:'NVIDIA_'+r.status});}
                   let content='',finishReason=null,usage=null;const calls=new Map();
