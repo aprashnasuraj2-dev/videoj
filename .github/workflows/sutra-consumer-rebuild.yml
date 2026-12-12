@@ -56,6 +56,15 @@ jobs:
         run: node apps/sutra-v2/test/native-claude-browser.mjs
       - name: Two independently selected specialist networks
         run: node apps/sutra-v2/test/two-peer-browser.mjs
+      - name: Consumer automated accessibility and reflow
+        run: node apps/sutra-v2/test/consumer-accessibility.mjs
+      - name: Retain automated accessibility evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-v3-consumer-accessibility
+          path: apps/sutra-v2/test-output/consumer-accessibility.json
+          if-no-files-found: warn
   shared-regressions:
     runs-on: ubuntu-latest
     timeout-minutes: 15

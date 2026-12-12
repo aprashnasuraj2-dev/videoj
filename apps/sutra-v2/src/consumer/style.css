@@ -4,3 +4,17 @@
 #contact-approval{max-width:min(92vw,560px);width:100%;max-height:85vh;overflow:auto;padding:1.3rem;background:#111d2c;color:#eaf3fc;border:1px solid #64849e;border-radius:16px}#contact-approval::backdrop{background:#050a12c9}#approval-details{padding:.85rem;background:#0b1624;border-radius:9px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.approval-actions{display:flex;justify-content:flex-end;gap:.75rem;flex-wrap:wrap}.approval-actions button{min-height:44px}
 
 .handoffs{list-style:none;padding:0;margin:.5rem 0}.handoffs li{background:#0c1726;border:1px solid var(--line);border-left:3px solid var(--accent);padding:.6rem .7rem;margin:.4rem 0;border-radius:8px;font-size:.8rem;overflow-wrap:anywhere}.node b{max-width:100%;overflow-wrap:anywhere}
+
+/* Reflow and keyboard support for long external names and account model IDs. */
+.skip-link{position:absolute;left:1rem;top:1rem;z-index:5;transform:translateY(-200%);padding:.8rem 1rem;background:#111d2c;border:2px solid var(--accent);border-radius:8px}
+.skip-link:focus{transform:none}
+.composer fieldset,.fields>label,.fields input,.fields select,.mode span,select{min-width:0;max-width:100%}
+.fields>label,.permission,.mode span,.muted{overflow-wrap:anywhere}
+.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+.metrics div{min-width:0}.metrics small,.metrics b{overflow-wrap:anywhere}
+button,summary{min-height:44px}
+summary{display:list-item;align-content:center}
+.permission input[type=checkbox]{flex:0 0 20px;height:20px;margin:.15rem 0}
+.mode input{flex:0 0 auto}
+.timeline:focus-visible{outline-offset:2px}
+@media(max-width:380px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
