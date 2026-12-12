@@ -5,11 +5,12 @@ import {fileURLToPath} from 'node:url';
 import {preview} from 'vite';
 import {chromium} from 'playwright';
 import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 const root=fileURLToPath(new URL('../',import.meta.url)),origin='http://127.0.0.1:4180';
 const server=await preview({root,configFile:root+'vite.config.mjs',preview:{host:'127.0.0.1',port:4180,strictPort:true}});let browser;
 try{
  browser=await chromium.launch({headless:true});const page=await browser.newPage({viewport:{width:390,height:844}});page.setDefaultTimeout(12000);
- const errors=[],unexpected=[],publicationReads=[],key='SYNTHETIC_COMPOSED_KEY';let calls=0,turn=0,omit=false,expectedCritic=false;
+ const errors=[],unexpected=[],publicationReads=[],key='SYNTHETIC_COMPOSED_KEY';let calls=0,turn=0,omit=false,expectedCritic=false,held=null;
  const cors={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization,content-type,accept','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',async route=>{
@@ -18,6 +19,7 @@ try{
   if(u.href==='https://api.openai.com/v1/chat/completions'){
    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors,body:''});
    calls++;assert.equal(req.headers().authorization,'Bearer '+key);const b=req.postDataJSON();assert.equal(b.model,'fixture-model');assert.ok(!JSON.stringify(b).includes(key));const tools=b.tools??[],system=b.messages[0].content;
+   if(held){const pending=held;held=null;pending.started();await pending.release;try{await route.fulfill({status:200,headers:cors,json:{model:b.model,choices:[{message:{content:'LATE_CANCELLED_COMPOSED_RESULT'},finish_reason:'stop'}]}});}catch{}finally{pending.finished();}return;}
    let message,finish_reason='stop';
    if(!tools.length){
     if(system.includes('Prefer accessible activities'))message={content:'Specialist: use accessible meeting formats.'};
@@ -50,13 +52,14 @@ try{
  await submit();await page.locator('#contact-approval').waitFor({state:'visible'});await page.keyboard.press('Escape');await status('Unable to complete: ROUTE_APPROVAL_DENIED');assert.equal(calls,0);
  await submit();await approve();await complete();assert.equal(calls,3);assert.match(await page.locator('#handoffs').textContent(),/planner → specialist/);assert.equal(await page.locator('#agent-count').textContent(),'2');
  const p=page.waitForEvent('download');await page.locator('#export-execution').click();const d=await p;let rec;try{rec=JSON.parse(await readFile(await d.path(),'utf8'));}finally{await d.delete();}
- assert.equal(rec.profile,'sutra-execution-record/v2');assert.equal(rec.publication,null);assert.equal(rec.localComposition.source,'imported');assert.deepEqual(rec.localComposition.completedRoles,['planner','specialist']);assert.match(rec.boundRootGraphDigest,/^[a-f0-9]{64}$/);
+ assert.equal(rec.profile,'sutra-execution-record/v2');assert.equal(rec.publication,null);assert.equal(rec.localComposition.source,'imported');assert.deepEqual(rec.localComposition.completedRoles,['planner','specialist']);assert.match(rec.boundRootGraphDigest,/^[a-f0-9]{64}$/);const graphBytes=uploads.find(x=>x.name==='reading_team.network.json').buffer;assert.equal(rec.localComposition.digests.definition,createHash('sha256').update(graphBytes).digest('hex'));assert.equal(rec.boundRootGraphDigest,createHash('sha256').update(JSON.stringify(JSON.parse(graphBytes.toString()))).digest('hex'));
  await page.locator('#living-outcome summary').click();await page.locator('#outcome-capture').click();assert.match(await page.locator('#outcome-preview').textContent(),/sutra-execution-record\/v2/);
  await page.locator('#studio-import-files').setInputFiles([]);await submit();await status('Unable to complete: STUDIO_SELECTION_STALE');assert.equal(calls,3);
  await page.locator('#studio-critic').check();await page.locator('#studio-critic-brief').fill('Check volunteer workload');await page.locator('#studio-form button[type=submit]').click();await page.waitForFunction(()=>document.getElementById('studio-status').textContent.startsWith('Validated locally.'));
  await page.locator('#studio-use-generated').click();expectedCritic=true;await submit();await approve();await complete();assert.equal(calls,8);assert.match(await page.locator('#handoffs').textContent(),/planner → critic/);
- omit=true;await submit();await approve();await status('Unable to complete: STUDIO_CONTRIBUTION_REQUIRED');assert.equal(calls,9);assert.equal(await page.locator('#export-execution').isDisabled(),true);assert.doesNotMatch(await page.locator('#answer').textContent(),/Incomplete composition/);
- await page.locator('#studio-scope').fill('Changed scope');await submit();await status('Unable to complete: STUDIO_SELECTION_STALE');assert.equal(calls,9);
+ let started,release,finished;const began=new Promise(r=>started=r),gate=new Promise(r=>release=r),done=new Promise(r=>finished=r);held={started,release:gate,finished};await submit();await approve();await began;await page.locator('#cancel').click();await status('Cancelled.');release();await done;assert.equal(calls,9);assert.equal(await page.locator('#export-execution').isDisabled(),true);assert.doesNotMatch(await page.locator('#answer').textContent(),/LATE_CANCELLED_COMPOSED_RESULT/);
+ omit=true;await submit();await approve();await status('Unable to complete: STUDIO_CONTRIBUTION_REQUIRED');assert.equal(calls,10);assert.equal(await page.locator('#export-execution').isDisabled(),true);assert.doesNotMatch(await page.locator('#answer').textContent(),/Incomplete composition/);
+ await page.locator('#studio-scope').fill('Changed scope');await submit();await status('Unable to complete: STUDIO_SELECTION_STALE');assert.equal(calls,10);
  assert.deepEqual(publicationReads,[]);assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);assert.doesNotMatch(await page.locator('body').textContent(),/SYNTHETIC_COMPOSED_KEY/);
- console.log(JSON.stringify({fixture:'composed-team-browser',generated:true,imported:true,explicitSelection:true,requiredRoleOmissionRefused:true,staleRefused:true,deniedBeforeInference:true,unsupportedCombinationRefused:true,localIdentity:true,outcomeCaptured:true,scriptedModelCalls:calls,actualProviderRequests:0,unexpectedRequests:0,pageErrors:0}));
+ console.log(JSON.stringify({fixture:'composed-team-browser',generated:true,imported:true,explicitSelection:true,requiredRoleOmissionRefused:true,cancelledLateResultFenced:true,exactBoundRootDigest:true,staleRefused:true,deniedBeforeInference:true,unsupportedCombinationRefused:true,localIdentity:true,outcomeCaptured:true,scriptedModelCalls:calls,actualProviderRequests:0,unexpectedRequests:0,pageErrors:0}));
 }finally{try{await browser?.close();}finally{await new Promise((resolve,reject)=>server.httpServer.close(err=>err?reject(err):resolve()));}}
