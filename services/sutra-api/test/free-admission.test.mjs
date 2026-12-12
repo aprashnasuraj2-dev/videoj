@@ -75,3 +75,48 @@ test('publisher terminal success requires actual bounded usage; native Groq usag
  }
  assert.equal(contacts,5);assert.equal(released,5);
 });
+
+
+test('publisher NVIDIA admission is restricted to exact Build free endpoint models and proof class',async()=>{
+ const now=Date.now(),models=['nvidia/nemotron-3.5-super-vl-120b-a12b','nvidia/nemotron-3.5-lightning-30b-a3b','nvidia/paid-or-unknown-model'];
+ for(const model of models){
+  const config={...env,SUTRA_HOSTED_PROVIDER:'nvidia',SUTRA_MODELS:model,SUTRA_MAX_DAILY_CALLS:'2',SUTRA_MAX_CLIENT_CALLS:'2'};
+  const backend=inferenceBackend(config);assert.equal(backend?.provider,'nvidia');
+  const record={
+   profile:'sutra-public-free/v1',provider:'nvidia',model,
+   credentialBinding:await freeCredentialBinding(config,backend,model),operatorApproved:true,
+   entitlement:'nvidia-build-free-endpoint',pricing:'free-hosted-prototype-endpoint',spendCap:'provider-free-endpoint-no-paid-fallback',
+   capabilities:['chat','tools','sse','usage'],checkedAt:now-100,expiresAt:now+60000,remainingCalls:2,maxConcurrent:1,evidenceDigest:'d'.repeat(64)
+  };
+  const admitted=await admit({...config,SUTRA_FREE_ADMISSION:JSON.stringify(record)},now);
+  assert.equal(!!admitted,model.includes('nemotron-3.5-super-vl-120b-a12b')||model.includes('nemotron-3.5-lightning-30b-a3b'));
+  if(model.includes('super-vl')){
+   for(const patch of [
+    {entitlement:'operator-verified-free-tier'},{pricing:'zero-input-output-and-tool-fees'},{spendCap:'provider-enforced-zero'}
+   ])assert.equal(await admit({...config,SUTRA_FREE_ADMISSION:JSON.stringify({...record,...patch})},now),null);
+  }
+ }
+});
+
+test('NVIDIA hosted route stays fixed to integrate API and never accepts browser-selected endpoints',async()=>{
+ const now=Date.now(),model='nvidia/nemotron-3.5-lightning-30b-a3b';
+ const base={...env,SUTRA_HOSTED_PROVIDER:'nvidia',SUTRA_MODELS:model,SUTRA_MAX_DAILY_CALLS:'1',SUTRA_MAX_CLIENT_CALLS:'1',SUTRA_MAX_OUTPUT_TOKENS:'64'};
+ const backend=inferenceBackend(base),record={
+  profile:'sutra-public-free/v1',provider:'nvidia',model,credentialBinding:await freeCredentialBinding(base,backend,model),operatorApproved:true,
+  entitlement:'nvidia-build-free-endpoint',pricing:'free-hosted-prototype-endpoint',spendCap:'provider-free-endpoint-no-paid-fallback',
+  capabilities:['chat','tools','sse','usage'],checkedAt:now-100,expiresAt:now+60000,remainingCalls:1,maxConcurrent:1,evidenceDigest:'e'.repeat(64)
+ };
+ const e={...base,SUTRA_FREE_ADMISSION:JSON.stringify(record),SUTRA_QUOTA:{idFromName:x=>x,get:()=>({fetch:async url=>new URL(url).pathname==='/release'?Response.json({released:true}):Response.json({allowed:true,lease:'00000000-0000-4000-8000-000000000991'})})}};
+ const pin=await inferenceContractId(e);let contacts=0;
+ const req=new Request('https://sutra.test/api/v1/chat/completions',{method:'POST',headers:{Origin:'https://sutra.test','Content-Type':'application/json','X-Sutra-Public-Free':'v1','X-Sutra-Inference-Contract':pin},body:JSON.stringify({model,stream:true,messages:[{role:'user',content:'synthetic'}],tools:[]})});
+ const usage={prompt_tokens:4,completion_tokens:2,total_tokens:6};
+ const response=await handleInference(req,e,{fetchImpl:async(url,opts)=>{
+  contacts++;assert.equal(url,'https://integrate.api.nvidia.com/v1/chat/completions');assert.equal(opts.headers.Authorization,'Bearer SYNTHETIC_FIXTURE_KEY');
+  assert.equal(JSON.parse(opts.body).model,model);return new Response(
+   'data: '+JSON.stringify({choices:[{index:0,delta:{content:'nvidia answer'},finish_reason:null}]})+'\n\n'+
+   'data: '+JSON.stringify({choices:[{index:0,delta:{},finish_reason:'stop'}],usage})+'\n\n'+'data: [DONE]\n\n',
+   {headers:{'Content-Type':'text/event-stream'}}
+  );
+ }});
+ const text=await response.text();assert.equal(contacts,1);assert.match(text,/nvidia answer/);assert.match(text,/\[DONE\]/);assert.match(text,/"total_tokens":6/);
+});
