@@ -22,3 +22,12 @@ test('disabled deployment, invalid response, and unreachable service are distinc
  assert.equal(await checkPublicAvailability({origin,fetchImpl:async()=>new Response('no service',{status:503})}),'unreachable');
  await assert.rejects(readPublicStatus({origin,fetchImpl:async()=>new Promise(()=>{}),timeoutMs:10}),/PUBLIC_ROUTE_UNAVAILABLE/);
 });
+
+
+test('public status admits an exact operator-attested NVIDIA hosted free route',()=>{
+ const now=Date.UTC(2026,11,13,1),model='nvidia/nemotron-3.5-lightning-30b-a3b';
+ const p={profile:'sutra-public-free/v1',provider:'nvidia',model,checkedAt:now,expiresAt:now+60000,capabilities:['chat','tools','sse','usage'],qualification:'operator-attested',evidenceDigest:'d'.repeat(64)};
+ const r={inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted',provider:'nvidia',model,inferenceContractId:'e'.repeat(64),publicFree:p};
+ assert.equal(admitPublicStatus(r,now),true);
+ assert.equal(!!admitPublicStatus({...r,provider:'openai',publicFree:{...p,provider:'openai'}},now),false);
+});
