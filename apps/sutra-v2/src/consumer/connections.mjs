@@ -68,7 +68,7 @@ export function mountConnections({onConnected,onBusy=()=>false,requestApproval}=
   if(localComposition&&(strategy!=='manual'||Object.keys(roleRoutes).length||$('allow-fallback').checked))throw Error('STUDIO_ROUTE_COMBINATION');
   const adapter=accounts.createRunAdapter({strategy,id:a.id,allowPaid:$('allow-paid').checked,allowFallback:$('allow-fallback').checked,roleRoutes,maxCalls:Number($('run-max-calls').value),maxOutputTokens:Number($('run-max-output').value),onAttempt});
   const p=adapter.routePlan;const describe=r=>r.provider+' / '+r.model+' ('+r.id+')\nDestination: '+r.endpoint;
-  const additional=Object.entries(p.roles).map(([role,r])=>role+': '+describe(r));if(p.fallback)additional.push('Initial quota fallback: '+describe(p.fallback));
+  const additional=Object.entries(p.roles).map(([role,r])=>role+': '+describe(r));if(p.fallback)additional.push('Initial quota fallback: '+describe(p.fallback));if(p.modelFallback)additional.push('Initial unavailable model fallback: '+describe(p.modelFallback));
   try{
    if(signal?.aborted)throw Error('CANCELLED');
    if(localComposition||additional.length||strategy!=='manual'||p.primary.provider==='custom'){

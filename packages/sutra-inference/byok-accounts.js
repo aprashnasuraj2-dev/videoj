@@ -44,7 +44,7 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
  const stats=(a,model)=>{let s=a.observed.get(model);if(!s){s={health:'unknown',attempts:0,dispatched:0,successes:0,failures:0,cancelledAfterDispatch:0,latencyMs:null,usage:null,cooldownUntil:0,reportedModel:null,toolsVerified:false,toolProbeAt:null,toolResponseObservedAt:null,lastCompletedAt:null,recent:[],quality:.5};a.observed.set(model,s);}return s;};
  const snapshot=(a,model=a.model)=>{const {recent,...s}=stats(a,model);return ({id:a.id,provider:a.provider,label:providers[a.provider].label,base:a.base,model,stream:a.stream,manage:providers[a.provider].manage??null,approved:a.approved,catalog:a.catalog,approvedModels:[...a.pool],localQuota:a.quota.snapshot(),accountUsage:a.usage.snapshot(),canRevokeHosted:a.connectionSource==='hosted'&&['otari','otari_eu'].includes(a.provider),...s,...recentEvidence({...s,recent},clock())});};
  const catalogRow=(a,model,now=clock())=>a.catalog?.expiresAt>now&&a.catalog.observedAt<=now?a.catalog.models.find(m=>m.id===model):null;
- const eligible=(a,model)=>{const now=clock(),row=catalogRow(a,model,now),s=stats(a,model),e=recentEvidence(s,now);return {id:a.id,model,approved:a.approved&&a.pool.has(model),health:a.disabled?'disabled':s.health,cooldownUntil:Math.max(s.cooldownUntil,a.cooldownUntil),priceHint:row?.priceHint,toolsHint:e.toolEvidence==='passed'?'verified':row?.toolsHint,chatHint:row?.chatHint,outputLimit:row?.outputLimit,localQuota:a.quota.snapshot(),reliability:e.reliability,speed:e.speed,quality:s.quality};};
+ const eligible=(a,model)=>{const now=clock(),row=catalogRow(a,model,now),s=stats(a,model),e=recentEvidence(s,now);return {id:a.id,model,approved:a.approved&&a.pool.has(model),health:a.disabled?'disabled':s.health,cooldownUntil:Math.max(s.cooldownUntil,a.cooldownUntil),priceHint:row?.priceHint,toolsHint:e.toolEvidence==='passed'?'verified':row?.toolsHint,chatHint:row?.duplicate?'not-listed':row?.chatHint,outputLimit:row?.outputLimit,localQuota:a.quota.snapshot(),reliability:e.reliability,speed:e.speed,quality:s.quality};};
  const canReserve=(row,limit)=>row.localQuota.remaining>0&&row.localQuota.remainingOutputTokens>=limit&&(!row.outputLimit||row.outputLimit>=limit);
  const checkOutput=(a,model,limit)=>{const row=catalogRow(a,model);if(row?.outputLimit&&limit>row.outputLimit)fail('MODEL_OUTPUT_LIMIT');};
  const observe=(s,ok,at,latencyMs=null)=>{s.recent.push({ok,at,latencyMs});if(s.recent.length>16)s.recent.shift();};
@@ -113,6 +113,9 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
   // Never retry a partially received result, a transport ambiguity, or a later
   // conversation turn. Initial explicit quota rejection may switch once to a
   // separately approved, distinct known provider if the visitor opted in.
+  // An initial explicit model/endpoint-not-found rejection may instead switch
+  // to a different approved model on the same account, or the cross-provider
+  // alternative. Account-wide quota/auth failures never cycle sibling models.
   createRunAdapter({strategy='manual',id,allowPaid=true,roleRoutes={},allowFallback=false,maxCalls=8,maxOutputTokens=512,onAttempt=()=>{}}={}){
    if(!Number.isSafeInteger(maxCalls)||maxCalls<1||maxCalls>8||!Number.isSafeInteger(maxOutputTokens)||maxOutputTokens<16||maxOutputTokens>2048||typeof allowFallback!=='boolean'||typeof allowPaid!=='boolean'||typeof onAttempt!=='function'||!roleRoutes||typeof roleRoutes!=='object'||Array.isArray(roleRoutes)||Object.keys(roleRoutes).some(k=>!['analyst','critic'].includes(k)))fail('ROUTING_POLICY');
    const rows=[...entries.values()].flatMap(a=>[...a.pool].map(model=>eligible(a,model)));
@@ -133,10 +136,12 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
    const family=p=>p==='otari_eu'?'otari':p;
    const alt=allowFallback&&strategy!=='manual'&&first.provider!=='custom'?feasible.find(r=>{const a=get(r.id);return a.provider!=='custom'&&family(a.provider)!==family(first.provider)&&(!r.outputLimit||r.outputLimit>=maxOutputTokens);}):null;
    const fallback=alt?route(get(alt.id),alt.model):null;
+   const sibling=allowFallback&&strategy!=='manual'&&first.provider!=='custom'?feasible.find(r=>r.id===first.id&&r.model!==first.model&&r.localQuota.remaining>=2&&r.localQuota.remainingOutputTokens>=2*maxOutputTokens):null;
+   const modelFallback=sibling?route(get(sibling.id),sibling.model):fallback;
    let selected=first,attempts=0,successes=0,active=0,revoked=false,switched=false;
    const adapters=new Map(),controller=new AbortController();
-   const planned=Object.freeze({primary:first,roles:Object.freeze(Object.fromEntries(overrides)),fallback});
-   const pool=overrides.size>0||!!fallback;
+   const planned=Object.freeze({primary:first,roles:Object.freeze(Object.fromEntries(overrides)),fallback,modelFallback});
+   const pool=overrides.size>0||!!fallback||!!modelFallback;
    const key=r=>JSON.stringify([r.id,r.model]);
    const allowed=r=>rankByok([eligible(get(r.id),r.model)],{strategy,allowPaid,now:clock()}).length===1;
    const announce=(phase,r,role,extra={})=>{try{onAttempt(Object.freeze({phase,provider:r.provider,requestedModel:r.model,role,attempts,...extra}));}catch{}};
@@ -160,9 +165,11 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
      const override=overrides.get(role),target=override??selected;
      const firstCall=attempts===0&&active===0;active++;
      try{try{return await dispatch(target,args,role,signal);}catch(e){
-      if(!fallback||override||!firstCall||switched||successes!==0||attempts!==1||active!==1||e?.code!=='QUOTA'||signal.aborted||revoked)throw e;
-      switched=true;selected=fallback;announce('switch',fallback,role,{reason:'QUOTA'});
-      return await dispatch(fallback,args,role,signal);
+      const alternate=e?.code==='QUOTA'?fallback:e?.code==='MODEL_OR_ENDPOINT_NOT_FOUND'?modelFallback:null;
+      if(!alternate||override||!firstCall||switched||successes!==0||attempts!==1||attempts>=maxCalls||active!==1||signal.aborted||revoked)throw e;
+      if(!allowed(alternate)||!canReserve(eligible(get(alternate.id),alternate.model),maxOutputTokens))throw e;
+      switched=true;selected=alternate;announce('switch',alternate,role,{reason:e.code});
+      return await dispatch(alternate,args,role,signal);
      }}finally{active--;}
     }
    });

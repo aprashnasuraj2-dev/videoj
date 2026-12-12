@@ -236,3 +236,19 @@ test('automatic routing excludes insufficient known output ceilings and exhauste
  assert.equal(modelCalls,1);
  now+=60000;const restored=a.createRunAdapter({strategy:'quality',id:p.id,maxOutputTokens:128});assert.equal(restored.routePlan.primary.model,'wide');restored.revoke();
 });
+
+test('provider family routes around an unavailable model but never cycles siblings on quota or authorization failure',async()=>{
+ for(const status of [404,429,401,403,402,503]){
+  const calls=[],events=[];const a=createByokAccounts({fetchImpl:async(url,init)=>{const body=JSON.parse(init.body);calls.push(body.model);assert.equal(url,'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions');assert.equal(init.headers.Authorization,'Bearer FIXTURE_GEMINI_KEY');if(body.model==='retired')return new Response('',{status});return Response.json({model:body.model,choices:[{finish_reason:'stop',message:{content:'alternate model'}}]});}});
+  const x=a.add({provider:'gemini',apiKey:'FIXTURE_GEMINI_KEY',model:'retired',approved:true});a.select(x.id,'available');a.select(x.id,'retired');a.setQuality(x.id,'retired',1);
+  const r=a.createRunAdapter({id:x.id,strategy:'quality',allowFallback:true,maxCalls:3,onAttempt:e=>events.push(e)});assert.equal(r.routePlan.fallback,null);assert.equal(r.routePlan.modelFallback.model,'available');
+  const args={messages:[{role:'user',content:'test'}]};
+  if(status===404){assert.equal((await r.chat(args)).content,'alternate model');assert.equal((await r.chat(args)).content,'alternate model');assert.deepEqual(calls,['retired','available','available']);assert.equal(events.find(e=>e.phase==='switch').reason,'MODEL_OR_ENDPOINT_NOT_FOUND');assert.equal(a.choose({strategy:'balanced',id:x.id}).model,'available');}
+  else{await assert.rejects(r.chat(args));assert.deepEqual(calls,['retired']);}
+  r.revoke();
+ }
+});
+test('model fallback respects approval and account output budget',()=>{
+ const a=createByokAccounts();const x=a.add({provider:'gemini',apiKey:'FIXTURE_GEMINI_KEY',model:'one',approved:true});a.select(x.id,'two');a.select(x.id,'one');a.setLocalQuota(x.id,1,512);
+ const r=a.createRunAdapter({id:x.id,strategy:'balanced',allowFallback:true,maxOutputTokens:512});assert.equal(r.routePlan.modelFallback,null);r.revoke();
+});
