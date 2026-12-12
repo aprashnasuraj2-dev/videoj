@@ -13,7 +13,8 @@ const server=await preview({root,configFile:root+'vite.config.mjs',preview:{host
 try{
  browser=await chromium.launch({headless:true});const page=await browser.newPage({viewport:{width:390,height:844}});page.setDefaultTimeout(12000);
  const errors=[],external=[],localInference=[];page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',route=>{const u=new URL(route.request().url());if(u.origin!==origin){external.push(u.origin);return route.abort();}if(u.pathname.startsWith('/api/')){localInference.push(u.pathname);return route.abort();}return route.continue();});
- await page.goto(origin);await page.locator('input[name=mode][value=local]').check();await page.locator('#studio-panel summary').click();
+ await page.route(origin+'/api/status',route=>{assert.equal(route.request().method(),'GET');assert.equal(route.request().postData(),null);return route.fulfill({json:{inference:'disabled'}});},{times:1});
+ await page.goto(origin);await page.waitForFunction(()=>document.getElementById('public-availability').textContent.includes('disabled on this deployment'));await page.locator('input[name=mode][value=local]').check();await page.locator('#studio-panel summary').click();
  await page.locator('#studio-name').fill('reading_club');await page.locator('#studio-scope').fill('Explain how a reading club can help new members learn.');await page.locator('#studio-focus').selectOption('explanation');
  await page.locator('#studio-specialist-brief').fill('Offer accessible meeting formats.');await page.locator('#studio-critic').uncheck();await page.locator('#studio-form button[type=submit]').click();
  await page.waitForFunction(()=>document.getElementById('studio-status').textContent.startsWith('Validated locally.'));
