@@ -43,6 +43,11 @@ jobs:
           test -f apps/sutra-v2/dist/runtime.js
           test -f apps/sutra-v2/dist/knowledge-runtime.js
       - run: npm run test:contract --prefix apps/sutra-v2
+      - name: Verify current V3 live qualification plans without credentials or provider contact
+        run: |
+          node apps/sutra-v2/qualify-consumer-provider.mjs --plan nvidia fixture/model approved_credits_or_cost ci-plan
+          node apps/sutra-v2/qualify-consumer-provider.mjs --plan groq fixture/model approved_credits_or_cost ci-plan
+          node apps/sutra-v2/qualify-consumer-provider.mjs --plan openrouter fixture/model:free verified_free_only ci-plan
       - name: Install Chromium for the isolated consumer journey
         run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
       - run: node apps/sutra-v2/test/consumer-browser.mjs
