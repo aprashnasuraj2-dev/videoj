@@ -11,7 +11,8 @@ permissions:
   contents: read
 jobs:
   consumer:
-    runs-on: ubuntu-latest
+    # Pin the browser qualification OS; ubuntu-latest has intermittently failed on the 26.04 APT repository.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4

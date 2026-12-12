@@ -11,7 +11,7 @@ permissions:
 jobs:
   operator-browser:
     name: Current V3 account authorization and lifecycle
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +38,7 @@ jobs:
       - run: node apps/sutra-v2/test/native-claude-browser.mjs
   # Frozen baseline: retired operator console and its consent tests remain intact.
   historical-v2-operator-browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
