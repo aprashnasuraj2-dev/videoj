@@ -16,3 +16,6 @@ Project verification: run the evidence CLI, consent example, starter tests and v
 
 ## Open Core detached SDK candidate
 After building apps/sutra-v2, run `node tools/sutra-open-kit/core-kit.mjs NEW_DIRECTORY` to generate the existing SDK's exact transitive JS closure with its contract/types, notices, verification script and executable example. This is separate from the original source kit above and must not be treated as a published npm release. See [CORE-KIT.md](CORE-KIT.md). The clean-room maturity job retains the actual tested distribution.
+
+## V3 Workspace SDK
+The detached V3 workspace SDK uses the same shared data functions as the actual consumer. Run `node tools/sutra-open-kit/workspace-kit.mjs NEW_DIRECTORY` from a clean checkout. The generated package supports local portable starter creation/inspection, task brief and execution metadata handling, living outcome revisions, and explicitly scripted runtime exercises. No live provider, publication or permission is implied. See the generated README and verify.mjs; the Open Kit workflow retains its tested tar archive separately. Existing evidence, consent, publisher and Core SDK candidates retain their prior contracts.
