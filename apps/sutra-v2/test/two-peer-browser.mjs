@@ -1,0 +1,56 @@
+// Actual built browser; synthetic providers and two independent fixture
+// publication origins. No live external service, provider or credential.
+import assert from 'node:assert/strict';
+import {fileURLToPath} from 'node:url';
+import {preview} from 'vite';
+import {chromium} from 'playwright';
+import {readFile} from 'node:fs/promises';
+const root=fileURLToPath(new URL('../',import.meta.url)),origin='http://127.0.0.1:4177';
+const server=await preview({root,configFile:root+'vite.config.mjs',preview:{host:'127.0.0.1',port:4177,strictPort:true}});
+const baseGraph=JSON.parse(await readFile(new URL('../public/agents/consumer.network.json',import.meta.url),'utf8'));
+const targets=[{origin:'https://study.example',name:'study'},{origin:'https://review.example',name:'review'}];
+let browser;
+try{
+ browser=await chromium.launch({headless:true});const page=await browser.newPage({viewport:{width:390,height:844}});page.setDefaultTimeout(12000);
+ const key='SYNTHETIC_TWO_PEER_KEY',errors=[],unexpected=[],metadata=[];let calls=0,approvals=0,phase='both',planner=0,changed=false;
+ const cors={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization,content-type,accept','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.route('**/*',async route=>{
+  const req=route.request(),u=new URL(req.url());if(u.origin===origin)return route.continue();
+  if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors,body:''});
+  const t=targets.find(t=>t.origin===u.origin);
+  if(t){
+   metadata.push(u.href);assert.equal(req.method(),'GET');assert.equal(req.headers().authorization,undefined);assert.equal(req.headers().cookie,undefined);assert.equal(req.headers().referer,undefined);
+   if(u.pathname==='/agents/agent-manifest.json')return route.fulfill({status:200,headers:cors,json:{networks:[{name:t.name,front_man:t.name,hocon:'./'+t.name+'.network.json'}]}});
+   if(u.pathname==='/agents/'+t.name+'.network.json')return route.fulfill({status:200,headers:cors,json:{metadata:{description:'Public '+t.name+' specialist'},max_steps:4,tools:[{...baseGraph.tools[1],name:t.name,instructions:'Contribute '+t.name+(changed&&t.name==='review'?' changed':''),tools:[]}]}}); 
+  }
+  if(u.href==='https://api.openai.com/v1/chat/completions'){
+   calls++;assert.equal(req.headers().authorization,'Bearer '+key);const body=req.postDataJSON();assert.equal(body.model,'fixture-model');assert.ok(!JSON.stringify(body).includes(key));
+   const tools=body.tools??[];let message,finish_reason='stop';
+   if(!tools.length){const system=body.messages[0].content;message={content:system.includes('Contribute study')?'Study contribution: spaced learning.':'Review contribution: test retention.'};}
+   else{
+    const peers=tools.filter(t=>!['analyst','critic'].includes(t.function.name));assert.equal(peers.length,2);
+    if(phase==='omit')message={content:'An answer without required external contributions.'};
+    else if(planner<2){const chosen=peers[planner++];message={content:null,tool_calls:[{id:'peer-'+planner,type:'function',function:{name:chosen.function.name,arguments:JSON.stringify({request:'Review effective study methods'})}}]};finish_reason='tool_calls';}
+    else{assert.match(JSON.stringify(body.messages),/Study contribution/);assert.match(JSON.stringify(body.messages),/Review contribution/);message={content:'Combined specialist answer: spaced learning and retention tests.'};}
+   }
+   return route.fulfill({status:200,headers:cors,json:{model:body.model,choices:[{message,finish_reason}]}});
+  }
+  unexpected.push(u.origin+u.pathname);return route.abort();
+ });
+ const approve=async()=>{await page.locator('#contact-approval').waitFor({state:'visible'});approvals++;await page.locator('#approval-allow').click();};
+ await page.goto(origin);await page.locator('input[name=mode][value=local]').check();await page.locator('#peer-panel summary').click();
+ await page.locator('#peer-url').fill(targets[0].origin+'/agents/study');await page.locator('#peer-inspect').click();await approve();await approve();await page.waitForFunction(()=>document.getElementById('peer-status').textContent.includes('Inspected public graph'));
+ await page.locator('#peer-save').click();assert.equal(await page.locator('#peer-saved-use').isChecked(),true);
+ await page.locator('#peer-url').fill(targets[1].origin+'/agents/review');await page.locator('#peer-inspect').click();await approve();await approve();await page.waitForFunction(()=>document.getElementById('peer-status').textContent.includes('Inspected public graph'));await page.locator('#peer-use').check();
+ assert.equal(metadata.length,4);assert.equal(calls,0);
+ await page.locator('input[name=mode][value=byok]').check();await page.locator('#provider').selectOption('openai');await page.locator('#model').fill('fixture-model');await page.locator('#key').fill(key);await page.locator('#add-account').click();await page.waitForFunction(()=>document.getElementById('account-status').textContent.includes('Account added locally'));
+ await page.locator('#question').fill('How should I study? Use both linked specialists.');await page.locator('#submit').click();for(let i=0;i<4;i++)await approve();await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Completed · external agent participated'));
+ assert.equal(calls,5);assert.equal(metadata.length,8);assert.equal(approvals,8);assert.equal(await page.locator('#agent-count').textContent(),'3');assert.match(await page.locator('#answer').textContent(),/Combined specialist answer/);
+ const sources=await page.locator('#grounded-result').textContent();assert.match(sources,/study @ https:\/\/study.example/);assert.match(sources,/review @ https:\/\/review.example/);
+ phase='omit';await page.locator('#submit').click();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('PEER_INVOCATION_REQUIRED'));assert.equal(calls,6);assert.equal(metadata.length,8);assert.doesNotMatch(await page.locator('#answer').textContent(),/An answer without required/);
+ phase='changed';planner=0;changed=true;await page.locator('#submit').click();for(let i=0;i<4;i++)await approve();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('ARTIFACT_CHANGED'));
+ assert.equal(calls,9);assert.equal(metadata.length,12);assert.equal(approvals,12);assert.doesNotMatch(await page.locator('#answer').textContent(),/Combined specialist answer/);
+ assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);assert.doesNotMatch(await page.locator('body').textContent(),/SYNTHETIC_TWO_PEER_KEY/);
+ console.log(JSON.stringify({fixture:'two-peer-composition-browser',independentFixtureOrigins:2,successfulModelCalls:5,successfulMetadataContacts:8,completedSpecialists:2,omissionRefused:true,changedPinRefused:true,metadataApprovals:approvals,unexpectedRequests:unexpected.length,pageErrors:errors.length}));
+}finally{try{await browser?.close();}finally{await new Promise((resolve,reject)=>server.httpServer.close(err=>err?reject(err):resolve()));}}

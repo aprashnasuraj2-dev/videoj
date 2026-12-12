@@ -47,3 +47,5 @@ jobs:
         run: node apps/sutra-v2/test/routing-browser.mjs
       - name: Native Claude SSE and keyboard approval browser fixture
         run: node apps/sutra-v2/test/native-claude-browser.mjs
+      - name: Two independently selected specialist networks
+        run: node apps/sutra-v2/test/two-peer-browser.mjs
