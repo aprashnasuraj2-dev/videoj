@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {createExecutionRecord} from './execution-record.mjs';
+const pins={manifest:'a'.repeat(64),definition:'b'.repeat(64)};
+const base={mode:'byok',graph:{name:'consumer',front:'planner',digests:pins,question:'PRIVATE_QUESTION'},activity:{tools:2,events:['PRIVATE_TRACE']},result:{agentCalls:2,modelCalls:3,text:'PRIVATE_ANSWER',apiKey:'FIXTURE_SECRET',completedPeerInvocations:[{name:'study',front:'study',origin:'https://study.example',digests:pins,text:'PRIVATE_PEER'}],mcpRead:{origin:'https://records.example',endpoint:'https://records.example/mcp',reads:1,protocolVersion:'2026-07-28',toolProfile:'public_search',truthStatus:'unverified',query:'PRIVATE_QUERY'}}};
+test('execution metadata is a narrow projection of completed identities and counts',()=>{
+ const r=createExecutionRecord(base);assert.equal(r.authority,'browser-observed-metadata-only');assert.deepEqual(r.publication,{network:'consumer',front:'planner',digests:pins});assert.equal(r.completedSpecialists.length,1);assert.equal(r.publicMcpRead.completedReads,1);assert.equal(r.counts.logicalModelCalls,3);
+ assert.doesNotMatch(JSON.stringify(r),/PRIVATE_|FIXTURE_SECRET/);
+});
+test('execution metadata refuses malformed pins, origins, counts and unsupported modes',()=>{
+ for(const patch of [{mode:'local'},{graph:{...base.graph,digests:{...pins,definition:'bad'}}},{result:{...base.result,modelCalls:9}},{result:{...base.result,mcpRead:{...base.result.mcpRead,endpoint:'https://elsewhere.example/mcp'}}},{result:{...base.result,completedPeerInvocations:[{...base.result.completedPeerInvocations[0],origin:'https://x.example/?secret=bad'}]}}])assert.throws(()=>createExecutionRecord({...base,...patch}),/EXECUTION_RECORD_INVALID/);
+});
