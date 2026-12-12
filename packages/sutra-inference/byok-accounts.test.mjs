@@ -252,3 +252,17 @@ test('model fallback respects approval and account output budget',()=>{
  const a=createByokAccounts();const x=a.add({provider:'gemini',apiKey:'FIXTURE_GEMINI_KEY',model:'one',approved:true});a.select(x.id,'two');a.select(x.id,'one');a.setLocalQuota(x.id,1,512);
  const r=a.createRunAdapter({id:x.id,strategy:'balanced',allowFallback:true,maxOutputTokens:512});assert.equal(r.routePlan.modelFallback,null);r.revoke();
 });
+
+test('suggested model pool uses fresh compatible account metadata, no inference or approval mutation',async()=>{
+ let now=100000,calls=0;const a=createByokAccounts({clock:()=>now,fetchImpl:async(url,init)=>{calls++;assert.equal(init.method,'GET');return Response.json({data:[{id:'text-tools',supported_parameters:['tools'],architecture:{output_modalities:['text']},pricing:{prompt:'0',completion:'0'}},{id:'image',architecture:{output_modalities:['image']},pricing:{prompt:'0',completion:'0'}},{id:'no-tools',supported_parameters:[]},{id:'tiny',top_provider:{max_completion_tokens:32},pricing:{prompt:'0',completion:'0'}},{id:'duplicate'},{id:'duplicate'},{id:'openrouter/auto'},{id:'unknown'}]});}});
+ const x=a.add({provider:'openrouter',apiKey:'FIXTURE_SUGGEST_KEY',approved:true});assert.throws(()=>a.suggestPool(x.id),/CATALOG_REFRESH_REQUIRED/);
+ await a.discover(x.id);assert.deepEqual(a.suggestPool(x.id,{allowPaid:false}),['text-tools']);assert.deepEqual(a.suggestPool(x.id),['text-tools','unknown']);assert.deepEqual(a.list()[0].approvedModels,[]);
+ for(const m of ['image','no-tools','duplicate','openrouter/auto'])assert.throws(()=>a.approvePool(x.id,[m]),/MODEL_POOL_CONFIG/);
+ a.approvePool(x.id,['text-tools','unknown']);assert.deepEqual(a.list()[0].approvedModels,['text-tools','unknown']);assert.equal(calls,1);
+ now+=900000;assert.throws(()=>a.suggestPool(x.id),/CATALOG_REFRESH_REQUIRED/);
+});
+test('authenticated catalog refusal disables stale account routes but does not poison other accounts',async()=>{
+ let auth=true,calls=0;const a=createByokAccounts({fetchImpl:async()=>{calls++;return auth?Response.json({data:[{id:'one'}]}):new Response('',{status:401});}});
+ const x=a.add({provider:'groq',apiKey:'FIXTURE_CATALOG_REFUSAL_KEY',model:'one',approved:true});const y=a.add({provider:'gemini',apiKey:'FIXTURE_OTHER_ACCOUNT_KEY',model:'two',approved:true});
+ await a.discover(x.id);auth=false;await assert.rejects(a.discover(x.id),e=>e.code==='AUTHENTICATION');const row=a.list().find(r=>r.id===x.id);assert.equal(row.health,'disabled');assert.equal(row.catalog,null);assert.throws(()=>a.createAdapter(x.id));assert.equal(a.choose({strategy:'balanced'}).id,y.id);assert.equal(calls,2);
+});

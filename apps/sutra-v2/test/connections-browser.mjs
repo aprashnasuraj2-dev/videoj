@@ -106,6 +106,7 @@ try{
   assert.equal(await page.evaluate(()=>Object.keys(sessionStorage).length),0);assert.equal(await page.evaluate(()=>Object.keys(localStorage).length),0);
   assert.equal(await page.locator('#key').inputValue(),'');
   await page.locator('#discover-models').click();await page.waitForFunction(()=>document.getElementById('account-status').textContent.includes('models listed'));assert.equal(catalog,1);
+  await page.locator('#suggest-model-pool').click();await page.waitForFunction(()=>document.getElementById('account-status').textContent.startsWith('Suggested '));assert.equal(await page.locator('#model-pool option:checked').count(),2);assert.equal(modelCalls,0);
   await page.locator('#catalog-filter').selectOption('zero-price');assert.equal(await page.locator('#discovered-model option').count(),2);assert.match(await page.locator('#catalog-summary').textContent(),/1 of 2 models/);assert.equal(await page.locator('#model-pool option').count(),2);
   await page.locator('#catalog-filter').selectOption('all');await page.locator('#catalog-search').fill('PAID');assert.equal(await page.locator('#discovered-model option').count(),2);assert.equal(modelCalls,0);
   await page.locator('#discovered-model').selectOption('paid-fixture');assert.match(await page.locator('#catalog-selection').textContent(),/price unknown or nonzero/);await page.locator('#select-account-model').click();
