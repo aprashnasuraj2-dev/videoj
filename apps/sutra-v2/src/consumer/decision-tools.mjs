@@ -15,7 +15,7 @@ export function createDecisionSiteTools({approvedInputs,signal}={}){
  const inputs=Object.freeze(Object.fromEntries(keys.map(k=>[k,approvedInputs[k]])));
  planGraph(inputs); // fail before any inference if inputs are not admitted
  const workspace=createDecisionWorkspace();
- let observed=null,called=false;
+ let observed=null,record=null,called=false;
  const registry=createLocalActionRegistry([{
   name,effect:'read_local',destination:'Approved consumer comparison in this tab',description,
   validate:empty,
@@ -23,6 +23,7 @@ export function createDecisionSiteTools({approvedInputs,signal}={}){
    check(signal);
    const r=await workspace.compare(inputs);
    check(signal);
+   record=r.record;
    return Object.freeze({profile:'sutra-grounded-decision/v1',inputs,planA:display(r.a),planB:display(r.b),winner:r.winner,savings:display(r.savings),graphDigest:r.record.graphDigest,authority:'NONE',qualification:'Exact totals over caller-declared inputs; no independent tariff verification. Same currency, no Plan B setup or additional charges.'});
   }
  }]);
@@ -40,5 +41,5 @@ export function createDecisionSiteTools({approvedInputs,signal}={}){
    return JSON.stringify(result);
   }
  });
- return Object.freeze({siteTools,getResult:()=>observed});
+ return Object.freeze({siteTools,getResult:()=>observed,getRecord:()=>observed?record:null});
 }

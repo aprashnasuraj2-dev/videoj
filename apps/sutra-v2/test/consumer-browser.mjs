@@ -23,6 +23,19 @@ try{
   return route.continue();
  });
  await page.goto(origin,{waitUntil:'networkidle'});
+ await page.locator('#demo-run').click();
+ await page.waitForFunction(()=>document.getElementById('demo-status').textContent.startsWith('Completed · real runtime'));
+ assert.match(await page.locator('#demo-verdict').textContent(),/24 months · Plan B saves 2000\.00/);
+ assert.match(await page.locator('#demo-handoffs').textContent(),/planner → analyst/);
+ assert.match(await page.locator('#demo-proof').textContent(),/4 scripted adapter calls · 0 provider calls/);
+ await page.locator('#demo-revise').click();
+ await page.waitForFunction(()=>document.getElementById('demo-status').textContent.startsWith('Completed · real runtime'));
+ assert.match(await page.locator('#demo-verdict').textContent(),/36 months · Plan A saves 400\.00/);
+ assert.match(await page.locator('#demo-change').textContent(),/Plan B → Plan A/);
+ const demoDownload=page.waitForEvent('download');await page.locator('#demo-export').click();
+ const demoRecord=JSON.parse(await readFile(await (await demoDownload).path(),'utf8'));
+ assert.equal(demoRecord.inputs.months,'36');assert.equal(demoRecord.profile,'sutra-consumer-decision/v1');
+ console.log('GUIDED_DEMO: real runtime, exact local decision reversal, portable receipt, no inference.');
  const status=async expected=>{await page.waitForFunction(s=>document.getElementById('status').textContent===s,expected);};
  const submit=async question=>{
   await page.locator('#question').fill(question);

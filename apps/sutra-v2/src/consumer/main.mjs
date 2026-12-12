@@ -1,4 +1,5 @@
 import './style.css';
+import {mountGuidedDemo} from './guided-demo.mjs';
 import {arithmetic,display} from './local.mjs';
 import {createDecisionWorkspace} from './decision.mjs';
 import {executeSession} from './session.mjs';
@@ -49,6 +50,7 @@ const status=t=>$('status').textContent=t,answer=t=>$('answer').textContent=t;
 function syncMode(){modeRevision++;active?.controller.abort();clearReview();clearGroundedResult();answer('');status(active?'Cancelling previous task…':'Ready to explore.');$('run-mode').textContent='No run yet';$('route-observation').textContent='';$('stream-progress').textContent='';$('elapsed').textContent='0.0s';for(const key of ['agent-count','model-count','tool-count'])$(key).textContent='0';$('events').replaceChildren();showHandoffs([]);showNodes(mode()==='local'?['local']:['planner','analyst','critic']);$('key').value='';resetDecision();$('compare').hidden=true;$('byok').hidden=mode()!=='byok';$('mode-note').textContent=mode()==='local'?'No model inference. Inspect an explicitly approved public agent directory or graph, create a portable public starter, organize a task brief, or use optional local computation.':mode()==='byok'?'Your question goes directly to the selected provider.':'Your question goes to the configured publisher provider, if available. Avoid sensitive information.';}
 $('modes').addEventListener('change',syncMode);syncMode();
 const approvals=mountApprovalDialog();
+mountGuidedDemo();
 const connections=mountConnections({onBusy:()=>!!active,requestApproval:approvals.request,onConnected:()=>{document.querySelector('input[name=mode][value=byok]').checked=true;syncMode();}});
 void connections.finish();
 const peerSelector=mountPeerSelector({onBusy:()=>!!active,decide:approvals.decide});
