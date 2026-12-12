@@ -1,0 +1,48 @@
+name: SUTRA one-use Deadline Desk MCP probe
+on:
+  push:
+    branches: [ops/sutra-deadline-mcp-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: Probe public read-only MCP discovery only
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          const endpoint='https://deadline-desk-agent.pages.dev/api/mcp';
+          const versions=['2026-07-28','2025-11-25','2025-06-18'];
+          const out={profile:'sutra-deadline-mcp-probe/v1',endpoint,inferenceRequests:0,toolCalls:0,versions:[]};
+          for(const version of versions){
+            const row={version};
+            const headers={'Content-Type':'application/json',Accept:'application/json, text/event-stream','MCP-Protocol-Version':version};
+            try{
+              let id=1;
+              if(version!=='2026-07-28'){
+                const init=await fetch(endpoint,{method:'POST',headers,body:JSON.stringify({jsonrpc:'2.0',id:id++,method:'initialize',params:{protocolVersion:version,capabilities:{},clientInfo:{name:'sutra-probe',version:'0.1.0'}}}),redirect:'error',signal:AbortSignal.timeout(8000)});
+                row.initializeStatus=init.status;row.initializeType=init.headers.get('content-type');
+                if(init.status!==200){await init.body?.cancel().catch(()=>{});out.versions.push(row);continue;}
+                const ip=await init.json();row.serverVersion=ip?.result?.protocolVersion??null;row.serverName=ip?.result?.serverInfo?.name??null;row.toolsCapability=!!ip?.result?.capabilities?.tools;
+                const ack=await fetch(endpoint,{method:'POST',headers,body:JSON.stringify({jsonrpc:'2.0',method:'notifications/initialized',params:{}}),redirect:'error',signal:AbortSignal.timeout(8000)});
+                row.ackStatus=ack.status;await ack.body?.cancel().catch(()=>{});
+              }
+              const h={...headers};
+              if(version==='2026-07-28')h['Mcp-Method']='tools/list';
+              const params=version==='2026-07-28'?{_meta:{'io.modelcontextprotocol/protocolVersion':version,'io.modelcontextprotocol/clientInfo':{name:'sutra-probe',version:'0.1.0'},'io.modelcontextprotocol/clientCapabilities':{}}}:{};
+              const list=await fetch(endpoint,{method:'POST',headers:h,body:JSON.stringify({jsonrpc:'2.0',id:id++,method:'tools/list',params}),redirect:'error',signal:AbortSignal.timeout(8000)});
+              row.listStatus=list.status;row.listType=list.headers.get('content-type');
+              if(list.status===200){
+                const p=await list.json(),tools=p?.result?.tools;
+                row.tools=Array.isArray(tools)?tools.slice(0,16).map(t=>({name:t?.name,description:t?.description,inputSchema:t?.inputSchema,annotations:t?.annotations})):null;
+                row.nextCursor=p?.result?.nextCursor??null;
+              }else await list.body?.cancel().catch(()=>{});
+            }catch(e){row.error=e?.name||'Error';}
+            out.versions.push(row);
+          }
+          console.log(JSON.stringify(out,null,2));
+          JS
