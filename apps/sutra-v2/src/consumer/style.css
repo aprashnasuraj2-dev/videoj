@@ -34,3 +34,17 @@ summary{display:list-item;align-content:center}
 .demo-discovery{margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid var(--line)}.demo-discovery h3{font-size:clamp(1.2rem,3vw,1.8rem);margin:.45rem 0}.demo-discovery h4{margin:0 0 .45rem;color:var(--muted);font-size:.85rem}.demo-discovery p{overflow-wrap:anywhere}.demo-discovery #discovery-aggregate{color:#a5dbb9}.demo-discovery #discovery-adjusted{color:#ffbb9c}.demo-discovery #discovery-evidence{font-size:.8rem}.demo-discovery details ul{overflow-wrap:anywhere;font-size:.85rem}.demo-discovery button{white-space:normal;text-align:left}
 
 .guided-demo>.demo-discovery{margin-top:0;padding-top:0;border-top:0}.demo-divider{border-top:1px solid var(--line);margin:1.5rem 0}.guided-demo #discovery-run{font-size:1rem;padding:.85rem 1.1rem}.guided-demo #discovery-review{border-left:3px solid var(--accent);padding-left:.85rem;line-height:1.55}
+
+
+/* Competition-facing hierarchy: question first, proof demos after the working surface. */
+#consumer-workspace{display:flex;flex-direction:column}
+#consumer-workspace>.intro{order:0}
+#consumer-workspace>.composer{order:1}
+#consumer-workspace>.workspace{order:2}
+#consumer-workspace>.guided-demo{order:3}
+.workspace-tools{margin:.6rem 0 1rem;border-top:1px solid var(--line);padding-top:.35rem}
+.workspace-tools>summary{color:var(--muted)}
+.peer-examples{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:.55rem;margin:.8rem 0}
+.peer-examples button{text-align:left;min-width:0}
+.peer-examples b,.peer-examples small{display:block;overflow-wrap:anywhere}
+.peer-examples small{font-weight:400;color:var(--muted);margin-top:.25rem;line-height:1.35}
