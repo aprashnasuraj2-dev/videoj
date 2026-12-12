@@ -27,6 +27,6 @@ export function mountMcpSelector({decide}={}){
  return Object.freeze({forRun(){
   if(!$('mcp-use').checked)return null;
   const url=$('mcp-url').value.trim();
-  return {url,decide,protocolVersion:$('mcp-protocol').value,toolProfile:$('mcp-profile').value};
+  return {url,decide,protocolVersion:$('mcp-protocol').value,toolProfile:$('mcp-profile').value,includeObservations:$('show-mcp-observations').checked};
  }});
 }

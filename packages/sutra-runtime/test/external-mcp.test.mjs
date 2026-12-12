@@ -253,3 +253,14 @@ test('public search rejects incomplete catalogs, unsafe tool declarations and no
   await assert.rejects(client.callTool('search',{query:'learning'}));assert.ok(calls<=2);
  }
 });
+
+test('MCP observations require explicit host opt-in and contain only admitted records',async()=>{
+ const a=await run({thirdPartyMcp:{url:target,inspector:inspector(),fetchImpl:mockTransport([])}});
+ assert.equal(Object.hasOwn(a,'mcpObservations'),false);
+ const b=await run({includeMcpObservations:true,thirdPartyMcp:{url:target,inspector:inspector(),fetchImpl:mockTransport([])}});
+ assert.deepEqual(b.mcpObservations,[{origin:'https://read-only.example',endpoint:target,protocolVersion:'2025-06-18',toolProfile:'public_records',truthStatus:'unverified',items:[{id:'public-record',excerpt:'Bounded externally sourced example text.'}]}]);
+ assert.equal(Object.hasOwn(b.mcpObservations[0],'query'),false);
+ assert.equal(Object.hasOwn(b.mcpObservations[0],'rawResponse'),false);
+ await assert.rejects(run({includeMcpObservations:true}),e=>e.code==='MCP_CONFIG');
+ await assert.rejects(run({includeMcpObservations:true,thirdPartyMcp:{url:target,inspector:inspector(c=>c.kind==='mcp_call'?'deny':'allow'),fetchImpl:mockTransport([])}}),e=>e.code==='EXTERNAL_CONSENT_DENIED');
+});
