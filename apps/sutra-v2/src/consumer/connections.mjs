@@ -1,5 +1,6 @@
 import {createByokAccounts,providers} from '../../../../packages/sutra-inference/byok-accounts.js';
 import {beginAccountConnection,finishAccountConnection} from '../../../../packages/sutra-inference/account-connect.js';
+import {catalogView,catalogModelLabel} from './catalog-view.mjs';
 export function mountConnections({onConnected,onBusy=()=>false,requestApproval}={}){
  const $=id=>document.getElementById(id),accounts=createByokAccounts();
  let busy=false;
@@ -8,11 +9,17 @@ export function mountConnections({onConnected,onBusy=()=>false,requestApproval}=
  const active=()=>accounts.list().find(a=>a.id===$('account-select').value);
  const error=e=>report('Connection action stopped: '+(/^[A-Z_]{1,80}$/.test(e?.message??'')?e.message:'CONNECTION_FAILED'));
  const guard=async fn=>{if(busy||onBusy())return;busy=true;try{await fn();}catch(e){error(e);}finally{busy=false;}};
+ const renderCatalog=()=>{
+  const a=active(),el=$('discovered-model'),prior=el.value,view=catalogView(a?.catalog,{query:$('catalog-search').value,filter:$('catalog-filter').value});
+  options(el,view.rows.map(m=>[m.id,catalogModelLabel(m,{fresh:view.fresh})]),'Choose a model');if(view.rows.some(m=>m.id===prior))el.value=prior;
+  $('catalog-summary').textContent=view.summary;
+  $('catalog-selection').textContent=catalogModelLabel(view.rows.find(m=>m.id===el.value),{fresh:view.fresh});
+ };
  const render=(id=$('account-select').value)=>{
   const rows=accounts.list();options($('account-select'),rows.map(a=>[a.id,a.label+' · '+a.id]),'No account');if(rows.some(a=>a.id===id))$('account-select').value=id;
   const a=active();$('account-model').value=a?.model??'';$('local-rpm').value=String(a?.localQuota.requestsPerMinute??60);$('local-output-minute').value=String(a?.localQuota.outputTokensPerMinute??32768);$('set-local-rpm').disabled=!a;
   for(const role of ['analyst','critic']){const el=$(role+'-route'),prior=el.value;const choices=rows.flatMap(a=>a.approvedModels.map(m=>[JSON.stringify({id:a.id,model:m}),a.label+' / '+m]));options(el,choices,'Use default route');if(choices.some(([v])=>v===prior))el.value=prior;}
-  options($('discovered-model'),(a?.catalog?.models??[]).map(m=>[m.id,m.id+' · '+(m.priceHint==='explicit-zero-components'?'zero-price metadata':'price unknown or nonzero')]),'Choose a model');
+  renderCatalog();
   $('model-pool').replaceChildren(...(a?.catalog?.models??[]).map(m=>new Option(m.id,m.id,false,a.approvedModels.includes(m.id))));$('approve-model-pool').disabled=!a?.catalog;$('quality-preference').value=String(a?.quality??.5);$('set-quality').disabled=!a?.model;$('probe-model').disabled=!a?.model;
   $('discover-models').disabled=!a||a.provider==='custom';$('disconnect-account').disabled=!a;$('select-account-model').disabled=!a;
   $('revoke-hosted').hidden=!a?.canRevokeHosted;$('revoke-hosted').disabled=!a?.canRevokeHosted;
@@ -24,7 +31,8 @@ export function mountConnections({onConnected,onBusy=()=>false,requestApproval}=
  const providerChanged=()=>{const p=providers[$('provider').value];$('base').value=p.base??'';$('base').readOnly=!!p.base;$('key').value='';};
  $('provider').addEventListener('change',providerChanged);
  $('account-select').addEventListener('change',()=>render());
- $('discovered-model').addEventListener('change',()=>{if($('discovered-model').value)$('account-model').value=$('discovered-model').value;});
+ $('catalog-search').addEventListener('input',renderCatalog);$('catalog-filter').addEventListener('change',renderCatalog);
+ $('discovered-model').addEventListener('change',()=>{if($('discovered-model').value)$('account-model').value=$('discovered-model').value;renderCatalog();});
  $('add-account').addEventListener('click',()=>guard(async()=>{
   const key=$('key').value;$('key').value='';
   const a=accounts.add({provider:$('provider').value,baseUrl:$('base').value.trim(),model:$('model').value.trim(),apiKey:key,approved:true,stream:$('account-stream').checked});render(a.id);report('Account added locally. Discover models or enter an exact model ID. Inference access is not yet verified.');

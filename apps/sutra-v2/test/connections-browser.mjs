@@ -106,7 +106,9 @@ try{
   assert.equal(await page.evaluate(()=>Object.keys(sessionStorage).length),0);assert.equal(await page.evaluate(()=>Object.keys(localStorage).length),0);
   assert.equal(await page.locator('#key').inputValue(),'');
   await page.locator('#discover-models').click();await page.waitForFunction(()=>document.getElementById('account-status').textContent.includes('models listed'));assert.equal(catalog,1);
-  await page.locator('#discovered-model').selectOption('paid-fixture');await page.locator('#select-account-model').click();
+  await page.locator('#catalog-filter').selectOption('zero-price');assert.equal(await page.locator('#discovered-model option').count(),2);assert.match(await page.locator('#catalog-summary').textContent(),/1 of 2 models/);assert.equal(await page.locator('#model-pool option').count(),2);
+  await page.locator('#catalog-filter').selectOption('all');await page.locator('#catalog-search').fill('PAID');assert.equal(await page.locator('#discovered-model option').count(),2);assert.equal(modelCalls,0);
+  await page.locator('#discovered-model').selectOption('paid-fixture');assert.match(await page.locator('#catalog-selection').textContent(),/price unknown or nonzero/);await page.locator('#select-account-model').click();
   await page.locator('input[name=mode][value=local]').check();await page.locator('#peer-panel summary').click();
   await page.locator('#peer-directory-url').fill('https://study-peer.example/agents/agent-manifest.json');await page.locator('#peer-directory-list').click();
   await page.waitForFunction(()=>document.getElementById('peer-directory-result').textContent.includes('listed networks'));
