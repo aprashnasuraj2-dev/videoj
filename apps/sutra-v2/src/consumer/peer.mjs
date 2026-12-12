@@ -47,7 +47,7 @@ export function peerInvocation(selection,decide){
 // Review-only projection. Loaded instructions are public publisher declarations,
 // not trusted advice, completed actions or permission to run.
 export function describeInspectedPeer(p){
- return [p.name+' @ '+p.origin,'Entry agent: '+p.front,p.description,'Inspected: '+new Date(p.inspectedAt).toISOString(),'Manifest SHA-256: '+p.digests.manifest,'Graph SHA-256: '+p.digests.definition,'Declared agent topology (not executed):',...p.agents.map(a=>a.name+(a.delegates.length?' → '+a.delegates.join(', '):' · no string delegations')+'\nDescription: '+a.description+'\nPublic instructions: '+a.instructions+(a.otherDeclarations?'\nOther tool declarations: '+a.otherDeclarations+' (not execution permission)':''))].join('\n');
+ return [p.name+' @ '+p.origin,'Entry agent: '+p.front,p.description,'Inspected: '+new Date(p.inspectedAt).toISOString(),'Manifest SHA-256: '+p.digests.manifest,'Graph SHA-256: '+p.digests.definition,'Declared agent topology (not executed):',...p.agents.map(a=>a.name+(a.delegates.length?' → '+a.delegates.join(', '):a.otherDeclarations?' · no string delegations':' · leaf')+'\nDescription: '+a.description+'\nPublic instructions: '+a.instructions+(a.otherDeclarations?'\nOther tool declarations: '+a.otherDeclarations+' (not execution permission)':''))].join('\n');
 }
 export function mountPeerSelector({onBusy=()=>false,decide}={}){
  const $=id=>document.getElementById(id);let selection=null,saved=null,controller=null,directory=null,directoryController=null;

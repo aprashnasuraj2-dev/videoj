@@ -56,3 +56,8 @@ test('inspected network review exposes actual publisher declarations and no exec
  assert.ok(Number.isSafeInteger(p.inspectedAt));assert.equal(p.agents[0].instructions,specialist.tools[0].instructions);assert.equal(p.agents[0].description,specialist.tools[0].function.description);
  const view=describeInspectedPeer(p);assert.match(view,/Entry agent: specialist/);assert.match(view,/Explain a useful learning technique/);assert.match(view,/not executed/);assert.equal(f.requests.length,2);
 });
+test('review preserves true leaf label without hiding other tool declarations',async()=>{
+ const f=fixture(),p=await inspectPeer({url,fetchImpl:f.fetchImpl,decide:()=> 'allow'});
+ assert.match(describeInspectedPeer(p),/specialist · leaf/);
+ const other={...p,agents:[{...p.agents[0],otherDeclarations:1}]};assert.match(describeInspectedPeer(other),/Other tool declarations: 1/);assert.doesNotMatch(describeInspectedPeer(other),/specialist · leaf/);
+});
