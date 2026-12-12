@@ -43,3 +43,5 @@ jobs:
         run: node tools/sutra-neutral-consumer/browser.cjs --v2-dist
       - name: Hosted connection and general-agent browser fixture
         run: node apps/sutra-v2/test/connections-browser.mjs
+      - name: Caller-owned multi-model routing browser fixture
+        run: node apps/sutra-v2/test/routing-browser.mjs
