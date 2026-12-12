@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {inspectPeer,linkPeer,peerInvocation,discoverPeerDirectory,peerSelections} from './peer.mjs';
+import {inspectPeer,linkPeer,peerInvocation,discoverPeerDirectory,peerSelections,describeInspectedPeer} from './peer.mjs';
 import {runNetwork} from '../../../../packages/sutra-runtime/index.js';
 const root='https://example.test/agents/',url=root+'specialist';
 const graph=JSON.parse(await readFile(new URL('../../public/agents/consumer.network.json',import.meta.url),'utf8'));
@@ -49,4 +49,10 @@ test('two pinned specialists execute sequentially and both contribute to the cal
  }};
  const r=await runNetwork({definition:local,name:'consumer',frontMan:'planner',request:'How can I learn?',model,peerRuntime,limits:{maxDepth:3,maxAgents:8,maxSteps:4,maxModelCalls:8,concurrency:1,timeoutMs:10000}});
  assert.equal(n,5);assert.equal(r.completedPeerInvocations.length,2);assert.deepEqual(new Set(r.completedPeerInvocations.map(x=>x.peerUrl)),new Set(selected.map(x=>x.peerUrl)));assert.equal(requests.length,8);assert.equal(decisions.length,8);assert.match(r.text,/Combined study and review/);
+});
+
+test('inspected network review exposes actual publisher declarations and no execution claim',async()=>{
+ const f=fixture(),p=await inspectPeer({url,fetchImpl:f.fetchImpl,decide:()=> 'allow'});
+ assert.ok(Number.isSafeInteger(p.inspectedAt));assert.equal(p.agents[0].instructions,specialist.tools[0].instructions);assert.equal(p.agents[0].description,specialist.tools[0].function.description);
+ const view=describeInspectedPeer(p);assert.match(view,/Entry agent: specialist/);assert.match(view,/Explain a useful learning technique/);assert.match(view,/not executed/);assert.equal(f.requests.length,2);
 });
