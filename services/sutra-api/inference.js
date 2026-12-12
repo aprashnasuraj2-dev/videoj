@@ -14,6 +14,7 @@ const HOSTED_PROFILES=Object.freeze({
  groq:Object.freeze({url:'https://api.groq.com/openai/v1/chat/completions',tokenField:'max_tokens'}),
  openrouter:Object.freeze({url:'https://openrouter.ai/api/v1/chat/completions',tokenField:'max_tokens'})
 });
+const WORKERS_AI_PROVIDER='cloudflare_workers_ai';
 export async function clientKeyForRequest(request,secretValue,day=new Date().toISOString().slice(0,10)){
  if(typeof secretValue!=='string'||secretValue.length<32)throw Error('CLIENT_KEY_CONFIG');
  const secret=await crypto.subtle.importKey('raw',new TextEncoder().encode(secretValue),{name:'HMAC',hash:'SHA-256'},false,['sign']);
@@ -25,6 +26,12 @@ export async function clientKeyForRequest(request,secretValue,day=new Date().toI
 // private authenticated HTTPS gateway; never forward to caller-supplied URLs.
 export function inferenceBackend(env={}){
  const mode=env.SUTRA_INFERENCE_BACKEND;
+ if(mode==='workers_ai'){
+  if(env.SUTRA_SELF_HOSTED_UPSTREAM_URL!==undefined||env.SUTRA_SELF_HOSTED_TOKEN!==undefined||env.SUTRA_HOSTED_PROVIDER!==undefined)return null;
+  const models=configuredModels(env);
+  if(models.length!==1||!models[0].startsWith('@cf/')||!env.AI||typeof env.AI.run!=='function')return null;
+  return Object.freeze({mode,provider:WORKERS_AI_PROVIDER,tokenField:'max_completion_tokens',bindingIdentity:'workers-ai-binding-v1',run:env.AI.run.bind(env.AI)});
+ }
  if(mode==='hosted'){
   if(env.SUTRA_SELF_HOSTED_UPSTREAM_URL!==undefined)return null;
   const provider=env.SUTRA_HOSTED_PROVIDER===undefined?'openai':env.SUTRA_HOSTED_PROVIDER;
@@ -105,7 +112,7 @@ function validPayload(body,models){
  if(!user||pending.size)throw Error();
  return {model:body.model,messages:body.messages,tools,stream:true};
 }
-const modelPattern=/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$/;
+const modelPattern=/^(?:[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}|@cf\/[A-Za-z0-9][A-Za-z0-9._/-]{0,94})$/;
 export function configuredModels(env={}){
  if(typeof env.SUTRA_MODELS!=='string')return [];
  const models=env.SUTRA_MODELS.split(',').map(s=>s.trim());
@@ -127,7 +134,7 @@ export async function inferenceContractId(env={},snapshot={backend:inferenceBack
  const {backend,models,maxOutput}=snapshot;
  if(!backend||typeof env.SUTRA_CLIENT_HASH_SECRET!=='string'||env.SUTRA_CLIENT_HASH_SECRET.length<32)throw Error('CONTRACT_CONFIG');
  const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(env.SUTRA_CLIENT_HASH_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
- const message=JSON.stringify(['sutra-inference-contract-v4',env.SUTRA_PUBLIC_FREE_ONLY??null,env.SUTRA_FREE_ADMISSION??null,backend.mode,backend.provider,backend.tokenField,backend.url,backend.credential,models,maxOutput,env.SUTRA_ALLOWED_ORIGIN,quotaLimits(env),sourceQuotaLimits(env),[env.SUTRA_CONTENT_MODE,env.SUTRA_CONTENT_VERSION,env.SUTRA_CATALOG_SHA256,env.SUTRA_TRANSCRIPT_SHA256]]);
+ const message=JSON.stringify(['sutra-inference-contract-v4',env.SUTRA_PUBLIC_FREE_ONLY??null,env.SUTRA_FREE_ADMISSION??null,backend.mode,backend.provider,backend.tokenField,backend.url??null,backend.credential??backend.bindingIdentity??null,models,maxOutput,env.SUTRA_ALLOWED_ORIGIN,quotaLimits(env),sourceQuotaLimits(env),[env.SUTRA_CONTENT_MODE,env.SUTRA_CONTENT_VERSION,env.SUTRA_CATALOG_SHA256,env.SUTRA_TRANSCRIPT_SHA256]]);
  const signature=await crypto.subtle.sign('HMAC',key,enc.encode(message));
  return Array.from(new Uint8Array(signature),b=>b.toString(16).padStart(2,'0')).join('');
 }
@@ -153,11 +160,12 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  if(request.signal.aborted)return error('CANCELLED',499);
  let body;try{body=validPayload(await readJson(request),models);}catch{return error(request.signal.aborted?'CANCELLED':'PAYLOAD',request.signal.aborted?499:400);}
  if(request.signal.aborted)return error('CANCELLED',499);
- const upstreamBody=JSON.stringify({...body,
+ const upstreamPayload={...body,
   [backend.tokenField]:maxOutput,
   stream_options:{include_usage:true},
-  ...(backend.mode==='hosted'&&body.tools.length?{tool_choice:'auto'}:{})
- });
+  ...((backend.mode==='hosted'||backend.mode==='workers_ai')&&body.tools.length?{tool_choice:'auto'}:{})
+ };
+ const upstreamBody=JSON.stringify(upstreamPayload);
  const inputBytes=new TextEncoder().encode(upstreamBody).byteLength;
  if(inputBytes<1||inputBytes>MAX_INPUT_BYTES)return error('PAYLOAD',400);
  if(freeExpired())return error('FREE_ADMISSION_EXPIRED',503);
@@ -190,6 +198,15 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   const incoming=Promise.resolve().then(()=>{
    controller.signal.throwIfAborted();
    if(freeExpired())throw Error('FREE_ADMISSION_EXPIRED');
+   if(backend.mode==='workers_ai'){
+    const {model,...input}=upstreamPayload;
+    return Promise.resolve(backend.run(model,input)).then(value=>{
+     controller.signal.throwIfAborted();
+     if(value instanceof Response)return value;
+     if(!value||typeof value.getReader!=='function')throw Error('WORKERS_AI_STREAM');
+     return new Response(value,{status:200,headers:{'Content-Type':'text/event-stream'}});
+    });
+   }
    // Cloudflare Workers supports manual, not redirect:'error'. Never follow
    // a redirect carrying a server credential; require exact full SSE 200.
    return fetchImpl(backend.url,{method:'POST',redirect:'manual',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:`Bearer ${backend.credential}`},body:upstreamBody,signal:controller.signal});
@@ -205,7 +222,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
     !/^text\/event-stream(?:\s*;|$)/i.test(upstream.headers.get('content-type')??'')){
   // New free-only caller gets a narrow structured category, never the upstream
   // body or headers other than a validated Retry-After interval. No retry here.
-  const sameDestination=upstream&&!upstream.redirected&&(!upstream.url||upstream.url===backend.url);
+  const sameDestination=backend.mode==='workers_ai'?!!upstream:upstream&&!upstream.redirected&&(!upstream.url||upstream.url===backend.url);
   const category=sameDestination&&Number.isInteger(upstream.status)&&upstream.status!==200?classifyProviderStatus(upstream.status):null;
   const retry=sameDestination&&category==='QUOTA'?retryAfterMillis(upstream.headers.get('Retry-After'),Date.now()):null;
   dispose(upstream?.body);controller.abort();cleanup();await releaseQuota();
