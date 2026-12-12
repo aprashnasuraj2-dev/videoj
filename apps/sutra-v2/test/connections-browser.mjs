@@ -114,7 +114,7 @@ try{
   await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Completed · external agent participated'));
   assert.equal(approvals,5);assert.equal(modelCalls,4);assert.deepEqual(peerContacts,['/agents/agent-manifest.json','/agents/agent-manifest.json','/agents/specialist.network.json','/agents/agent-manifest.json','/agents/specialist.network.json']);
   assert.match(await page.locator('#grounded-result').textContent(),/Observed public workspace action/);assert.match(await page.locator('#grounded-result').textContent(),/specialist @ https:\/\/study-peer.example/);
-  assert.match(await page.locator('#answer').textContent(),/spaced retrieval/);assert.equal(await page.locator('#agent-count').textContent(),'2');
+  assert.match(await page.locator('#answer').textContent(),/spaced retrieval/);assert.equal(await page.locator('#agent-count').textContent(),'2');assert.match(await page.locator('#stream-progress').textContent(),/Received 4 SSE data events/);
   // A second general task uses an actual external MCP protocol sequence, not a local stand-in.
   mcpRun=true;await page.locator('#peer-use').uncheck();await page.locator('#workspace-tool').uncheck();
   await page.locator('#mcp-panel summary').click();await page.locator('#mcp-url').fill('https://public-records.example/mcp');await page.locator('#mcp-use').check();

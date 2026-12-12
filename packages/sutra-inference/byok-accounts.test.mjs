@@ -31,7 +31,7 @@ test('native SSE tool fragments and reported usage are admitted only after compl
   return new Response(body+(truncated?'':'data: [DONE]\n\n'),{headers:{'Content-Type':'text/event-stream'}});
  }});
  const x=a.add({provider:'otari',apiKey:key,model:'paid-model',approved:true,stream:true});
- const m=a.createAdapter(x.id);const r=await m.chat({messages:[{role:'user',content:'test'}]});assert.equal(r.toolCalls[0].function.arguments,'{"request":"study"}');assert.equal(r.reportedModel,'paid-model');assert.equal(r.usage.totalTokens,9);truncated=true;await assert.rejects(m.chat({messages:[]}));m.revoke();
+ const m=a.createAdapter(x.id),observations=[];const r=await m.chat({messages:[{role:'user',content:'test'}],onProgress:p=>observations.push(p)});assert.deepEqual(observations,[{events:1,contentChars:0,toolFragments:1},{events:2,contentChars:0,toolFragments:2},{events:3,contentChars:0,toolFragments:2}]);assert.equal(r.toolCalls[0].function.arguments,'{"request":"study"}');assert.equal(r.reportedModel,'paid-model');assert.equal(r.usage.totalTokens,9);truncated=true;await assert.rejects(m.chat({messages:[]}));m.revoke();
 });
 
 test('Claude native Messages maps assistant tool use and tool results without forwarding private keys elsewhere',async()=>{

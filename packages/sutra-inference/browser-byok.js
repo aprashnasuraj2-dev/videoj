@@ -1,6 +1,6 @@
 // Direct browser-owned OpenAI-compatible model adapter.
 // Credentials remain only in this closure and are never persisted, logged or sent to SUTRA.
-import {InferenceError,abortable,readSse,makeAccumulator} from './protocol.js';
+import {InferenceError,abortable,readSse,makeAccumulator,streamObserver} from './protocol.js';
 import {retryAfterMillis} from './provider-errors.js';
 import {parseUniqueJson} from '../sutra-consent/strict-json.js';
 
@@ -40,7 +40,7 @@ export function createBrowserByokAdapter({baseUrl,model,apiKey='',providerLabel=
  if(typeof providerLabel!=='string'||!/^[A-Za-z][A-Za-z0-9_.-]{0,39}$/.test(providerLabel))fail('CONFIG');
  if(!Number.isSafeInteger(maxCalls)||maxCalls<1||maxCalls>20||!Number.isSafeInteger(maxOutputTokens)||maxOutputTokens<16||maxOutputTokens>2048||!Number.isSafeInteger(maxInputBytes)||maxInputBytes<256||maxInputBytes>65536)fail('CONFIG');
  let secret=apiKey,calls=0,revoked=false;const active=new Set(),limits=Object.freeze({maxCalls,maxOutputTokens,maxInputBytes});
- return Object.freeze({mode:'provider',approvedModel:model,endpoint,providerLabel,limits,budget:()=>Object.freeze({attemptedCalls:calls,reservedOutputTokens:calls*maxOutputTokens,remainingCalls:maxCalls-calls,usage:'unverified'}),revoke(){revoked=true;secret='';for(const c of active)c.abort();},async chat({messages,tools=[],signal}={}){
+ return Object.freeze({mode:'provider',approvedModel:model,endpoint,providerLabel,limits,budget:()=>Object.freeze({attemptedCalls:calls,reservedOutputTokens:calls*maxOutputTokens,remainingCalls:maxCalls-calls,usage:'unverified'}),revoke(){revoked=true;secret='';for(const c of active)c.abort();},async chat({messages,tools=[],signal,onProgress}={}){
   if(signal?.aborted||revoked)fail('CANCELLED');
   if(calls>=maxCalls)fail('CALL_LIMIT');
   const body={model,messages,stream,max_tokens:maxOutputTokens,...(tools.length?{tools,tool_choice:'auto'}:{})},payload=JSON.stringify(body);
@@ -52,7 +52,7 @@ export function createBrowserByokAdapter({baseUrl,model,apiKey='',providerLabel=
    let response;try{const pending=Promise.resolve().then(()=>{if(controller.signal.aborted)fail('CANCELLED');return fetchImpl(endpoint,{method:'POST',mode:'cors',credentials:'omit',redirect:'error',cache:'no-store',referrer:'',referrerPolicy:'no-referrer',headers,body:payload,signal:controller.signal});});pending.then(r=>{if(controller.signal.aborted)try{void Promise.resolve(r?.body?.cancel()).catch(()=>{});}catch{}},()=>{});response=await abortable(pending,controller.signal);}catch{fail(controller.signal.aborted?'CANCELLED':'TRANSPORT');}
    if(controller.signal.aborted)fail('CANCELLED');if(response.redirected||response.url&&response.url!==endpoint)fail('TRANSPORT');if(response.status===401)fail('AUTHENTICATION');if(response.status===403)fail('FORBIDDEN');if(response.status===404)fail('MODEL_OR_ENDPOINT_NOT_FOUND');if(response.status===429){const error=new InferenceError('QUOTA');error.retryAfterMs=retryAfterMillis(response.headers.get('Retry-After'),Date.now());throw error;}if(response.status>=500)fail('UNAVAILABLE');if(response.status===402)fail('PAYMENT_REQUIRED');if(response.status!==200||!response.ok||response.headers.has('content-range'))fail('REQUEST_REJECTED');if(stream){
     if(!/^text\/event-stream(?:\s*;|$)/i.test(response.headers.get('content-type')??''))fail('STREAM_TYPE');
-    const accumulator=makeAccumulator();let reportedModel=null;
+    const accumulator=makeAccumulator(),observe=streamObserver(onProgress);let reportedModel=null;
     for await(const event of readSse(response,{signal:controller.signal})){
      if(event.done){
       const result=accumulator.finish();if(controller.signal.aborted||revoked)fail('CANCELLED');
@@ -60,7 +60,7 @@ export function createBrowserByokAdapter({baseUrl,model,apiKey='',providerLabel=
       return Object.freeze({...result,...(reportedModel?{reportedModel}:{}),usage:u?Object.freeze({promptTokens:u.prompt_tokens,completionTokens:u.completion_tokens,totalTokens:u.total_tokens}):null});
      }
      const m=event.data.model;if(typeof m==='string'&&MODEL.test(m)){if(reportedModel&&reportedModel!==m)fail('STREAM_MODEL_CHANGED');reportedModel=m;}
-     accumulator.accept(event.data);
+     observe(accumulator.accept(event.data));
     }
     fail('INCOMPLETE_STREAM');
    }

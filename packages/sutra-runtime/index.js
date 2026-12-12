@@ -240,7 +240,7 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
    fatal=new RuntimeError('INCOMPLETE','An agent stopped without a complete textual result.');
   }
   if(fatal&&!controller.signal.aborted){failure??=fatal;controller.abort(failure);}
-  const safe={phase:event.phase,kind:event.kind};for(const key of ['id','parent','status','agent','tool','network','origin'])if(typeof event[key]==='string')safe[key]=event[key].slice(0,100);Object.freeze(safe);if(events.length<512)events.push(safe);try{onEvent?.(safe);}catch{ /* Viewer callbacks never own execution policy. */ }};
+  const safe={phase:event.phase,kind:event.kind};for(const key of ['id','parent','status','agent','tool','network','origin'])if(typeof event[key]==='string')safe[key]=event[key].slice(0,100);if(event.kind==='model_call'&&event.phase==='update'&&Number.isSafeInteger(event.streamEvents)){for(const key of ['streamEvents','contentChars','toolFragments'])safe[key]=event[key];}Object.freeze(safe);if(event.phase!=='update'&&events.length<512)events.push(safe);try{onEvent?.(safe);}catch{ /* Viewer callbacks never own execution policy. */ }};
  const observeTrace=e=>emit(e.detail);
  trace.addEventListener('event',observeTrace);
  const abortWaiters=()=>{for(const wake of waiters.splice(0))wake();};controller.signal.addEventListener('abort',abortWaiters);
@@ -281,7 +281,17 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
    startedModelCalls++;
    const invocation=trace.spans.get(args.parentSpan);
    const routeContext=Object.freeze({role:invocation?.kind==='agent'&&typeof invocation.agent==='string'?invocation.agent:'unknown',local:invocation?.kind==='agent'&&invocation.origin==='sutra-local'&&args.origin==='sutra-local'});
-   const candidate=await Promise.race([Reflect.apply(adapterChat,model,[{...args,tools:offeredTools,messages:offeredMessages,model:approvedModel,signal:controller.signal,onContentDelta:undefined,routeContext}]),stopped]);check();
+   // A host adapter may report accepted stream counters, never unvalidated text.
+   // Throttle viewer updates while preserving a final exact observation.
+   let progress=null,lastProgressAt=-Infinity,acceptProgress=true;
+   const onProgress=p=>{
+    if(!acceptProgress||closed||controller.signal.aborted||!p||!Number.isSafeInteger(p.events)||p.events<1||p.events>131072||!Number.isSafeInteger(p.contentChars)||p.contentChars<0||p.contentChars>16000||!Number.isSafeInteger(p.toolFragments)||p.toolFragments<0||p.toolFragments>262144||progress&&(p.events<=progress.streamEvents||p.contentChars<progress.contentChars||p.toolFragments<progress.toolFragments))return;
+    progress={streamEvents:p.events,contentChars:p.contentChars,toolFragments:p.toolFragments};
+    const now=performance.now();if(now-lastProgressAt>=80){lastProgressAt=now;trace.update(span,progress);}
+   };
+   let candidate;try{candidate=await Promise.race([Reflect.apply(adapterChat,model,[{...args,tools:offeredTools,messages:offeredMessages,model:approvedModel,signal:controller.signal,onContentDelta:undefined,routeContext,onProgress}]),stopped]);}
+   finally{acceptProgress=false;if(progress&&!closed&&!controller.signal.aborted)trace.update(span,progress);}
+   check();
    // Treat adapter results as untrusted data before the pinned runner sees
    // them. This catches accessors, shared expansion and sparse tool arrays.
    let response;try{response=snapshotJsonData(candidate,131072,'MODEL_RESPONSE');}catch{fail('MODEL_RESPONSE','Malformed or excessive model result.');}

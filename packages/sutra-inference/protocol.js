@@ -102,3 +102,19 @@ export async function abortable(promise,signal){
  const stopped=new Promise((_,reject)=>{cancel=()=>reject(new InferenceError('CANCELLED'));signal?.addEventListener('abort',cancel,{once:true});});
  try{return await Promise.race([promise,stopped]);}finally{signal?.removeEventListener('abort',cancel);}
 }
+
+// Transport observation only; no text, tool arguments, model reasoning or
+// premature result admission. Emit bounded cumulative counters from accepted
+// SSE data events. Viewer failures never affect inference.
+export function streamObserver(onProgress){
+ let events=0,contentChars=0,toolFragments=0;
+ return chunk=>{
+  if(typeof onProgress!=='function')return;
+  events++;
+  for(const choice of chunk.choices){
+   contentChars+=(choice.delta.content??'').length;
+   toolFragments+=(choice.delta.tool_calls??[]).length;
+  }
+  try{onProgress(Object.freeze({events,contentChars,toolFragments}));}catch{}
+ };
+}

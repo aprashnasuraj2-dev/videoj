@@ -2,10 +2,11 @@
 export const roles=Object.freeze({planner:'✳',analyst:'◇',critic:'◎',local:'⊞'});
 const kinds=new Set(['agent','model_call','tool']);
 export function createActivity(){const spans=new Map(),nodes=new Map();let agents=0,models=0,tools=0;
- return {accept(e){if(!e||!kinds.has(e.kind)||!['start','end'].includes(e.phase)||typeof e.id!=='string')return null;
+ return {accept(e){if(!e||!kinds.has(e.kind)||!['start','end','update'].includes(e.phase)||typeof e.id!=='string')return null;
+ if(e.phase==='update'){const s=spans.get(e.id);if(!s||s.kind!=='model_call'||s.state!=='running'||!Number.isSafeInteger(e.streamEvents)||e.streamEvents<1||e.streamEvents>131072||!Number.isSafeInteger(e.contentChars)||e.contentChars<0||e.contentChars>16000||!Number.isSafeInteger(e.toolFragments)||e.toolFragments<0||e.toolFragments>262144||s.progress&&(e.streamEvents<s.progress.events||e.contentChars<s.progress.contentChars||e.toolFragments<s.progress.toolFragments))return null;s.progress={events:e.streamEvents,contentChars:e.contentChars,toolFragments:e.toolFragments};return {kind:'model_call',phase:'update',state:'running'};}
  if(e.phase==='start'){if(spans.has(e.id))return null;spans.set(e.id,{kind:e.kind,agent:e.agent,parent:e.parent,state:'running'});if(e.kind==='agent'){agents++;if(typeof e.agent==='string')nodes.set(e.agent,'running');}else if(e.kind==='model_call')models++;else tools++;}
  else{const s=spans.get(e.id);if(!s||s.kind!==e.kind||s.state!=='running')return null;s.state=e.status==='ok'?'ok':e.status==='cancelled'?'cancelled':'error';if(s.kind==='agent'&&typeof s.agent==='string')nodes.set(s.agent,s.state);}
  const s=spans.get(e.id),parent=spans.get(s.parent);let who=s.agent??parent?.agent??(e.kind==='model_call'?'Model':'Runtime');const subject=e.kind==='agent'?'Agent':e.kind==='model_call'?'Model call':'Tool';return {who,kind:e.kind,phase:e.phase,state:s.state,label:subject+(e.phase==='start'?' started':' '+(s.state==='ok'?'completed':s.state)),parent:parent?.agent??null};},
- snapshot(){return {agents,models,tools,nodes:[...nodes.entries()]}},
+ snapshot(){const stream=[...spans.values()].reduce((total,s)=>{if(s.progress){total.events+=s.progress.events;total.contentChars+=s.progress.contentChars;total.toolFragments+=s.progress.toolFragments;}return total;},{events:0,contentChars:0,toolFragments:0});return {agents,models,tools,nodes:[...nodes.entries()],stream}},
  finish(state){for(const [id,s] of spans){if(s.state==='running'){s.state=state;if(s.kind==='agent'&&s.agent)nodes.set(s.agent,state);}}}
  };}
