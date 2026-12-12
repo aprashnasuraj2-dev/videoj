@@ -420,6 +420,28 @@
       ],
       "invalidates": [],
       "reason": "Standalone research authorization, acquisition, candidate citation and adaptive supervision require the dedicated adversarial regression suite; no live research metric is implied."
+    },
+    {
+      "id": "v3-workspace-sdk",
+      "prefixes": [],
+      "exact": [
+        "packages/sutra-workspace/README.md",
+        "packages/sutra-workspace/index.mjs",
+        "packages/sutra-workspace/studio.mjs",
+        "packages/sutra-workspace/task-brief.mjs",
+        "packages/sutra-workspace/living-outcome.mjs",
+        "packages/sutra-workspace/execution-record.mjs",
+        "packages/sutra-workspace/package.json"
+      ],
+      "requiredWorkflows": [
+        "SUTRA consumer rebuild qualification",
+        "Validate SUTRA Open Kit candidate",
+        "Validate SUTRA Cloudflare ingress"
+      ],
+      "invalidates": [
+        "publication_inventory"
+      ],
+      "reason": "Shared V3 portable workspace and execution metadata are used by the built UI and detached SDK; both must qualify with the deployable artifact. Unknown package files remain unmapped."
     }
   ]
 }
