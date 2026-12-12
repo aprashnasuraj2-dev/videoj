@@ -24,7 +24,15 @@ try{
   const authUrl=provider==='otari'?'https://otari.ai/api/v1/oauth/apps/authorize':'https://openrouter.ai/auth';
   const tokenUrl=provider==='otari'?'https://otari.ai/api/v1/oauth/apps/token':'https://openrouter.ai/api/v1/auth/keys';
   let challenge=null;
-  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',async d=>{approvals++;if(denyRead&&d.message().includes('Exact query:'))await d.dismiss();else await d.accept();});
+  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',async d=>{approvals++;await d.accept();});
+  await page.exposeFunction('fixtureContactDecision',text=>{approvals++;return !(denyRead&&text.includes('Exact query:'));});
+  await page.addInitScript(()=>{
+   const observer=new MutationObserver(records=>{for(const r of records){const d=r.target;if(d.id==='contact-approval'&&d.open&&r.attributeName==='open'){
+    const details=document.getElementById('approval-details').textContent;
+    window.fixtureContactDecision(details).then(allowed=>{if(d.open&&document.getElementById('approval-details').textContent===details)document.getElementById(allowed?'approval-allow':'approval-deny').click();});
+   }}});
+   observer.observe(document,{subtree:true,attributes:true,attributeFilter:['open']});
+  });
   await page.route('**/*',async route=>{
    const req=route.request(),u=new URL(req.url()),url=u.origin+u.pathname;
    if(u.origin===origin)return route.continue();

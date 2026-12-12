@@ -18,17 +18,13 @@ export function bindMcp(definition,url){
  front.instructions+=' The visitor selected an external public read-only MCP source. Use its read_public tool once with a concise public query relevant to the task; do not send private identifiers, credentials or confidential text. Report the result as unverified third-party material, distinguish it from model interpretation and do not invent retrieval.';
  return graph;
 }
-export function mountMcpSelector(){
+export function mountMcpSelector({decide}={}){
+ if(typeof decide!=='function')throw Error('APPROVAL_HANDLER_REQUIRED');
  const $=id=>document.getElementById(id);
  $('mcp-url').addEventListener('input',()=>{$('mcp-use').checked=false;});
  return Object.freeze({forRun(){
   if(!$('mcp-use').checked)return null;
   const url=$('mcp-url').value.trim();
-  return {url,decide:async contact=>{
-   const lines=contact.kind==='mcp_call'?
-    ['Allow one public read at this MCP endpoint?',contact.resource,'Tool: '+contact.preview['tool name'],'Exact query: '+contact.preview['query text'],'Only this query and protocol metadata are sent; no provider key or cookies.']:
-    ['Allow one MCP discovery sequence?',contact.resource,'Initialize, acknowledge, and list the fixed read-only tool. No question or provider credentials are sent.'];
-   return confirm(lines.join('\n'))?'allow':'deny';
-  }};
+  return {url,decide};
  }});
 }

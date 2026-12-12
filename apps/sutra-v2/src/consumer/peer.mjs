@@ -25,7 +25,7 @@ export async function inspectPeer({url,decide,signal,fetchImpl=fetch}){
  try{
   const loaded=await loadPeerNetwork({peerUrl:url,inspector,signal,fetchImpl,timeoutMs:60000});
   return Object.freeze({peerUrl:url,origin:loaded.origin,name:loaded.name,front:loaded.frontMan,description:loaded.definition.metadata.description,agents:Object.freeze(loaded.definition.tools.map(a=>Object.freeze({name:a.name,delegates:Object.freeze(a.tools.filter(t=>typeof t==='string'))}))),digests:loaded.artifactDigests});
- }finally{inspector.revoke?.();}
+ }finally{inspector.clearSession();}
 }
 export function linkPeer(definition,selection){
  if(!selection||typeof selection.peerUrl!=='string'||!selection.digests)throw Error('PEER_REQUIRED');
@@ -39,12 +39,10 @@ export function linkPeer(definition,selection){
 export function peerInvocation(selection,decide){
  return {inspector:createConsentInspector({decide}),peerPins:[{peerUrl:selection.peerUrl,manifest:selection.digests.manifest,definition:selection.digests.definition}]};
 }
-export function mountPeerSelector({onBusy=()=>false}={}){
+export function mountPeerSelector({onBusy=()=>false,decide}={}){
  const $=id=>document.getElementById(id);let selection=null,controller=null,directory=null,directoryController=null;
  const report=text=>$('peer-status').textContent=text;
- const decide=async contact=>{
-  if(!confirm('Allow one public metadata GET?\n'+contact.resource+'\nNetwork: '+(contact.network??'')+'\nPurpose: '+contact.purpose+'\nNo question, cookies or provider keys are sent to this website.'))return 'deny';return 'allow';
- };
+ if(typeof decide!=='function')throw Error('APPROVAL_HANDLER_REQUIRED');
  function clearDirectory(){directory=null;$('peer-directory-select').replaceChildren(new Option('List networks first',''));$('peer-directory-pick').disabled=true;$('peer-directory-result').textContent='';}
  $('peer-directory-url').addEventListener('input',()=>{directoryController?.abort();clearDirectory();});
  $('peer-directory-list').addEventListener('click',async()=>{

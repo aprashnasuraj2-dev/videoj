@@ -6,6 +6,7 @@ import {createActivity,roles} from './activity.mjs';
 import {mountConnections} from './connections.mjs';
 import {mountPeerSelector} from './peer.mjs';
 import {mountMcpSelector} from './mcp.mjs';
+import {mountApprovalDialog} from './approval.mjs';
 const $=id=>document.getElementById(id);let active=null,sequence=0;
 let decisionWorkspace=createDecisionWorkspace(),decisionEpoch=0,lastDecision=null,comparing=false,pendingReview=null;
 const setReviewEnabled=enabled=>{for(const b of document.querySelectorAll('[data-review-mode]'))b.disabled=!enabled;};
@@ -19,8 +20,9 @@ function syncMode(){active?.controller.abort();clearReview();clearGroundedResult
 $('modes').addEventListener('change',syncMode);syncMode();
 const connections=mountConnections({onBusy:()=>!!active,onConnected:()=>{document.querySelector('input[name=mode][value=byok]').checked=true;syncMode();}});
 void connections.finish();
-const peerSelector=mountPeerSelector({onBusy:()=>!!active});
-const mcpSelector=mountMcpSelector();
+const approvals=mountApprovalDialog();
+const peerSelector=mountPeerSelector({onBusy:()=>!!active,decide:approvals.decide});
+const mcpSelector=mountMcpSelector({decide:approvals.decide});
 function showNodes(names=[],states=[]){const map=new Map(states);$('nodes').replaceChildren(...names.map(name=>{const node=document.createElement('div');node.className='node';node.dataset.state=map.get(name)??'idle';const orb=document.createElement('span');orb.className='orb';orb.setAttribute('aria-hidden','true');orb.textContent=roles[name]??'✦';const label=document.createElement('b');label.textContent=name;const state=document.createElement('small');state.textContent=node.dataset.state==='idle'?'Not invoked':node.dataset.state==='ok'?'Completed':node.dataset.state;node.append(orb,label,state);return node;}));}
 function timeline(event){if($('events').children.length>=150)return;const li=document.createElement('li'),icon=document.createElement('span'),body=document.createElement('span');icon.setAttribute('aria-hidden','true');icon.textContent=event.phase==='start'?'↗':event.state==='ok'?'✓':'!';body.textContent=(event.parent&&event.kind==='agent'?event.parent+' → ':'')+event.who+' · '+event.label;li.append(icon,body);$('events').append(li);}
 async function calc(){
