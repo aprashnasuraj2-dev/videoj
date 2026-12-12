@@ -1,0 +1,43 @@
+{
+  "profile": "sutra-nvidia-free-evidence/v1",
+  "provider": "nvidia",
+  "endpoint": "https://integrate.api.nvidia.com/v1/chat/completions",
+  "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "evidenceDigest": "adb5ab97b3a5a47f2d8a5ca407497bf372b95ec2c47aaca3bf31933f79f7d95a",
+  "officialQualification": {
+    "catalog": "NVIDIA Build",
+    "classification": "Free Endpoint Available",
+    "purpose": "development/prototyping",
+    "exhaustion": "free-credit exhaustion refuses rather than automatic paid fallback"
+  },
+  "catalogObservation": {
+    "workflowRun": 49040342804,
+    "httpStatus": 200,
+    "modelCount": 33,
+    "candidateModels": [
+      "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "nvidia/nemotron-3.5-lightning-30b-a3b"
+    ],
+    "inferenceRequests": 0
+  },
+  "liveSmoke": {
+    "workflowRun": 49040655948,
+    "httpStatus": 200,
+    "elapsedMs": 343,
+    "sseEvents": 18,
+    "done": true,
+    "finishReason": "tool_calls",
+    "toolCalls": 1,
+    "toolName": "echo_fact",
+    "argumentsValid": true,
+    "promptTokens": 320,
+    "completionTokens": 60,
+    "totalTokens": 380,
+    "retries": 0
+  },
+  "limitations": [
+    "Free hosted endpoint is intended for development and prototyping rather than a production SLA.",
+    "Live smoke used synthetic content and one bounded tool call.",
+    "Public capacity may rate-limit or refuse when NVIDIA free credits are exhausted; SUTRA must not fall back to a paid provider."
+  ]
+}
