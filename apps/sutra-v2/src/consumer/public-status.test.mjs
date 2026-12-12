@@ -31,3 +31,13 @@ test('public status admits an exact operator-attested NVIDIA hosted free route',
  assert.equal(admitPublicStatus(r,now),true);
  assert.equal(!!admitPublicStatus({...r,provider:'openai',publicFree:{...p,provider:'openai'}},now),false);
 });
+
+
+test('browser accepts durable NVIDIA free-endpoint evidence but keeps hourly freshness for other providers',()=>{
+ const checkedAt=Date.UTC(2026,11,13),now=checkedAt+10*86400000,expiresAt=checkedAt+30*86400000,model='nvidia/nemotron-3.5-lightning-30b-a3b';
+ const nvidia={profile:'sutra-public-free/v1',provider:'nvidia',model,checkedAt,expiresAt,capabilities:['chat','tools','sse','usage'],qualification:'operator-attested',evidenceDigest:'f'.repeat(64)};
+ const route={inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted',provider:'nvidia',model,inferenceContractId:'f'.repeat(64),publicFree:nvidia};
+ assert.equal(admitPublicStatus(route,now),true);
+ const groq={...nvidia,provider:'groq',model:'fixture',expiresAt:checkedAt+30*86400000};
+ assert.equal(!!admitPublicStatus({...route,provider:'groq',model:'fixture',publicFree:groq},now),false);
+});
