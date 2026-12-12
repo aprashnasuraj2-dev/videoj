@@ -757,7 +757,7 @@ async function loadPeerNetworkData({peerUrl,inspector,fetchImpl=fetch,signal,all
  });if(expectedArtifactDigests&&definitionReceipt.sha256!==expectedArtifactDigests.definition)fail('ARTIFACT_CHANGED','Peer definition changed after inspection.');definition=definitionReceipt.value;}
  catch(error){if(/^CONTACT_(?:FAILED|RESPONSE|SIZE|JSON|FETCH|REDIRECT|TIMEOUT)$/.test(error?.code??''))fail('GRAPH_UNAVAILABLE','The declared peer graph was unavailable or not a valid public JSON response.');throw error;}
  const projected=projectPeerDefinition(definition);definition=projected.definition;
- compileNetwork(definition,{name:networkName,frontMan:entry.front_man,allowSourceTools,allowPeers:true});
+ compileNetwork(definition,{name:networkName,frontMan:entry.front_man,allowSourceTools,allowPeers:true,peerMcpOrigin:base.origin});
  return {definition,compatibility:projected.changes,name:networkName,frontMan:entry.front_man,artifacts:{manifest:manifestUrl.href,definition:graphUrl.href},origin:base.origin,artifactDigests:Object.freeze({manifest:manifestReceipt.sha256,definition:definitionReceipt.sha256}),artifactBytes:Object.freeze({manifest:manifestReceipt.bytes,definition:definitionReceipt.bytes}),...(publishedActions?{publishedActions}:{})};
 }
 
