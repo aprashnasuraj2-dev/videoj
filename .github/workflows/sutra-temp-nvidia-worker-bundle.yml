@@ -1,0 +1,28 @@
+name: SUTRA one-use NVIDIA private Worker bundle
+on:
+  push:
+    branches: [ops/sutra-nvidia-worker-bundle]
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: Produce exact Wrangler dry-run bundle
+        run: |
+          set -euo pipefail
+          export WRANGLER_SEND_METRICS=false
+          mkdir -p "$RUNNER_TEMP/sutra-private-worker"
+          npx --yes wrangler@4.166.0 deploy --dry-run --config services/sutra-api/wrangler.private.jsonc --outdir "$RUNNER_TEMP/sutra-private-worker"
+          find "$RUNNER_TEMP/sutra-private-worker" -maxdepth 2 -type f -printf '%P %s bytes\n' | sort
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sutra-nvidia-private-worker-bundle
+          path: ${{ runner.temp }}/sutra-private-worker/
+          if-no-files-found: error
+          retention-days: 1
