@@ -11,6 +11,7 @@ export function mountConnections({onConnected,onBusy=()=>false}={}){
  const render=(id=$('account-select').value)=>{
   const rows=accounts.list();options($('account-select'),rows.map(a=>[a.id,a.label+' · '+a.id]),'No account');if(rows.some(a=>a.id===id))$('account-select').value=id;
   const a=active();$('account-model').value=a?.model??'';
+  for(const role of ['analyst','critic']){const el=$(role+'-route'),prior=el.value;const choices=rows.flatMap(a=>a.approvedModels.map(m=>[JSON.stringify({id:a.id,model:m}),a.label+' / '+m]));options(el,choices,'Use default route');if(choices.some(([v])=>v===prior))el.value=prior;}
   options($('discovered-model'),(a?.catalog?.models??[]).map(m=>[m.id,m.id+' · '+(m.priceHint==='explicit-zero-components'?'zero-price metadata':'price unknown or nonzero')]),'Choose a model');
   $('model-pool').replaceChildren(...(a?.catalog?.models??[]).map(m=>new Option(m.id,m.id,false,a.approvedModels.includes(m.id))));$('approve-model-pool').disabled=!a?.catalog;$('quality-preference').value=String(a?.quality??.5);$('set-quality').disabled=!a?.model;$('probe-model').disabled=!a?.model;
   $('discover-models').disabled=!a||a.provider==='custom';$('disconnect-account').disabled=!a;$('select-account-model').disabled=!a;
@@ -30,7 +31,7 @@ export function mountConnections({onConnected,onBusy=()=>false}={}){
   const a=active();if(!a)return;report('Discovering account model metadata…');const r=await accounts.discover(a.id);render(a.id);report(r.catalog.models.length+' models listed'+(r.catalog.complete?'':' (partial catalog)')+'. Listing is not proof of inference access or free pricing.');
  }));
  $('select-account-model').addEventListener('click',()=>guard(async()=>{const a=active();if(!a)return;accounts.select(a.id,$('account-model').value.trim());render(a.id);report('Model selected; successful inference has not yet been verified.');}));
- $('approve-model-pool').addEventListener('click',()=>guard(async()=>{const a=active();if(!a)return;accounts.approvePool(a.id,[...$('model-pool').selectedOptions].map(x=>x.value));render(a.id);report('Approved model pool saved. Automatic routing chooses within this pool; model and provider are pinned for each run.');}));
+ $('approve-model-pool').addEventListener('click',()=>guard(async()=>{const a=active();if(!a)return;accounts.approvePool(a.id,[...$('model-pool').selectedOptions].map(x=>x.value));render(a.id);report('Approved model pool saved. Automatic routing chooses within this pool; explicit local role routes and optional initial fallback are selected before each run.');}));
  $('set-quality').addEventListener('click',()=>guard(async()=>{const a=active();if(!a)return;accounts.setQuality(a.id,a.model,Number($('quality-preference').value));render(a.id);report('User preference saved. No benchmark claim.');}));
  $('probe-model').addEventListener('click',()=>guard(async()=>{const a=active();if(!a)return;if(!confirm('Run one synthetic native-tool capability test on '+a.label+' / '+a.model+'? Your provider may charge for this request.'))return;report('Testing selected model…');const result=await accounts.probe(a.id,{approved:true,allowPaid:$('allow-paid').checked});render(a.id);report(result.probe==='tool-call-verified'?'Native tool call verified by this test.':'Model answered but did not pass the native-tool test.');}));
  $('disconnect-account').addEventListener('click',()=>{if(onBusy())return;const a=active();if(!a)return;accounts.disconnect(a.id);render('');report('Disconnected locally. Revoke the issued key at the provider if required.');});
@@ -44,10 +45,13 @@ export function mountConnections({onConnected,onBusy=()=>false}={}){
   const r=await finishAccountConnection({href:location.href,storage:sessionStorage,restore:path=>history.replaceState(null,'',path)});
   if(!r)return;const a=accounts.add({...r,approved:true,stream:true});onConnected?.();render(a.id);report('Provider connection authorized. Discover models to select an available model; no inference has run.');
  });
- return Object.freeze({finish,refresh:()=>render(),adapterForRun(){
+ return Object.freeze({finish,refresh:()=>render(),adapterForRun({onAttempt}={}){
   if(busy)throw Error('CONNECTION_BUSY');
   const a=active();if(!a)throw Error('KEY_REQUIRED');
-  const chosen=accounts.choose({strategy:$('route-strategy').value,id:a.id,allowPaid:$('allow-paid').checked});
-  return accounts.createAdapter(chosen.id,{maxCalls:8,model:chosen.model});
+  const roleRoutes={};for(const role of ['analyst','critic']){const value=$(role+'-route').value;if(value)roleRoutes[role]=JSON.parse(value);}
+  const adapter=accounts.createRunAdapter({strategy:$('route-strategy').value,id:a.id,allowPaid:$('allow-paid').checked,allowFallback:$('allow-fallback').checked,roleRoutes,maxCalls:8,onAttempt});
+  const p=adapter.routePlan;const additional=Object.entries(p.roles).map(([role,r])=>role+': '+r.provider+' / '+r.model);if(p.fallback)additional.push('Initial quota fallback: '+p.fallback.provider+' / '+p.fallback.model);
+  if(additional.length&&!confirm(['Use these approved routes for this task?','Default: '+p.primary.provider+' / '+p.primary.model,...additional,'Task context may reach each listed provider. Charges may apply; at most eight attempted model requests.'].join('\n'))){adapter.revoke();throw Error('ROUTE_APPROVAL_DENIED');}
+  return adapter;
  }});
 }

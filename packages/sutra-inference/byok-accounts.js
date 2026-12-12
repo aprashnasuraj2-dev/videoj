@@ -67,11 +67,64 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
    const inner=a.provider==='anthropic'?createAnthropicByokAdapter(options):createBrowserByokAdapter(options);
    let revoked=false;
    return Object.freeze({...inner,revoke(){if(revoked)return;revoked=true;controller.abort();inner.revoke();a.active.delete(controller);},async chat(args){
-    if(revoked||controller.signal.aborted)fail('CANCELLED');const start=clock();s.attempts++;
+    if(revoked||controller.signal.aborted)fail('CANCELLED');if(a.disabled||a.cooldownUntil>clock()||s.health==='disabled'||s.cooldownUntil>clock()||!a.pool.has(model))fail('NO_ELIGIBLE_MODEL');const start=clock();s.attempts++;
     const signal=args.signal?AbortSignal.any([args.signal,controller.signal]):controller.signal;
     try{const r=await inner.chat({...args,signal});if(signal.aborted)fail('CANCELLED');if(JSON.stringify(r).includes(a.key))fail('RESPONSE');s.successes++;s.health='ready';s.latencyMs=clock()-start;if(r.usage)s.usage=Object.freeze({...r.usage});if(r.reportedModel)s.reportedModel=r.reportedModel;if(r.toolCalls?.length)s.toolsVerified=true;return r;}
     catch(e){if(!signal.aborted){s.health=['AUTHENTICATION','PAYMENT_REQUIRED','FORBIDDEN','MODEL_OR_ENDPOINT_NOT_FOUND'].includes(e.code)?'disabled':'degraded';if(e.code==='QUOTA'){s.cooldownUntil=clock()+Math.max(60000,Number.isSafeInteger(e.retryAfterMs)?e.retryAfterMs:0);a.cooldownUntil=s.cooldownUntil;}if(['AUTHENTICATION','PAYMENT_REQUIRED','FORBIDDEN'].includes(e.code)){a.disabled=true;for(const v of a.observed.values())v.health='disabled';}}throw e;}
    }});
+  },
+  // One run-scoped pool with explicit host routes, no graph-controlled model selection.
+  // Never retry a partially received result, a transport ambiguity, or a later
+  // conversation turn. Initial explicit quota rejection may switch once to a
+  // separately approved, distinct known provider if the visitor opted in.
+  createRunAdapter({strategy='manual',id,allowPaid=true,roleRoutes={},allowFallback=false,maxCalls=8,onAttempt=()=>{}}={}){
+   if(!Number.isSafeInteger(maxCalls)||maxCalls<1||maxCalls>8||typeof allowFallback!=='boolean'||typeof allowPaid!=='boolean'||typeof onAttempt!=='function'||!roleRoutes||typeof roleRoutes!=='object'||Array.isArray(roleRoutes)||Object.keys(roleRoutes).some(k=>!['analyst','critic'].includes(k)))fail('ROUTING_POLICY');
+   const rows=[...entries.values()].flatMap(a=>[...a.pool].map(model=>eligible(a,model)));
+   const ranked=rankByok(rows,{strategy,allowPaid,now:clock()});
+   const primary=registry.choose({strategy,id,allowPaid});
+   const route=(a,model)=>Object.freeze({id:a.id,provider:a.provider,model});
+   const first=route(primary,primary.model);
+   const overrides=new Map();
+   for(const [role,r] of Object.entries(roleRoutes)){
+    if(!r||typeof r.id!=='string'||!modelOk(r.model)||!ranked.some(c=>c.id===r.id&&c.model===r.model))fail('ROLE_ROUTE_UNAVAILABLE');
+    overrides.set(role,route(get(r.id),r.model));
+   }
+   const family=p=>p==='otari_eu'?'otari':p;
+   const alt=allowFallback&&strategy!=='manual'&&first.provider!=='custom'?ranked.find(r=>{const a=get(r.id);return a.provider!=='custom'&&family(a.provider)!==family(first.provider);}):null;
+   const fallback=alt?route(get(alt.id),alt.model):null;
+   let selected=first,attempts=0,successes=0,active=0,revoked=false,switched=false;
+   const adapters=new Map(),controller=new AbortController();
+   const planned=Object.freeze({primary:first,roles:Object.freeze(Object.fromEntries(overrides)),fallback});
+   const pool=overrides.size>0||!!fallback;
+   const key=r=>JSON.stringify([r.id,r.model]);
+   const allowed=r=>rankByok([eligible(get(r.id),r.model)],{strategy,allowPaid,now:clock()}).length===1;
+   const announce=(phase,r,role,extra={})=>{try{onAttempt(Object.freeze({phase,provider:r.provider,requestedModel:r.model,role,attempts,...extra}));}catch{}};
+   const revoke=()=>{if(revoked)return;revoked=true;controller.abort();for(const a of adapters.values())a.revoke();adapters.clear();};
+   async function dispatch(r,args,role,signal){
+    if(revoked||signal.aborted)fail('CANCELLED');
+    if(attempts>=maxCalls)fail('CALL_LIMIT');
+    if(!allowed(r))fail('NO_ELIGIBLE_MODEL');
+    let adapter=adapters.get(key(r));if(!adapter){adapter=registry.createAdapter(r.id,{model:r.model,maxCalls});adapters.set(key(r),adapter);}
+    attempts++;announce('start',r,role);
+    try{const result=await adapter.chat({...args,signal});if(signal.aborted||revoked)fail('CANCELLED');successes++;
+     announce('end',r,role,{status:'ok',reportedModel:result.reportedModel??null,usage:result.usage??null});return result;
+    }catch(e){announce('end',r,role,{status:'error',code:typeof e?.code==='string'&&/^[A-Z_]{1,64}$/.test(e.code)?e.code:'RUN_FAILED'});throw e;}
+   }
+   return Object.freeze({mode:'provider',approvedModel:pool?'sutra/byok-pool':first.model,providerLabel:pool?'byok_pool':first.provider,...(pool?{routingMode:'host-pool'}:{}),routePlan:planned,budget:()=>Object.freeze({attempts,successes,remainingCalls:maxCalls-attempts}),revoke,
+    async chat(args){
+     if(revoked||args.signal?.aborted)fail('CANCELLED');
+     const signal=args.signal?AbortSignal.any([controller.signal,args.signal]):controller.signal;
+     // Only the runtime's trusted invocation context can select local role pins.
+     const role=args.routeContext?.local===true&&['planner','analyst','critic'].includes(args.routeContext.role)?args.routeContext.role:'external';
+     const override=overrides.get(role),target=override??selected;
+     const firstCall=attempts===0&&active===0;active++;
+     try{try{return await dispatch(target,args,role,signal);}catch(e){
+      if(!fallback||override||!firstCall||switched||successes!==0||attempts!==1||active!==1||e?.code!=='QUOTA'||signal.aborted||revoked)throw e;
+      switched=true;selected=fallback;announce('switch',fallback,role,{reason:'QUOTA'});
+      return await dispatch(fallback,args,role,signal);
+     }}finally{active--;}
+    }
+   });
   },
   async probe(id,{allowPaid=true,approved=false,signal}={}){
    if(approved!==true)fail('PROBE_APPROVAL_REQUIRED');const selected=registry.choose({strategy:'manual',id,allowPaid});const a=get(id),s=stats(a,selected.model),adapter=registry.createAdapter(id,{model:selected.model,maxCalls:1,maxOutputTokens:128});

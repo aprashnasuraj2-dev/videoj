@@ -212,10 +212,11 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
  if(typeof adapterChat!=='function'||!['scripted-test','provider'].includes(adapterMode))fail('MODEL_UNAVAILABLE','No configured model adapter; live inference is not connected.');
  // The caller, not an untrusted graph (including a fetched peer), owns
  // provider/model selection. Model hints may exist in published data but never
- // control the actual adapter dispatch. A live adapter must declare one fixed,
- // host-approved model; the server separately enforces its own allowlist.
+ // control actual adapter dispatch. A live adapter declares one fixed host model
+ // or the explicit host-owned BYOK pool identifier. Peer model hints never
+ // select a route; only the host adapter may apply caller-approved role pins.
  const approvedModel=adapterMode==='scripted-test'?'mock-1':model.approvedModel;
- if(typeof approvedModel!=='string'||! /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$/.test(approvedModel)||approvedModel==='mock-1'&&adapterMode==='provider')fail('MODEL_POLICY','Provider adapter must supply one fixed approved model identifier.');
+ if(typeof approvedModel!=='string'||! /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$/.test(approvedModel)||approvedModel==='mock-1'&&adapterMode==='provider'||model.routingMode!==undefined&&(adapterMode!=='provider'||model.routingMode!=='host-pool'||approvedModel!=='sutra/byok-pool')||approvedModel==='sutra/byok-pool'&&model.routingMode!=='host-pool')fail('MODEL_POLICY','Provider adapter must supply a fixed model or explicit host pool identifier.');
  if(signal?.aborted)fail('CANCELLED','Run cancelled before model execution.');
  const bounds=compiled.limits,controller=new AbortController();
  const aborted=()=>controller.abort(signal?.reason??new RuntimeError('CANCELLED','Run cancelled.'));
@@ -278,7 +279,9 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
     schemaByName.set(name,structuredClone(tool.function.parameters));
    }
    startedModelCalls++;
-   const candidate=await Promise.race([Reflect.apply(adapterChat,model,[{...args,tools:offeredTools,messages:offeredMessages,model:approvedModel,signal:controller.signal,onContentDelta:undefined}]),stopped]);check();
+   const invocation=trace.spans.get(args.parentSpan);
+   const routeContext=Object.freeze({role:invocation?.kind==='agent'&&typeof invocation.agent==='string'?invocation.agent:'unknown',local:invocation?.kind==='agent'&&invocation.origin==='sutra-local'&&args.origin==='sutra-local'});
+   const candidate=await Promise.race([Reflect.apply(adapterChat,model,[{...args,tools:offeredTools,messages:offeredMessages,model:approvedModel,signal:controller.signal,onContentDelta:undefined,routeContext}]),stopped]);check();
    // Treat adapter results as untrusted data before the pinned runner sees
    // them. This catches accessors, shared expansion and sparse tool arrays.
    let response;try{response=snapshotJsonData(candidate,131072,'MODEL_RESPONSE');}catch{fail('MODEL_RESPONSE','Malformed or excessive model result.');}

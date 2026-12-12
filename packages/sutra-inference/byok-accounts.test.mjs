@@ -81,3 +81,38 @@ test('provider Retry-After governs account-wide cooldown without retries',async(
  const m=a.createAdapter(x.id);await assert.rejects(m.chat({messages:[{role:'user',content:'test'}]}));m.revoke();assert.equal(calls,1);
  now+=120000;assert.throws(()=>a.createAdapter(x.id,{model:'two'}));now+=61000;const later=a.createAdapter(x.id,{model:'two'});later.revoke();
 });
+
+// The host pool is never passed through as a real provider model identifier.
+test('explicit local role routes, exact model dispatch and run-wide attempt ceiling',async()=>{
+ const calls=[],events=[];const a=createByokAccounts({fetchImpl:async(url,init)=>{const body=JSON.parse(init.body);calls.push({url,model:body.model,authorization:init.headers.Authorization});return Response.json({model:body.model,choices:[{finish_reason:'stop',message:{content:'fixture'}}],usage:{prompt_tokens:2,completion_tokens:1,total_tokens:3}});}});
+ const planner=a.add({provider:'openai',apiKey:'FIXTURE_PRIMARY_KEY',model:'primary',approved:true});
+ const analyst=a.add({provider:'groq',apiKey:'FIXTURE_ANALYST_KEY',model:'specialist',approved:true});
+ const r=a.createRunAdapter({id:planner.id,roleRoutes:{analyst:{id:analyst.id,model:'specialist'}},maxCalls:3,onAttempt:e=>events.push(e)});
+ assert.equal(r.approvedModel,'sutra/byok-pool');assert.equal(r.routingMode,'host-pool');
+ const input={messages:[{role:'user',content:'test'}]};
+ await r.chat({...input,model:'publisher-hint',routeContext:{local:true,role:'planner'}});
+ await r.chat({...input,routeContext:{local:true,role:'analyst'}});
+ await r.chat({...input,routeContext:{local:false,role:'analyst'}});
+ assert.deepEqual(calls.map(x=>x.model),['primary','specialist','primary']);
+ assert.deepEqual(calls.map(x=>x.authorization),['Bearer FIXTURE_PRIMARY_KEY','Bearer FIXTURE_ANALYST_KEY','Bearer FIXTURE_PRIMARY_KEY']);
+ await assert.rejects(r.chat(input));assert.equal(calls.length,3);assert.equal(r.budget().remainingCalls,0);assert.doesNotMatch(JSON.stringify(events),/FIXTURE_.*_KEY/);r.revoke();
+ assert.throws(()=>a.createRunAdapter({id:planner.id,allowPaid:false,roleRoutes:{analyst:{id:analyst.id,model:'specialist'}}}));
+});
+test('one explicitly approved initial quota fallback; no manual fallback or late retry',async()=>{
+ let calls=[];const a=createByokAccounts({fetchImpl:async(url,init)=>{const body=JSON.parse(init.body);calls.push(body.model);if(body.model==='preferred')return new Response('',{status:429,headers:{'Retry-After':'180'}});return Response.json({model:body.model,choices:[{finish_reason:'stop',message:{content:'fallback result'}}]});}});
+ const p=a.add({provider:'openai',apiKey:'FIXTURE_FIRST_KEY',model:'preferred',approved:true});
+ const q=a.add({provider:'groq',apiKey:'FIXTURE_SECOND_KEY',model:'alternate',approved:true});a.setQuality(p.id,'preferred',1);
+ const r=a.createRunAdapter({id:p.id,strategy:'quality',allowFallback:true,maxCalls:3});assert.equal(r.routePlan.fallback.model,'alternate');
+ const args={messages:[{role:'user',content:'study'}],routeContext:{local:true,role:'planner'}};
+ assert.equal((await r.chat(args)).content,'fallback result');assert.equal((await r.chat(args)).content,'fallback result');
+ assert.deepEqual(calls,['preferred','alternate','alternate']);await assert.rejects(r.chat(args));assert.equal(calls.length,3);r.revoke();
+ const manual=a.createRunAdapter({id:q.id,strategy:'manual',allowFallback:true});assert.equal(manual.routePlan.fallback,null);manual.revoke();
+});
+test('no route retry on transport ambiguity or quota rejection after a completed turn',async()=>{
+ for(const late of [false,true]){
+  let calls=0;const a=createByokAccounts({fetchImpl:async()=>{calls++;if(late&&calls===1)return Response.json({choices:[{finish_reason:'stop',message:{content:'first'}}]});if(late)return new Response('',{status:429});throw Error('network ambiguous');}});
+  const p=a.add({provider:'openai',apiKey:'FIXTURE_A_KEY',model:'primary',approved:true});a.add({provider:'groq',apiKey:'FIXTURE_B_KEY',model:'alternate',approved:true});a.setQuality(p.id,'primary',1);
+  const r=a.createRunAdapter({id:p.id,strategy:'quality',allowFallback:true});const args={messages:[{role:'user',content:'test'}]};if(late)await r.chat(args);
+  await assert.rejects(r.chat(args));assert.equal(calls,late?2:1);r.revoke();
+ }
+});
