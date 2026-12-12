@@ -1,0 +1,142 @@
+name: SUTRA V3 - One-click provider catalog
+on:
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: 'Leave all selected for all five providers, with Otari region selected from an issued key.'
+        type: choice
+        options: [all, openrouter, groq, nvidia, gemini, otari_auto, otari, otari_eu]
+        default: all
+        required: true
+permissions:
+  contents: read
+# Immutable, regression-qualified V3 candidate. Update this pin only after review.
+env:
+  SUTRA_CANDIDATE_REVISION: 'bb66f1291e850b70771d3ec9be601677ed6f29fc'
+concurrency:
+  group: sutra-owner-metadata-catalog
+  cancel-in-progress: false
+jobs:
+  select:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      providers: ${{ steps.select.outputs.providers }}
+    steps:
+      - name: Select explicitly requested metadata catalogs
+        id: select
+        env:
+          PROVIDER: ${{ inputs.provider }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::Use the default main branch for this one-click catalog."
+            exit 1
+          fi
+          case "$PROVIDER" in
+            all) echo 'providers=["openrouter","groq","nvidia","gemini","otari_auto"]' >> "$GITHUB_OUTPUT";;
+            openrouter|groq|nvidia|gemini|otari_auto|otari|otari_eu) printf 'providers=["%s"]\n' "$PROVIDER" >> "$GITHUB_OUTPUT";;
+            *) echo "::error::Unknown provider."; exit 1;;
+          esac
+  metadata:
+    needs: select
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: sutra-live-research
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        provider: ${{ fromJSON(needs.select.outputs.providers) }}
+    steps:
+      - name: Checkout pinned V3 candidate (not production source)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SUTRA_CANDIDATE_REVISION }}
+          persist-credentials: false
+      - name: Verify immutable checkout before credential access
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$SUTRA_CANDIDATE_REVISION"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Retrieve selected provider metadata only
+        env:
+          SELECTED_PROVIDER: ${{ matrix.provider }}
+          AUTHORIZATION_REF: owner-catalog-${{ github.run_id }}
+          OTARI_ISSUED_GLOBAL: ${{ (matrix.provider == 'otari_auto' || matrix.provider == 'otari') && (secrets.SUTRA_HOSTED_OTARI || secrets.OTARI_API_KEY) || '' }}
+          OTARI_ISSUED_EU: ${{ (matrix.provider == 'otari_auto' || matrix.provider == 'otari_eu') && (secrets.SUTRA_HOSTED_OTARI_EU || secrets.OTARI_EU_API_KEY) || '' }}
+          OTARI_ISSUED_GENERIC: ${{ matrix.provider == 'otari_auto' && secrets.OTARI || '' }}
+          SUTRA_BROWSER_QUALIFICATION_KEY: ${{ (matrix.provider == 'nvidia' && (secrets.SUTRA_HOSTED_NVIDIA || secrets.NVIDIA_API_KEY || secrets.NVIDIA_KEY || secrets.NVIDIA)) || (matrix.provider == 'groq' && (secrets.SUTRA_HOSTED_GROQ || secrets.GROQ_API_KEY || secrets.GROQ_KEY || secrets.GROQ_API || secrets.GROQ)) || (matrix.provider == 'openrouter' && (secrets.SUTRA_HOSTED_OPENROUTER || secrets.OPENROUTER_API_KEY || secrets.OPENROUTER_KEY || secrets.OPENROUTER_API || secrets.OPEN_ROUTER_API_KEY || secrets.OPEN_ROUTER || secrets.OPENROUTER)) || (matrix.provider == 'gemini' && (secrets.SUTRA_HOSTED_GEMINI || secrets.GEMINI_API_KEY || secrets.GOOGLE_API_KEY || secrets.GEMINI_KEY || secrets.GEMINI_API || secrets.GEMINI)) || '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/sutra-catalog"
+          printf '%s\n' "$SUTRA_CANDIDATE_REVISION" > "$RUNNER_TEMP/sutra-catalog/source-revision.txt"
+          node --input-type=module > "$RUNNER_TEMP/sutra-catalog/catalog.json" <<'JS'
+          import {observeOwnerCatalog} from './apps/sutra-v2/qualify-provider-catalog.mjs';
+          import {admitQualificationCredential} from './apps/sutra-v2/consumer-provider-plan.mjs';
+          const selected=process.env.SELECTED_PROVIDER,authorizationRef=process.env.AUTHORIZATION_REF;
+          let provider=selected,key=process.env.SUTRA_BROWSER_QUALIFICATION_KEY,diagnostic=null;
+          const globalKey=process.env.OTARI_ISSUED_GLOBAL,euKey=process.env.OTARI_ISSUED_EU,generic=process.env.OTARI_ISSUED_GENERIC;
+          for(const name of ['SUTRA_BROWSER_QUALIFICATION_KEY','OTARI_ISSUED_GLOBAL','OTARI_ISSUED_EU','OTARI_ISSUED_GENERIC'])delete process.env[name];
+          const refuse=code=>{throw Object.assign(Error(code),{code});};
+          try{
+            if(selected==='otari_auto'){
+              // No fallback contact or credential cycling. Pick one explicit issued key.
+              if(globalKey){provider='otari';key=globalKey;}
+              else if(euKey){provider='otari_eu';key=euKey;}
+              else if(generic){key=generic;provider=key.startsWith('otk_v1_eu_')?'otari_eu':'otari';}
+              else refuse('OTARI_ISSUED_KEY_NOT_CONFIGURED');
+            }else if(selected==='otari'){key=globalKey;}
+            else if(selected==='otari_eu'){key=euKey;}
+            admitQualificationCredential({provider,key,model:'catalog-only',authorizationRef});
+            if(provider==='openrouter'){
+              // Official current-key endpoint; no response body, account data or key in report.
+              try{
+                const response=await fetch('https://openrouter.ai/api/v1/key',{method:'GET',headers:{Authorization:'Bearer '+key,Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(8000)});
+                diagnostic=response.status===200?'current-key-accepted':response.status===401||response.status===403?'current-key-rejected':'current-key-unavailable';
+                await response.body?.cancel().catch(()=>{});
+              }catch{diagnostic='current-key-unavailable';}
+              if(diagnostic==='current-key-rejected')refuse('AUTHENTICATION');
+            }
+            const report=await observeOwnerCatalog({provider,key,authorizationRef,approved:true});
+            console.log(JSON.stringify({...report,selectedProvider:selected,keyDiagnostic:diagnostic,inferenceRequests:0},null,2));
+          }catch(e){
+            const code=typeof e?.code==='string'&&/^[A-Z_]{1,80}$/.test(e.code)?e.code:'CATALOG_REFUSED';
+            console.log(JSON.stringify({profile:'sutra-owner-provider-catalog/v1',selectedProvider:selected,provider,status:'refused',code,keyDiagnostic:diagnostic,inferenceRequests:0}));
+            process.exitCode=1;
+          }
+          JS
+      - name: Summarize sanitized outcome
+        if: always()
+        env:
+          SELECTED_PROVIDER: ${{ matrix.provider }}
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync,appendFileSync} from 'node:fs';
+          let report;
+          try {report=JSON.parse(readFileSync(process.env.RUNNER_TEMP+'/sutra-catalog/catalog.json','utf8'));}
+          catch {report={status:'no-report'};}
+          const success=report.status==='metadata-observed'&&Array.isArray(report.models);
+          const code=typeof report.code==='string'&&/^[A-Z_]{1,80}$/.test(report.code)?report.code:'NO_REPORT';
+          const count=success?report.models.length:0;
+          const free=success?report.models.filter(m=>m.exactFreeSuffix===true).length:0;
+          const candidates=success?report.models.filter(m=>m.candidateForProbe===true).length:0;
+          const diagnostic=['current-key-accepted','current-key-rejected','current-key-unavailable'].includes(report.keyDiagnostic)?report.keyDiagnostic:'not-applicable';
+          const actual=['openrouter','groq','nvidia','gemini','otari','otari_eu'].includes(report.provider)?report.provider:process.env.SELECTED_PROVIDER;
+          const lines=['## '+actual,success?'Metadata retrieved':'Metadata not retrieved: '+code,'Key diagnostic: '+diagnostic,'Candidate revision: '+process.env.SUTRA_CANDIDATE_REVISION,'Models listed: '+count,'Potential probe candidates: '+candidates,'Exact OpenRouter free-suffix hints: '+free,'Inference requests: 0','Catalog hints do not verify free entitlement or model execution.'];
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY,lines.join('\n\n')+'\n');
+          console.log(JSON.stringify({provider:actual,keyDiagnostic:diagnostic,status:success?'metadata-observed':'refused',code:success?null:code,models:count,probeCandidates:candidates,freeSuffixHints:free,inferenceRequests:0}));
+          JS
+      - name: Retain catalog report and exact source revision
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-catalog-${{ matrix.provider }}
+          path: ${{ runner.temp }}/sutra-catalog/
+          if-no-files-found: warn
+          retention-days: 90
