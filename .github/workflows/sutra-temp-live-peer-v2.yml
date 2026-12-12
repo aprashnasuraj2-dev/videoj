@@ -1,0 +1,41 @@
+name: SUTRA one-use live peer qualification v2
+on:
+  push:
+    branches: [ops/sutra-live-peer-qualify-v2]
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: Inspect five independent live publications
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {inspectPeer} from './apps/sutra-v2/src/consumer/peer.mjs';
+          const peers={
+            Plainly:'https://sainath998.github.io/plainly-agent/plainly_document_helper',
+            BacaJelas:'https://bacajelas-agentic.web.app/bacajelas',
+            VoiceLoom:'https://linhnguyen-gt.github.io/voiceloom/voiceloom',
+            BriefDesk:'https://agenticsystemcore.com/desk/brief_desk',
+            DeadlineDesk:'https://deadline-desk-agent.pages.dev/deadline_desk'
+          };
+          const report={profile:'sutra-live-peer-qualification/v2',revision:process.env.GITHUB_SHA,inferenceRequests:0,peers:[]};
+          for(const [label,url] of Object.entries(peers)){
+            const started=Date.now();
+            try{
+              const p=await inspectPeer({url,decide:()=> 'allow',signal:AbortSignal.timeout(30000)});
+              report.peers.push({label,status:'compatible',elapsedMs:Date.now()-started,origin:p.origin,name:p.name,front:p.front,agents:p.agents.map(a=>a.name),compatibility:p.compatibility,digests:p.digests});
+            }catch(e){
+              report.peers.push({label,status:'refused',elapsedMs:Date.now()-started,code:typeof e?.code==='string'?e.code:typeof e?.message==='string'&&/^[A-Z_]{1,80}$/.test(e.message)?e.message:'PEER_UNAVAILABLE'});
+            }
+          }
+          report.compatible=report.peers.filter(x=>x.status==='compatible').length;
+          console.log(JSON.stringify(report,null,2));
+          if(report.compatible<3)process.exitCode=1;
+          JS
