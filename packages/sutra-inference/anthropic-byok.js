@@ -60,7 +60,7 @@ export function createAnthropicByokAdapter({apiKey,model,fetchImpl=fetch,maxCall
     pending.then(r=>{if(active.aborted)dispose(r);},()=>{});received=await abortable(pending,active);
     if(active.aborted)fail('CANCELLED');if(received.redirected||received.url&&received.url!==endpoint)fail('TRANSPORT');
     if(received.status!==200){const error=new InferenceError(classifyProviderStatus(received.status));if(error.code==='QUOTA')error.retryAfterMs=retryAfterMillis(received.headers.get('Retry-After'),Date.now());throw error;}
-    if(received.headers.has('content-range')||!/^text\\/event-stream(?:\\s*;|$)/i.test(received.headers.get('content-type')??''))fail('STREAM_TYPE');
+    if(received.headers.has('content-range')||(received.headers.get('content-type')??'').split(';',1)[0].trim().toLowerCase()!=='text/event-stream')fail('STREAM_TYPE');
     const parsed=await readAnthropicStream(received,{signal:active,onProgress});if(active.aborted)fail('CANCELLED');const response=admit(parsed);if(JSON.stringify(response).includes(key))fail('RESPONSE');return response;
    }catch(e){if(e instanceof InferenceError)throw e;fail(active.aborted?'CANCELLED':'TRANSPORT');}finally{dispose(received);}
   }
