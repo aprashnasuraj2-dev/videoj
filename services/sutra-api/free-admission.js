@@ -5,7 +5,8 @@ import {quotaLimits} from './quota.js';
 const keys=['profile','provider','model','credentialBinding','operatorApproved','entitlement','pricing','spendCap','capabilities','checkedAt','expiresAt','remainingCalls','maxConcurrent','evidenceDigest'];
 const hex=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 const int=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
-const allowed=new Set(['gemini','groq','openrouter']);
+const allowed=new Set(['gemini','groq','openrouter','nvidia']);
+const nvidiaFreeEndpoints=new Set(['nvidia/nemotron-3.5-super-vl-120b-a12b','nvidia/nemotron-3.5-lightning-30b-a3b']);
 const MAX_AGE=60*60*1000;
 const caps=['chat','tools','sse','usage'];
 // Credential binding prevents carrying an approval to a rotated key. The
@@ -22,9 +23,13 @@ export async function admitPublicFree(env,backend,models,now=Date.now()){
   // Do not admit a paid or automatic OpenRouter model under a free-only label.
   // The suffix is necessary but not sufficient evidence of free entitlement.
   if(backend.provider==='openrouter'&&!models[0].endsWith(':free'))return null;
+  if(backend.provider==='nvidia'&&!nvidiaFreeEndpoints.has(models[0]))return null;
   const p=parseUniqueJson(env.SUTRA_FREE_ADMISSION,{maxChars:4096,maxDepth:8});
   if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length!==keys.length||keys.some(k=>!Object.hasOwn(p,k)))return null;
-  if(p.profile!=='sutra-public-free/v1'||p.provider!==backend.provider||p.model!==models[0]||!hex(p.credentialBinding)||p.operatorApproved!==true||p.entitlement!=='operator-verified-free-tier'||p.pricing!=='zero-input-output-and-tool-fees'||p.spendCap!=='provider-enforced-zero'||!hex(p.evidenceDigest))return null;
+  const freeEndpointProof=backend.provider==='nvidia'
+   ?p.entitlement==='nvidia-build-free-endpoint'&&p.pricing==='free-hosted-prototype-endpoint'&&p.spendCap==='provider-free-endpoint-no-paid-fallback'
+   :p.entitlement==='operator-verified-free-tier'&&p.pricing==='zero-input-output-and-tool-fees'&&p.spendCap==='provider-enforced-zero';
+  if(p.profile!=='sutra-public-free/v1'||p.provider!==backend.provider||p.model!==models[0]||!hex(p.credentialBinding)||p.operatorApproved!==true||!freeEndpointProof||!hex(p.evidenceDigest))return null;
   if(!Array.isArray(p.capabilities)||p.capabilities.length!==caps.length||caps.some((c,i)=>p.capabilities[i]!==c))return null;
   if(!int(p.checkedAt,now-MAX_AGE,now)||!int(p.expiresAt,now+1,p.checkedAt+MAX_AGE)||!int(p.remainingCalls,1,1000)||!int(p.maxConcurrent,1,10))return null;
   // The local global allowance resets at UTC midnight; do not reuse a prior-day observation after that reset.
