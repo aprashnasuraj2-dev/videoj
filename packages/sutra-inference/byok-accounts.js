@@ -44,7 +44,8 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
  const stats=(a,model)=>{let s=a.observed.get(model);if(!s){s={health:'unknown',attempts:0,dispatched:0,successes:0,failures:0,cancelledAfterDispatch:0,latencyMs:null,usage:null,cooldownUntil:0,reportedModel:null,toolsVerified:false,toolProbeAt:null,toolResponseObservedAt:null,lastCompletedAt:null,recent:[],quality:.5};a.observed.set(model,s);}return s;};
  const snapshot=(a,model=a.model)=>{const {recent,...s}=stats(a,model);return ({id:a.id,provider:a.provider,label:providers[a.provider].label,base:a.base,model,stream:a.stream,manage:providers[a.provider].manage??null,approved:a.approved,catalog:a.catalog,approvedModels:[...a.pool],localQuota:a.quota.snapshot(),accountUsage:a.usage.snapshot(),canRevokeHosted:a.connectionSource==='hosted'&&['otari','otari_eu'].includes(a.provider),...s,...recentEvidence({...s,recent},clock())});};
  const catalogRow=(a,model,now=clock())=>a.catalog?.expiresAt>now&&a.catalog.observedAt<=now?a.catalog.models.find(m=>m.id===model):null;
- const eligible=(a,model)=>{const now=clock(),row=catalogRow(a,model,now),s=stats(a,model),e=recentEvidence(s,now);return {id:a.id,model,approved:a.approved&&a.pool.has(model),health:a.disabled?'disabled':s.health,cooldownUntil:Math.max(s.cooldownUntil,a.cooldownUntil),priceHint:row?.priceHint,toolsHint:e.toolEvidence==='passed'?'verified':row?.toolsHint,chatHint:row?.chatHint,outputLimit:row?.outputLimit,reliability:e.reliability,speed:e.speed,quality:s.quality};};
+ const eligible=(a,model)=>{const now=clock(),row=catalogRow(a,model,now),s=stats(a,model),e=recentEvidence(s,now);return {id:a.id,model,approved:a.approved&&a.pool.has(model),health:a.disabled?'disabled':s.health,cooldownUntil:Math.max(s.cooldownUntil,a.cooldownUntil),priceHint:row?.priceHint,toolsHint:e.toolEvidence==='passed'?'verified':row?.toolsHint,chatHint:row?.chatHint,outputLimit:row?.outputLimit,localQuota:a.quota.snapshot(),reliability:e.reliability,speed:e.speed,quality:s.quality};};
+ const canReserve=(row,limit)=>row.localQuota.remaining>0&&row.localQuota.remainingOutputTokens>=limit&&(!row.outputLimit||row.outputLimit>=limit);
  const checkOutput=(a,model,limit)=>{const row=catalogRow(a,model);if(row?.outputLimit&&limit>row.outputLimit)fail('MODEL_OUTPUT_LIMIT');};
  const observe=(s,ok,at,latencyMs=null)=>{s.recent.push({ok,at,latencyMs});if(s.recent.length>16)s.recent.shift();};
  const registry={
@@ -116,7 +117,12 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
    if(!Number.isSafeInteger(maxCalls)||maxCalls<1||maxCalls>8||!Number.isSafeInteger(maxOutputTokens)||maxOutputTokens<16||maxOutputTokens>2048||typeof allowFallback!=='boolean'||typeof allowPaid!=='boolean'||typeof onAttempt!=='function'||!roleRoutes||typeof roleRoutes!=='object'||Array.isArray(roleRoutes)||Object.keys(roleRoutes).some(k=>!['analyst','critic'].includes(k)))fail('ROUTING_POLICY');
    const rows=[...entries.values()].flatMap(a=>[...a.pool].map(model=>eligible(a,model)));
    const ranked=rankByok(rows,{strategy,allowPaid,now:clock()});
-   const primary=registry.choose({strategy,id,allowPaid});
+   const feasible=ranked.filter(r=>canReserve(r,maxOutputTokens));
+   // Initial automatic selection considers known local headroom and catalog limits.
+   // Manual selection stays pinned and produces its specific quota/limit error.
+   const selectedPrimary=strategy==='manual'?null:feasible[0];
+   if(strategy!=='manual'&&!selectedPrimary)fail('NO_ELIGIBLE_MODEL');
+   const primary=selectedPrimary?snapshot(get(selectedPrimary.id),selectedPrimary.model):registry.choose({strategy,id,allowPaid});
    const route=(a,model)=>Object.freeze({id:a.id,provider:a.provider,model,endpoint:a.provider==='anthropic'?'https://api.anthropic.com/v1/messages':inspectBrowserModelConfig({baseUrl:a.base,model}).endpoint});
    const first=route(primary,primary.model);checkOutput(get(first.id),first.model,maxOutputTokens);
    const overrides=new Map();
@@ -125,7 +131,7 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
     checkOutput(get(r.id),r.model,maxOutputTokens);overrides.set(role,route(get(r.id),r.model));
    }
    const family=p=>p==='otari_eu'?'otari':p;
-   const alt=allowFallback&&strategy!=='manual'&&first.provider!=='custom'?ranked.find(r=>{const a=get(r.id);return a.provider!=='custom'&&family(a.provider)!==family(first.provider)&&(!r.outputLimit||r.outputLimit>=maxOutputTokens);}):null;
+   const alt=allowFallback&&strategy!=='manual'&&first.provider!=='custom'?feasible.find(r=>{const a=get(r.id);return a.provider!=='custom'&&family(a.provider)!==family(first.provider)&&(!r.outputLimit||r.outputLimit>=maxOutputTokens);}):null;
    const fallback=alt?route(get(alt.id),alt.model):null;
    let selected=first,attempts=0,successes=0,active=0,revoked=false,switched=false;
    const adapters=new Map(),controller=new AbortController();

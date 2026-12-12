@@ -217,3 +217,22 @@ test('fresh catalog output ceiling refuses oversized route before inference, sta
  const m=a.createRunAdapter({id:x.id,maxOutputTokens:96});m.revoke();now+=900000;
  const later=a.createRunAdapter({id:x.id,maxOutputTokens:128});later.revoke();assert.equal(calls,1);
 });
+
+test('automatic routing excludes insufficient known output ceilings and exhausted local reservations before approval',async()=>{
+ let now=100000,modelCalls=0;
+ const a=createByokAccounts({clock:()=>now,fetchImpl:async(url,init)=>{
+  if(init.method==='GET')return Response.json({data:[{id:'small',max_completion_tokens:96},{id:'wide',max_completion_tokens:1024}]});
+  modelCalls++;return Response.json({choices:[{message:{content:'answer'},finish_reason:'stop'}]});
+ }});
+ const p=a.add({provider:'groq',apiKey:'FIXTURE_FEASIBLE_ONE',model:'small',approved:true});
+ const q=a.add({provider:'openai',apiKey:'FIXTURE_FEASIBLE_TWO',model:'other',approved:true});
+ await a.discover(p.id);a.approvePool(p.id,['small','wide']);a.setQuality(p.id,'small',1);a.setQuality(p.id,'wide',.8);a.setQuality(q.id,'other',0);
+ const wide=a.createRunAdapter({strategy:'quality',id:p.id,maxOutputTokens:128});assert.equal(wide.routePlan.primary.model,'wide');wide.revoke();
+ a.setLocalQuota(p.id,1,128);const one=a.createAdapter(p.id,{model:'wide',maxOutputTokens:128});
+ await one.chat({messages:[{role:'user',content:'test'}]});one.revoke();
+ const next=a.createRunAdapter({strategy:'quality',id:p.id,maxOutputTokens:128,allowFallback:true});assert.equal(next.routePlan.primary.model,'other');assert.equal(next.routePlan.fallback,null);next.revoke();
+ assert.throws(()=>a.createRunAdapter({strategy:'manual',id:p.id,maxOutputTokens:128}),/MODEL_OUTPUT_LIMIT/);
+ a.setLocalQuota(q.id,1,16);assert.throws(()=>a.createRunAdapter({strategy:'quality',id:p.id,maxOutputTokens:128}),/NO_ELIGIBLE_MODEL/);
+ assert.equal(modelCalls,1);
+ now+=60000;const restored=a.createRunAdapter({strategy:'quality',id:p.id,maxOutputTokens:128});assert.equal(restored.routePlan.primary.model,'wide');restored.revoke();
+});
