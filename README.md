@@ -1,39 +1,27 @@
-# SUTRA — Open computational infrastructure & flagship workspace
+# SUTRA — Open Intelligence Web
 
-**Explore, challenge and solve what matters.** Intelligence belongs to everyone. Capabilities belong to the open web.
+SUTRA enables people to discover, configure and execute portable collaborative agent networks in their own browser. The new workspace supports publisher-funded Public AI when authorized capacity is available, free or paid BYOK including Otari and OpenRouter connections, and model-independent discovery and local tools.
 
-**Current execution authority (2026-11-30): [SUTRA Pivot Checklist](docs/sutra-v2/PIVOT-CHECKLIST.md).** “Continue with SUTRA” follows this revision only. [Continuation contract](docs/sutra-v2/CONTINUE.md).
+**Active engineering authority:** [V3 master checklist](docs/sutra-v3/MASTER-CHECKLIST.md) and [progress register](docs/sutra-v3/PROGRESS.md). Current candidate: [draft PR #79](https://github.com/aprashnasuraj2-dev/videoj/pull/79).
 
-SUTRA Core exposes existing computational foundations; SUTRA Workspace is the objective-first product that uses the same engines. Understand · Challenge · Acquire · Compute · Revise · Replay. These are product capability families, not a claim that every public SDK operation is release-qualified. See the pivot checklist for actual acceptance status.
+## Run locally
+```sh
+npm ci --prefix apps/sutra-v2
+rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
+RUSTUP_TOOLCHAIN=1.100.0 npm run build --prefix apps/sutra-v2
+node --test apps/sutra-v2/test/build-contract.test.mjs
+```
+Serve the generated dist from a local static server; hosted account connections and provider access depend on secure origin and provider CORS. Do not put credentials in source or build variables. The default public route is disabled until independently qualified.
 
-## Retained integration contract (2026-11-30; PR #76 candidate evidence)
+Published candidate entry points: /agents/agent-manifest.json, /runtime.js, /knowledge-runtime.js and /sutra-core-contract.json. The deterministic Core is reusable, not the main product.
 
-The canonical static workspace publishes a data-only six-role network and stable browser runtime. The browser owns orchestration and the caller chooses inference. Direct browser BYOK is implemented for OpenAI-compatible CORS endpoints (HTTPS, plus literal loopback HTTP for local models): the exact endpoint/model is previewed before a one-shot run, credentials stay only in the in-memory adapter closure, browser cookies are omitted, redirects are refused, and the network graph cannot select or replace the provider/model. Presets are conveniences (currently Otari, OpenRouter and Groq); custom compatible endpoints and local Ollama are supported when their browser CORS policy permits. No key is bundled, persisted, exported to peers, or silently substituted to another provider. The separate publisher-funded same-origin route remains optional and is not required by the static Pages core.
+## Reusable SDKs and exact release candidates
 
-Web research has two deliberately different capability levels. Static Pages includes zero-server browser access to an exact explicitly approved CORS-enabled public HTTPS text/HTML/JSON/CSV resource and English-Wikipedia-only discovery/read; each external GET receives a fresh exact approval, and approving discovery never approves reading a discovered page. Broader general-web/scholarly search, pinned DNS/TLS retrieval, robots enforcement, JavaScript rendering, PDF parsing/OCR and PostgreSQL persistence remain capabilities of the separate trusted local research host. Static Pages does not claim general browser search, browser PDF/DOCX parsing, or an unrestricted proxy. Model output, search leads, retrieved text and digests remain unverified until the existing review/admission flow is used; hashes establish byte integrity only.
+- [Workspace SDK](packages/sutra-workspace/README.md): the actual V3 studio, task brief, execution record and living-outcome data functions, with separate caller-controlled runtime and consent. Build a detached candidate with `node tools/sutra-open-kit/workspace-kit.mjs NEW_DIRECTORY`; run its verifier and synthetic example.
+- [Core SDK](tools/sutra-open-kit/CORE-KIT.md): deterministic local verification/revision. Build the app first, then `node tools/sutra-open-kit/core-kit.mjs NEW_DIRECTORY`.
+- [Open Kit](tools/sutra-open-kit/README.md): portable starter, evidence validator and consent inspector. Build and verify with `node tools/sutra-open-kit/build.mjs build NEW_DIRECTORY` and `node tools/sutra-open-kit/build.mjs verify DIRECTORY`.
 
-Chromium and neutral-origin CI establish exact candidate behavior, not public certification or live-provider quality. Public HTTPS deployment, cross-site guide execution, provider-specific CORS/key behavior, and human usability/assistive-technology evidence are separate gates and must be recorded only after observation on the exact release revision.
-## Inherited product architecture — Corrigible Knowledge Web
+The release candidate archives are retained by the exact-revision Actions workflows. These are development candidates, not published npm packages or evidence of live inference. Review [Cloudflare release runbook](deploy/sutra-pages/GIT-PAGES-RELEASE.md) and [live qualification](docs/sutra-v3/LIVE-QUALIFICATION.md) before promotion.
 
-SUTRA now focuses its existing semantic, evidence, counterfactual, revision, consent, provider-neutral runtime and replay engines on one open-web primitive: **knowledge that independent sites can challenge, fork, correct and replay without rebuilding the investigation or trusting the original publisher**.
-
-- [Product architecture](docs/sutra-v2/CORRIGIBLE-KNOWLEDGE-WEB.md)
-- [Retired master checklist (historical evidence)](docs/sutra-v2/MASTER-CHECKLIST.md)
-- [Continuation contract](docs/sutra-v2/CONTINUE.md)
-
-The orbital investigation workspace and existing UI ambition remain part of the product; this is not a migration to a generic chatbot.
-
-SUTRA is a living computational knowledge system for discovering, challenging, maintaining, revising and acting on important knowledge through persistent, accountable and model-replaceable investigations.
-
-## Active architecture
-
-- `apps/sutra-v2/` — current investigation workspace. The path name is historical; this is the current SUTRA application.
-- `packages/sutra-knowledge/` — knowledge kernel, semantic compilation, revision, counterfactuals and independent replay.
-- `packages/sutra-runtime/`, `packages/sutra-consent/`, `packages/sutra-inference/`, `services/sutra-api/` — reusable execution, permission, provider and service infrastructure.
-- `apps/sutra/` and `docs/sutra/` — inherited SUTRA implementation and engineering evidence still used where referenced; not a separate released product.
-
-The ten parallel development workstreams have been reconciled into `main`. Their branches remain historical provenance only.
-
-[Product mandate](docs/sutra-v2/LIVING-KNOWLEDGE.md) · [Execution contract](docs/sutra-v2/CONTINUE.md) · [Roadmap](docs/sutra-v2/ROADMAP.md) · [Active pivot checklist](docs/sutra-v2/PIVOT-CHECKLIST.md)
-
-Passing tests establish only their stated scope. Model output is not verification authority, and deterministic replay is not empirical truth.
+## Scope
+Current V3 CI and frozen V2 historical checks are separate. Historical [PIVOT-CHECKLIST.md](docs/sutra-v2/PIVOT-CHECKLIST.md) is retained for provenance only. No V3 public release or live account availability is claimed from controlled fixtures. See [UI contract](docs/sutra-v3/IMMERSIVE-UI.md), [provider adaptation](docs/sutra-v3/LLMWORK-PORT.md) and [competition alignment](docs/sutra-v3/DEVPOST-ALIGNMENT.md).

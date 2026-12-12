@@ -1,0 +1,135 @@
+name: SUTRA consumer rebuild qualification
+on:
+  push:
+    branches: [feat/sutra-consumer-rebuild]
+  pull_request:
+    branches: [main]
+    paths: ['apps/sutra-v2/**','packages/sutra-runtime/**','packages/sutra-inference/**','packages/sutra-consent/**','packages/sutra-actions/**','packages/sutra-knowledge/**','packages/sutra-workspace/**','tools/sutra-open-kit/**','services/sutra-api/**','tools/sutra-neutral-consumer/**','docs/sutra-v3/**','.github/workflows/sutra-consumer-rebuild.yml']
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  consumer:
+    # Pin the browser qualification OS; ubuntu-latest has intermittently failed on the 26.04 APT repository.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Assert exact candidate revision
+        env:
+          EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test apps/sutra-v2/src/consumer/*.test.mjs packages/sutra-inference/provider-catalog.test.mjs packages/sutra-inference/account-connect.test.mjs packages/sutra-inference/byok-accounts.test.mjs packages/sutra-inference/anthropic-stream.test.mjs packages/sutra-runtime/test/external-mcp.test.mjs
+      - run: node --test services/sutra-api/test/free-admission.test.mjs services/sutra-api/test/status-config.test.mjs services/sutra-api/test/inference.test.mjs
+      - run: node --check apps/sutra-v2/src/consumer/main.mjs
+      - run: node --check apps/sutra-v2/src/consumer/session.mjs
+      - run: npm ci --prefix apps/sutra-v2
+      - name: Install pinned Rust WASM toolchain
+        run: rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
+      - name: Build exact consumer artifact
+        env:
+          RUSTUP_TOOLCHAIN: 1.100.0
+        run: npm run build --prefix apps/sutra-v2
+      - run: |
+          test ! -e apps/sutra-v2/dist/offline.html
+          test ! -e apps/sutra-v2/dist/orbit-sw.js
+          test ! -e apps/sutra-v2/dist/orbit.webmanifest
+          test -f apps/sutra-v2/dist/agents/consumer.network.json
+          test -f apps/sutra-v2/dist/runtime.js
+          test -f apps/sutra-v2/dist/knowledge-runtime.js
+      - run: npm run test:contract --prefix apps/sutra-v2
+      - name: Verify current V3 live qualification plans without credentials or provider contact
+        run: |
+          node apps/sutra-v2/qualify-consumer-provider.mjs --plan nvidia fixture/model approved_credits_or_cost ci-plan
+          node apps/sutra-v2/qualify-consumer-provider.mjs --plan groq fixture/model approved_credits_or_cost ci-plan
+          node apps/sutra-v2/qualify-consumer-provider.mjs --plan openrouter fixture/model:free verified_free_only ci-plan
+          node apps/sutra-v2/qualify-consumer-provider.mjs --plan gemini fixture/model approved_credits_or_cost ci-plan
+          node apps/sutra-v2/qualify-consumer-provider.mjs --plan otari fixture/model approved_credits_or_cost ci-plan
+          node apps/sutra-v2/qualify-consumer-provider.mjs --plan otari_eu fixture/model approved_credits_or_cost ci-plan
+      - name: Install Chromium for the isolated consumer journey
+        run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
+      - run: node apps/sutra-v2/test/consumer-browser.mjs
+      - name: Independent consumer of exact published graph
+        run: node tools/sutra-neutral-consumer/browser.cjs --v2-dist
+      - name: Hosted connection and general-agent browser fixture
+        run: node apps/sutra-v2/test/connections-browser.mjs
+      - name: Caller-owned multi-model routing browser fixture
+        run: node apps/sutra-v2/test/routing-browser.mjs
+      - name: Native Claude SSE and keyboard approval browser fixture
+        run: node apps/sutra-v2/test/native-claude-browser.mjs
+      - name: Two independently selected specialist networks
+        run: node apps/sutra-v2/test/two-peer-browser.mjs
+      - name: Credential-free owner qualification harness browser
+        run: node apps/sutra-v2/test/qualification-harness-browser.mjs
+      - name: Portable developer studio browser export
+        run: node apps/sutra-v2/test/studio-browser.mjs
+      - name: Execute the explicitly selected local composed team
+        run: node apps/sutra-v2/test/composed-browser.mjs
+      - name: Consumer automated accessibility and reflow
+        run: node apps/sutra-v2/test/consumer-accessibility.mjs
+      - name: Retain automated accessibility evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-v3-consumer-accessibility
+          path: apps/sutra-v2/test-output/consumer-accessibility.json
+          if-no-files-found: warn
+      - name: Materialize detached Core SDK from the exact tested V3 build
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/sutra-v3-core-sdk"
+          node tools/sutra-open-kit/core-kit.mjs "$out"
+          cd "$out"
+          node verify.mjs
+          node example.mjs ./knowledge-runtime.js
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf "$RUNNER_TEMP/sutra-v3-core-sdk.tar" .
+          mkdir "$RUNNER_TEMP/core-sdk-roundtrip"
+          tar -xf "$RUNNER_TEMP/sutra-v3-core-sdk.tar" -C "$RUNNER_TEMP/core-sdk-roundtrip"
+          cd "$RUNNER_TEMP/core-sdk-roundtrip"
+          node verify.mjs
+          node example.mjs ./knowledge-runtime.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sutra-v3-core-sdk
+          path: ${{ runner.temp }}/sutra-v3-core-sdk.tar
+          if-no-files-found: error
+          retention-days: 90
+  shared-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Assert exact shared-package revision
+        env:
+          EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify pinned upstream runtime source
+        run: npm --prefix packages/sutra-runtime run verify:vendor
+      - name: Run all preserved runtime, inference, consent and action tests
+        run: node --test packages/sutra-runtime/test/*.test.mjs packages/sutra-inference/test/*.test.mjs packages/sutra-consent/test/*.test.mjs packages/sutra-actions/test/*.test.mjs
+      - name: Inventory remaining retired frontend source references
+        run: node apps/sutra-v2/test/legacy-source-inventory.mjs
+      - name: Resolve exact tracked legacy source references
+        run: node apps/sutra-v2/test/legacy-exact-references.mjs
+      - name: Preserve migration source inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-v3-legacy-source-inventory
+          path: |
+            apps/sutra-v2/test-output/legacy-source-inventory.json
+            apps/sutra-v2/test-output/legacy-exact-references.json
+          if-no-files-found: error

@@ -43,14 +43,187 @@ on:
         required: false
 permissions:
   contents: read
-# Default-branch registration only. Execute the matching workflow on the
-# V3 candidate branch; no secrets, checkout, inference or deploy on main.
 jobs:
-  select-v3-branch:
+  dispatch-preflight:
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
-      - name: Refuse legacy default-branch dispatch
+      - name: Validate branch, input shape and explicit operation approval (no credentials)
+        env:
+          SELECTED_REVISION: ${{ inputs.revision }}
+          OPERATION: ${{ inputs.operation }}
+          APPROVED: ${{ inputs.approve }}
+          SELECTED_MODEL: ${{ inputs.models }}
+          SELECTED_PROVIDER: ${{ inputs.provider }}
+          COST_MODE: ${{ inputs.cost_mode }}
+          AUTHORIZATION_REF: ${{ inputs.authorization_ref }}
+          APPROVED_PIN: ${{ inputs.plan_pin }}
         run: |
-          echo "::error::This is the V3 dispatch registration. Select feat/sutra-consumer-rebuild in the Run workflow branch dropdown, then use the current exact branch HEAD."
-          exit 1
+          set -eu
+          if [[ "$GITHUB_REF" != refs/heads/feat/sutra-consumer-rebuild ]]; then
+            echo "::error::Select feat/sutra-consumer-rebuild in the Run workflow branch dropdown."
+            exit 1
+          fi
+          if [[ ! "$SELECTED_REVISION" =~ ^[a-f0-9]{40}$ || "$SELECTED_REVISION" != "$GITHUB_SHA" ]]; then
+            echo "::error::Revision must equal the selected branch HEAD. Copy the current exact commit."
+            exit 1
+          fi
+          [[ "$AUTHORIZATION_REF" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{2,79}$ ]] || { echo "::error::Invalid non-secret authorization reference."; exit 1; }
+          case "$OPERATION" in
+            catalog) [[ "$APPROVED" == true && -z "$SELECTED_MODEL" && -z "$APPROVED_PIN" ]] || { echo "::error::Catalog requires approve=true and blank model and pin."; exit 1; };;
+            preview) [[ "$APPROVED" == false && -n "$SELECTED_MODEL" && -z "$APPROVED_PIN" ]] || { echo "::error::Preview requires approve=false, exact model and blank pin."; exit 1; };;
+            live) [[ "$APPROVED" == true && -n "$SELECTED_MODEL" && "$APPROVED_PIN" =~ ^[a-f0-9]{64}$ ]] || { echo "::error::Live requires approve=true, exact model and reviewed 64-hex pin."; exit 1; };;
+            *) exit 1;;
+          esac
+          if [[ "$OPERATION" != catalog ]]; then
+            [[ "$SELECTED_MODEL" =~ ^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$ ]] || { echo "::error::Enter one exact model ID, not JSON."; exit 1; }
+            if [[ "$COST_MODE" == verified_free_only && ( "$SELECTED_PROVIDER" != openrouter || "$SELECTED_MODEL" != *:free ) ]]; then
+              echo "::error::This harness admits verified_free_only only for an owner-verified exact OpenRouter :free route."
+              exit 1
+            fi
+          fi
+          echo "Dispatch input checks passed. This does not establish free entitlement."
+  v3-regression:
+    if: github.event_name == 'workflow_dispatch' && (inputs.operation == 'preview' || inputs.operation == 'live') && github.ref == 'refs/heads/feat/sutra-consumer-rebuild'
+    needs: [dispatch-preflight]
+    uses: ./.github/workflows/sutra-consumer-rebuild.yml
+    permissions:
+      contents: read
+  v3-preview:
+    if: github.event_name == 'workflow_dispatch' && (inputs.operation == 'preview' || inputs.operation == 'live') && github.ref == 'refs/heads/feat/sutra-consumer-rebuild'
+    needs: [v3-regression]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify exact V3 revision without credentials
+        env:
+          SELECTED_REVISION: ${{ inputs.revision }}
+        run: test "$(git rev-parse HEAD)" = "$SELECTED_REVISION"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --prefix apps/sutra-v2
+      - run: rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
+      - name: Build exact candidate without credentials
+        env:
+          RUSTUP_TOOLCHAIN: 1.100.0
+        run: npm run build --prefix apps/sutra-v2
+      - name: Preview exact owner-selected plan (no credentials)
+        env:
+          SELECTED_PROVIDER: ${{ inputs.provider }}
+          SELECTED_MODEL: ${{ inputs.models }}
+          COST_MODE: ${{ inputs.cost_mode }}
+          AUTHORIZATION_REF: ${{ inputs.authorization_ref }}
+        run: |
+          set -eu
+          node apps/sutra-v2/qualify-consumer-provider.mjs --plan "$SELECTED_PROVIDER" "$SELECTED_MODEL" "$COST_MODE" "$AUTHORIZATION_REF" > "$RUNNER_TEMP/sutra-consumer-plan.json"
+          cat "$RUNNER_TEMP/sutra-consumer-plan.json"
+      - name: Retain owner-reviewed qualification plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-consumer-provider-plan
+          path: ${{ runner.temp }}/sutra-consumer-plan.json
+          if-no-files-found: error
+          retention-days: 90
+  owner-live-consumer:
+    if: github.event_name == 'workflow_dispatch' && inputs.operation == 'live' && inputs.approve == true && github.ref == 'refs/heads/feat/sutra-consumer-rebuild'
+    needs: [v3-preview]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment: sutra-live-research
+    concurrency:
+      group: sutra-owner-live-consumer
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check owner-selected exact revision and approval pin
+        env:
+          SELECTED_REVISION: ${{ inputs.revision }}
+          APPROVED_PIN: ${{ inputs.plan_pin }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$SELECTED_REVISION"
+          [[ "$APPROVED_PIN" =~ ^[a-f0-9]{64}$ ]]
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --prefix apps/sutra-v2
+      - run: rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
+      - name: Rebuild exact candidate without credentials
+        env:
+          RUSTUP_TOOLCHAIN: 1.100.0
+        run: npm run build --prefix apps/sutra-v2
+      - run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Compare rebuilt plan to owner-reviewed pin
+        env:
+          SELECTED_PROVIDER: ${{ inputs.provider }}
+          SELECTED_MODEL: ${{ inputs.models }}
+          COST_MODE: ${{ inputs.cost_mode }}
+          AUTHORIZATION_REF: ${{ inputs.authorization_ref }}
+          APPROVED_PIN: ${{ inputs.plan_pin }}
+        run: |
+          set -eu
+          node apps/sutra-v2/qualify-consumer-provider.mjs --plan "$SELECTED_PROVIDER" "$SELECTED_MODEL" "$COST_MODE" "$AUTHORIZATION_REF" > "$RUNNER_TEMP/sutra-live-rebuilt-plan.json"
+          test "$(node -p 'JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP+"/sutra-live-rebuilt-plan.json")).planPin')" = "$APPROVED_PIN"
+      - name: Execute only owner-approved synthetic browser qualification
+        env:
+          SELECTED_PROVIDER: ${{ inputs.provider }}
+          SELECTED_MODEL: ${{ inputs.models }}
+          COST_MODE: ${{ inputs.cost_mode }}
+          AUTHORIZATION_REF: ${{ inputs.authorization_ref }}
+          APPROVED_PIN: ${{ inputs.plan_pin }}
+          SUTRA_BROWSER_QUALIFICATION_KEY: ${{ (inputs.provider == 'nvidia' && (secrets.SUTRA_HOSTED_NVIDIA || secrets.NVIDIA_API_KEY || secrets.NVIDIA_KEY || secrets.NVIDIA)) || (inputs.provider == 'groq' && (secrets.SUTRA_HOSTED_GROQ || secrets.GROQ_API_KEY || secrets.GROQ_KEY || secrets.GROQ_API || secrets.GROQ)) || (inputs.provider == 'openrouter' && (secrets.SUTRA_HOSTED_OPENROUTER || secrets.OPENROUTER_API_KEY || secrets.OPENROUTER_KEY || secrets.OPENROUTER_API || secrets.OPEN_ROUTER_API_KEY || secrets.OPEN_ROUTER || secrets.OPENROUTER)) || (inputs.provider == 'gemini' && (secrets.SUTRA_HOSTED_GEMINI || secrets.GEMINI_API_KEY || secrets.GOOGLE_API_KEY || secrets.GEMINI_KEY || secrets.GEMINI_API || secrets.GEMINI)) || (inputs.provider == 'otari' && (secrets.SUTRA_HOSTED_OTARI || secrets.OTARI_API_KEY)) || (inputs.provider == 'otari_eu' && (secrets.SUTRA_HOSTED_OTARI_EU || secrets.OTARI_EU_API_KEY)) || '' }}
+        run: |
+          set -eu
+          node apps/sutra-v2/qualify-consumer-provider.mjs --execute --approve-provider-contact --approve-estimated-cost --approve-plan "$APPROVED_PIN" "$SELECTED_PROVIDER" "$SELECTED_MODEL" "$COST_MODE" "$AUTHORIZATION_REF" > "$RUNNER_TEMP/sutra-live-consumer-observation.json"
+      - name: Retain sanitized live observation
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-live-consumer-observation
+          path: ${{ runner.temp }}/sutra-live-consumer-observation.json
+          if-no-files-found: warn
+          retention-days: 90
+
+  owner-catalog:
+    if: github.event_name == 'workflow_dispatch' && inputs.operation == 'catalog' && inputs.approve == true && github.ref == 'refs/heads/feat/sutra-consumer-rebuild'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    needs: [dispatch-preflight]
+    environment: sutra-live-research
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Assert exact selected catalog revision
+        env:
+          SELECTED_REVISION: ${{ inputs.revision }}
+        run: test "$(git rev-parse HEAD)" = "$SELECTED_REVISION"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Owner-approved catalog lookup only (no model inference)
+        env:
+          SELECTED_PROVIDER: ${{ inputs.provider }}
+          AUTHORIZATION_REF: ${{ inputs.authorization_ref }}
+          SUTRA_BROWSER_QUALIFICATION_KEY: ${{ (inputs.provider == 'nvidia' && (secrets.SUTRA_HOSTED_NVIDIA || secrets.NVIDIA_API_KEY || secrets.NVIDIA_KEY || secrets.NVIDIA)) || (inputs.provider == 'groq' && (secrets.SUTRA_HOSTED_GROQ || secrets.GROQ_API_KEY || secrets.GROQ_KEY || secrets.GROQ_API || secrets.GROQ)) || (inputs.provider == 'openrouter' && (secrets.SUTRA_HOSTED_OPENROUTER || secrets.OPENROUTER_API_KEY || secrets.OPENROUTER_KEY || secrets.OPENROUTER_API || secrets.OPEN_ROUTER_API_KEY || secrets.OPEN_ROUTER || secrets.OPENROUTER)) || (inputs.provider == 'gemini' && (secrets.SUTRA_HOSTED_GEMINI || secrets.GEMINI_API_KEY || secrets.GOOGLE_API_KEY || secrets.GEMINI_KEY || secrets.GEMINI_API || secrets.GEMINI)) || (inputs.provider == 'otari' && (secrets.SUTRA_HOSTED_OTARI || secrets.OTARI_API_KEY)) || (inputs.provider == 'otari_eu' && (secrets.SUTRA_HOSTED_OTARI_EU || secrets.OTARI_EU_API_KEY)) || '' }}
+        run: |
+          set -eu
+          node apps/sutra-v2/qualify-provider-catalog.mjs --approve-catalog "$SELECTED_PROVIDER" "$AUTHORIZATION_REF" > "$RUNNER_TEMP/sutra-owner-provider-catalog.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sutra-owner-provider-catalog
+          path: ${{ runner.temp }}/sutra-owner-provider-catalog.json
+          if-no-files-found: warn
+          retention-days: 90

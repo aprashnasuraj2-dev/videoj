@@ -7,7 +7,8 @@ const MAX_SSE_LINE_CHARS=32768;
 // Restricted chat-completion SSE profile. Decode actual events, not individual
 // data lines: an unterminated event (including DONE) cannot certify success.
 // Named non-message events are not part of this response contract.
-export async function* readSse(response,{signal,maxBytes=MAX_SSE_BYTES}={}){
+export async function* readSse(response,{signal,maxBytes=MAX_SSE_BYTES,profile='openai'}={}){
+ if(!['openai','anthropic'].includes(profile))stop('STREAM_FORMAT');
  if(!Number.isSafeInteger(maxBytes)||maxBytes<1||maxBytes>MAX_SSE_BYTES)stop('STREAM_SIZE');
  const reader=response.body?.getReader();if(!reader)stop('MISSING_STREAM');
  const decoder=new TextDecoder('utf-8',{fatal:true});let buffer='',total=0,empty=0,chunks=0,lines=0,skipLf=false,data='',hasData=false,eventType='';
@@ -35,10 +36,10 @@ export async function* readSse(response,{signal,maxBytes=MAX_SSE_BYTES}={}){
      const payload=data,type=eventType,present=hasData;
      data='';eventType='';hasData=false;
      if(!present)continue;
-     if(type&&type!=='message')stop('STREAM_EVENT');
-     if(payload.trim()==='[DONE]'){yield {done:true};return;}
+     if(profile==='openai'&&type&&type!=='message')stop('STREAM_EVENT');
+     if(payload.trim()==='[DONE]'){if(profile!=='openai')stop('STREAM_EVENT');yield {done:true};return;}
      let parsed;try{parsed=parseUniqueJson(payload,{maxChars:MAX_SSE_LINE_CHARS,maxDepth:32});}catch{stop('STREAM_JSON');}
-     if(!plain(parsed)||parsed.error)stop('UPSTREAM_STREAM');yield {data:parsed};
+     if(!plain(parsed)||parsed.error)stop('UPSTREAM_STREAM');if(profile==='anthropic'&&(!type||parsed.type!==type))stop('STREAM_EVENT');yield {data:parsed};
      continue;
     }
     if(line.startsWith(':'))continue;
@@ -101,4 +102,20 @@ export async function abortable(promise,signal){
  if(signal?.aborted){void Promise.resolve(promise).catch(()=>{});stop('CANCELLED');}let cancel;
  const stopped=new Promise((_,reject)=>{cancel=()=>reject(new InferenceError('CANCELLED'));signal?.addEventListener('abort',cancel,{once:true});});
  try{return await Promise.race([promise,stopped]);}finally{signal?.removeEventListener('abort',cancel);}
+}
+
+// Transport observation only; no text, tool arguments, model reasoning or
+// premature result admission. Emit bounded cumulative counters from accepted
+// SSE data events. Viewer failures never affect inference.
+export function streamObserver(onProgress){
+ let events=0,contentChars=0,toolFragments=0;
+ return chunk=>{
+  if(typeof onProgress!=='function')return;
+  events++;
+  for(const choice of chunk.choices){
+   contentChars+=(choice.delta.content??'').length;
+   toolFragments+=(choice.delta.tool_calls??[]).length;
+  }
+  try{onProgress(Object.freeze({events,contentChars,toolFragments}));}catch{}
+ };
 }

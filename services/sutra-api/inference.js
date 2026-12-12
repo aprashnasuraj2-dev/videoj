@@ -3,6 +3,9 @@ import {checkSchema,validateData} from '../../packages/sutra-runtime/vendor/nsde
 import {parseUniqueJson} from '../../packages/sutra-runtime/strict-json.js';
 import {quotaLimits,sourceQuotaLimits,MAX_INPUT_BYTES,admissionWindow,ADMISSION_MS} from './quota.js';
 import {readQuotaReply} from './quota-transport.js';
+import {admitPublicFree} from './free-admission.js';
+import {classifyProviderStatus,retryAfterMillis} from '../../packages/sutra-inference/provider-errors.js';
+import {groqUsageChunk} from '../../packages/sutra-inference/groq-usage.js';
 export const UPSTREAM='https://api.openai.com/v1/chat/completions';
 // Operator-selected exact routes. No client-directed endpoint or fallback.
 const HOSTED_PROFILES=Object.freeze({
@@ -124,7 +127,7 @@ export async function inferenceContractId(env={},snapshot={backend:inferenceBack
  const {backend,models,maxOutput}=snapshot;
  if(!backend||typeof env.SUTRA_CLIENT_HASH_SECRET!=='string'||env.SUTRA_CLIENT_HASH_SECRET.length<32)throw Error('CONTRACT_CONFIG');
  const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(env.SUTRA_CLIENT_HASH_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
- const message=JSON.stringify(['sutra-inference-contract-v3',backend.mode,backend.provider,backend.tokenField,backend.url,backend.credential,models,maxOutput,env.SUTRA_ALLOWED_ORIGIN,quotaLimits(env),sourceQuotaLimits(env),[env.SUTRA_CONTENT_MODE,env.SUTRA_CONTENT_VERSION,env.SUTRA_CATALOG_SHA256,env.SUTRA_TRANSCRIPT_SHA256]]);
+ const message=JSON.stringify(['sutra-inference-contract-v4',env.SUTRA_PUBLIC_FREE_ONLY??null,env.SUTRA_FREE_ADMISSION??null,backend.mode,backend.provider,backend.tokenField,backend.url,backend.credential,models,maxOutput,env.SUTRA_ALLOWED_ORIGIN,quotaLimits(env),sourceQuotaLimits(env),[env.SUTRA_CONTENT_MODE,env.SUTRA_CONTENT_VERSION,env.SUTRA_CATALOG_SHA256,env.SUTRA_TRANSCRIPT_SHA256]]);
  const signature=await crypto.subtle.sign('HMAC',key,enc.encode(message));
  return Array.from(new Uint8Array(signature),b=>b.toString(16).padStart(2,'0')).join('');
 }
@@ -135,10 +138,14 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  const origin=new URL(request.url).origin;if(request.headers.get('Origin')!==origin||origin!==env.SUTRA_ALLOWED_ORIGIN||request.headers.has('Authorization')||!isJsonRequest(request))return error('ORIGIN_OR_HEADERS',403);
  const models=configuredModels(env),backend=inferenceBackend(env);const maxOutput=Number(env.SUTRA_MAX_OUTPUT_TOKENS);
  if(!models.length||models.length>3||models.some(m=>!m||m.length>100)||!Number.isInteger(maxOutput)||maxOutput<64||maxOutput>1024)return error('CONFIG',503);
+ const freeRequired=env.SUTRA_PUBLIC_FREE_ONLY!==undefined||request.headers.has('X-Sutra-Public-Free');
+ const freeAdmission=freeRequired?await admitPublicFree(env,backend,models):null;
+ if(freeRequired&&(!freeAdmission||request.headers.get('X-Sutra-Public-Free')!=='v1'))return error('FREE_ADMISSION_REQUIRED',503);
+ const freeExpired=()=>freeRequired&&Date.now()>=freeAdmission.expiresAt;
  // Snapshot-aware requests must pin the exact server configuration before body read,
  // quota or upstream contact. Generic portable callers may omit both preconditions.
  const expected=request.headers.get('X-Sutra-Inference-Contract');
- if(expected!==null||request.headers.has('X-Sutra-Catalog-Sha256')){
+ if(freeRequired||expected!==null||request.headers.has('X-Sutra-Catalog-Sha256')){
   let matches=false;
   try{matches=/^[a-f0-9]{64}$/.test(expected??'')&&expected===await inferenceContractId(env,{backend,models,maxOutput});}catch{}
   if(!matches)return Response.json({error:{code:'INFERENCE_CONTRACT_MISMATCH'}},{status:409,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Sutra-Precondition':'inference'}});
@@ -153,6 +160,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  });
  const inputBytes=new TextEncoder().encode(upstreamBody).byteLength;
  if(inputBytes<1||inputBytes>MAX_INPUT_BYTES)return error('PAYLOAD',400);
+ if(freeExpired())return error('FREE_ADMISSION_EXPIRED',503);
  let quota,lease,released=false;
  const releaseQuota=async()=>{
   if(released||!quota||!lease)return;released=true;
@@ -162,6 +170,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   const window=admissionWindow(),quotaSignal=AbortSignal.any([request.signal,AbortSignal.timeout(ADMISSION_MS)]);
   const clientKey=await clientKeyForRequest(request,env.SUTRA_CLIENT_HASH_SECRET,window.day);
   quotaSignal.throwIfAborted();
+  if(freeExpired())return error('FREE_ADMISSION_EXPIRED',503);
   quota=env.SUTRA_QUOTA.get(env.SUTRA_QUOTA.idFromName('sutra-inference-global-v1'));
   const reservation=await readQuotaReply(quota,'/reserve',{clientKey,inputBytes,outputTokens:maxOutput,...window},quotaSignal);
   if(reservation.status!==200)return error(reservation.status===429?'QUOTA':'QUOTA_UNAVAILABLE',reservation.status===429?429:503);
@@ -169,6 +178,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   if(Date.now()>=window.admitUntil){await releaseQuota();return error('QUOTA_UNAVAILABLE',503);}
  }catch{return error(request.signal.aborted?'CANCELLED':'QUOTA_UNAVAILABLE',request.signal.aborted?499:503);}
  if(request.signal.aborted){await releaseQuota();return error('CANCELLED',499);}
+ if(freeExpired()){await releaseQuota();return error('FREE_ADMISSION_EXPIRED',503);}
  const controller=new AbortController(),cancel=()=>controller.abort();request.signal.addEventListener('abort',cancel,{once:true});const timer=setTimeout(cancel,30000);
  const cleanup=()=>{clearTimeout(timer);request.signal.removeEventListener('abort',cancel);};
  let upstream,received,finished=false;
@@ -179,6 +189,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   // never be streamed, retained or represented as a successful provider call.
   const incoming=Promise.resolve().then(()=>{
    controller.signal.throwIfAborted();
+   if(freeExpired())throw Error('FREE_ADMISSION_EXPIRED');
    // Cloudflare Workers supports manual, not redirect:'error'. Never follow
    // a redirect carrying a server credential; require exact full SSE 200.
    return fetchImpl(backend.url,{method:'POST',redirect:'manual',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:`Bearer ${backend.credential}`},body:upstreamBody,signal:controller.signal});
@@ -192,7 +203,14 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  finally{finished=true;}
  if(upstream?.redirected||upstream?.url&&upstream.url!==backend.url||upstream?.status!==200||upstream.headers.has('content-range')||
     !/^text\/event-stream(?:\s*;|$)/i.test(upstream.headers.get('content-type')??'')){
-  dispose(upstream?.body);controller.abort();cleanup();await releaseQuota();return error('UPSTREAM_REJECTED',502);
+  // New free-only caller gets a narrow structured category, never the upstream
+  // body or headers other than a validated Retry-After interval. No retry here.
+  const sameDestination=upstream&&!upstream.redirected&&(!upstream.url||upstream.url===backend.url);
+  const category=sameDestination&&Number.isInteger(upstream.status)&&upstream.status!==200?classifyProviderStatus(upstream.status):null;
+  const retry=sameDestination&&category==='QUOTA'?retryAfterMillis(upstream.headers.get('Retry-After'),Date.now()):null;
+  dispose(upstream?.body);controller.abort();cleanup();await releaseQuota();
+  if(freeRequired&&category){const response=error('UPSTREAM_'+category,category==='QUOTA'?429:category==='REQUEST_REJECTED'?502:503);response.headers.set('X-Sutra-Provider-Error',category);if(retry!==null)response.headers.set('Retry-After',String(Math.ceil(retry/1000)));return response;}
+  return error('UPSTREAM_REJECTED',502);
  }
  const encoder=new TextEncoder(),accumulator=makeAccumulator();
  const iterator=readSse(upstream,{signal:controller.signal})[Symbol.asyncIterator]();
@@ -236,7 +254,11 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
     controller.signal.throwIfAborted();
     if(frame.done)throw new InferenceError('INCOMPLETE_STREAM');
     if(frame.value.done){
-     accumulator.finish();controller.signal.throwIfAborted();
+     const completed=accumulator.finish();controller.signal.throwIfAborted();
+     // The publisher admission promises usage capability. Missing or over-cap
+     // reported output cannot be certified as a successful free-route result.
+     // Legacy generic relay behavior remains unchanged.
+     if(freeRequired&&(!completed.usage||completed.usage.completion_tokens>maxOutput))throw new InferenceError('FREE_USAGE_UNQUALIFIED');
      const doneBytes=encoder.encode('data: [DONE]\n\n');
      if(doneBytes.byteLength>MAX_SSE_BYTES-emitted)throw new InferenceError('STREAM_SIZE');
      // Do not expose successful terminal completion before the bounded lease
@@ -248,13 +270,17 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
      try{out.enqueue(doneBytes);out.close();}catch{try{out.error(new InferenceError('INCOMPLETE_STREAM'));}catch{}}
      return;
     }
-    const clean=accumulator.accept(frame.value.data);
+    const clean=accumulator.accept(backend.provider==='groq'?groqUsageChunk(frame.value.data):frame.value.data);
     send(out,`data: ${JSON.stringify(clean)}\n\n`);
    }catch{
     if(terminal)return;
+    // Settle the bounded release attempt before exposing terminal failure,
+    // just as for a successful stream. A failed release still has lease TTL.
+    await finish();
+    if(consumerCancelled)return;
+    if(request.signal.aborted){try{out.error(new InferenceError('CANCELLED'));}catch{}return;}
     try{send(out,'data: {"error":{"code":"INCOMPLETE_STREAM"}}\n\n');out.close();}
     catch{try{out.error(new InferenceError('INCOMPLETE_STREAM'));}catch{}}
-    await finish();
    }
   },
   cancel(){consumerCancelled=true;return finish();},

@@ -21,7 +21,8 @@ node --test apps/sutra-v2/test/build-contract.test.mjs
 # This is the same canonical v2 asset build, not the legacy learner.
 test -s apps/sutra-v2/dist/index.html
 test -s apps/sutra-v2/dist/runtime.js
-test -s apps/sutra-v2/dist/agents/sutra.network.json
+test -s apps/sutra-v2/dist/agents/consumer.network.json
+test ! -e apps/sutra-v2/dist/agents/sutra.network.json
 test -s apps/sutra-v2/dist/ocr-assets/v1/lang/eng.traineddata.gz
 test -s apps/sutra-v2/dist/support-lattice.wasm
 printf '%s\n' 'SUTRA Pages browser artifact ready: apps/sutra-v2/dist; no deployment executed.'

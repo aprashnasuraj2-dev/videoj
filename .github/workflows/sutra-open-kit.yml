@@ -34,7 +34,6 @@ jobs:
           mkdir "$RUNNER_TEMP/sutra-open-kit-roundtrip"
           tar -xf "$RUNNER_TEMP/sutra-open-kit-development.tar" -C "$RUNNER_TEMP/sutra-open-kit-roundtrip"
           node tools/sutra-open-kit/build.mjs verify "$RUNNER_TEMP/sutra-open-kit-roundtrip"
-          rm "$RUNNER_TEMP/sutra-open-kit-development.tar"
           cd "$target/evidence-validator"
           node cli.mjs examples/receipt.json examples/sources.json
           cd "$target/consent-inspector"
@@ -43,3 +42,44 @@ jobs:
           npm install --ignore-scripts --offline --no-audit --no-fund
           npm run verify:vendor
           npm test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sutra-open-kit-development
+          path: ${{ runner.temp }}/sutra-open-kit-development.tar
+          if-no-files-found: error
+          retention-days: 90
+
+  workspace-sdk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Qualify detached V3 workspace SDK
+        run: node --test tools/sutra-open-kit/workspace-kit.test.mjs
+      - name: Materialize and verify exact SDK archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/sutra-v3-workspace-sdk"
+          node tools/sutra-open-kit/workspace-kit.mjs "$out"
+          cd "$out"
+          node verify.mjs
+          node example.mjs
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf "$RUNNER_TEMP/sutra-v3-workspace-sdk.tar" .
+          mkdir "$RUNNER_TEMP/workspace-sdk-roundtrip"
+          tar -xf "$RUNNER_TEMP/sutra-v3-workspace-sdk.tar" -C "$RUNNER_TEMP/workspace-sdk-roundtrip"
+          cd "$RUNNER_TEMP/workspace-sdk-roundtrip"
+          node verify.mjs
+          node example.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sutra-v3-workspace-sdk
+          path: ${{ runner.temp }}/sutra-v3-workspace-sdk.tar
+          if-no-files-found: error
+          retention-days: 90

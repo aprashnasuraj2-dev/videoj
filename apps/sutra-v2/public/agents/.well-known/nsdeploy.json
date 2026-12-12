@@ -2,13 +2,12 @@
   "protocol": "nsdeploy-link/v1",
   "exports": [
     {
-      "network": "sutra",
+      "network": "consumer",
       "front_man": "planner",
       "aliases": [
-        "sutra",
-        "planner"
+        "consumer"
       ],
-      "url": "sutra"
+      "url": "consumer"
     }
   ],
   "imports": [],

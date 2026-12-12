@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'docs/sutra-v2/**'
+      - 'docs/sutra-v3/**'
       - 'docs/sutra/**'
       - 'AGENTS.md'
       - 'README.md'
@@ -13,6 +14,7 @@ on:
     branches: [main]
     paths:
       - 'docs/sutra-v2/**'
+      - 'docs/sutra-v3/**'
       - 'docs/sutra/**'
       - 'AGENTS.md'
       - 'README.md'
@@ -23,12 +25,30 @@ permissions:
   contents: read
 jobs:
   pivot-authority:
+    name: Current V3 engineering authority
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Assert current V3 candidate revision
+        env:
+          EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test docs/sutra-v3/authority.test.mjs
+  # Historical V2 checklist and pivot DOM contract stay frozen.
+  historical-v2-pivot-authority:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 85b8c56b9651db81eeff620e7f482762a043fbd4
       - uses: actions/setup-node@v4
         with:
           node-version: 24

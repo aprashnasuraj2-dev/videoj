@@ -10,6 +10,7 @@ on:
       - 'packages/sutra-knowledge/**'
       - 'packages/sutra-runtime/**'
       - 'packages/sutra-consent/**'
+      - 'packages/sutra-workspace/**'
       - 'apps/sutra-peer/**'
       - '.github/workflows/sutra-cloudflare-ingress.yml'
   workflow_dispatch:
@@ -103,7 +104,7 @@ jobs:
           name: sutra-retained-candidate
           include-hidden-files: true
           path: ${{ runner.temp }}/sutra-retained-candidate/
-          retention-days: 30
+          retention-days: 90
       - name: Observe deployed public artifacts without inference or credentials (diagnostic, not promotion)
         run: node deploy/sutra-pages/check-public.mjs --observe > "$RUNNER_TEMP/sutra-public-observation.json" && cat "$RUNNER_TEMP/sutra-public-observation.json"
       - uses: actions/upload-artifact@v4
@@ -151,7 +152,7 @@ jobs:
             sleep 0.1
           done
           curl -fsS http://127.0.0.1:8091/agent-manifest.json >/dev/null
-          node .agentic-web-validator/skills/agentify-website/scripts/check_partner.mjs http://127.0.0.1:8091/sutra --origin http://localhost:8092 | tee "$RUNNER_TEMP/sutra-agentic-validator.log"
+          node .agentic-web-validator/skills/agentify-website/scripts/check_partner.mjs http://127.0.0.1:8091/consumer --origin http://localhost:8092 | tee "$RUNNER_TEMP/sutra-agentic-validator.log"
       - uses: actions/upload-artifact@v4
         with:
           name: sutra-pages-root-build-contract
@@ -159,4 +160,4 @@ jobs:
             apps/sutra-v2/dist/release-inventory.json
             ${{ runner.temp }}/sutra-agentic-validator.log
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90

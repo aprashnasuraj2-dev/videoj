@@ -1,7 +1,7 @@
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {existsSync} from 'node:fs';
-import {readFile,copyFile,mkdir,readdir,stat,writeFile} from 'node:fs/promises';
+import {readFile,copyFile,mkdir,readdir,stat,writeFile,rm} from 'node:fs/promises';
 import {dirname,resolve,relative,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -42,12 +42,15 @@ await copyFile(resolve(root,'docs/sutra-v2/agentic-web-upstream.json'),resolve(h
 await copyFile(resolve(root,'docs/sutra-v2/master-reconciliation.json'),resolve(here,'dist/conformance/master-reconciliation.json'));
 const runtimeMeta=JSON.parse(await readFile(resolve(root,'packages/sutra-runtime/package.json'),'utf8'));
 const publicManifest=JSON.parse(await readFile(resolve(here,'public/agents/agent-manifest.json'),'utf8'));
-const {pinOfflineCache}=await import('./offline-cache-build.mjs');
-const offlineCache=await pinOfflineCache(dist,sourceCommit);
+// Exclude retired shell and unadvertised legacy networks from V3 distribution.
+// Historical source remains available for preserved regression fixtures.
+const retiredShell=["offline.html","orbit-sw.js","orbit.webmanifest","sutra-orbit.svg","agents/sutra.network.json","agents/investigation.network.json","agents/reviewed-investigation.network.json","agents/peer-investigation.network.json"];
+for(const name of retiredShell)await rm(resolve(dist,name),{force:true});
+const offlineCache={profile:'disabled-consumer-clean-origin',authority:'NONE'};
 const buildInfo={
  schema:'sutra-build-info/v1',
  product:'SUTRA',
- releaseTrack:'v3-ascension',
+ releaseTrack:'v3-consumer',
  releaseId:process.env.SUTRA_RELEASE_ID||('v3-'+sourceCommit.slice(0,12)),
  sourceCommit,
  offlineCache,
@@ -102,7 +105,7 @@ async function makeReleaseInventory(){
  await walk(dist);files.sort((a,b)=>a.path.localeCompare(b.path));
  const ocrPackages=await Promise.all(['tesseract.js','tesseract.js-core','@tesseract.js-data/eng'].map(packageLicense));
  const packageLock=await readFile(resolve(here,'package-lock.json'));
- return {schema:'sutra-release-inventory/v1',product:'sutra-v2',packageLockSha256:sha256(packageLock),files,
+ return {schema:'sutra-release-inventory/v1',product:'sutra-v3-consumer',packageLockSha256:sha256(packageLock),files,
   licenses:[
    {scope:'SUTRA repository code and generated artifacts',licenseFile:'LICENSE.txt',noticeFile:'NOTICE.txt'},
    {scope:'Bundled nsDeploy runtime',licenseFile:'nsdeploy-LICENSE.txt',noticeFile:'nsdeploy-NOTICE.txt'},
@@ -111,7 +114,8 @@ async function makeReleaseInventory(){
   ],authority:'NONE',qualification:'Byte inventory and declared license metadata only; not a factual, security or provenance attestation.'};
 }
 await writeFile(resolve(dist,'release-inventory.json'),JSON.stringify(await makeReleaseInventory(),null,2)+'\n');
+for(const name of retiredShell)if(existsSync(resolve(dist,name)))throw Error('Retired frontend shell in distribution: '+name);
 const html=await readFile(resolve(here,'dist/index.html'),'utf8');
-if(!html.includes('SUTRA')||!html.includes('Explore, challenge and solve what matters')||!html.includes('KNOWLEDGE COMPILER'))throw Error('Built artifact is not the canonical SUTRA Open Core workspace entry.');
+if(!html.includes('SUTRA')||!html.includes('The Open Intelligence Web')||!html.includes('consumer-workspace'))throw Error('Built artifact is not the canonical SUTRA consumer workspace entry.');
 for(const file of ['dist/_headers','dist/runtime.js','dist/build-info.json','dist/support-lattice.wasm','dist/sutra-proof-verifier.pyz','dist/sutra-proof-verifier.pyz.sha256','dist/release-inventory.json'])if(!existsSync(resolve(here,file)))throw Error('Missing staged V2 artifact: '+file);
 console.log(JSON.stringify({product:'sutra-v2',entry:'apps/sutra-v2/dist/index.html',ocrAssets:'ocr-assets/v1/',ocrLanguage:'eng',deployment:false}));

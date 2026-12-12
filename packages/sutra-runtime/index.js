@@ -174,7 +174,10 @@ export function compileNetwork(definition,{name='learner',frontMan='learner',lim
 
 // Model adapters are explicitly injected; there is no keyless automatic mock fallback.
 // A scripted-test adapter is only a test driver, not a live inference service.
-export async function runNetwork({definition,name='learner',frontMan='learner',request,model,limits={},signal,onEvent,sourceTools,webTools,workspaceEvidence,siteTools,peerRuntime,thirdPartyMcp,privateContext,peerContextGrants}={}){
+export async function runNetwork({definition,name='learner',frontMan='learner',request,model,limits={},signal,onEvent,sourceTools,webTools,workspaceEvidence,siteTools,peerRuntime,thirdPartyMcp,privateContext,peerContextGrants,includePeerContributions=false,includeMcpObservations=false,includeLocalContributions=false}={}){
+ if(typeof includeLocalContributions!=='boolean'||includeLocalContributions&&(privateContext!==undefined||peerContextGrants!==undefined))fail('LOCAL_CONTRIBUTION_CONFIG','Local contribution excerpts require explicit opt-in without private context.');
+ if(typeof includePeerContributions!=='boolean')fail('PEER_CONFIG','Peer contribution display requires a host boolean.');
+ if(typeof includeMcpObservations!=='boolean')fail('MCP_CONFIG','MCP observation display requires a host boolean.');
  let admittedPeer=null;
  if(peerRuntime!==undefined){
   try{peerRuntime=snapshotContactConfig(peerRuntime,['inspector','fetchImpl','disclosureBudget','peerPins'],'PEER_CONFIG');}
@@ -187,6 +190,7 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
   admittedPeer=Object.freeze({inspector,fetchImpl:fetchImpl??fetch,disclosureBudget,pins:normalizePeerPins(peerRuntime.peerPins)});
  }
  const third=thirdPartyMcp===undefined?null:validateExternalMcpConfig(thirdPartyMcp);
+ if(includeMcpObservations&&!third)fail('MCP_CONFIG','MCP observations require a selected external read tool.');
  let evidence=null,evidenceCurrent=null;
  if(workspaceEvidence!==undefined){if(admittedPeer||third||sourceTools||webTools||siteTools||privateContext||peerContextGrants)fail('EVIDENCE_CONFIG','Workspace evidence cannot share a run with other capabilities.');try{const c=snapshotContactConfig(workspaceEvidence,['selection','assertCurrent'],'EVIDENCE_CONFIG');evidenceCurrent=c.assertCurrent;if(typeof evidenceCurrent!=='function'||evidenceCurrent()!==true)throw Error();evidence=await prepareWorkspaceEvidence(c.selection);}catch{fail('EVIDENCE_CONFIG','Exact workspace evidence approval is unavailable.');}}
  // Snapshot source contact metadata before observers or model work, and use
@@ -212,15 +216,16 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
  if(typeof adapterChat!=='function'||!['scripted-test','provider'].includes(adapterMode))fail('MODEL_UNAVAILABLE','No configured model adapter; live inference is not connected.');
  // The caller, not an untrusted graph (including a fetched peer), owns
  // provider/model selection. Model hints may exist in published data but never
- // control the actual adapter dispatch. A live adapter must declare one fixed,
- // host-approved model; the server separately enforces its own allowlist.
+ // control actual adapter dispatch. A live adapter declares one fixed host model
+ // or the explicit host-owned BYOK pool identifier. Peer model hints never
+ // select a route; only the host adapter may apply caller-approved role pins.
  const approvedModel=adapterMode==='scripted-test'?'mock-1':model.approvedModel;
- if(typeof approvedModel!=='string'||! /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$/.test(approvedModel)||approvedModel==='mock-1'&&adapterMode==='provider')fail('MODEL_POLICY','Provider adapter must supply one fixed approved model identifier.');
+ if(typeof approvedModel!=='string'||! /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$/.test(approvedModel)||approvedModel==='mock-1'&&adapterMode==='provider'||model.routingMode!==undefined&&(adapterMode!=='provider'||model.routingMode!=='host-pool'||approvedModel!=='sutra/byok-pool')||approvedModel==='sutra/byok-pool'&&model.routingMode!=='host-pool')fail('MODEL_POLICY','Provider adapter must supply a fixed model or explicit host pool identifier.');
  if(signal?.aborted)fail('CANCELLED','Run cancelled before model execution.');
  const bounds=compiled.limits,controller=new AbortController();
  const aborted=()=>controller.abort(signal?.reason??new RuntimeError('CANCELLED','Run cancelled.'));
  if(signal?.aborted)aborted();else signal?.addEventListener('abort',aborted,{once:true});
- const trace=new TraceBus(),events=[],peerArtifacts=[];let modelCalls=0,startedModelCalls=0,completedModelCalls=0,active=0,totalOutput=0,toolCalls=0,failure=null,closed=false,limitHit=null;const waiters=[];
+ const trace=new TraceBus(),events=[],peerArtifacts=[],completedPeerInvocations=[],peerContributions=[],mcpObservations=[],localContributions=[];let modelCalls=0,startedModelCalls=0,completedModelCalls=0,active=0,totalOutput=0,toolCalls=0,failure=null,closed=false,limitHit=null;const waiters=[];
  const check=()=>{if(closed)fail('CLOSED','Run is closed.');if(controller.signal.aborted)throw controller.signal.reason;if(evidence&&evidenceCurrent()!==true){const e=new RuntimeError('EVIDENCE_STALE','Approved evidence selection changed.');failure??=e;controller.abort(e);throw e;}};
  const depthAt=parent=>{let depth=0,seen=new Set();while(parent){if(seen.has(parent))fail('DEPTH','Invalid trace ancestry.');seen.add(parent);const span=trace.spans.get(parent);if(!span)fail('DEPTH','Missing trace ancestry.');if(span.kind==='agent')depth++;parent=span.parent;}return depth;};
  const emit=event=>{
@@ -239,7 +244,9 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
    fatal=new RuntimeError('INCOMPLETE','An agent stopped without a complete textual result.');
   }
   if(fatal&&!controller.signal.aborted){failure??=fatal;controller.abort(failure);}
-  const safe={phase:event.phase,kind:event.kind};for(const key of ['id','parent','status','agent','tool','network','origin'])if(typeof event[key]==='string')safe[key]=event[key].slice(0,100);Object.freeze(safe);if(events.length<512)events.push(safe);try{onEvent?.(safe);}catch{ /* Viewer callbacks never own execution policy. */ }};
+  // Final parsed role output, not trace previews or hidden reasoning. Return only after complete run.
+  if(includeLocalContributions&&!fatal&&event.kind==='agent_result'&&event.origin==='sutra-local'&&event.network===name&&event.agent!==frontMan&&typeof event.agent==='string'&&typeof event.text==='string'&&localContributions.length<8){const excerpt=Array.from(event.text).slice(0,1200).join('');localContributions.push(Object.freeze({role:event.agent,text:excerpt,truncated:excerpt!==event.text,truthStatus:'unverified'}));}
+  const safe={phase:event.phase,kind:event.kind};for(const key of ['id','parent','status','agent','tool','network','origin'])if(typeof event[key]==='string')safe[key]=event[key].slice(0,100);if(event.kind==='model_call'&&event.phase==='update'&&Number.isSafeInteger(event.streamEvents)){for(const key of ['streamEvents','contentChars','toolFragments'])safe[key]=event[key];}Object.freeze(safe);if(event.phase!=='update'&&events.length<512)events.push(safe);try{onEvent?.(safe);}catch{ /* Viewer callbacks never own execution policy. */ }};
  const observeTrace=e=>emit(e.detail);
  trace.addEventListener('event',observeTrace);
  const abortWaiters=()=>{for(const wake of waiters.splice(0))wake();};controller.signal.addEventListener('abort',abortWaiters);
@@ -278,7 +285,19 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
     schemaByName.set(name,structuredClone(tool.function.parameters));
    }
    startedModelCalls++;
-   const candidate=await Promise.race([Reflect.apply(adapterChat,model,[{...args,tools:offeredTools,messages:offeredMessages,model:approvedModel,signal:controller.signal,onContentDelta:undefined}]),stopped]);check();
+   const invocation=trace.spans.get(args.parentSpan);
+   const routeContext=Object.freeze({role:invocation?.kind==='agent'&&typeof invocation.agent==='string'?invocation.agent:'unknown',local:invocation?.kind==='agent'&&invocation.origin==='sutra-local'&&args.origin==='sutra-local'});
+   // A host adapter may report accepted stream counters, never unvalidated text.
+   // Throttle viewer updates while preserving a final exact observation.
+   let progress=null,lastProgressAt=-Infinity,acceptProgress=true;
+   const onProgress=p=>{
+    if(!acceptProgress||closed||controller.signal.aborted||!p||!Number.isSafeInteger(p.events)||p.events<1||p.events>131072||!Number.isSafeInteger(p.contentChars)||p.contentChars<0||p.contentChars>16000||!Number.isSafeInteger(p.toolFragments)||p.toolFragments<0||p.toolFragments>262144||progress&&(p.events<=progress.streamEvents||p.contentChars<progress.contentChars||p.toolFragments<progress.toolFragments))return;
+    progress={streamEvents:p.events,contentChars:p.contentChars,toolFragments:p.toolFragments};
+    const now=performance.now();if(now-lastProgressAt>=80){lastProgressAt=now;trace.update(span,progress);}
+   };
+   let candidate;try{candidate=await Promise.race([Reflect.apply(adapterChat,model,[{...args,tools:offeredTools,messages:offeredMessages,model:approvedModel,signal:controller.signal,onContentDelta:undefined,routeContext,onProgress}]),stopped]);}
+   finally{acceptProgress=false;if(progress&&!closed&&!controller.signal.aborted)trace.update(span,progress);}
+   check();
    // Treat adapter results as untrusted data before the pinned runner sees
    // them. This catches accessors, shared expansion and sparse tool arrays.
    let response;try{response=snapshotJsonData(candidate,131072,'MODEL_RESPONSE');}catch{fail('MODEL_RESPONSE','Malformed or excessive model result.');}
@@ -317,10 +336,18 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
  const webClient=webTools?createWebAccess(webTools,{signal:controller.signal}):null;
  const guardSource=method=>async(...args)=>{check();try{const result=await rawSourceClient[method](...args);check();return result;}catch(cause){if(controller.signal.aborted)throw controller.signal.reason;const safe=['SOURCE_QUOTA','SOURCE_VERSION','SOURCE_UNAVAILABLE','SOURCE_EVIDENCE_LIMIT','SOURCE_QUERY_TOO_BROAD'].includes(cause?.code)?cause.code:'CAPABILITY_UNAVAILABLE';return stopRun(new RuntimeError(safe,'Source retrieval failed ('+safe+'); no completed source result is claimed.'));}};
  const sourceClient=rawSourceClient?{listTools:guardSource('listTools'),callTool:guardSource('callTool')}:null;
- const rawExternal=third?createExternalReadMcp({url:third.url,inspector:third.inspector,fetchImpl:third.fetchImpl},{signal:controller.signal}):null;
+ const rawExternal=third?createExternalReadMcp({url:third.url,inspector:third.inspector,fetchImpl:third.fetchImpl,protocolVersion:third.protocolVersion,toolProfile:third.toolProfile},{signal:controller.signal}):null;
  const guardExternal=method=>async(...args)=>{
   check();
-  try{const result=await rawExternal[method](...args);check();return result;}
+  try{const result=await rawExternal[method](...args);check();
+    if(method==='callTool'&&includeMcpObservations){
+     // Only the already-admitted public result, not the query or raw RPC data.
+     const data=parseUniqueJson(result,{maxChars:32768,maxDepth:16});
+     if(data?.sourceType!=='third_party_unverified'||data.truthStatus!=='unverified'||!Array.isArray(data.items)||data.items.length>5||mcpObservations.length>=bounds.maxToolCalls)fail('MCP_RESULT','Invalid admitted read projection.');
+     const items=data.items.map(x=>{if(typeof x?.id!=='string'||x.id.length>80||typeof x.excerpt!=='string'||x.excerpt.length>1200)fail('MCP_RESULT','Invalid admitted record.');return Object.freeze({id:x.id,excerpt:x.excerpt});});
+     assertPublicText(items);mcpObservations.push(Object.freeze({origin:third.origin,endpoint:third.url,protocolVersion:third.protocolVersion,toolProfile:third.toolProfile,truthStatus:'unverified',items:Object.freeze(items)}));
+    }
+    return result;}
   catch(error){
    if(controller.signal.aborted)throw controller.signal.reason;
    const safeCode=typeof error?.code==='string'&&/^[A-Z][A-Z0-9_]{1,50}$/.test(error.code)?error.code:'MCP_FAILED';
@@ -377,6 +404,11 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
    // only fields already present in the caller-owned side channel can return.
    let returning;
    try{privatePolicy.assertOrdinaryText(result.text);returning=privatePolicy.upstream(url,loaded.name,peerCtx.slyData);}catch(error){return stopRun(new RuntimeError(error.code??'PRIVATE_CONTEXT_RETURN','Private peer result refused.'));}
+   const completed=Object.freeze({peerUrl:url,name:loaded.name,origin:loaded.origin,front:peer.frontMan,digests:loaded.artifactDigests});
+   completedPeerInvocations.push(completed);
+   // Opt-in final public text only, after return filtering. Never expose raw trace
+   // text, prompts, private context or a partially completed run.
+   if(includePeerContributions){const text=Array.from(result.text).slice(0,1200).join('');assertPublicText(text);peerContributions.push(Object.freeze({...completed,text,truncated:text!==result.text,truthStatus:'unverified'}));}
    // Project the peer result, not its arbitrary upstream parsed envelope.
    // Model-controlled protocol, presentation and rejected proposals are not
    // approved structured return channels. Plain text remains untrusted.
@@ -397,11 +429,12 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
   if(limitHit)fail(limitHit,'Composition agent or remote-call budget stopped execution.');
   if(!result.text)fail('INCOMPLETE','Execution stopped before a complete answer.');
   assertPublicText(result.text);
-  return {text:result.text,mode:adapterMode,modelCalls:startedModelCalls,agentCalls:composition.agentCalls,events,...(webClient?{webResearch:webClient.snapshot()}:{}),...(peerArtifacts.length?{peerArtifacts:Object.freeze([...peerArtifacts])}:{})};
+  if(includeLocalContributions)assertPublicText(localContributions);
+  return {text:result.text,mode:adapterMode,modelCalls:startedModelCalls,agentCalls:composition.agentCalls,events,...(webClient?{webResearch:webClient.snapshot()}:{}),...(peerArtifacts.length?{peerArtifacts:Object.freeze([...peerArtifacts])}:{}),...(completedPeerInvocations.length?{completedPeerInvocations:Object.freeze([...completedPeerInvocations])}:{}),...(includePeerContributions?{peerContributions:Object.freeze([...peerContributions])}:{}),...(includeMcpObservations?{mcpObservations:Object.freeze([...mcpObservations])}:{}),...(includeLocalContributions?{localContributions:Object.freeze([...localContributions])}:{})};
  }catch(error){
   // Expose bounded counters and sanitized reason only; never return partial model text or arbitrary error details.
   const source=failure??(controller.signal.aborted?controller.signal.reason:error);
-  const code=signal?.aborted?'CANCELLED':source instanceof RuntimeError?source.code:source?.name==='InferenceError'&&['QUOTA','UNAVAILABLE','REQUEST_REJECTED','STREAM_TYPE','INCOMPLETE_STREAM','CANCELLED','TRANSPORT'].includes(source.code)?'PROVIDER_'+source.code:'RUN_FAILED';
+  const code=signal?.aborted?'CANCELLED':source instanceof RuntimeError?source.code:source?.name==='InferenceError'&&['QUOTA','UNAVAILABLE','REQUEST_REJECTED','STREAM_TYPE','INCOMPLETE_STREAM','CANCELLED','TRANSPORT','AUTHENTICATION','PAYMENT_REQUIRED','FORBIDDEN','MODEL_OR_ENDPOINT_NOT_FOUND'].includes(source.code)?'PROVIDER_'+source.code:'RUN_FAILED';
   const safe=new RuntimeError(code,'Run stopped ('+code+'); no completed answer is claimed.');
   safe.diagnostics=Object.freeze({agentCalls:composition.agentCalls,modelCalls:startedModelCalls,completedModelCalls,remoteCalls:composition.remoteCalls,maxAgents:bounds.maxAgents,maxModelCalls:bounds.maxModelCalls,reason:code});
   throw safe;

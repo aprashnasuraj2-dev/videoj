@@ -7,6 +7,7 @@
   "browser": {"binding": "SUTRA_BROWSER"},
   "vars": {
     "SUTRA_ENABLE_INFERENCE": "false",
+    "SUTRA_PUBLIC_FREE_ONLY": "true",
     "SUTRA_ALLOWED_ORIGIN": "https://sutra-c70.pages.dev",
     "SUTRA_MODELS": "",
     "SUTRA_MAX_OUTPUT_TOKENS": "512",

@@ -264,3 +264,11 @@ test('read-only action profile rejects site action registry, executable handler 
  const model={mode:'scripted-test',async chat(args){modelCalls++;seen.push(...args.tools.map(t=>t.function.name));return {content:'',toolCalls:[{id:'write-1',type:'function',function:{name:'delete_record',arguments:'{"id":"synthetic"}'}}]};}};
  await assert.rejects(run({model}),e=>e.code==='TOOL_UNAVAILABLE');assert.equal(modelCalls,1);assert.ok(!seen.includes('delete_record'));
 });
+
+test('completed local contribution excerpts are explicit, bounded and excluded from ordinary events',async()=>{
+ const ordinary=await run();assert.equal(Object.hasOwn(ordinary,'localContributions'),false);
+ const seen=[];const reviewed=await run({includeLocalContributions:true,onEvent:e=>seen.push(e)});
+ assert.equal(reviewed.localContributions.length,1);assert.equal(reviewed.localContributions[0].role,'evidence');assert.match(reviewed.localContributions[0].text,/Synthetic evidence helper/);assert.equal(reviewed.localContributions[0].truthStatus,'unverified');assert.doesNotMatch(JSON.stringify(seen),/Synthetic evidence helper/);assert.ok(Object.isFrozen(reviewed.localContributions));
+ await assert.rejects(run({includeLocalContributions:true,privateContext:{}}),e=>e.code==='LOCAL_CONTRIBUTION_CONFIG');
+ await assert.rejects(run({includeLocalContributions:true,limits:{maxModelCalls:1}}));
+});

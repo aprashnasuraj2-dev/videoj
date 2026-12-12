@@ -1,6 +1,8 @@
 // Direct browser-owned OpenAI-compatible model adapter.
 // Credentials remain only in this closure and are never persisted, logged or sent to SUTRA.
-import {InferenceError,abortable} from './protocol.js';
+import {InferenceError,abortable,readSse,makeAccumulator,streamObserver} from './protocol.js';
+import {retryAfterMillis} from './provider-errors.js';
+import {groqUsageChunk} from './groq-usage.js';
 import {parseUniqueJson} from '../sutra-consent/strict-json.js';
 
 const MODEL=/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$/;
@@ -32,23 +34,38 @@ function admit(body){
  const u=body.usage;if(u&&['prompt_tokens','completion_tokens','total_tokens'].every(k=>Number.isSafeInteger(u[k])&&u[k]>=0&&u[k]<=1000000)&&u.prompt_tokens+u.completion_tokens===u.total_tokens)usage=Object.freeze({promptTokens:u.prompt_tokens,completionTokens:u.completion_tokens,totalTokens:u.total_tokens});
  return Object.freeze({content,toolCalls:Object.freeze(toolCalls),...(model?{reportedModel:model}:{}),...(usage?{usage}:{}),...(finish?{finishReason:finish}:{})});
 }
-export function createBrowserByokAdapter({baseUrl,model,apiKey='',providerLabel='browser_byok',fetchImpl=fetch,timeoutMs=30000,maxCalls=20,maxOutputTokens=512,maxInputBytes=65536}={}){
+export function createBrowserByokAdapter({baseUrl,model,apiKey='',providerLabel='browser_byok',fetchImpl=fetch,timeoutMs=30000,maxCalls=20,maxOutputTokens=512,maxInputBytes=65536,stream=false}={}){
  const endpoint=endpointFor(baseUrl);
+ if(typeof stream!=='boolean')fail('CONFIG');
  if(typeof model!=='string'||!MODEL.test(model)||model==='mock-1'||typeof apiKey!=='string'||apiKey.length>4096||/[\r\n\u0000-\u001f\u007f]/.test(apiKey)||typeof fetchImpl!=='function'||!Number.isInteger(timeoutMs)||timeoutMs<1000||timeoutMs>60000)fail('CONFIG');
  if(typeof providerLabel!=='string'||!/^[A-Za-z][A-Za-z0-9_.-]{0,39}$/.test(providerLabel))fail('CONFIG');
  if(!Number.isSafeInteger(maxCalls)||maxCalls<1||maxCalls>20||!Number.isSafeInteger(maxOutputTokens)||maxOutputTokens<16||maxOutputTokens>2048||!Number.isSafeInteger(maxInputBytes)||maxInputBytes<256||maxInputBytes>65536)fail('CONFIG');
  let secret=apiKey,calls=0,revoked=false;const active=new Set(),limits=Object.freeze({maxCalls,maxOutputTokens,maxInputBytes});
- return Object.freeze({mode:'provider',approvedModel:model,endpoint,providerLabel,limits,budget:()=>Object.freeze({attemptedCalls:calls,reservedOutputTokens:calls*maxOutputTokens,remainingCalls:maxCalls-calls,usage:'unverified'}),revoke(){revoked=true;secret='';for(const c of active)c.abort();},async chat({messages,tools=[],signal}={}){
+ return Object.freeze({mode:'provider',approvedModel:model,endpoint,providerLabel,limits,budget:()=>Object.freeze({attemptedCalls:calls,reservedOutputTokens:calls*maxOutputTokens,remainingCalls:maxCalls-calls,usage:'unverified'}),revoke(){revoked=true;secret='';for(const c of active)c.abort();},async chat({messages,tools=[],signal,onProgress}={}){
   if(signal?.aborted||revoked)fail('CANCELLED');
   if(calls>=maxCalls)fail('CALL_LIMIT');
-  const body={model,messages,stream:false,max_tokens:maxOutputTokens,...(tools.length?{tools,tool_choice:'auto'}:{})},payload=JSON.stringify(body);
+  const body={model,messages,stream,max_tokens:maxOutputTokens,...(stream&&providerLabel==='openrouter'?{stream_options:{include_usage:true}}:{}),...(tools.length?{tools,tool_choice:'auto'}:{})},payload=JSON.stringify(body);
   if(new TextEncoder().encode(payload).length>maxInputBytes)fail('INPUT_LIMIT');calls++;const controller=new AbortController(),abort=()=>controller.abort();
   signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();const timer=setTimeout(abort,timeoutMs);active.add(controller);
-  const headers={'Content-Type':'application/json','Accept':'application/json'};if(secret)headers.Authorization='Bearer '+secret;
+  const headers={'Content-Type':'application/json','Accept':stream?'text/event-stream':'application/json'};if(secret)headers.Authorization='Bearer '+secret;
   let completed=false;
   try{
    let response;try{const pending=Promise.resolve().then(()=>{if(controller.signal.aborted)fail('CANCELLED');return fetchImpl(endpoint,{method:'POST',mode:'cors',credentials:'omit',redirect:'error',cache:'no-store',referrer:'',referrerPolicy:'no-referrer',headers,body:payload,signal:controller.signal});});pending.then(r=>{if(controller.signal.aborted)try{void Promise.resolve(r?.body?.cancel()).catch(()=>{});}catch{}},()=>{});response=await abortable(pending,controller.signal);}catch{fail(controller.signal.aborted?'CANCELLED':'TRANSPORT');}
-   if(controller.signal.aborted)fail('CANCELLED');if(response.redirected||response.url&&response.url!==endpoint)fail('TRANSPORT');if(response.status===401)fail('AUTHENTICATION');if(response.status===403)fail('FORBIDDEN');if(response.status===404)fail('MODEL_OR_ENDPOINT_NOT_FOUND');if(response.status===429)fail('QUOTA');if(response.status>=500)fail('UNAVAILABLE');if(response.status===402)fail('PAYMENT_REQUIRED');if(response.status!==200||!response.ok||response.headers.has('content-range'))fail('REQUEST_REJECTED');if(!/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type')??''))fail('RESPONSE');
+   if(controller.signal.aborted)fail('CANCELLED');if(response.redirected||response.url&&response.url!==endpoint)fail('TRANSPORT');if(response.status===401)fail('AUTHENTICATION');if(response.status===403)fail('FORBIDDEN');if(response.status===404)fail('MODEL_OR_ENDPOINT_NOT_FOUND');if(response.status===429){const error=new InferenceError('QUOTA');error.retryAfterMs=retryAfterMillis(response.headers.get('Retry-After'),Date.now());throw error;}if(response.status>=500)fail('UNAVAILABLE');if(response.status===402)fail('PAYMENT_REQUIRED');if(response.status!==200||!response.ok||response.headers.has('content-range'))fail('REQUEST_REJECTED');if(stream){
+    if(!/^text\/event-stream(?:\s*;|$)/i.test(response.headers.get('content-type')??''))fail('STREAM_TYPE');
+    const accumulator=makeAccumulator(),observe=streamObserver(onProgress);let reportedModel=null;
+    for await(const event of readSse(response,{signal:controller.signal})){
+     if(event.done){
+      const result=accumulator.finish();if(controller.signal.aborted||revoked)fail('CANCELLED');
+      const u=result.usage;completed=true;
+      return Object.freeze({...result,...(reportedModel?{reportedModel}:{}),usage:u?Object.freeze({promptTokens:u.prompt_tokens,completionTokens:u.completion_tokens,totalTokens:u.total_tokens}):null});
+     }
+     const m=event.data.model;if(typeof m==='string'&&MODEL.test(m)){if(reportedModel&&reportedModel!==m)fail('STREAM_MODEL_CHANGED');reportedModel=m;}
+     observe(accumulator.accept(providerLabel==='groq'?groqUsageChunk(event.data):event.data));
+    }
+    fail('INCOMPLETE_STREAM');
+   }
+   if(!/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type')??''))fail('RESPONSE');
    const result=admit(await readJson(response,controller.signal));if(controller.signal.aborted||revoked)fail('CANCELLED');completed=true;return result;
   }finally{clearTimeout(timer);active.delete(controller);signal?.removeEventListener('abort',abort);if(!completed)controller.abort();}
  }});

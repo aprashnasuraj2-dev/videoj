@@ -1,0 +1,80 @@
+{
+  "metadata": {
+    "description": "Review a visitor-approved comparison using a read-only browser calculation capability. The owning caller must register the local site tool; no external source verification."
+  },
+  "max_steps": 4,
+  "tools": [
+    {
+      "name": "planner",
+      "function": {
+        "description": "Answer everyday questions and delegate when helpful.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "required": [
+            "request"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "instructions": "For this explicitly approved comparison, first call website_read_workspace with an empty object to obtain exact caller-declared plan inputs and canonical Core totals. Never substitute invented amounts or recompute the totals approximately. Then ask analyst and, if useful, critic to review the returned totals and assumptions. Clearly separate exact results from suggestions, identify omitted fees and uncertainty, and summarize the decision. No outside sources or write actions are available. If the approved calculation is unavailable, say so. Do not claim a verified tariff or completed action.",
+      "tools": [
+        "analyst",
+        "critic",
+        {
+          "url": "/local/sutra-site"
+        }
+      ]
+    },
+    {
+      "name": "analyst",
+      "function": {
+        "description": "Compare alternatives and identify assumptions.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "required": [
+            "request"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "instructions": "Review the approved plan comparison data supplied by the planner. Explain tradeoffs without inventing amounts, fees, sources or conclusions beyond the inputs.",
+      "tools": []
+    },
+    {
+      "name": "critic",
+      "function": {
+        "description": "Review important uncertainty and counterexamples.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "required": [
+            "request"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "instructions": "Identify missing cost assumptions or a useful counterexample from the supplied comparison. Do not claim external evidence or expose private reasoning.",
+      "tools": []
+    }
+  ]
+}

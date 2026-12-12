@@ -188,3 +188,79 @@ test('external MCP host dispatch hook gates first fetch once for the bounded RPC
  const requests=[],allowed=createExternalReadMcp({url:target,inspector:inspector(),beforeDispatch:async()=>{hooks++;},fetchImpl:mockTransport(requests)});
  await allowed.listTools();assert.equal(hooks,2);assert.deepEqual(requests.map(r=>r.body.method),['initialize','notifications/initialized','tools/list']);
 });
+
+test('explicit modern stateless MCP uses per-request metadata and finite SSE without handshake',async()=>{
+ const requests=[],decisions=[];
+ const transport=async(url,opts)=>{
+  const body=JSON.parse(opts.body);requests.push(body.method);
+  assert.equal(url,target);assert.equal(opts.headers['MCP-Protocol-Version'],'2026-07-28');assert.equal(opts.headers['Mcp-Method'],body.method);
+  assert.equal(body.params._meta['io.modelcontextprotocol/protocolVersion'],'2026-07-28');
+  assert.deepEqual(body.params._meta['io.modelcontextprotocol/clientCapabilities'],{});
+  assert.equal(opts.credentials,'omit');assert.equal(opts.headers.Authorization,undefined);
+  const result=body.method==='tools/list'?{tools:[{name:'read_public',inputSchema:schema,annotations:{readOnlyHint:true}}]}:{structuredContent:{version:1,truthStatus:'unverified',items:[{id:'source',excerpt:'Public study information.'}]}};
+  if(body.method==='tools/call')assert.equal(opts.headers['Mcp-Name'],'read_public');
+  return new Response(': keepalive\r\n\r\ndata: '+JSON.stringify({jsonrpc:'2.0',id:body.id,result})+'\r\n\r\n',{headers:{'Content-Type':'text/event-stream'}});
+ };
+ const r=await run({thirdPartyMcp:{url:target,protocolVersion:'2026-07-28',inspector:inspector(c=>{decisions.push(c.kind);return 'allow';}),fetchImpl:transport}});
+ assert.match(r.text,/Public study information/);assert.deepEqual(requests,['tools/list','tools/call']);assert.deepEqual(decisions,['mcp_discovery','mcp_call']);
+});
+test('finite SSE rejects incomplete, server requests, duplicate result and incorrect ID',async()=>{
+ const {parseMcpResponse}=await import('../mcp-response.js');const enc=new TextEncoder(),bad=code=>{throw Error(code);};
+ const frame=(id=1)=>'data: '+JSON.stringify({jsonrpc:'2.0',id,result:{ok:true}})+'\n\n';
+ assert.deepEqual(parseMcpResponse(enc.encode(frame()),1,'text/event-stream',bad),{ok:true});
+ for(const s of [frame().trimEnd(),frame()+frame(),frame(2),'data: {"jsonrpc":"2.0","id":1,"method":"sampling/createMessage"}\n\n'+frame()])assert.throws(()=>parseMcpResponse(enc.encode(s),1,'text/event-stream',bad));
+});
+
+test('explicit November 2025 legacy revision preserves initialize and exact selected version',async()=>{
+ const requests=[];
+ const transport=async(url,opts)=>{
+  const body=JSON.parse(opts.body);requests.push(body.method);
+  assert.equal(opts.headers['MCP-Protocol-Version'],'2025-11-25');assert.equal(opts.headers['Mcp-Method'],undefined);
+  if(body.method==='initialize'){assert.equal(body.params.protocolVersion,'2025-11-25');return Response.json({jsonrpc:'2.0',id:body.id,result:{protocolVersion:'2025-11-25',capabilities:{tools:{}}}});}
+  return mockTransport([])(url,opts);
+ };
+ const r=await run({thirdPartyMcp:{url:target,protocolVersion:'2025-11-25',inspector:inspector(),fetchImpl:transport}});
+ assert.match(r.text,/third_party_unverified/);assert.deepEqual(requests,['initialize','notifications/initialized','tools/list','tools/call']);
+});
+
+test('selected public text search admits exactly one reviewed schema from a bounded paginated catalog',async()=>{
+ const {createExternalReadMcp}=await import('../external-mcp.js');
+ const calls=[],decisions=[],querySchema={additionalProperties:false,required:['query'],properties:{query:{type:'string'}},type:'object'};
+ const transport=async(url,opts)=>{
+  const body=JSON.parse(opts.body);calls.push(body);assert.equal(url,target);assert.equal(opts.credentials,'omit');assert.equal(opts.headers.Authorization,undefined);
+  const result=body.method==='tools/list'?(body.params.cursor?{tools:[{name:'search',inputSchema:querySchema,annotations:{readOnlyHint:true,destructiveHint:false}}]}:{tools:[{name:'unselected',inputSchema:{type:'object'},annotations:{readOnlyHint:false}}],nextCursor:'page2'}):{content:[{type:'text',text:'Public learning resource'}]};
+  return Response.json({jsonrpc:'2.0',id:body.id,result});
+ };
+ const client=createExternalReadMcp({url:target,protocolVersion:'2026-07-28',toolProfile:'public_search',inspector:inspector(c=>{decisions.push(c.kind);return 'allow';}),fetchImpl:transport});
+ assert.deepEqual((await client.listTools()).map(t=>t.name),['search']);
+ await assert.rejects(client.callTool('unselected',{query:'learning'}),e=>e.code==='MCP_TOOL');
+ await assert.rejects(client.callTool('search',{query:'x'.repeat(121)}),e=>e.code==='MCP_ARGUMENTS');
+ assert.match(await client.callTool('search',{query:'learning'}),/Public learning resource/);
+ assert.deepEqual(calls.map(c=>c.method),['tools/list','tools/list','tools/call']);assert.deepEqual(decisions,['mcp_discovery','mcp_call']);
+});
+test('public search rejects incomplete catalogs, unsafe tool declarations and non-text results',async()=>{
+ const {createExternalReadMcp}=await import('../external-mcp.js');
+ for(const scenario of ['repeat','write','schema','image','duplicate']){
+  let calls=0;const schema={type:'object',properties:{query:{type:'string'}},required:['query'],additionalProperties:false};
+  const entry={name:'search',inputSchema:schema,annotations:{readOnlyHint:true,destructiveHint:false}};
+  if(scenario==='write')entry.annotations.destructiveHint=true;
+  if(scenario==='schema')entry.inputSchema={type:'object'};
+  const client=createExternalReadMcp({url:target,protocolVersion:'2026-07-28',toolProfile:'public_search',inspector:inspector(),fetchImpl:async(url,opts)=>{
+   const body=JSON.parse(opts.body);calls++;
+   const result=body.method==='tools/list'?(scenario==='repeat'?{tools:[],nextCursor:'repeat'}:{tools:scenario==='duplicate'?[entry,entry]:[entry]}):{content:[{type:'image',data:'not admitted'}]};
+   return Response.json({jsonrpc:'2.0',id:body.id,result});
+  }});
+  await assert.rejects(client.callTool('search',{query:'learning'}));assert.ok(calls<=2);
+ }
+});
+
+test('MCP observations require explicit host opt-in and contain only admitted records',async()=>{
+ const a=await run({thirdPartyMcp:{url:target,inspector:inspector(),fetchImpl:mockTransport([])}});
+ assert.equal(Object.hasOwn(a,'mcpObservations'),false);
+ const b=await run({includeMcpObservations:true,thirdPartyMcp:{url:target,inspector:inspector(),fetchImpl:mockTransport([])}});
+ assert.deepEqual(b.mcpObservations,[{origin:'https://read-only.example',endpoint:target,protocolVersion:'2025-06-18',toolProfile:'public_records',truthStatus:'unverified',items:[{id:'public-record',excerpt:'Bounded externally sourced example text.'}]}]);
+ assert.equal(Object.hasOwn(b.mcpObservations[0],'query'),false);
+ assert.equal(Object.hasOwn(b.mcpObservations[0],'rawResponse'),false);
+ await assert.rejects(run({includeMcpObservations:true}),e=>e.code==='MCP_CONFIG');
+ await assert.rejects(run({includeMcpObservations:true,thirdPartyMcp:{url:target,inspector:inspector(c=>c.kind==='mcp_call'?'deny':'allow'),fetchImpl:mockTransport([])}}),e=>e.code==='EXTERNAL_CONSENT_DENIED');
+});

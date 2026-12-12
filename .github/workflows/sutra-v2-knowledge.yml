@@ -440,6 +440,70 @@ jobs:
           if-no-files-found: warn
       - run: node packages/sutra-runtime/verify-vendor.mjs
       - run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Current V3 consumer and independent public Core bridge
+        run: |
+          node apps/sutra-v2/test/consumer-browser.mjs
+          node apps/sutra-v2/test/action-bridge-browser.cjs
+          node tools/sutra-neutral-consumer/browser.cjs --v2-dist
+          node apps/sutra-v2/test/consumer-accessibility.mjs
+      - name: Retain current V3 knowledge browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutra-v3-knowledge-browser
+          path: apps/sutra-v2/test-output/
+          if-no-files-found: warn
+  # Historical DOM-specific exports and all independent Python checks stay on the frozen V2 artifact.
+  historical-v2-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 85b8c56b9651db81eeff620e7f482762a043fbd4
+      - name: Assert frozen historical V2 revision
+        env:
+          EXPECTED_REVISION: 85b8c56b9651db81eeff620e7f482762a043fbd4
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+          cache: npm
+          cache-dependency-path: apps/sutra-v2/package-lock.json
+      - name: Preflight browser journey syntax before dependencies and build
+        run: node --check apps/sutra-v2/test/browser.cjs
+      - run: npm ci --prefix apps/sutra-v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.12'
+      - name: Install exact Rust WASM toolchain
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
+          echo 'RUSTUP_TOOLCHAIN=1.100.0' >> "$GITHUB_ENV"
+      - name: Build isolated Rust WebAssembly support engine and canonical SUTRA v2 browser artifact
+        run: |
+          rustc --version
+          node apps/sutra-v2/build.mjs
+          node --test apps/sutra-v2/test/build-contract.test.mjs
+      - name: Execute exact WASM resource and independent finite-set oracle
+        run: |
+          PIN="$(sed -n "s/.*'\([0-9a-f]\{64\}\)'.*/\1/p" apps/sutra-v2/src/generated-support-pin.js)"
+          timeout 60s node tools/sutra-evaluation/verify-wasm-resource.mjs apps/sutra-v2/dist/support-lattice.wasm "$PIN" "$RUNNER_TEMP/sutra-wasm-resource.json"
+      - name: Compare two clean exact-revision product builds
+        env:
+          EXPECTED_REVISION: 85b8c56b9651db81eeff620e7f482762a043fbd4
+        run: node tools/sutra-evaluation/reproducible-build.mjs "$EXPECTED_REVISION" "$RUNNER_TEMP/sutra-build-repro.json"
+      - name: Retain build and resource evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: historical-v2-sutra-build-resource-evidence
+          path: |
+            ${{ runner.temp }}/sutra-wasm-resource.json
+            ${{ runner.temp }}/sutra-build-repro.json
+          if-no-files-found: warn
+      - run: node packages/sutra-runtime/verify-vendor.mjs
+      - run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
       - name: Check guided route against actual replayed investigation states
         run: node --test apps/sutra-v2/test/demo-guide.test.mjs
       - run: node apps/sutra-v2/test/browser.cjs
@@ -646,6 +710,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: sutra-v2-browser-observation
+          name: historical-v2-sutra-v2-browser-observation
           path: apps/sutra-v2/test-output/
           if-no-files-found: ignore

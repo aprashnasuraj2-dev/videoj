@@ -19,18 +19,6 @@
 /agents/agent-manifest.json
   Access-Control-Allow-Origin: *
 
-/agents/sutra.network.json
-  Access-Control-Allow-Origin: *
-
-/agents/investigation.network.json
-  Access-Control-Allow-Origin: *
-
-/agents/reviewed-investigation.network.json
-  Access-Control-Allow-Origin: *
-
-/agents/peer-investigation.network.json
-  Access-Control-Allow-Origin: *
-
 /agents/links.json
   Access-Control-Allow-Origin: *
 
@@ -111,3 +99,9 @@
   Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors https: http://localhost:* http://127.0.0.1:*; form-action 'none'; script-src 'self'; style-src 'none'; img-src 'none'; media-src 'none'; font-src 'none'; connect-src 'self'
   Referrer-Policy: no-referrer
   Cache-Control: no-store
+
+/agents/consumer.network.json
+  Access-Control-Allow-Origin: *
+
+/agents/consumer-decision.network.json
+  Access-Control-Allow-Origin: *

@@ -32,10 +32,8 @@ const {compileNetwork,resolveSymbolicPeerLinks}=await import('../../packages/sut
 const {parseUniqueJson}=await import('../../packages/sutra-consent/strict-json.js');
 const json=async(dir,name)=>parseUniqueJson((await read(dir,name)).toString('utf8'));
 const callerNetworks=[
- ['sutra','planner','./sutra.network.json'],
- ['investigation','planner','./investigation.network.json'],
- ['reviewed_investigation','planner','./reviewed-investigation.network.json'],
- ['peer_investigation','planner','./peer-investigation.network.json']
+ ['consumer','planner','./consumer.network.json'],
+ ['consumer_decision','planner','./consumer-decision.network.json']
 ];
 const guideNetworks=[['checklist','checklist','./checklist.network.json']];
 function requirePublication(files,manifest,expected,html,caller){
@@ -43,15 +41,15 @@ function requirePublication(files,manifest,expected,html,caller){
  if(caller)required.push('runtime.js','support-lattice.wasm','sutra-proof-verifier.pyz','sutra-proof-verifier.pyz.sha256','_routes.json');
  for(const name of required)assert.ok(files.includes(name),'Missing public artifact: '+name);
  assert.deepEqual(manifest.networks.map(n=>[n.name,n.front_man,n.hocon]),expected,'Publication identity drift');
- assert.deepEqual(manifest.allowed_peers,caller?[GUIDE_ORIGIN]:[]);
+ assert.deepEqual(manifest.allowed_peers,[]);
  if(caller){
   assert.equal(manifest.brand,'SUTRA');
   assert.equal(manifest.peer_policy?.mode,'closed');
-  assert.deepEqual(manifest.deployment,{mode:'static',self_contained_runtime:true,browser_mock:false,direct_byok:true,direct_mcp_requires_cors:true,public_mcp_facade:false});
-  assert.deepEqual(manifest.actions,{version:1,module:'./site-actions.js',bridge:'./bridge/action-bridge.html',agentTools:['read_workspace','review_living_version','propose_question_revision','get_sutra_capabilities','list_knowledge_links','inspect_knowledge_link','challenge_knowledge_link','preview_knowledge_revision','get_core_contract','execute_core']});
+  assert.deepEqual(manifest.deployment,{mode:'static',self_contained_runtime:true,browser_mock:false,direct_byok:true,direct_mcp_requires_cors:true,public_mcp_facade:false,runtime:'/runtime.js'});
+  assert.deepEqual(manifest.actions,{version:1,module:'./site-actions.js',bridge:'./bridge/action-bridge.html',agentTools:['get_sutra_capabilities','list_knowledge_links','inspect_knowledge_link','challenge_knowledge_link','preview_knowledge_revision','get_core_contract','execute_core']});
   assert.deepEqual(manifest.core,{profile:'sutra-core/v1',contract:'/sutra-core-contract.json',entry:'/knowledge-runtime.js',action:'execute_core',authority:'NONE'});
   assert.deepEqual(manifest.knowledge,{profile:'sutra-knowledge-link/v1',index:'/.well-known/sutra-knowledge.json',operations:['replay','challenge','fork','propose_revision'],authority:'NONE'});
-  assert.deepEqual(manifest.agent_mcp,{protocol:'nsdeploy-agent-mcp/v1',network:'sutra',front_man:'planner',available:false,reason:manifest.agent_mcp.reason});
+  assert.deepEqual(manifest.agent_mcp,{protocol:'nsdeploy-agent-mcp/v1',network:'consumer',front_man:'planner',available:false,reason:manifest.agent_mcp.reason});
   assert.equal(manifest.linking?.protocol,'nsdeploy-link/v1');
  }else{
   assert.deepEqual(manifest.peer_policy,{mode:'closed'});
@@ -115,7 +113,7 @@ const noticeFixed=[
   "ocr-model/naptha-tessdata-LICENSE.txt",
   "ocr-model/tessdata-best-LICENSE.txt"
 ].map(p=>'third-party-notices/'+p);
-const callerFixed=[...noticeFixed,'index.html','_headers','_routes.json','runtime.js','knowledge-runtime.js','knowledge-runtime.d.ts','sutra-core-contract.json','conformance/agentic-web-upstream.json','conformance/master-reconciliation.json','build-info.json','agents/agent-manifest.json','agents/links.json','agents/agent-mcp.json','agents/site-actions.js','agents/knowledge-actions.js','agents/.well-known/nsdeploy-agent.json','agents/.well-known/nsdeploy.json','agents/bridge/action-bridge.html','agents/bridge/agent-manifest.json','agents/bridge/bridge-actions.js','agents/bridge/action-bridge.js',...callerNetworks.map(n=>'agents/'+n[2].slice(2)),'support-lattice.wasm','sutra-proof-verifier.pyz','sutra-proof-verifier.pyz.sha256','offline.html','orbit-sw.js','orbit.webmanifest','sutra-orbit.svg','LICENSE.txt','NOTICE.txt','nsdeploy-LICENSE.txt','nsdeploy-NOTICE.txt','release-inventory.json',...OCR_FILES.map(x=>x.file),...knowledgeFixed];
+const callerFixed=[...noticeFixed,'index.html','_headers','_routes.json','runtime.js','knowledge-runtime.js','knowledge-runtime.d.ts','sutra-core-contract.json','conformance/agentic-web-upstream.json','conformance/master-reconciliation.json','build-info.json','agents/agent-manifest.json','agents/links.json','agents/agent-mcp.json','agents/site-actions.js','agents/knowledge-actions.js','agents/.well-known/nsdeploy-agent.json','agents/.well-known/nsdeploy.json','agents/bridge/action-bridge.html','agents/bridge/agent-manifest.json','agents/bridge/bridge-actions.js','agents/bridge/action-bridge.js',...callerNetworks.map(n=>'agents/'+n[2].slice(2)),'support-lattice.wasm','sutra-proof-verifier.pyz','sutra-proof-verifier.pyz.sha256','LICENSE.txt','NOTICE.txt','nsdeploy-LICENSE.txt','nsdeploy-NOTICE.txt','release-inventory.json',...OCR_FILES.map(x=>x.file),...knowledgeFixed];
 const guideFixed=['index.html','_headers','agents/agent-manifest.json','agents/checklist.network.json','agents/links.json','.well-known/sutra-knowledge.json','knowledge/route-capacity.knowledge.json','knowledge/route-capacity.investigation.json','knowledge/route-capacity.source.json','sutra-core-contract.json','knowledge/grouped-breakdown.capsule.json','peer.config.json','src/main.js','src/style.css','LICENSE.txt','NOTICE.txt'];
 const sourceAssets=src.filter(p=>/^assets\/[A-Za-z0-9_-]+\.(?:js|css)$/.test(p));
 function exactInventory(files,fixed,caller){
@@ -149,7 +147,8 @@ const licenseSources=[["LICENSE.txt","LICENSE"],["NOTICE.txt","NOTICE"],["nsdepl
 for(const [dir,entries] of [[candidate,licenseSources],[guide,licenseSources.slice(0,2)]])for(const [name,source] of entries){assert.deepEqual(await read(dir,name),await read(resolve(root,'../..'),source),name+' license/notice mismatch');}
 for(const [files,fixed,caller] of [[dst,callerFixed,true],[peer,guideFixed,false]])for(const name of fixed.filter(x=>/LICENSE|NOTICE/.test(x)))assert.throws(()=>exactInventory(files.filter(x=>x!==name),fixed,caller));
 for(const path of ['extra.json','assets/secret.txt','assets/another.js','agents/extra.network.json','retired/index.html'])assert.throws(()=>exactInventory([...dst,path],callerFixed,true));
-assert.throws(()=>exactInventory(dst.filter(p=>p!=='offline.html'),callerFixed,true));
+for(const path of ["offline.html","orbit-sw.js","orbit.webmanifest","sutra-orbit.svg","agents/sutra.network.json","agents/investigation.network.json","agents/reviewed-investigation.network.json","agents/peer-investigation.network.json"]){assert.ok(!dst.includes(path),'Retired public artifact: '+path);assert.throws(()=>exactInventory([...dst,path],callerFixed,true));}
+assert.throws(()=>exactInventory(dst.filter(p=>p!=='agents/consumer.network.json'),callerFixed,true));
 // Bounded, value-redacting defense against accidental embedded credentials.
 // This does not read actual secrets or claim to detect arbitrary encodings.
 for(const token of ['-----BEGIN PRIVATE KEY-----','sk-'+'a'.repeat(32),'gsk_'+'a'.repeat(40),'AIza'+'a'.repeat(35),'ghp_'+'a'.repeat(36),'AKIA'+'A'.repeat(16),'Bearer '+'A'.repeat(32),'SUTRA_PROVIDER_KEY="'+'A'.repeat(32)+'"','SUTRA_BUILD_SECRET_CANARY_'+'A'.repeat(32)]){
@@ -166,7 +165,7 @@ assert.equal(peerConfig.ownership,'same_project_owner_not_independent_adoption')
 console.log('PASS: closed public file inventory, bounded file/byte count, nine redacted credential-canary controls, and explicit fixture qualification.');
 const buildInfo=await json(candidate,'build-info.json');
 assert.equal(buildInfo.schema,'sutra-build-info/v1');
-assert.equal(buildInfo.releaseTrack,'v3-ascension');
+assert.equal(buildInfo.releaseTrack,'v3-consumer');
 assert.match(buildInfo.sourceCommit,/^[a-f0-9]{40}$/);
 assert.equal(buildInfo.capabilities.generalWebResearch,'not-publicly-verified');
 assert.equal(buildInfo.capabilities.recall,'not-enabled');
@@ -184,25 +183,20 @@ const coreContractJson=async dir=>{const bytes=await read(dir,'sutra-core-contra
 assert.deepEqual(await coreContractJson(guide),await coreContractJson(candidate));
 
 const callerLinks=await json(candidate,'agents/links.json');
-assert.deepEqual(callerLinks,{version:1,networks:{peer_investigation:{guide_peer:GUIDE_ORIGIN+'/agents/checklist'},sutra:{guide_peer:GUIDE_ORIGIN+'/agents/checklist'}}});
+assert.deepEqual(callerLinks,{version:1,networks:{}});
 for(const [name,frontMan,hocon] of callerNetworks){
- let graph=await json(candidate,'agents/'+hocon.slice(2));
- if(name==='peer_investigation'||name==='sutra'){
-  if(name==='peer_investigation')assert.equal(graph.tools.length,1,'Unexpected peer caller graph shape');
-  graph=resolveSymbolicPeerLinks(graph,callerLinks,name);
-  if(name==='peer_investigation')assert.deepEqual(graph.tools[0].tools,[GUIDE_ORIGIN+'/agents/checklist']);
-  else{
-   assert.deepEqual(graph.tools.map(a=>a.name),['planner','researcher','coder','analyst','critic','coordinator']);
-   assert.ok(graph.tools.some(a=>a.tools.some(t=>typeof t==='string'&&t===GUIDE_ORIGIN+'/agents/checklist')),'Canonical graph missing guide binding');
-  }
- }else assert.ok(graph.tools.length>=2,'Missing functional local agent pair');
- assert.equal(compileNetwork(graph,{name,frontMan,allowPeers:name==='peer_investigation'||name==='sutra',allowWorkspaceEvidence:name==='reviewed_investigation',allowSiteTools:name==='sutra'}).frontMan,frontMan);
+ const graph=await json(candidate,'agents/'+hocon.slice(2));
+ assert.deepEqual(graph.tools.map(a=>a.name),['planner','analyst','critic']);
+ const decision=name==='consumer_decision';
+ assert.deepEqual(graph.tools[0].tools,decision?['analyst','critic',{url:'/local/sutra-site'}]:['analyst','critic']);
+ if(decision)assert.throws(()=>compileNetwork(graph,{name,frontMan}));
+ assert.equal(compileNetwork(graph,{name,frontMan,allowSiteTools:decision}).frontMan,frontMan);
 }
 const guideGraph=await json(guide,'agents/checklist.network.json');
 assert.ok(guideGraph.tools.length>=2);
 assert.equal(compileNetwork(guideGraph,{name:'checklist',frontMan:'checklist'}).frontMan,'checklist');
 assert.match(guideGraph.metadata.description,/synthetic|provenance is pending/i,'Guide fixture must remain labelled');
-for(const absent of ['agents/agent-manifest.json','agents/links.json','agents/peer-investigation.network.json','support-lattice.wasm','sutra-proof-verifier.pyz']){
+for(const absent of ['agents/agent-manifest.json','agents/links.json','agents/consumer.network.json','support-lattice.wasm','sutra-proof-verifier.pyz']){
  assert.throws(()=>requirePublication(dst.filter(p=>p!==absent),callerManifest,callerNetworks,index,true),/Missing public artifact/);
 }
 for(const extra of ['.env.local','assets/private.key','detour/index.html','media/fixture.mp4','assets/index.js.map']){
@@ -210,9 +204,9 @@ for(const extra of ['.env.local','assets/private.key','detour/index.html','media
 }
 assert.throws(()=>requirePublication(dst,{...callerManifest,networks:callerManifest.networks.slice(1)},callerNetworks,index,true),/Publication identity drift/);
 assert.throws(()=>requirePublication(dst,callerManifest,callerNetworks,index.replace(/<script\b[^>]*\btype=["']module["'][^>]*>/g,''),true),/runtime entry/);
-console.log('Verified exact caller/guide publication contracts, canonical six-role graph, legacy graphs and negative artifact cases.');
+console.log('Verified exact V3 caller/guide publication contracts, three-role consumer graphs and negative artifact cases.');
 for(const file of ['sutra-proof-verifier.pyz','sutra-proof-verifier.pyz.sha256'])assert.ok(src.includes(file)&&dst.includes(file),file);
-const verifier=await read(candidate,'sutra-proof-verifier.pyz');assert.equal((await read(candidate,'sutra-proof-verifier.pyz.sha256')).toString(),'sha256:'+digest(verifier)+'\n');assert.match(index,/Explore, challenge and solve what matters/);assert.match(index,/KNOWLEDGE COMPILER/);
+const verifier=await read(candidate,'sutra-proof-verifier.pyz');assert.equal((await read(candidate,'sutra-proof-verifier.pyz.sha256')).toString(),'sha256:'+digest(verifier)+'\n');assert.match(index,/The Open Intelligence Web/);assert.match(index,/consumer-workspace/);assert.doesNotMatch(index,/KNOWLEDGE COMPILER/);
 assert.deepEqual(dst, [...src.filter(p=>p!=='_routes.json'),'_routes.json'].sort());
 for(const file of src.filter(p=>!['_headers','_routes.json'].includes(p)))assert.equal(digest(await read(original,file)),digest(await read(candidate,file)),file);
 const routes=JSON.parse(await read(candidate,'_routes.json'));

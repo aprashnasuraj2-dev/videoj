@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {admitPublicFree,freeCredentialBinding} from '../free-admission.js';
+import {inferenceBackend,configuredModels,handleInference,inferenceContractId} from '../inference.js';
+const env={SUTRA_PUBLIC_FREE_ONLY:'true',SUTRA_ENABLE_INFERENCE:'true',SUTRA_INFERENCE_BACKEND:'hosted',SUTRA_HOSTED_PROVIDER:'groq',SUTRA_MODELS:'fixture-model',SUTRA_PROVIDER_KEY:'SYNTHETIC_FIXTURE_KEY',SUTRA_CLIENT_HASH_SECRET:'x'.repeat(32),SUTRA_ALLOWED_ORIGIN:'https://sutra.test',SUTRA_MAX_OUTPUT_TOKENS:'512',SUTRA_MAX_DAILY_CALLS:'10',SUTRA_MAX_CLIENT_CALLS:'8',SUTRA_MAX_CONCURRENT:'1',SUTRA_QUOTA:{}};
+async function fixture(now=Date.now()){
+ const p={profile:'sutra-public-free/v1',provider:'groq',model:'fixture-model',credentialBinding:await freeCredentialBinding(env,inferenceBackend(env),'fixture-model'),operatorApproved:true,entitlement:'operator-verified-free-tier',pricing:'zero-input-output-and-tool-fees',spendCap:'provider-enforced-zero',capabilities:['chat','tools','sse','usage'],checkedAt:now-100,expiresAt:now+60000,remainingCalls:10,maxConcurrent:1,evidenceDigest:'a'.repeat(64)};
+ return {p,config:{...env,SUTRA_FREE_ADMISSION:JSON.stringify(p)},now};
+}
+const admit=(e,n)=>admitPublicFree(e,inferenceBackend(e),configuredModels(e),n);
+test('explicit bounded policy, never exposes credential binding',async()=>{
+ const {p,config,now}=await fixture();const r=await admit(config,now);
+ assert.equal(r.model,p.model);assert.equal(r.qualification,'operator-attested');assert.equal(Object.hasOwn(r,'credentialBinding'),false);assert.doesNotMatch(JSON.stringify(r),/SYNTHETIC_FIXTURE_KEY/);
+ for(const patch of [{operatorApproved:false},{entitlement:'unknown'},{pricing:'unknown'},{spendCap:'unknown'},{expiresAt:now},{checkedAt:now+1},{remainingCalls:9},{maxConcurrent:0},{capabilities:['chat']},{provider:'openai'},{model:'different'},{credentialBinding:'b'.repeat(64)},{extra:true}]){
+  assert.equal(await admit({...config,SUTRA_FREE_ADMISSION:JSON.stringify({...p,...patch})},now),null,JSON.stringify(patch));
+ }
+ for(const patch of [{SUTRA_PROVIDER_KEY:'ROTATED_FIXTURE_KEY'},{SUTRA_MODELS:'fixture-model,other'},{SUTRA_FREE_ADMISSION:undefined},{SUTRA_PUBLIC_FREE_ONLY:'false'},{SUTRA_MAX_DAILY_CALLS:'11'}])assert.equal(await admit({...config,...patch},now),null);
+});
+test('missing, stale or wrong admission stops before quota or upstream; pin changes with evidence',async()=>{
+ const {p,config}=await fixture();let quota=0,upstream=0;
+ const guarded={...config,SUTRA_QUOTA:{idFromName(){quota++;throw Error('quota');}}};
+ const req=headers=>new Request('https://sutra.test/api/v1/chat/completions',{method:'POST',headers:{Origin:'https://sutra.test','Content-Type':'application/json',...headers},body:'{}'});
+ const fetchImpl=async()=>{upstream++;throw Error('upstream');};
+ const pin=await inferenceContractId(config);
+ for(const [e,headers,status] of [[guarded,{},503],[{...guarded,SUTRA_FREE_ADMISSION:undefined},{'X-Sutra-Public-Free':'v1'},503],[guarded,{'X-Sutra-Public-Free':'v1'},409],[guarded,{'X-Sutra-Public-Free':'v1','X-Sutra-Inference-Contract':pin},400]]){
+  assert.equal((await handleInference(req(headers),e,{fetchImpl})).status,status);
+ }
+ assert.equal(quota,0);assert.equal(upstream,0);
+ assert.notEqual(await inferenceContractId({...config,SUTRA_FREE_ADMISSION:JSON.stringify({...p,evidenceDigest:'b'.repeat(64)})}),pin);
+});
+
+test('expiry cannot carry an observed allowance across the local UTC quota reset',async()=>{
+ const now=Date.parse('2026-12-11T23:59:30Z');
+ const {config}=await fixture(now);
+ assert.equal(await admit(config,now),null);
+});
+
+test('admitted free route sends only the exact model to its fixed endpoint and reports structured failures',async()=>{
+ const {config}=await fixture();let reserved=0,released=0,contacts=0;
+ const e={...config,SUTRA_QUOTA:{idFromName:x=>x,get:()=>({fetch:async(url,opts)=>{
+  if(new URL(url).pathname==='/release'){released++;return Response.json({released:true});}
+  reserved++;const body=JSON.parse(opts.body);assert.equal(body.outputTokens,512);
+  return Response.json({allowed:true,lease:'00000000-0000-4000-8000-000000000111'});
+ }})}};
+ const pin=await inferenceContractId(e);
+ const req=()=>new Request('https://sutra.test/api/v1/chat/completions',{method:'POST',headers:{Origin:'https://sutra.test','Content-Type':'application/json','X-Sutra-Public-Free':'v1','X-Sutra-Inference-Contract':pin},body:JSON.stringify({model:'fixture-model',stream:true,messages:[{role:'user',content:'synthetic'}],tools:[]})});
+ for(const [status,expected,category] of [[401,503,'AUTHENTICATION'],[402,503,'PAYMENT_REQUIRED'],[403,503,'FORBIDDEN'],[404,503,'MODEL_OR_ENDPOINT_NOT_FOUND'],[429,429,'QUOTA'],[503,503,'UNAVAILABLE']]){
+  const r=await handleInference(req(),e,{fetchImpl:async(url,opts)=>{
+   contacts++;assert.equal(url,'https://api.groq.com/openai/v1/chat/completions');assert.equal(opts.redirect,'manual');assert.equal(opts.headers.Authorization,'Bearer SYNTHETIC_FIXTURE_KEY');assert.equal(JSON.parse(opts.body).model,'fixture-model');return new Response('PRIVATE_FIXTURE_UPSTREAM_BODY',{status,headers:{'Retry-After':'30'}});
+  }});
+  assert.equal(r.status,expected);assert.equal(r.headers.get('X-Sutra-Provider-Error'),category);assert.doesNotMatch(await r.text(),/PRIVATE_FIXTURE_UPSTREAM_BODY|SYNTHETIC_FIXTURE_KEY/);
+  assert.equal(r.headers.get('Retry-After'),status===429?'30':null);
+ }
+ assert.equal(contacts,6);assert.equal(reserved,6);assert.equal(released,6);
+});
+
+test('publisher OpenRouter admission additionally requires an exact :free model',async()=>{
+ const {p,now}=await fixture();
+ for(const model of ['fixture/model','fixture/model:free']){
+  const config={...env,SUTRA_HOSTED_PROVIDER:'openrouter',SUTRA_MODELS:model};
+  const record={...p,provider:'openrouter',model,credentialBinding:await freeCredentialBinding(config,inferenceBackend(config),model)};
+  const result=await admit({...config,SUTRA_FREE_ADMISSION:JSON.stringify(record)},now);
+  assert.equal(!!result,model.endsWith(':free'));
+ }
+});
+test('publisher terminal success requires actual bounded usage; native Groq usage is normalized',async()=>{
+ const {config}=await fixture();let contacts=0,released=0;
+ const e={...config,SUTRA_QUOTA:{idFromName:x=>x,get:()=>({fetch:async(url)=>new URL(url).pathname==='/release'?(released++,Response.json({released:true})):Response.json({allowed:true,lease:'00000000-0000-4000-8000-000000000111'})})}};
+ const pin=await inferenceContractId(e),req=()=>new Request('https://sutra.test/api/v1/chat/completions',{method:'POST',headers:{Origin:'https://sutra.test','Content-Type':'application/json','X-Sutra-Public-Free':'v1','X-Sutra-Inference-Contract':pin},body:JSON.stringify({model:'fixture-model',stream:true,messages:[{role:'user',content:'synthetic'}],tools:[]})});
+ const frame=x=>'data: '+JSON.stringify(x)+'\n\n',usage={prompt_tokens:8,completion_tokens:4,total_tokens:12};
+ for(const [extra,expected] of [[{x_groq:{usage}},true],[{usage},true],[{},false],[{usage:{prompt_tokens:8,completion_tokens:513,total_tokens:521}},false],[{usage,x_groq:{usage:{prompt_tokens:8,completion_tokens:5,total_tokens:13}}},false]]){
+  const response=await handleInference(req(),e,{fetchImpl:async()=>{contacts++;return new Response(frame({choices:[{index:0,delta:{content:'answer'},finish_reason:null}]})+frame({choices:[{index:0,delta:{},finish_reason:'stop'}],...extra})+'data: [DONE]\n\n',{headers:{'Content-Type':'text/event-stream'}});}});
+  const text=await response.text();assert.equal(text.includes('[DONE]'),expected);assert.equal(text.includes('INCOMPLETE_STREAM'),!expected);assert.doesNotMatch(text,/x_groq|SYNTHETIC_FIXTURE_KEY/);
+  if(expected)assert.match(text,/"total_tokens":12/);
+ }
+ assert.equal(contacts,5);assert.equal(released,5);
+});

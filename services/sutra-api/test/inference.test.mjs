@@ -649,3 +649,10 @@ test('quota rejects ambiguous wire messages before any storage transaction',asyn
  }
  assert.equal(transactions,0);
 });
+
+test('legacy generic relay still allows missing usage; Groq terminal usage is projected',async()=>{
+ const env={...environment(),SUTRA_HOSTED_PROVIDER:'groq'};
+ const r=await handleInference(request(),env,{fetchImpl:async()=>sse('data: {"choices":[],"x_groq":{"usage":{"prompt_tokens":2,"completion_tokens":3,"total_tokens":5}}}\n\ndata: [DONE]\n\n')});
+ const text=await r.text();assert.match(text,/"total_tokens":5/);assert.match(text,/\[DONE\]/);assert.doesNotMatch(text,/x_groq/);
+ const missing=await handleInference(request(),env,{fetchImpl:async()=>sse()});assert.match(await missing.text(),/\[DONE\]/);
+});

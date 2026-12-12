@@ -1,0 +1,134 @@
+import './style.css';
+import {arithmetic,display} from './local.mjs';
+import {createDecisionWorkspace} from './decision.mjs';
+import {executeSession} from './session.mjs';
+import {createActivity,roles} from './activity.mjs';
+import {mountConnections} from './connections.mjs';
+import {mountPeerSelector} from './peer.mjs';
+import {mountMcpSelector} from './mcp.mjs';
+import {mountApprovalDialog} from './approval.mjs';
+import {createExecutionRecord} from './execution-record.mjs';
+import {mountStudio} from './studio.mjs';
+import {mountTaskBrief,formatTaskBrief} from './task-brief.mjs';
+import {mountLivingOutcome} from './living-outcome.mjs';
+import {describeTaskConfiguration} from './task-configuration.mjs';
+import {isLocalPlanComparison} from './workspace-entry.mjs';
+import {failureExplanation} from './failure-explanation.mjs';
+const $=id=>document.getElementById(id);let active=null,sequence=0,modeRevision=0;
+let executionRecord=null,completedTask=null,composerBrief=null;
+function clearExecutionRecord(){executionRecord=null;completedTask=null;$('outcome-capture').disabled=true;$('outcome-keep-question').checked=false;$('outcome-keep-answer').checked=false;$('execution-record').hidden=true;$('execution-record-summary').textContent='';$('export-execution').disabled=true;}
+function showExecutionRecord(record){executionRecord=record;$('execution-record-summary').textContent=(record.localComposition?record.localComposition.network+' · local '+record.localComposition.source+' graph SHA-256: '+record.localComposition.digests.definition:record.publication.network+' · publication SHA-256: '+record.publication.digests.definition)+' · '+record.completedSpecialists.length+' completed external specialist(s).'+(record.boundRootGraphDigest?'\nBound root graph JSON SHA-256: '+record.boundRootGraphDigest:'');$('execution-record').hidden=false;$('export-execution').disabled=false;}
+let decisionWorkspace=createDecisionWorkspace(),decisionEpoch=0,lastDecision=null,comparing=false,pendingReview=null;
+const setReviewEnabled=enabled=>{for(const b of document.querySelectorAll('[data-review-mode]'))b.disabled=!enabled;};
+function clearReview(){pendingReview=null;$('review-context').hidden=true;$('review-summary').textContent='';}
+function clearGroundedResult(){$('local-next').hidden=true;clearExecutionRecord();$('grounded-result').hidden=true;$('grounded-result').textContent='';$('peer-contributions').hidden=true;$('peer-contribution-list').replaceChildren();$('local-contributions').hidden=true;$('local-contribution-list').replaceChildren();$('mcp-observations').hidden=true;$('mcp-observation-list').replaceChildren();}
+function showContributions(rows){
+ const target=$('peer-contribution-list');target.replaceChildren();$('peer-contributions').hidden=!rows?.length;
+ for(const r of rows??[]){const card=document.createElement('article'),name=document.createElement('h4'),body=document.createElement('p'),source=document.createElement('p');name.textContent=r.front+' @ '+r.origin+' / '+r.name;body.textContent=r.text+(r.truncated?' … [excerpt truncated]':'');source.className='muted';source.textContent='Unverified model-generated contribution · Graph SHA-256: '+r.digests.definition;card.append(name,body,source);target.append(card);}
+}
+function showLocalContributions(rows){
+ const target=$('local-contribution-list');target.replaceChildren();$('local-contributions').hidden=!rows?.length;
+ for(const r of rows??[]){const card=document.createElement('article'),title=document.createElement('h4'),body=document.createElement('p'),label=document.createElement('p');title.textContent=r.role+' · local team';body.textContent=r.text+(r.truncated?' … [excerpt truncated]':'');label.className='muted';label.textContent='Completed role output · unverified model-generated text';card.append(title,body,label);target.append(card);}
+}
+function showMcpObservations(rows){
+ const target=$('mcp-observation-list');target.replaceChildren();$('mcp-observations').hidden=!rows?.length;
+ for(const r of rows??[]){
+  const section=document.createElement('article'),heading=document.createElement('h4'),source=document.createElement('p');
+  heading.textContent=r.origin+' · '+(r.toolProfile==='public_search'?'search':'read_public');
+  source.className='muted';source.textContent=r.endpoint+' · MCP '+r.protocolVersion+' · unverified third-party material';
+  section.append(heading,source);
+  for(const item of r.items){const p=document.createElement('p');p.textContent=item.id+' — '+item.excerpt;section.append(p);}
+  if(!r.items.length){const p=document.createElement('p');p.textContent='No records returned by the completed public read.';section.append(p);}
+  target.append(section);
+ }
+}
+const comparisonButton=()=>$('plans').querySelector('button[type=submit],button:not([type])');
+function resetDecision(){decisionEpoch++;decisionWorkspace=createDecisionWorkspace();lastDecision=null;comparing=false;comparisonButton().disabled=false;$('export-decision').disabled=true;setReviewEnabled(false);$('comparison').textContent='';$('comparison-revision').textContent='';}
+const mode=()=>document.querySelector('input[name=mode]:checked').value;
+const status=t=>$('status').textContent=t,answer=t=>$('answer').textContent=t;
+function syncMode(){modeRevision++;active?.controller.abort();clearReview();clearGroundedResult();answer('');status(active?'Cancelling previous task…':'Ready to explore.');$('run-mode').textContent='No run yet';$('route-observation').textContent='';$('stream-progress').textContent='';$('elapsed').textContent='0.0s';for(const key of ['agent-count','model-count','tool-count'])$(key).textContent='0';$('events').replaceChildren();showHandoffs([]);showNodes(mode()==='local'?['local']:['planner','analyst','critic']);$('key').value='';resetDecision();$('compare').hidden=true;$('byok').hidden=mode()!=='byok';$('mode-note').textContent=mode()==='local'?'No model inference. Inspect an explicitly approved public agent directory or graph, create a portable public starter, organize a task brief, or use optional local computation.':mode()==='byok'?'Your question goes directly to the selected provider.':'Your question goes to the configured publisher provider, if available. Avoid sensitive information.';}
+$('modes').addEventListener('change',syncMode);syncMode();
+const approvals=mountApprovalDialog();
+const connections=mountConnections({onBusy:()=>!!active,requestApproval:approvals.request,onConnected:()=>{document.querySelector('input[name=mode][value=byok]').checked=true;syncMode();}});
+void connections.finish();
+const peerSelector=mountPeerSelector({onBusy:()=>!!active,decide:approvals.decide});
+const mcpSelector=mountMcpSelector({decide:approvals.decide});
+const studio=mountStudio({onBusy:()=>!!active});
+const outcome=mountLivingOutcome({onBusy:()=>!!active,getCompleted:()=>completedTask,onUse:(text,brief)=>{clearReview();composerBrief=brief;$('question').value=text;$('question').focus();status('Saved question copied for a new task. Nothing submitted.');},onEditBrief:brief=>{taskBrief.editFromOutcome(brief);$('task-brief-panel').open=true;$('brief-goal').focus();}});
+const taskBrief=mountTaskBrief({onBusy:()=>!!active,onUse:(text,brief)=>{clearReview();composerBrief=brief;$('question').value=text;$('question').focus();status('Task brief copied to the composer. Nothing submitted.');},onRetain:brief=>{outcome.prepareLocal(brief);$('living-outcome').open=true;$('outcome-notes').focus();}});
+$('question').addEventListener('input',()=>{composerBrief=null;});
+function reviewConfiguration(){
+ const selected=mode(),target=$('task-configuration-result');
+ try{
+  const decision=pendingReview?.mode===selected;
+  const local=selected==='local'?null:studio.forRun();
+  const peer=selected==='local'||decision?null:peerSelector.forRun();
+  const mcp=selected==='local'?null:mcpSelector.forRun();
+  target.textContent=describeTaskConfiguration({mode:selected,local,peers:peer?.selection??[],workspaceTool:!decision&&$('workspace-tool').checked,mcp,decision,account:connections.preview()}).join('\n');
+ }catch(e){target.textContent=failureExplanation(e,selected).message+' Configuration review is not an approval.';}
+}
+$('review-task-configuration').addEventListener('click',()=>{if(!active)reviewConfiguration();});
+const openPanel=(panel,focus)=>{$(panel).open=true;$(focus).focus();};
+for(const [button,panel,focus] of [['start-brief','task-brief-panel','brief-goal'],['start-team','peer-panel','peer-directory-url'],['start-network','studio-panel','studio-name'],['start-outcome','living-outcome','outcome-notes']])$(button).addEventListener('click',()=>{if(!active)openPanel(panel,focus);});
+$('brief-from-question').addEventListener('click',()=>{if(active)return;const q=$('question').value.trim();if(!q||q.length>300){status('Enter a goal of up to 300 characters in the brief. Your question remains unchanged.');openPanel('task-brief-panel','brief-goal');return;}$('brief-goal').value=q;$('brief-goal').dispatchEvent(new Event('input',{bubbles:true}));openPanel('task-brief-panel','brief-outcome');status('Question copied into the brief goal. Add your desired outcome; nothing submitted.');});
+function showNodes(names=[],states=[]){const map=new Map(states);$('nodes').replaceChildren(...names.map(name=>{const node=document.createElement('div');node.className='node';node.dataset.state=map.get(name)??'idle';const orb=document.createElement('span');orb.className='orb';orb.setAttribute('aria-hidden','true');orb.textContent=roles[name.split(' @ ')[0]]??'✦';const label=document.createElement('b');label.textContent=name;const state=document.createElement('small');state.textContent=node.dataset.state==='idle'?'Not invoked':node.dataset.state==='ok'?'Completed':node.dataset.state;node.append(orb,label,state);return node;}));}
+function showHandoffs(edges){$('handoffs').replaceChildren(...edges.map(e=>{const li=document.createElement('li');li.textContent=e.from+' → '+e.to+(e.invocations>1?' · '+e.invocations+' invocations':'');return li;}));$('handoff-empty').hidden=edges.length>0;}
+function timeline(event){if($('events').children.length>=150)return;const li=document.createElement('li'),icon=document.createElement('span'),body=document.createElement('span');icon.setAttribute('aria-hidden','true');icon.textContent=event.phase==='start'?'↗':event.state==='ok'?'✓':'!';body.textContent=(event.parent&&event.kind==='agent'?event.parent+' → ':'')+event.who+' · '+event.label;li.append(icon,body);$('events').append(li);}
+async function calc(){
+ if(mode()!=='local'||$('compare').hidden||comparing)return;
+ const epoch=decisionEpoch,workspace=decisionWorkspace;
+ const p=Object.fromEntries(new FormData($('plans')));
+ comparing=true;comparisonButton().disabled=true;$('export-decision').disabled=true;setReviewEnabled(false);
+ status('Calculating with the exact Core…');showNodes(['local'],[['local','running']]);
+ try{
+  const r=await workspace.compare(p);
+  if(epoch!==decisionEpoch||mode()!=='local'||$('compare').hidden)return;
+  const old=lastDecision;
+  $('comparison').textContent='A total: '+display(r.a)+'\nB total: '+display(r.b)+'\n'+(r.winner==='Tie'?'Equal cost.':'Plan '+r.winner+' saves '+display(r.savings));
+  $('comparison-revision').textContent=old?'Previous: A '+display(old.a)+', B '+display(old.b)+' ('+old.winner+'). Core reused '+r.stats.reused.length+' receipts; '+r.stats.executed.length+' evaluated.':'Exact Core receipt generated. Inputs are caller-declared, not independently sourced.';
+  lastDecision=r;$('export-decision').disabled=false;setReviewEnabled(true);
+  status('Comparison completed locally.');showNodes(['local'],[['local','ok']]);timeline({who:'Local Core',kind:'local',phase:'end',state:'ok',label:'Exact plan totals and receipts generated'});
+ }catch(e){
+  if(epoch!==decisionEpoch)return;
+  $('comparison').textContent=e instanceof Error?e.message:'Comparison failed.';
+  $('comparison-revision').textContent=lastDecision?'Previous valid record retained; correct the input before exporting.':'';
+  status('Check the comparison inputs.');showNodes(['local'],[['local','error']]);
+ }finally{if(epoch===decisionEpoch){comparing=false;comparisonButton().disabled=false;}}
+}
+$('export-execution').addEventListener('click',()=>{
+ if(!executionRecord||active||$('export-execution').disabled)return;
+ const url=URL.createObjectURL(new Blob([JSON.stringify(executionRecord,null,2)+'\n'],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download='sutra-execution-record.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+$('export-decision').addEventListener('click',()=>{
+ if(!lastDecision||comparing||mode()!=='local'||$('export-decision').disabled)return;
+ const url=URL.createObjectURL(new Blob([JSON.stringify(lastDecision.record,null,2)+'\n'],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download='sutra-decision.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+$('plans').addEventListener('submit',e=>{e.preventDefault();calc();});
+$('clear-review').addEventListener('click',clearReview);
+for(const b of document.querySelectorAll('[data-review-mode]'))b.addEventListener('click',()=>{
+ if(active||comparing||mode()!=='local'||!lastDecision||b.disabled)return;
+ const inputs=lastDecision.record.inputs,target=b.dataset.reviewMode;
+ if(!['public','byok'].includes(target))return;
+ document.querySelector('input[name=mode][value='+target+']').checked=true;syncMode();
+ pendingReview=Object.freeze({mode:target,inputs});
+ $('review-summary').textContent='Months '+inputs.months+' · A monthly '+inputs.a+', setup '+inputs.setup+' · B monthly '+inputs.b+' for '+inputs.intro+' months, then '+inputs.renewal+'. Same currency; no B setup or other charges.';
+ $('review-context').hidden=false;$('question').value='Review my approved plan comparison and identify important missing assumptions.';$('question').focus();
+});
+for(const b of document.querySelectorAll('[data-example]'))b.addEventListener('click',()=>{if(active)return;const k=b.dataset.example;if(['math','compare'].includes(k)){document.querySelector('input[value=local]').checked=true;syncMode();}$('question').value=k==='math'?'125 * 8':k==='compare'?'Compare two internet plans':k==='learn'?'Explain how satellites stay in orbit, using an analogy and a critical review.':k==='plan'?'Help me plan a small community library project.':'What makes an open network of AI agents useful?';$('question').focus();});
+$('cancel').addEventListener('click',()=>active?.controller.abort());
+showNodes(['planner','analyst','critic']);
+$('ask').addEventListener('submit',async e=>{e.preventDefault();if(active)return;const question=$('question').value.trim();if(!question){status('Enter a question.');return;}const controller=new AbortController(),id=++sequence,selected=mode(),revision=modeRevision,activity=createActivity(),started=performance.now();const approvedInputs=pendingReview?.mode===selected?pendingReview.inputs:undefined;const submittedBrief=composerBrief&&formatTaskBrief(composerBrief)===question?composerBrief:null;let names=selected==='local'?['local']:['planner','analyst','critic'];active={controller,id};const render=()=>{const s=activity.snapshot();$('agent-count').textContent=s.agents;$('model-count').textContent=s.models;$('tool-count').textContent=s.tools;$('stream-progress').textContent=s.stream.events?'Received '+s.stream.events+' SSE data events · '+s.stream.contentChars+' response characters · '+s.stream.toolFragments+' tool fragments (not a completed answer)':'';showNodes([...new Set([...names,...s.nodes.map(n=>n[0])])],s.nodes);showHandoffs(s.edges);};const tick=()=>{if(revision===modeRevision)$('elapsed').textContent=((performance.now()-started)/1000).toFixed(1)+'s';};const timer=setInterval(tick,200);
+ $('submit').disabled=true;$('cancel').disabled=false;$('events').replaceChildren();$('route-observation').textContent='';clearGroundedResult();resetDecision();$('compare').hidden=true;$('run-mode').textContent=selected==='local'?'Deterministic · zero model calls':selected==='byok'?'BYOK · live inference':'Public AI · live inference when available';answer('');status('Request received.');render();tick();
+ try{if(selected==='local'){showNodes(names,[['local','running']]);if(submittedBrief){outcome.prepareLocal(submittedBrief,{allowCurrentRun:true});$('living-outcome').open=true;answer('Your task brief is ready as a local outcome. Add human-authored notes, revise it or download it. No model-generated answer was produced.');status('Task brief prepared locally.');showNodes(names,[['local','ok']]);return;}let result=await arithmetic(question);if(controller.signal.aborted||id!==sequence)return;if(result!==null){answer(result);status('Completed locally.');timeline({who:'Local calculator',kind:'local',phase:'end',state:'ok',label:'Exact calculation completed'});}else if(isLocalPlanComparison(question)){$('compare').hidden=false;answer('Enter actual values in the comparison form. The example inputs are not extracted from your question.');status('Local comparison ready.');showNodes(names,[['local','idle']]);return;}else{answer('No provider supports public agent directory and graph inspection, portable network creation, task briefs and bounded arithmetic. Organize this question as a task brief or choose an optional calculation. Use Public AI or Your keys explicitly for a model-generated answer.');$('local-next').hidden=false;status('Unsupported local request.');showNodes(names,[['local','error']]);return;}showNodes(names,[['local','ok']]);return;}
+ const byok=selected==='byok'?{createAdapter:({signal,localComposition,composedPeer})=>connections.adapterForRun({signal,localComposition,composedPeer,onAttempt:r=>{if(controller.signal.aborted||id!==sequence)return;const name=r.provider+' / '+r.requestedModel;const label=r.phase==='switch'?'Initial quota rejection; switching to approved '+name:r.phase==='start'?'Selected route '+name+' (attempt reserved)':r.status==='ok'?'Response completed · requested '+name+' · '+(r.reportedModel?'provider reported '+r.reportedModel:'served model unreported')+(r.usage?' · '+r.usage.totalTokens+' reported tokens':''):'Provider attempt stopped · '+r.code;$('route-observation').textContent='Model attempt reservations: '+r.attempts+' · '+label;timeline({who:r.role,kind:'route',phase:r.phase,state:r.status==='ok'?'ok':r.phase==='end'?'error':'running',label});}})}:undefined;
+ reviewConfiguration();
+ const localSelection=studio.forRun();
+ const peer=approvedInputs===undefined?peerSelector.forRun():null,workspaceTool=approvedInputs===undefined&&$('workspace-tool').checked;
+ const mcp=mcpSelector.forRun();if(mcp&&approvedInputs!==undefined)throw Error('MCP_REQUIRES_GENERAL_TASK');
+ status(localSelection?'Revalidating selected local network…':'Loading the published network…');const result=await executeSession({origin:location.origin,mode:selected,question,byok,approvedInputs,peer,workspaceTool,mcp,localSelection,includePeerContributions:$('show-peer-contributions').checked,includeLocalContributions:$('show-local-contributions').checked,signal:controller.signal,onReady:r=>{if(controller.signal.aborted)return;names=r.roles;render();$('run-mode').textContent=(selected==='byok'?'BYOK':'Public AI')+' · '+(r.model==='sutra/byok-pool'?'approved caller route pool':'selected '+(r.provider?r.provider+' / ':'')+r.model);status('Agents working…');},onEvent:event=>{if(controller.signal.aborted||id!==sequence)return;const view=activity.accept(event);if(view){if(view.phase!=='update')timeline(view);render();}}});if(controller.signal.aborted)return;answer(result.text);showContributions(result.peerContributions);showLocalContributions(result.localContributions);showMcpObservations(result.mcpObservations);if(result.groundedDecision){const g=result.groundedDecision;$('grounded-result').textContent='Observed exact Core result: A '+g.planA+' · B '+g.planB+' · '+(g.winner==='Tie'?'Equal cost':'Plan '+g.winner+' saves '+g.savings)+'\n'+g.qualification;$('grounded-result').hidden=false;status('Completed · agent review with exact local result; model interpretation is not independently verified.');}else if(result.localComposition)status(result.completedPeerInvocations?.length?'Completed · selected local team and external specialist participated; model output is unverified.':'Completed · selected local team participated; model output is unverified.');else if(result.peerArtifacts?.length)status('Completed · external agent participated; its claims are not independently verified.');else if(result.mcpRead)status('Completed · public MCP read observed; records are unverified.');else status('Completed · model-generated answer; no external sources verified.');if(result.workspaceMetadata){$('grounded-result').textContent='Observed public workspace action: '+result.workspaceMetadata.network+' · '+result.workspaceMetadata.agents.join(', ')+'\nPublication graph SHA-256: '+result.workspaceMetadata.artifactDigests.definition;$('grounded-result').hidden=false;}if(result.peerArtifacts?.length){const namesFromPeer=result.peerArtifacts.map(p=>p.front+' @ '+p.origin);$('grounded-result').textContent+=($('grounded-result').textContent?'\n':'')+'Observed external agents: '+namesFromPeer.join(', ');$('grounded-result').hidden=false;}if(result.mcpRead){$('grounded-result').textContent+=($('grounded-result').textContent?'\n':'')+'Observed MCP source: '+result.mcpRead.endpoint+' · completed reads '+result.mcpRead.reads+' · MCP '+result.mcpRead.protocolVersion+' · third-party records unverified';$('grounded-result').hidden=false;}$('agent-count').textContent=result.agentCalls;$('model-count').textContent=result.modelCalls;activity.finish('ok');const finalActivity=activity.snapshot();showNodes([...new Set([...names,...finalActivity.nodes.map(n=>n[0])])],finalActivity.nodes);
+ // Optional evidence display must not erase a valid answer if projection fails.
+ try{showExecutionRecord(createExecutionRecord({mode:selected,graph:result.publication,result,activity:finalActivity}));completedTask=Object.freeze({question,brief:submittedBrief,answer:result.text,record:executionRecord});$('outcome-capture').disabled=false;}catch{clearExecutionRecord();}
+ }catch(err){activity.finish(controller.signal.aborted?'cancelled':'error');if(revision===modeRevision)render();if(!controller.signal.aborted){if(selected==='local'){showNodes(names,[['local','error']]);status('Local calculation could not complete.');answer(err instanceof Error&&err.message==='Division by zero is undefined.'?err.message:'Check the calculation and use a supported expression.');return;}const code=typeof err?.code==='string'?err.code:typeof err?.message==='string'&&/^[A-Z_]{1,80}$/.test(err.message)?err.message:'RUN_FAILED';status('Unable to complete: '+code);answer(failureExplanation(err,selected).message+' No simulated answer was generated.');}}
+ finally{clearInterval(timer);tick();if(id===sequence){if(controller.signal.aborted){activity.finish('cancelled');if(revision===modeRevision){render();status('Cancelled.');}else status('Ready to explore.');}active=null;connections.refresh();$('submit').disabled=false;$('cancel').disabled=true;}}});
