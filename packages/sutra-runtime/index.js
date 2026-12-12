@@ -51,14 +51,14 @@ function normalizePeerPins(value){
  return out;
 }
 const actionPath=/^\.\/[A-Za-z0-9._/-]{1,240}$/;
-function admitPublishedActions(value){
+function admitPublishedActions(value,{requireBridge=true}={}){
  if(value===undefined)return null;
  if(!plain(value)||value.version!==1||Object.keys(value).some(k=>!['version','module','bridge','agentTools'].includes(k)))fail('MANIFEST_ACTIONS','Unsupported action publication metadata.');
- for(const key of ['module','bridge']){
-  if(typeof value[key]!=='string'||!actionPath.test(value[key])||value[key].includes('..')||value[key].includes('//'))fail('MANIFEST_ACTIONS','Action assets must be bounded relative publication paths.');
- }
+ if(typeof value.module!=='string'||!actionPath.test(value.module)||value.module.includes('..')||value.module.includes('//'))fail('MANIFEST_ACTIONS','Action assets must be bounded relative publication paths.');
+ if(requireBridge&&value.bridge===undefined)fail('MANIFEST_ACTIONS','A local action publication requires an explicit bridge.');
+ if(value.bridge!==undefined&&(typeof value.bridge!=='string'||!actionPath.test(value.bridge)||value.bridge.includes('..')||value.bridge.includes('//')))fail('MANIFEST_ACTIONS','Action assets must be bounded relative publication paths.');
  if(!Array.isArray(value.agentTools)||value.agentTools.length<1||value.agentTools.length>32||new Set(value.agentTools).size!==value.agentTools.length||value.agentTools.some(x=>!validId(x)))fail('MANIFEST_ACTIONS','Action tool list is invalid.');
- return Object.freeze({version:1,module:value.module,bridge:value.bridge,agentTools:Object.freeze([...value.agentTools])});
+ return Object.freeze({version:1,module:value.module,...(value.bridge===undefined?{}:{bridge:value.bridge}),agentTools:Object.freeze([...value.agentTools])});
 }
 export function executionLimits(input={}){
  if(!plain(input)||![Object.prototype,null].includes(Object.getPrototypeOf(input)))fail('LIMIT_CONFIG','Limits must be a plain object.');
@@ -367,7 +367,7 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
   try{
    const expected=admittedPeer.pins.get(url);if(admittedPeer.pins.size&&!expected)return stopRun(new RuntimeError('PEER_PIN_MISSING','External network is not bound to the inspected artifact set.'));
     loaded=await loadPeerNetwork({peerUrl:url,inspector:admittedPeer.inspector,fetchImpl:admittedPeer.fetchImpl,disclosureBudget:admittedPeer.disclosureBudget,expectedArtifactDigests:expected,signal:controller.signal,timeoutMs:bounds.timeoutMs,contactTimeoutMs:Math.min(bounds.timeoutMs,5000)});
-   check();assertPublicText(loaded.definition);peer=compileNetwork(loaded.definition,{name:loaded.name,frontMan:loaded.frontMan,limits:{...bounds,maxDepth:remainingDepth}});
+   check();assertPublicText(loaded.definition);peer=compileNetwork(loaded.definition,{name:loaded.name,frontMan:loaded.frontMan,limits:{...bounds,maxDepth:remainingDepth},allowPeers:true});
    peerArtifacts.push(Object.freeze({name:loaded.name,front:loaded.frontMan,origin:loaded.origin,artifacts:Object.freeze({...loaded.artifacts}),digests:loaded.artifactDigests,bytes:loaded.artifactBytes}));
   }catch(error){
    if(controller.signal.aborted)throw controller.signal.reason;
@@ -616,6 +616,37 @@ function projectPeerDefinition(input){
  const raw=snapshotJsonData(input,65536);
  if(!plain(raw))fail('NETWORK_DATA','Network must be an object.');
  const changes=[];
+ const changed=name=>{if(!changes.includes(name))changes.push(name);};
+ // Presentation metadata is caller-UI data, never execution authority. Validate
+ // the narrow published shapes, then omit them from the executable projection.
+ if(Object.hasOwn(raw,'cruse')){
+  if(!plain(raw.cruse)||Object.keys(raw.cruse).length!==1||raw.cruse.version!==1)fail('UNSUPPORTED_FIELD','Unsupported peer presentation metadata.');
+  delete raw.cruse;changed('ignored-peer-presentation');
+ }
+ if(Object.hasOwn(raw,'link_labels')){
+  if(!plain(raw.link_labels)||Object.keys(raw.link_labels).length>16)fail('UNSUPPORTED_FIELD','Peer link labels exceed the supported profile.');
+  for(const [url,label] of Object.entries(raw.link_labels)){
+   if(typeof label!=='string'||!label.trim()||label.length>120)fail('UNSUPPORTED_FIELD','Peer link label is invalid.');
+   const parsed=parsePeerNetworkReference(url);if(parsed.target.href!==url)fail('UNSUPPORTED_FIELD','Peer link label URL must be canonical.');
+  }
+  delete raw.link_labels;changed('validated-peer-link-labels');
+ }
+ // A publisher may declare a larger wall-clock budget, but the caller keeps its
+ // stricter runtime timeout. The declaration can never increase host limits.
+ if(Object.hasOwn(raw,'max_execution_seconds')){
+  if(!Number.isSafeInteger(raw.max_execution_seconds)||raw.max_execution_seconds<1||raw.max_execution_seconds>300)fail('UNSUPPORTED_FIELD','Peer execution-time declaration is invalid.');
+  delete raw.max_execution_seconds;changed('host-time-ceiling');
+ }
+ // Deny-only private-context declarations are compatible because this caller
+ // starts peers with no private fields. Any publication-level grant remains a
+ // hard failure and must be handled by the caller's explicit grant channel.
+ if(Object.hasOwn(raw,'sly_data')){
+  const sly=raw.sly_data;
+  if(!plain(sly)||Object.keys(sly).some(k=>!['allow_to_peer','internal_allow','comment'].includes(k))||!Array.isArray(sly.allow_to_peer)||sly.allow_to_peer.length!==0)fail('UNSUPPORTED_FIELD','Peer private-context publication may not grant forwarding.');
+  if(sly.internal_allow!==undefined&&(!Array.isArray(sly.internal_allow)||sly.internal_allow.length>32||new Set(sly.internal_allow).size!==sly.internal_allow.length||sly.internal_allow.some(x=>!validId(x))))fail('UNSUPPORTED_FIELD','Peer internal private-context declaration is invalid.');
+  if(sly.comment!==undefined&&(typeof sly.comment!=='string'||sly.comment.length>2000))fail('UNSUPPORTED_FIELD','Peer private-context comment is invalid.');
+  delete raw.sly_data;changed('private-context-deny-only');
+ }
  if(Object.hasOwn(raw,'commondefs')){
   const defs=raw.commondefs;
   if(!plain(defs)||Object.keys(defs).length!==1||!plain(defs.replacement_strings))fail('UNSUPPORTED_FIELD','Only public replacement_strings are supported for peer instruction text.');
@@ -632,20 +663,37 @@ function projectPeerDefinition(input){
    });
    a.instructions=segments.join('');
   }
-  delete raw.commondefs;changes.push('expanded-public-instruction-text');
+  delete raw.commondefs;changed('expanded-public-instruction-text');
  }
  if(!Array.isArray(raw.tools))fail('AGENTS','Peer requires agents.');
+ const modelHints=[raw,...raw.tools];
+ for(const owner of modelHints){
+  if(!plain(owner)||owner.llm_config===undefined)continue;
+  const config=owner.llm_config;
+  if(!plain(config)||Object.keys(config).some(k=>!['model_name','temperature'].includes(k)))fail('MODEL','Unsupported peer model hint.');
+  if(config.model_name!==undefined&&(typeof config.model_name!=='string'||!config.model_name||config.model_name.length>200))fail('MODEL','Invalid peer model hint.');
+  if(config.temperature!==undefined&&(typeof config.temperature!=='number'||!Number.isFinite(config.temperature)||config.temperature<0||config.temperature>2))fail('MODEL','Invalid peer temperature hint.');
+  if(Object.hasOwn(config,'temperature')){delete config.temperature;changed('ignored-peer-model-tuning');}
+  if(!Object.hasOwn(config,'model_name'))delete owner.llm_config;
+ }
  for(const a of raw.tools){
+  if(!plain(a))fail('AGENT','Invalid peer agent object.');
+  if(Object.hasOwn(a,'allow')){
+   const policy=a.allow;
+   if(!plain(policy)||Object.keys(policy).some(k=>!['to_downstream','to_upstream'].includes(k)))fail('UNSUPPORTED_FIELD','Peer private-context agent policy is unsupported.');
+   for(const direction of Object.values(policy)){
+    if(!plain(direction)||Object.keys(direction).some(k=>k!=='sly_data')||!Array.isArray(direction.sly_data)||direction.sly_data.length!==0)fail('UNSUPPORTED_FIELD','Peer private-context agent policy may not grant fields.');
+   }
+   delete a.allow;changed('private-context-deny-only');
+  }
   const schema=a?.function?.parameters;
   if(plain(schema)&&schema.type==='object'&&!Object.hasOwn(schema,'additionalProperties')){
-   schema.additionalProperties=false;if(!changes.includes('closed-implicit-invocation-schema'))changes.push('closed-implicit-invocation-schema');
+   schema.additionalProperties=false;changed('closed-implicit-invocation-schema');
   }
  }
- // Consumer peer runs already enforce at most four steps per agent. Lower
- // larger published ceilings only for projected peers, not existing graphs.
- if(changes.length){
-  for(const a of [raw,...raw.tools])if(plain(a)&&Number.isSafeInteger(a.max_steps)&&a.max_steps>4){a.max_steps=4;if(!changes.includes('host-step-ceiling'))changes.push('host-step-ceiling');}
- }
+ // Consumer peer runs enforce a stricter four-step ceiling regardless of which
+ // compatibility metadata happened to be present in the publication.
+ for(const a of [raw,...raw.tools])if(plain(a)&&Number.isSafeInteger(a.max_steps)&&a.max_steps>4){a.max_steps=4;changed('host-step-ceiling');}
  return {definition:snapshotJsonData(raw,65536),changes:Object.freeze(changes)};
 }
 
@@ -662,7 +710,7 @@ async function loadPeerNetworkData({peerUrl,inspector,fetchImpl=fetch,signal,all
  if(!plain(manifest)||!Array.isArray(manifest.networks)||manifest.networks.length<1||manifest.networks.length>32)fail('MANIFEST','Invalid public peer network index.');
  if(Object.hasOwn(manifest,'schema')||Object.hasOwn(manifest,'version'))fail('UNSUPPORTED_FIELD','Explicit manifest schema/version is unsupported by this unversioned resolved-JSON profile.');
  if(Object.hasOwn(manifest,'coded_tools'))fail('UNSUPPORTED_CAPABILITY','Coded tool bundles are disabled in this profile.');
- const publishedActions=admitPublishedActions(manifest.actions);
+ const publishedActions=admitPublishedActions(manifest.actions,{requireBridge:false});
  const matching=manifest.networks.filter(entry=>plain(entry)&&entry.name===networkName);
  if(matching.length!==1)fail('NETWORK_MATCH','Exactly one matching published peer network is required.');
  const entry=matching[0];
@@ -680,7 +728,7 @@ async function loadPeerNetworkData({peerUrl,inspector,fetchImpl=fetch,signal,all
  });if(expectedArtifactDigests&&definitionReceipt.sha256!==expectedArtifactDigests.definition)fail('ARTIFACT_CHANGED','Peer definition changed after inspection.');definition=definitionReceipt.value;}
  catch(error){if(/^CONTACT_(?:FAILED|RESPONSE|SIZE|JSON|FETCH|REDIRECT|TIMEOUT)$/.test(error?.code??''))fail('GRAPH_UNAVAILABLE','The declared peer graph was unavailable or not a valid public JSON response.');throw error;}
  const projected=projectPeerDefinition(definition);definition=projected.definition;
- compileNetwork(definition,{name:networkName,frontMan:entry.front_man,allowSourceTools});
+ compileNetwork(definition,{name:networkName,frontMan:entry.front_man,allowSourceTools,allowPeers:true});
  return {definition,compatibility:projected.changes,name:networkName,frontMan:entry.front_man,artifacts:{manifest:manifestUrl.href,definition:graphUrl.href},origin:base.origin,artifactDigests:Object.freeze({manifest:manifestReceipt.sha256,definition:definitionReceipt.sha256}),artifactBytes:Object.freeze({manifest:manifestReceipt.bytes,definition:definitionReceipt.bytes}),...(publishedActions?{publishedActions}:{})};
 }
 

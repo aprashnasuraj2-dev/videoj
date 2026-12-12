@@ -205,13 +205,39 @@ test('public peer shared text and implicit object closure project safely with or
  const bytes=new TextEncoder().encode(JSON.stringify(g));const pin=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
  assert.equal(loaded.artifactDigests.definition,pin);
 });
-test('peer compatibility rejects remote actions, unknown definitions, explicit open schemas and excessive expansion',async()=>{
+test('current peer metadata projects only inert or deny-only declarations',async()=>{
+ const g=structuredClone(graph);
+ g.cruse={version:1};
+ g.link_labels={'https://nested.example/agents/helper':'Nested helper'};
+ g.max_execution_seconds=120;
+ g.sly_data={allow_to_peer:[],internal_allow:['reading_level','ui_language'],comment:'No private field may leave this publication.'};
+ g.llm_config={model_name:'publisher-hint',temperature:0.4};
+ g.max_steps=12;
+ g.tools[0].allow={to_downstream:{sly_data:[]},to_upstream:{sly_data:[]}};
+ g.tools[0].tools=[...g.tools[0].tools,'https://nested.example/agents/helper'];
+ const peerManifest={...manifest(),actions:{version:1,module:'./site-actions.js',agentTools:['read_workspace']}};
+ const inspector=createConsentInspector({decide:()=> 'allow'});
+ const loaded=await loadPeerNetwork({peerUrl,inspector,fetchImpl:async url=>response(url.endsWith('agent-manifest.json')?peerManifest:g)});
+ assert.equal(loaded.publishedActions.bridge,undefined);
+ assert.deepEqual(loaded.publishedActions.agentTools,['read_workspace']);
+ assert.equal(Object.hasOwn(loaded.definition,'cruse'),false);assert.equal(Object.hasOwn(loaded.definition,'link_labels'),false);
+ assert.equal(Object.hasOwn(loaded.definition,'max_execution_seconds'),false);assert.equal(Object.hasOwn(loaded.definition,'sly_data'),false);
+ assert.equal(Object.hasOwn(loaded.definition.tools[0],'allow'),false);assert.equal(loaded.definition.llm_config.temperature,undefined);
+ assert.equal(loaded.definition.max_steps,4);assert.ok(loaded.definition.tools[0].tools.includes('https://nested.example/agents/helper'));
+ for(const label of ['ignored-peer-presentation','validated-peer-link-labels','host-time-ceiling','private-context-deny-only','ignored-peer-model-tuning','host-step-ceiling'])assert.ok(loaded.compatibility.includes(label),label);
+});
+
+test('peer compatibility rejects grants, executable metadata, unsafe schemas and malformed inert declarations',async()=>{
  for(const change of [
   g=>{g.commondefs={replacement_values:{a:'b'}};},
   g=>{g.commondefs={replacement_strings:{a:'x'.repeat(9000)}};g.tools[0].instructions='{a}{a}';},
   g=>{g.tools[0].function.parameters.additionalProperties=true;},
-  g=>{g.commondefs={replacement_strings:{a:'hello'}};g.tools[0].tools=['https://other.example/agents/worker'];},
-  g=>{g.commondefs={replacement_strings:{a:'hello'}};g.tools[0].allow={to_downstream:{sly_data:['*']}};}
+  g=>{g.tools[0].tools=[{url:'https://other.example/mcp'}];},
+  g=>{g.tools[0].allow={to_downstream:{sly_data:['secret']}};},
+  g=>{g.sly_data={allow_to_peer:['secret']};},
+  g=>{g.cruse={version:2};},
+  g=>{g.link_labels={'https://bad.example/agents/helper?x=1':'bad'};},
+  g=>{g.llm_config={model_name:'hint',temperature:9};}
  ]){
   const g=structuredClone(graph);change(g);const inspector=createConsentInspector({decide:()=> 'allow'});
   await assert.rejects(loadPeerNetwork({peerUrl,inspector,fetchImpl:async url=>response(url.endsWith('agent-manifest.json')?manifest():g)}));
