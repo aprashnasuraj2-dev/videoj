@@ -41,8 +41,8 @@ try{
  assert.equal(await page.locator('#nodes .node').getAttribute('data-state'),'error');
  await submit('Tell me a story');
  await status('Unsupported local request.');
- await submit('Plan a community reading club');await status('Unsupported local request.');assert.equal(await page.locator('#compare').isVisible(),false);await page.locator('#brief-from-question').click();assert.equal(await page.locator('#brief-goal').inputValue(),'Plan a community reading club');await page.locator('#brief-outcome').fill('A four-week schedule');await page.locator('#task-brief-form button[type=submit]').click();await page.locator('#brief-use').click();await page.locator('#submit').click();await status('Task brief prepared locally.');assert.match(await page.locator('#outcome-preview').textContent(),/No model execution/);assert.equal(await page.locator('#model-count').textContent(),'0');
  assert.match(await page.locator('#answer').textContent(),/supports public agent directory and graph inspection.*bounded arithmetic/);
+ await submit('Plan a community reading club');await status('Unsupported local request.');assert.equal(await page.locator('#compare').isVisible(),false);await page.locator('#brief-from-question').click();assert.equal(await page.locator('#brief-goal').inputValue(),'Plan a community reading club');await page.locator('#brief-outcome').fill('A four-week schedule');await page.locator('#task-brief-form button[type=submit]').click();await page.locator('#brief-use').click();await page.locator('#submit').click();await status('Task brief prepared locally.');assert.match(await page.locator('#outcome-preview').textContent(),/No model execution/);assert.equal(await page.locator('#model-count').textContent(),'0');
  await submit('Compare two internet plans');
  await status('Local comparison ready.');
  await page.locator('#plans button').click();
