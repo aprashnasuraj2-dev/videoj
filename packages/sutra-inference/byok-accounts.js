@@ -3,6 +3,7 @@
 import {discoverProviderCatalog} from './provider-catalog.js';
 import {createBrowserByokAdapter,inspectBrowserModelConfig} from './browser-byok.js';
 import {createAnthropicByokAdapter} from './anthropic-byok.js';
+import {revokeHostedOtariKey} from './account-connect.js';
 export const providers=Object.freeze({
  otari:Object.freeze({label:'Otari',base:'https://api.otari.ai/api/v1',manage:'https://otari.ai/dashboard#/keys'}),
  otari_eu:Object.freeze({label:'Otari EU',base:'https://eu.api.otari.ai/api/v1',manage:'https://otari.ai/dashboard#/keys'}),
@@ -29,21 +30,27 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
  const entries=new Map();let next=0;
  const get=id=>{const a=entries.get(id);if(!a)fail('ACCOUNT_REQUIRED');return a;};
  const stats=(a,model)=>{let s=a.observed.get(model);if(!s){s={health:'unknown',attempts:0,successes:0,latencyMs:null,usage:null,cooldownUntil:0,reportedModel:null,toolsVerified:false,quality:.5};a.observed.set(model,s);}return s;};
- const snapshot=(a,model=a.model)=>({id:a.id,provider:a.provider,label:providers[a.provider].label,base:a.base,model,stream:a.stream,manage:providers[a.provider].manage??null,approved:a.approved,catalog:a.catalog,approvedModels:[...a.pool],...stats(a,model)});
+ const snapshot=(a,model=a.model)=>({id:a.id,provider:a.provider,label:providers[a.provider].label,base:a.base,model,stream:a.stream,manage:providers[a.provider].manage??null,approved:a.approved,catalog:a.catalog,approvedModels:[...a.pool],canRevokeHosted:a.connectionSource==='hosted'&&['otari','otari_eu'].includes(a.provider),...stats(a,model)});
  const eligible=(a,model)=>{const row=a.catalog?.expiresAt>clock()?a.catalog.models.find(m=>m.id===model):null;const s=stats(a,model);return {id:a.id,model,approved:a.approved&&a.pool.has(model),health:a.disabled?'disabled':s.health,cooldownUntil:Math.max(s.cooldownUntil,a.cooldownUntil),priceHint:row?.priceHint,toolsHint:s.toolsVerified?'verified':row?.toolsHint,chatHint:row?.chatHint,reliability:s.attempts?s.successes/s.attempts:.5,speed:s.latencyMs===null?.5:1/(1+s.latencyMs/2000),quality:s.quality};};
  const registry={
   list:()=>[...entries.values()].map(a=>snapshot(a)),
-  add({provider,apiKey,baseUrl,model='',approved=false,stream=false}){
-   if(!Object.hasOwn(providers,provider)||typeof apiKey!=='string'||!apiKey||apiKey.length>4096||/[\x00-\x20\x7f]/.test(apiKey)||approved!==true||entries.size>=8)fail('ACCOUNT_CONFIG');
+  add({provider,apiKey,baseUrl,model='',approved=false,stream=false,connectionSource='manual'}){
+   if(!['manual','hosted'].includes(connectionSource)||connectionSource==='hosted'&&!['otari','otari_eu','openrouter'].includes(provider)||!Object.hasOwn(providers,provider)||typeof apiKey!=='string'||!apiKey||apiKey.length>4096||/[\x00-\x20\x7f]/.test(apiKey)||approved!==true||entries.size>=8)fail('ACCOUNT_CONFIG');
    const base=provider==='custom'?baseUrl:providers[provider].base;
    inspectBrowserModelConfig({baseUrl:base,model:model||'discovery-pending'});
    if(typeof stream!=='boolean'||provider==='anthropic'&&stream||String(base).includes(apiKey)||model.includes(apiKey))fail('ACCOUNT_CONFIG');
    if(model&&!modelOk(model))fail('MODEL_REQUIRED');
    if((provider==='otari'||provider==='otari_eu')&&apiKey.startsWith('otk_v1_eu_')!==(provider==='otari_eu'))fail('ACCOUNT_REGION');
    if([...entries.values()].some(a=>a.base===base&&a.key===apiKey))fail('ACCOUNT_DUPLICATE');
-   const a={id:'account-'+(++next),provider,base,key:apiKey,model,stream,approved:true,catalog:null,pool:new Set(model?[model]:[]),observed:new Map(),disabled:false,cooldownUntil:0,active:new Set()};entries.set(a.id,a);return snapshot(a);
+   const a={id:'account-'+(++next),provider,base,key:apiKey,model,stream,connectionSource,approved:true,catalog:null,pool:new Set(model?[model]:[]),observed:new Map(),disabled:false,cooldownUntil:0,active:new Set()};entries.set(a.id,a);return snapshot(a);
   },
   disconnect(id){const a=get(id);for(const x of a.active)x.abort();a.key='';entries.delete(id);},
+  async revokeHosted(id,{approved=false,signal}={}){
+   const a=get(id);if(approved!==true)fail('REVOKE_APPROVAL_REQUIRED');if(a.connectionSource!=='hosted'||!['otari','otari_eu'].includes(a.provider))fail('REVOKE_UNSUPPORTED');
+   a.disabled=true;for(const x of a.active)x.abort();
+   try{return await revokeHostedOtariKey({apiKey:a.key,approved:true,fetchImpl,signal});}
+   finally{if(entries.get(id)===a)registry.disconnect(id);}
+  },
   select(id,model){const a=get(id);if(!modelOk(model)||model.includes(a.key))fail('MODEL_REQUIRED');if(!a.pool.has(model)&&a.pool.size>=8)fail('MODEL_POOL_LIMIT');a.pool.add(model);a.model=model;return snapshot(a);},
   approvePool(id,models){const a=get(id);if(!Array.isArray(models)||models.length<1||models.length>8||new Set(models).size!==models.length||models.some(m=>!modelOk(m)||m.includes(a.key)||!a.catalog?.models.some(r=>r.id===m))||!(a.catalog.expiresAt>clock()))fail('MODEL_POOL_CONFIG');
    a.pool=new Set(models);if(!a.pool.has(a.model))a.model=models[0];return snapshot(a);

@@ -116,3 +116,14 @@ test('no route retry on transport ambiguity or quota rejection after a completed
   await assert.rejects(r.chat(args));assert.equal(calls,late?2:1);r.revoke();
  }
 });
+
+test('hosted Otari revoke discards local key on acknowledgment or ambiguous outcome; manual accounts cannot use hosted path',async()=>{
+ for(const acknowledged of [true,false]){
+  let calls=0;const a=createByokAccounts({fetchImpl:async(url,init)=>{calls++;assert.equal(url,'https://otari.ai/api/v1/oauth/apps/revoke');assert.equal(init.body.get('token'),'otk_v1_eu_FIXTURE_HOSTED');return new Response(null,{status:acknowledged?200:503});}});
+  const x=a.add({provider:'otari_eu',apiKey:'otk_v1_eu_FIXTURE_HOSTED',approved:true,connectionSource:'hosted'});
+  assert.equal(a.list()[0].canRevokeHosted,true);await assert.rejects(a.revokeHosted(x.id));assert.equal(calls,0);assert.equal(a.list().length,1);
+  if(acknowledged)assert.equal((await a.revokeHosted(x.id,{approved:true})).status,'provider-acknowledged');else await assert.rejects(a.revokeHosted(x.id,{approved:true}),/REVOKE_UNCONFIRMED/);
+  assert.equal(calls,1);assert.deepEqual(a.list(),[]);
+  const manual=a.add({provider:'otari_eu',apiKey:'otk_v1_eu_FIXTURE_MANUAL',approved:true});assert.equal(a.list()[0].canRevokeHosted,false);await assert.rejects(a.revokeHosted(manual.id,{approved:true}),/REVOKE_UNSUPPORTED/);assert.equal(calls,1);
+ }
+});

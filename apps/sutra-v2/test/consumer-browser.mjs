@@ -40,7 +40,7 @@ try{
  assert.equal(await page.locator('#nodes .node').getAttribute('data-state'),'error');
  await submit('Tell me a story');
  await status('Unsupported local request.');
- assert.match(await page.locator('#answer').textContent(),/supports bounded arithmetic/);
+ assert.match(await page.locator('#answer').textContent(),/supports public agent directory and graph inspection.*bounded arithmetic/);
  await submit('Compare two internet plans');
  await status('Local comparison ready.');
  await page.locator('#plans button').click();

@@ -18,7 +18,7 @@ try{
  browser=await chromium.launch({headless:true});
  for(const provider of ['otari','openrouter']){
   const page=await browser.newPage({viewport:{width:390,height:844}});page.setDefaultTimeout(12000);
-  const errors=[],unexpected=[],peerContacts=[];let auth=0,exchange=0,catalog=0,modelCalls=0,plannerCalls=0,approvals=0,mcpRun=false,mcpSkip=false,denyRead=false;const mcpContacts=[];
+  const errors=[],unexpected=[],peerContacts=[];let auth=0,exchange=0,catalog=0,modelCalls=0,plannerCalls=0,approvals=0,mcpRun=false,mcpSkip=false,denyRead=false,revocations=0;const mcpContacts=[];
   const key=provider==='otari'?'otk_v1_eu_SYNTHETIC_BROWSER_KEY':'sk-or-SYNTHETIC_BROWSER_KEY';
   const endpoint=provider==='otari'?'https://eu.api.otari.ai/api/v1':'https://openrouter.ai/api/v1';
   const authUrl=provider==='otari'?'https://otari.ai/api/v1/oauth/apps/authorize':'https://openrouter.ai/auth';
@@ -40,6 +40,9 @@ try{
     const body=provider==='otari'?Object.fromEntries(new URLSearchParams(req.postData())):req.postDataJSON();assert.equal(body.code,'fixture_code');
     const {createHash}=await import('node:crypto');assert.equal(createHash('sha256').update(body.code_verifier).digest('base64url'),challenge);
     return route.fulfill({status:200,headers:cors,json:provider==='otari'?{access_token:key}:{key}});
+   }
+   if(url==='https://otari.ai/api/v1/oauth/apps/revoke'){
+    revocations++;assert.equal(provider,'otari');assert.equal(req.method(),'POST');const body=new URLSearchParams(req.postData());assert.equal(body.get('token'),key);assert.equal(body.get('token_type_hint'),'access_token');assert.equal(req.headers().authorization,undefined);assert.equal(req.headers().cookie,undefined);return route.fulfill({status:200,headers:cors,body:''});
    }
    if(url===endpoint+'/models'){
     catalog++;assert.equal(req.headers().authorization,'Bearer '+key);
@@ -115,9 +118,10 @@ try{
   assert.equal(mcpContacts.filter(x=>x==='tools/call').length,1);assert.equal(approvals,8);assert.equal(modelCalls,7);
   mcpSkip=false;denyRead=true;await page.locator('#submit').click();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('EXTERNAL_CONSENT_DENIED'));
   assert.equal(mcpContacts.filter(x=>x==='tools/call').length,1);assert.equal(approvals,10);assert.equal(modelCalls,8);
-  await page.locator('#disconnect-account').click();assert.equal(await page.locator('#account-select').inputValue(),'');
+  if(provider==='otari'){await page.locator('#revoke-hosted').click();await page.waitForFunction(()=>document.getElementById('account-status').textContent.includes('Otari acknowledged revocation'));assert.equal(revocations,1);}else{assert.equal(await page.locator('#revoke-hosted').isVisible(),false);await page.locator('#disconnect-account').click();}
+  assert.equal(await page.locator('#account-select').inputValue(),'');
   assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({fixture:'hosted-connection-general-agent-browser',provider,authorization:auth,exchange,catalog,modelCalls,peerContacts:peerContacts.length,approvals,paidModel:true,modelIndependentDirectory:true,workspaceAction:true,actualPeerContribution:true,mcpRead:true,mcpOmissionRefused:true,mcpCallDenied:true,mcpRpcContacts:mcpContacts.length,localDisconnect:true,unexpectedRequests:unexpected.length,pageErrors:errors.length}));
+  console.log(JSON.stringify({fixture:'hosted-connection-general-agent-browser',provider,authorization:auth,exchange,catalog,modelCalls,peerContacts:peerContacts.length,approvals,paidModel:true,modelIndependentDirectory:true,workspaceAction:true,actualPeerContribution:true,mcpRead:true,mcpOmissionRefused:true,mcpCallDenied:true,mcpRpcContacts:mcpContacts.length,providerRevocationFixture:revocations,localDisconnect:true,unexpectedRequests:unexpected.length,pageErrors:errors.length}));
   await page.close();
  }
 }finally{try{await browser?.close();}finally{await new Promise((resolve,reject)=>server.httpServer.close(err=>err?reject(err):resolve()));}}

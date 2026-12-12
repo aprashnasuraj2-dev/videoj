@@ -52,5 +52,21 @@ export async function finishAccountConnection({href,storage,restore,fetchImpl=fe
  const apiKey=otari?reply.access_token:reply.key;
  if(!tokenText(apiKey)||!apiKey.startsWith(p.prefix))fail('CONNECT_RESPONSE');
  const provider=otari&&apiKey.startsWith('otk_v1_eu_')?'otari_eu':tx.provider;
- return {provider,apiKey,manageUrl:p.manage};
+ return {provider,apiKey,manageUrl:p.manage,connectionSource:'hosted'};
 }
+
+ // Official Otari OAuth key self-revocation. Only the credential presented in
+ // the POST can be revoked. No automatic retries or redirect following.
+ export async function revokeHostedOtariKey({apiKey,approved=false,fetchImpl=fetch,signal}={}){
+  if(approved!==true)fail('REVOKE_APPROVAL_REQUIRED');
+  if(!tokenText(apiKey)||!apiKey.startsWith('otk_')||typeof fetchImpl!=='function')fail('REVOKE_CONFIG');
+  const timeout=AbortSignal.timeout(10000),active=signal?AbortSignal.any([signal,timeout]):timeout;
+  try{
+   const response=await readBoundedResponse({url:'https://otari.ai/api/v1/oauth/apps/revoke',fetchImpl,signal:active,maxBytes:0,init:{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({token:apiKey,token_type_hint:'access_token'})},inspect:r=>{
+    if(r.status!==200||r.headers.has('content-range')||r.headers.has('content-length')&&r.headers.get('content-length')!=='0')fail('REVOKE_RESPONSE');
+    return r.body!==null;
+   }});
+   if(active.aborted||response.bytes?.byteLength)fail('REVOKE_RESPONSE');
+   return Object.freeze({status:'provider-acknowledged'});
+  }catch{fail('REVOKE_UNCONFIRMED');}
+ }

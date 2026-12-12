@@ -15,6 +15,7 @@ export function mountConnections({onConnected,onBusy=()=>false}={}){
   options($('discovered-model'),(a?.catalog?.models??[]).map(m=>[m.id,m.id+' · '+(m.priceHint==='explicit-zero-components'?'zero-price metadata':'price unknown or nonzero')]),'Choose a model');
   $('model-pool').replaceChildren(...(a?.catalog?.models??[]).map(m=>new Option(m.id,m.id,false,a.approvedModels.includes(m.id))));$('approve-model-pool').disabled=!a?.catalog;$('quality-preference').value=String(a?.quality??.5);$('set-quality').disabled=!a?.model;$('probe-model').disabled=!a?.model;
   $('discover-models').disabled=!a||a.provider==='custom';$('disconnect-account').disabled=!a;$('select-account-model').disabled=!a;
+  $('revoke-hosted').hidden=!a?.canRevokeHosted;$('revoke-hosted').disabled=!a?.canRevokeHosted;
   $('manage-account').hidden=!a?.manage;if(a?.manage)$('manage-account').href=a.manage;else $('manage-account').removeAttribute('href');
   $('account-usage').textContent=a?'Health: '+a.health+' · successful model calls '+a.successes+'/'+a.attempts+(a.latencyMs===null?'':' · last latency '+a.latencyMs+' ms')+(a.usage?' · last reported tokens '+a.usage.totalTokens:' · usage not reported')+(a.reportedModel?' · reported model '+a.reportedModel:'')+' · approved pool '+a.approvedModels.length+' · native tools '+(a.toolsVerified?'observed':'unverified'):'';
  };
@@ -35,6 +36,9 @@ export function mountConnections({onConnected,onBusy=()=>false}={}){
  $('set-quality').addEventListener('click',()=>guard(async()=>{const a=active();if(!a)return;accounts.setQuality(a.id,a.model,Number($('quality-preference').value));render(a.id);report('User preference saved. No benchmark claim.');}));
  $('probe-model').addEventListener('click',()=>guard(async()=>{const a=active();if(!a)return;if(!confirm('Run one synthetic native-tool capability test on '+a.label+' / '+a.model+'? Your provider may charge for this request.'))return;report('Testing selected model…');const result=await accounts.probe(a.id,{approved:true,allowPaid:$('allow-paid').checked});render(a.id);report(result.probe==='tool-call-verified'?'Native tool call verified by this test.':'Model answered but did not pass the native-tool test.');}));
  $('disconnect-account').addEventListener('click',()=>{if(onBusy())return;const a=active();if(!a)return;accounts.disconnect(a.id);render('');report('Disconnected locally. Revoke the issued key at the provider if required.');});
+ $('revoke-hosted').addEventListener('click',()=>guard(async()=>{const a=active();if(!a?.canRevokeHosted)return;if(!confirm('Revoke this issued Otari key at the provider and disconnect it locally? This affects only the selected issued key.'))return;
+  try{await accounts.revokeHosted(a.id,{approved:true});render('');report('Otari acknowledged revocation; disconnected locally.');}catch{render('');report('Provider revocation unconfirmed; disconnected locally. Verify in your Otari key dashboard.');}
+ }));
  for(const provider of ['otari','openrouter'])$('connect-'+provider).addEventListener('click',()=>guard(async()=>{
   if(!isSecureContext||top!==self)throw Error('CONNECT_SECURE_CONTEXT');
   if(accounts.list().length&&!confirm('Provider sign-in reloads this tab and clears existing in-memory accounts. Continue?'))return;
