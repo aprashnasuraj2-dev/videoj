@@ -15,7 +15,7 @@ async function publicAdapter(origin,signal){const {bytes}=await readBoundedRespo
  const adapter=createProviderAdapter({origin,model:r.model,fetchImpl:(url,init)=>{if(url!==origin+'/api/v1/chat/completions')throw Error('ROUTE_MISMATCH');if(!admitPublicStatus(r,Date.now()))throw Error('PUBLIC_ROUTE_UNAVAILABLE');return fetch(url,{...init,headers:{...init.headers,'X-Sutra-Inference-Contract':r.inferenceContractId,'X-Sutra-Public-Free':'v1'}});}});
  return {...adapter,providerLabel:r.provider};
 }
-export async function executeSession({origin,mode,question,byok,approvedInputs,peer,workspaceTool=false,mcp,signal,onEvent,onReady}){
+export async function executeSession({origin,mode,question,byok,approvedInputs,peer,workspaceTool=false,mcp,includePeerContributions=false,signal,onEvent,onReady}){
  if(!['public','byok'].includes(mode)||typeof question!=='string'||!question.trim()||question.length>1000)throw Error('SESSION_INPUT');
  const controller=new AbortController(),cancel=()=>controller.abort();signal?.addEventListener('abort',cancel,{once:true});if(signal?.aborted)cancel();const deadline=setTimeout(cancel,65000);let adapter,mcpSession;
  try{if(mcp&&approvedInputs!==undefined)throw Error('MCP_REQUIRES_GENERAL_TASK');if(mcp)mcpSession=createMcpSession(mcp);
@@ -31,7 +31,7 @@ export async function executeSession({origin,mode,question,byok,approvedInputs,p
  const withWorkspace=workspace?bindWorkspaceTool(connected):connected;
  const definition=mcpSession?bindMcp(withWorkspace,mcpSession.options.url,mcpSession.options.toolProfile):withWorkspace;
  const peerRuntime=peer?peerInvocation(selectedPeers,peer.decide):undefined;
- const result=await runNetwork({definition,name:graph.name,frontMan:graph.frontMan,request:question,model:adapter,signal:controller.signal,onEvent,...(decision?{siteTools:decision.siteTools}:workspace?{siteTools:workspace.siteTools}:{}),...(peerRuntime?{peerRuntime}:{}),...(mcpSession?{thirdPartyMcp:mcpSession.options}:{}),limits:{maxDepth:peer?3:2,maxAgents:peer?8:3,maxModelCalls:8,maxSteps:4,concurrency:selectedPeers.length>1?1:2,timeoutMs:60000,maxToolCalls:6}});
+ const result=await runNetwork({definition,name:graph.name,frontMan:graph.frontMan,request:question,model:adapter,signal:controller.signal,onEvent,includePeerContributions:!!peer&&includePeerContributions===true,...(decision?{siteTools:decision.siteTools}:workspace?{siteTools:workspace.siteTools}:{}),...(peerRuntime?{peerRuntime}:{}),...(mcpSession?{thirdPartyMcp:mcpSession.options}:{}),limits:{maxDepth:peer?3:2,maxAgents:peer?8:3,maxModelCalls:8,maxSteps:4,concurrency:selectedPeers.length>1?1:2,timeoutMs:60000,maxToolCalls:6}});
  if(peer&&(result.completedPeerInvocations?.length!==selectedPeers.length||selectedPeers.some(s=>!result.completedPeerInvocations.some(r=>r.peerUrl===s.peerUrl&&r.digests.manifest===s.digests.manifest&&r.digests.definition===s.digests.definition))))throw Error('PEER_INVOCATION_REQUIRED');
  if(workspace&&!workspace.getResult())throw Error('WORKSPACE_TOOL_REQUIRED');
  const mcpRead=mcpSession?.completed();if(mcpSession&&!mcpRead)throw Error('MCP_INVOCATION_REQUIRED');

@@ -174,7 +174,8 @@ export function compileNetwork(definition,{name='learner',frontMan='learner',lim
 
 // Model adapters are explicitly injected; there is no keyless automatic mock fallback.
 // A scripted-test adapter is only a test driver, not a live inference service.
-export async function runNetwork({definition,name='learner',frontMan='learner',request,model,limits={},signal,onEvent,sourceTools,webTools,workspaceEvidence,siteTools,peerRuntime,thirdPartyMcp,privateContext,peerContextGrants}={}){
+export async function runNetwork({definition,name='learner',frontMan='learner',request,model,limits={},signal,onEvent,sourceTools,webTools,workspaceEvidence,siteTools,peerRuntime,thirdPartyMcp,privateContext,peerContextGrants,includePeerContributions=false}={}){
+ if(typeof includePeerContributions!=='boolean')fail('PEER_CONFIG','Peer contribution display requires a host boolean.');
  let admittedPeer=null;
  if(peerRuntime!==undefined){
   try{peerRuntime=snapshotContactConfig(peerRuntime,['inspector','fetchImpl','disclosureBudget','peerPins'],'PEER_CONFIG');}
@@ -221,7 +222,7 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
  const bounds=compiled.limits,controller=new AbortController();
  const aborted=()=>controller.abort(signal?.reason??new RuntimeError('CANCELLED','Run cancelled.'));
  if(signal?.aborted)aborted();else signal?.addEventListener('abort',aborted,{once:true});
- const trace=new TraceBus(),events=[],peerArtifacts=[],completedPeerInvocations=[];let modelCalls=0,startedModelCalls=0,completedModelCalls=0,active=0,totalOutput=0,toolCalls=0,failure=null,closed=false,limitHit=null;const waiters=[];
+ const trace=new TraceBus(),events=[],peerArtifacts=[],completedPeerInvocations=[],peerContributions=[];let modelCalls=0,startedModelCalls=0,completedModelCalls=0,active=0,totalOutput=0,toolCalls=0,failure=null,closed=false,limitHit=null;const waiters=[];
  const check=()=>{if(closed)fail('CLOSED','Run is closed.');if(controller.signal.aborted)throw controller.signal.reason;if(evidence&&evidenceCurrent()!==true){const e=new RuntimeError('EVIDENCE_STALE','Approved evidence selection changed.');failure??=e;controller.abort(e);throw e;}};
  const depthAt=parent=>{let depth=0,seen=new Set();while(parent){if(seen.has(parent))fail('DEPTH','Invalid trace ancestry.');seen.add(parent);const span=trace.spans.get(parent);if(!span)fail('DEPTH','Missing trace ancestry.');if(span.kind==='agent')depth++;parent=span.parent;}return depth;};
  const emit=event=>{
@@ -390,7 +391,11 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
    // only fields already present in the caller-owned side channel can return.
    let returning;
    try{privatePolicy.assertOrdinaryText(result.text);returning=privatePolicy.upstream(url,loaded.name,peerCtx.slyData);}catch(error){return stopRun(new RuntimeError(error.code??'PRIVATE_CONTEXT_RETURN','Private peer result refused.'));}
-   completedPeerInvocations.push(Object.freeze({peerUrl:url,name:loaded.name,origin:loaded.origin,front:peer.frontMan,digests:loaded.artifactDigests}));
+   const completed=Object.freeze({peerUrl:url,name:loaded.name,origin:loaded.origin,front:peer.frontMan,digests:loaded.artifactDigests});
+   completedPeerInvocations.push(completed);
+   // Opt-in final public text only, after return filtering. Never expose raw trace
+   // text, prompts, private context or a partially completed run.
+   if(includePeerContributions){const text=Array.from(result.text).slice(0,1200).join('');assertPublicText(text);peerContributions.push(Object.freeze({...completed,text,truncated:text!==result.text,truthStatus:'unverified'}));}
    // Project the peer result, not its arbitrary upstream parsed envelope.
    // Model-controlled protocol, presentation and rejected proposals are not
    // approved structured return channels. Plain text remains untrusted.
@@ -411,7 +416,7 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
   if(limitHit)fail(limitHit,'Composition agent or remote-call budget stopped execution.');
   if(!result.text)fail('INCOMPLETE','Execution stopped before a complete answer.');
   assertPublicText(result.text);
-  return {text:result.text,mode:adapterMode,modelCalls:startedModelCalls,agentCalls:composition.agentCalls,events,...(webClient?{webResearch:webClient.snapshot()}:{}),...(peerArtifacts.length?{peerArtifacts:Object.freeze([...peerArtifacts])}:{}),...(completedPeerInvocations.length?{completedPeerInvocations:Object.freeze([...completedPeerInvocations])}:{})};
+  return {text:result.text,mode:adapterMode,modelCalls:startedModelCalls,agentCalls:composition.agentCalls,events,...(webClient?{webResearch:webClient.snapshot()}:{}),...(peerArtifacts.length?{peerArtifacts:Object.freeze([...peerArtifacts])}:{}),...(completedPeerInvocations.length?{completedPeerInvocations:Object.freeze([...completedPeerInvocations])}:{}),...(includePeerContributions?{peerContributions:Object.freeze([...peerContributions])}:{})};
  }catch(error){
   // Expose bounded counters and sanitized reason only; never return partial model text or arbitrary error details.
   const source=failure??(controller.signal.aborted?controller.signal.reason:error);
