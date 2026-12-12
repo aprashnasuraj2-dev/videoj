@@ -35,6 +35,7 @@ try{
  await page.locator('#task-brief-form button[type=submit]').click();assert.match(await page.locator('#brief-preview').textContent(),/No venue budget/);
  const briefDownload=page.waitForEvent('download');await page.locator('#brief-export').click();const bd=await briefDownload;let briefBytes;try{briefBytes=await readFile(await bd.path());}finally{await bd.delete();}
  assert.equal(JSON.parse(briefBytes.toString()).goal,'Plan a reading club');
+ await page.locator('#brief-retain').click();assert.match(await page.locator('#outcome-preview').textContent(),/Plan a reading club/);assert.match(await page.locator('#outcome-preview').textContent(),/No model execution/);
  await page.locator('#brief-use').click();assert.match(await page.locator('#question').inputValue(),/A four-week schedule/);
  assert.equal(await page.locator('input[name=mode][value=local]').isChecked(),true);
  await page.locator('#brief-goal').fill('Changed');assert.equal(await page.locator('#brief-export').isDisabled(),true);

@@ -1,0 +1,18 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
+import {createLivingOutcome,parseLivingOutcome,reviseLivingOutcome} from './living-outcome.mjs';
+import {createTaskBrief,formatTaskBrief} from './task-brief.mjs';
+import {createExecutionRecord} from './execution-record.mjs';
+const brief=createTaskBrief({goal:'Plan a club',facts:'Three volunteers',constraints:'No venue budget',outcome:'Schedule'});
+const execution=createExecutionRecord({mode:'byok',graph:{name:'consumer',front:'planner',digests:{manifest:'a'.repeat(64),definition:'b'.repeat(64)}},result:{agentCalls:1,modelCalls:1},activity:{tools:0}});
+test('local outcome roundtrip and manual revision preserve historic context',async()=>{
+ const v=createLivingOutcome({brief});assert.equal(v.execution,null);assert.deepEqual(parseLivingOutcome(JSON.stringify(v)),v);
+ const next=await reviseLivingOutcome(v,'Human correction');assert.equal(next.revision,2);assert.equal(next.parentDigest,createHash('sha256').update(JSON.stringify(v)).digest('hex'));assert.deepEqual(next.brief,v.brief);assert.equal(next.notes,'Human correction');
+});
+test('metadata-only outcome excludes task content and opt-in retained text round trips',()=>{
+ const v=createLivingOutcome({execution});assert.equal(v.question,null);assert.equal(v.modelAnswer,null);
+ const withText=createLivingOutcome({brief,question:formatTaskBrief(brief),modelAnswer:'Unverified answer',execution});assert.deepEqual(parseLivingOutcome(JSON.stringify(withText)),withText);
+});
+test('strict outcome rejects unknown fields, false metadata, mismatched context and invalid lineage',()=>{
+ const v=createLivingOutcome({execution});for(const x of [{...v,apiKey:'secret'},{...v,execution:{...execution,apiKey:'secret'}},{...v,execution:{...execution,counts:{...execution.counts,logicalModelCalls:99}}},{...v,revision:2},{...v,brief,question:'different'},{...v,execution:null,brief,modelAnswer:'not executed'}])assert.throws(()=>parseLivingOutcome(JSON.stringify(x)));
+ assert.throws(()=>parseLivingOutcome('{"profile":"x","profile":"y"}'));
+});
