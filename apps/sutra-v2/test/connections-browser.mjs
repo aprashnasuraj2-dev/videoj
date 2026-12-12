@@ -10,7 +10,7 @@ const server=await preview({root,configFile:root+'vite.config.mjs',preview:{host
 let browser;
 const sse=(delta,finish,model='paid-fixture')=>'data: '+JSON.stringify({model,choices:[{index:0,delta,finish_reason:finish}]})+'\n\ndata: [DONE]\n\n';
 const tool=(id,name,args)=>sse({tool_calls:[{index:0,id,type:'function',function:{name,arguments:JSON.stringify(args)}}]},'tool_calls');
-const cors={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization,content-type,accept','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
+const cors={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization,content-type,accept,mcp-protocol-version','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
 const graph=JSON.parse(await readFile(new URL('../public/agents/consumer.network.json',import.meta.url),'utf8'));
 const peerGraph={metadata:{description:'A public study-skills specialist'},max_steps:4,tools:[{...graph.tools[1],name:'specialist',instructions:'Suggest a study technique.',tools:[]}]};
 const peerManifest={networks:[{name:'specialist',front_man:'specialist',hocon:'./specialist.network.json'}]};
@@ -18,13 +18,13 @@ try{
  browser=await chromium.launch({headless:true});
  for(const provider of ['otari','openrouter']){
   const page=await browser.newPage({viewport:{width:390,height:844}});page.setDefaultTimeout(12000);
-  const errors=[],unexpected=[],peerContacts=[];let auth=0,exchange=0,catalog=0,modelCalls=0,plannerCalls=0,approvals=0;
+  const errors=[],unexpected=[],peerContacts=[];let auth=0,exchange=0,catalog=0,modelCalls=0,plannerCalls=0,approvals=0,mcpRun=false,mcpSkip=false,denyRead=false;const mcpContacts=[];
   const key=provider==='otari'?'otk_v1_eu_SYNTHETIC_BROWSER_KEY':'sk-or-SYNTHETIC_BROWSER_KEY';
   const endpoint=provider==='otari'?'https://eu.api.otari.ai/api/v1':'https://openrouter.ai/api/v1';
   const authUrl=provider==='otari'?'https://otari.ai/api/v1/oauth/apps/authorize':'https://openrouter.ai/auth';
   const tokenUrl=provider==='otari'?'https://otari.ai/api/v1/oauth/apps/token':'https://openrouter.ai/api/v1/auth/keys';
   let challenge=null;
-  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',async d=>{approvals++;await d.accept();});
+  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',async d=>{approvals++;if(denyRead&&d.message().includes('Exact query:'))await d.dismiss();else await d.accept();});
   await page.route('**/*',async route=>{
    const req=route.request(),u=new URL(req.url()),url=u.origin+u.pathname;
    if(u.origin===origin)return route.continue();
@@ -50,12 +50,29 @@ try{
     if(u.pathname==='/agents/agent-manifest.json')return route.fulfill({status:200,headers:cors,json:peerManifest});
     if(u.pathname==='/agents/specialist.network.json')return route.fulfill({status:200,headers:cors,json:peerGraph});
    }
+   if(url==='https://public-records.example/mcp'){
+    const rpc=req.postDataJSON();mcpContacts.push(rpc.method);assert.equal(req.method(),'POST');assert.equal(req.headers().authorization,undefined);assert.equal(req.headers().cookie,undefined);assert.equal(req.headers().referer,undefined);assert.ok(!JSON.stringify(rpc).includes(key));
+    let result;
+    if(rpc.method==='initialize')result={protocolVersion:'2025-06-18',capabilities:{tools:{}}};
+    else if(rpc.method==='notifications/initialized')return route.fulfill({status:202,headers:cors,body:''});
+    else if(rpc.method==='tools/list')result={tools:[{name:'read_public',description:'Public record fixture',inputSchema:{type:'object',properties:{query:{type:'string',minLength:1,maxLength:120}},required:['query'],additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false}}]};
+    else if(rpc.method==='tools/call'){assert.deepEqual(rpc.params,{name:'read_public',arguments:{query:'study methods'}});result={structuredContent:{version:1,truthStatus:'unverified',items:[{id:'study-1',excerpt:'Practice recall in spaced sessions.'}]}};}
+    else throw Error('Unexpected MCP RPC');
+    return route.fulfill({status:200,headers:cors,json:{jsonrpc:'2.0',id:rpc.id,result}});
+   }
    if(url===endpoint+'/chat/completions'){
     modelCalls++;assert.equal(req.headers().authorization,'Bearer '+key);
     const body=req.postDataJSON();assert.equal(body.model,'paid-fixture');assert.equal(body.stream,true);assert.ok(!JSON.stringify(body).includes(key));
     const names=(body.tools??[]).map(t=>t.function.name);
     let reply;
-    if(!names.length)reply=sse({content:'Use spaced retrieval to reinforce learning.'},'stop');
+    if(mcpRun){
+     assert.ok(names.includes('mcp_read_public'));
+     const prior=body.messages.find(m=>m.role==='tool'&&String(m.content).includes('third_party_unverified'));
+     if(mcpSkip)reply=sse({content:'No read performed.'},'stop');
+     else if(prior){assert.match(prior.content,/Practice recall in spaced sessions/);reply=sse({content:'The unverified public record recommends spaced recall.'},'stop');}
+     else reply=tool('mcp-read-1','mcp_read_public',{query:'study methods'});
+    }
+    else if(!names.length)reply=sse({content:'Use spaced retrieval to reinforce learning.'},'stop');
     else if(plannerCalls++===0){assert.ok(names.includes('website_read_workspace'));reply=tool('read-1','website_read_workspace',{});}
     else if(plannerCalls===2){const actual=body.messages.find(m=>m.role==='tool'&&String(m.content).includes('sutra-public-workspace/v1'));assert.ok(actual);assert.deepEqual(JSON.parse(actual.content).agents,['planner','analyst','critic']);const peer=names.find(n=>!['planner','analyst','critic','website_read_workspace'].includes(n));assert.ok(peer);reply=tool('peer-1',peer,{request:'Suggest a study technique'});}
     else{assert.ok(body.messages.some(m=>m.role==='tool'&&String(m.content).includes('spaced retrieval')));reply=sse({content:'The workspace has three local agents; the specialist recommends spaced retrieval.'},'stop');}
@@ -81,9 +98,20 @@ try{
   assert.equal(approvals,4);assert.equal(modelCalls,4);assert.deepEqual(peerContacts,['/agents/agent-manifest.json','/agents/specialist.network.json','/agents/agent-manifest.json','/agents/specialist.network.json']);
   assert.match(await page.locator('#grounded-result').textContent(),/Observed public workspace action/);assert.match(await page.locator('#grounded-result').textContent(),/specialist @ https:\/\/study-peer.example/);
   assert.match(await page.locator('#answer').textContent(),/spaced retrieval/);assert.equal(await page.locator('#agent-count').textContent(),'2');
+  // A second general task uses an actual external MCP protocol sequence, not a local stand-in.
+  mcpRun=true;await page.locator('#peer-use').uncheck();await page.locator('#workspace-tool').uncheck();
+  await page.locator('#mcp-panel summary').click();await page.locator('#mcp-url').fill('https://public-records.example/mcp');await page.locator('#mcp-use').check();
+  await page.locator('#question').fill('What public study methods are listed?');await page.locator('#submit').click();
+  await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Completed · public MCP read observed'));
+  assert.deepEqual(mcpContacts,['initialize','notifications/initialized','tools/list','tools/call']);assert.equal(approvals,6);assert.equal(modelCalls,6);
+  assert.match(await page.locator('#grounded-result').textContent(),/https:\/\/public-records.example\/mcp · completed reads 1/);assert.match(await page.locator('#answer').textContent(),/spaced recall/);
+  mcpSkip=true;await page.locator('#submit').click();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('MCP_INVOCATION_REQUIRED'));
+  assert.equal(mcpContacts.filter(x=>x==='tools/call').length,1);assert.equal(approvals,7);assert.equal(modelCalls,7);
+  mcpSkip=false;denyRead=true;await page.locator('#submit').click();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('EXTERNAL_CONSENT_DENIED'));
+  assert.equal(mcpContacts.filter(x=>x==='tools/call').length,1);assert.equal(approvals,9);assert.equal(modelCalls,8);
   await page.locator('#disconnect-account').click();assert.equal(await page.locator('#account-select').inputValue(),'');
   assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({fixture:'hosted-connection-general-agent-browser',provider,authorization:auth,exchange,catalog,modelCalls,peerContacts:peerContacts.length,approvals,paidModel:true,workspaceAction:true,actualPeerContribution:true,localDisconnect:true,unexpectedRequests:unexpected.length,pageErrors:errors.length}));
+  console.log(JSON.stringify({fixture:'hosted-connection-general-agent-browser',provider,authorization:auth,exchange,catalog,modelCalls,peerContacts:peerContacts.length,approvals,paidModel:true,workspaceAction:true,actualPeerContribution:true,mcpRead:true,mcpOmissionRefused:true,mcpCallDenied:true,mcpRpcContacts:mcpContacts.length,localDisconnect:true,unexpectedRequests:unexpected.length,pageErrors:errors.length}));
   await page.close();
  }
 }finally{try{await browser?.close();}finally{await new Promise((resolve,reject)=>server.httpServer.close(err=>err?reject(err):resolve()));}}
