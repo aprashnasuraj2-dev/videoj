@@ -36,7 +36,7 @@ try{
   await page.locator('input[name=mode][value=local]').check();await page.locator('#question').fill('125 * 8');await page.locator('#submit').click();
   await page.waitForFunction(()=>document.getElementById('status').textContent==='Completed locally.');
   await scan('local-result');await page.locator('#studio-panel summary').click();await page.locator('#studio-form button[type=submit]').click();await page.waitForFunction(()=>document.getElementById('studio-status').textContent.startsWith('Validated locally.'));await scan('validated-studio');
-  assert.equal(await page.locator('#answer').textContent(),'1000.00');await page.close();
+  assert.equal(await page.locator('#answer').textContent(),'1000.00');await page.locator('#start-brief').click();await page.locator('#brief-goal').fill('Plan a reading club');await page.locator('#brief-outcome').fill('A schedule');await page.locator('#task-brief-form button[type=submit]').click();await scan('prepared-task-brief');await page.locator('#brief-retain').click();await scan('local-living-outcome');assert.deepEqual(external,[]);assert.deepEqual(errors,[]);await page.close();
  }
  console.log(JSON.stringify({fixture:'consumer-accessibility',viewports:3,states:output.length,seriousOrCritical:0,externalRequests:0,pageErrors:0,qualification:'automated only'}));
 }finally{
