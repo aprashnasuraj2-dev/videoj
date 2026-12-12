@@ -23,7 +23,7 @@ try{
   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors,body:''});
   assert.equal(req.method(),'POST');assert.equal(req.headers().authorization,'Bearer '+keys[provider]);
   const body=req.postDataJSON();assert.equal(body.model,provider==='openai'?'primary-model':'specialist-model');assert.equal(body.stream,false);assert.ok(!Object.values(keys).some(k=>JSON.stringify(body).includes(k)));assert.doesNotMatch(JSON.stringify(body),/sutra\/byok-pool/);
-  calls.push({phase,provider,model:body.model});
+  calls.push({phase,provider,model:body.model});if(phase==='cap')assert.equal(body.max_tokens,96);
   if(phase==='fallback'&&provider==='openai')return route.fulfill({status:429,headers:{...cors,'Retry-After':'180'},body:''});
   let message,finish_reason='stop';
   if(phase==='roles'&&provider==='openai'&&primaryTurns++===0){
@@ -55,8 +55,12 @@ try{
  assert.equal(await page.locator('#model-count').textContent(),'1');assert.match(await page.locator('#route-observation').textContent(),/Provider attempts: 2/);
  assert.match(await page.locator('#events').textContent(),/Initial quota rejection; switching to approved groq/);
  assert.equal(dialogs.length,3);assert.match(dialogs[2],/Initial quota fallback: groq \/ specialist-model/);
+ phase='cap';await page.locator('#account-select').selectOption('account-2');await page.locator('#route-strategy').selectOption('manual');await page.locator('#allow-fallback').uncheck();await page.locator('#run-max-calls').fill('1');await page.locator('#run-max-output').fill('96');
+ await page.locator('#submit').click();await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Completed'));assert.equal(calls.length,6);
+ await page.locator('#local-rpm').fill('1');await page.locator('#set-local-rpm').click();await page.waitForFunction(()=>document.getElementById('account-status').textContent.includes('Local request limit saved'));
+ await page.locator('#submit').click();await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Unable to complete'));assert.equal(calls.length,6);assert.match(await page.locator('#route-observation').textContent(),/LOCAL_REQUEST_LIMIT/);
  const pageText=await page.locator('body').textContent();assert.ok(!Object.values(keys).some(k=>pageText.includes(k)));
  assert.equal(await page.evaluate(()=>Object.keys(localStorage).length+Object.keys(sessionStorage).length),0);
  assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
- console.log(JSON.stringify({fixture:'caller-model-routing-browser',roleRequests:3,roleAssignment:true,deniedRouteApproval:true,fallbackRequests:2,logicalFallbackModelCalls:1,providerAttemptCounter:true,unexpectedRequests:unexpected.length,pageErrors:errors.length}));
+ console.log(JSON.stringify({fixture:'caller-model-routing-browser',roleRequests:3,roleAssignment:true,deniedRouteApproval:true,fallbackRequests:2,logicalFallbackModelCalls:1,providerAttemptCounter:true,explicitOutputCap:true,localAccountCapRefused:true,unexpectedRequests:unexpected.length,pageErrors:errors.length}));
 }finally{try{await browser?.close();}finally{await new Promise((resolve,reject)=>server.httpServer.close(err=>err?reject(err):resolve()));}}
