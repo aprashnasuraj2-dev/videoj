@@ -185,6 +185,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  const upstreamPayload={...body,
   [backend.tokenField]:maxOutput,
   stream_options:{include_usage:true},
+  ...(backend.mode==='hosted'&&backend.provider==='nvidia'?{chat_template_kwargs:{enable_thinking:false}}:{}),
   ...((backend.mode==='hosted'||backend.mode==='workers_ai')&&body.tools.length?{tool_choice:'auto'}:{})
  };
  const upstreamBody=JSON.stringify(upstreamPayload);
