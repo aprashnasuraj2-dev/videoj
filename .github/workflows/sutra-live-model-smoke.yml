@@ -24,7 +24,7 @@ on:
       operation:
         description: 'Legacy smoke on main, or V3 qualification on the consumer branch'
         type: choice
-        options: [legacy, preview, live]
+        options: [legacy, catalog, preview, live]
         default: legacy
       revision:
         description: 'V3 exact 40-character branch commit'
@@ -205,5 +205,40 @@ jobs:
         with:
           name: sutra-live-consumer-observation
           path: ${{ runner.temp }}/sutra-live-consumer-observation.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  owner-catalog:
+    if: github.event_name == 'workflow_dispatch' && inputs.operation == 'catalog' && inputs.approve == true && github.ref == 'refs/heads/feat/sutra-consumer-rebuild'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: sutra-live-research
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Assert exact selected catalog revision
+        env:
+          SELECTED_REVISION: ${{ inputs.revision }}
+        run: test "$(git rev-parse HEAD)" = "$SELECTED_REVISION"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Owner-approved catalog lookup only (no model inference)
+        env:
+          SELECTED_PROVIDER: ${{ inputs.provider }}
+          AUTHORIZATION_REF: ${{ inputs.authorization_ref }}
+          SUTRA_BROWSER_QUALIFICATION_KEY: ${{ (inputs.provider == 'nvidia' && (secrets.SUTRA_HOSTED_NVIDIA || secrets.NVIDIA_API_KEY || secrets.NVIDIA_KEY || secrets.NVIDIA)) || (inputs.provider == 'groq' && (secrets.SUTRA_HOSTED_GROQ || secrets.GROQ_API_KEY || secrets.GROQ_KEY || secrets.GROQ_API || secrets.GROQ)) || (inputs.provider == 'openrouter' && (secrets.SUTRA_HOSTED_OPENROUTER || secrets.OPENROUTER_API_KEY || secrets.OPENROUTER_KEY || secrets.OPENROUTER_API || secrets.OPEN_ROUTER_API_KEY || secrets.OPEN_ROUTER)) || (inputs.provider == 'gemini' && (secrets.SUTRA_HOSTED_GEMINI || secrets.GEMINI_API_KEY || secrets.GOOGLE_API_KEY || secrets.GEMINI_KEY || secrets.GEMINI_API || secrets.GEMINI)) || (inputs.provider == 'otari' && (secrets.SUTRA_HOSTED_OTARI || secrets.OTARI_API_KEY)) || (inputs.provider == 'otari_eu' && (secrets.SUTRA_HOSTED_OTARI_EU || secrets.OTARI_EU_API_KEY)) || '' }}
+        run: |
+          set -eu
+          node apps/sutra-v2/qualify-provider-catalog.mjs --approve-catalog "$SELECTED_PROVIDER" "$AUTHORIZATION_REF" > "$RUNNER_TEMP/sutra-owner-provider-catalog.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sutra-owner-provider-catalog
+          path: ${{ runner.temp }}/sutra-owner-provider-catalog.json
           if-no-files-found: warn
           retention-days: 7
