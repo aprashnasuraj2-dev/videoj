@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {providers} from '../../packages/sutra-inference/byok-accounts.js';
 export const sha=b=>createHash('sha256').update(b).digest('hex');
 const fail=code=>{throw Object.assign(Error(code),{code});};
-const supported=new Set(['nvidia','groq','openrouter','otari','otari_eu']);
+const supported=new Set(['nvidia','groq','openrouter','gemini','otari','otari_eu']);
 export const SYNTHETIC_TASK='Explain which agents are available on this public SUTRA workspace and how a community library could use them to plan volunteer training. First call website_read_workspace for the actual public agent names, then ask analyst or critic to review the plan, and synthesize a concise practical answer.';
 export function planConsumerQualification({revision,inventoryDigest,provider,model,costMode,authorizationRef}={}){
  if(!/^[a-f0-9]{40}$/.test(revision??'')||!/^[a-f0-9]{64}$/.test(inventoryDigest??''))fail('BUILD_IDENTITY');
@@ -43,4 +43,15 @@ export function verifyConsumerUsage({observation,plan,probeCalls,taskCalls}){
  const fields=['reservations','dispatched','active','completed','notDispatched','unknownOutcome','reportedCalls','missingUsage','promptTokens','completionTokens','totalTokens','outputCeilingExceeded','reservedOutputTokens'];
  if(!u||u.authority!=='provider-reported-partial-not-billing'||fields.some(k=>!Number.isSafeInteger(u[k])||u[k]<0||u[k]>6000000)||u.reservations!==calls||u.dispatched!==calls||u.completed!==calls||u.active||u.notDispatched||u.unknownOutcome||u.reportedCalls+u.missingUsage!==calls||u.promptTokens+u.completionTokens!==u.totalTokens||u.reservedOutputTokens!==probeCalls*plan.probe.maxOutputTokens+taskCalls*plan.task.maxOutputTokens||u.outputCeilingExceeded)fail('USAGE_OBSERVATION');
  return {authority:u.authority,requestedModel:plan.model,reportedModel:o.reportedModel,completedCalls:calls,usageComplete:u.reportedCalls===calls,reportedCalls:u.reportedCalls,missingUsage:u.missingUsage,promptTokens:u.promptTokens,completionTokens:u.completionTokens,totalTokens:u.totalTokens,reservedOutputTokens:u.reservedOutputTokens};
+}
+
+// This owner qualification accepts direct inference credentials only, not
+// hosted authorization codes, serialized configurations or gateway master keys.
+// The prefix check for Otari is deliberately narrower than generic BYOK.
+export function admitQualificationCredential({provider,key,model,authorizationRef}={}){
+ if(!supported.has(provider)||typeof key!=='string'||! /^[A-Za-z0-9._~-]{8,4096}$/.test(key)||typeof model!=='string'||typeof authorizationRef!=='string'||model.includes(key)||authorizationRef.includes(key))fail('CREDENTIAL_REQUIRED');
+ if(provider==='otari'||provider==='otari_eu'){
+  if(!key.startsWith('otk_')||key.startsWith('otk_v1_eu_')!==(provider==='otari_eu'))fail('OTARI_INFERENCE_CREDENTIAL_REQUIRED');
+ }
+ return key;
 }

@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import http from 'node:http';
 import {parseUniqueJson} from '../../packages/sutra-runtime/strict-json.js';
-import {sha,planConsumerQualification,admitConsumerPlan,admitConsumerRequest,verifyConsumerObservation,verifyConsumerUsage,SYNTHETIC_TASK} from './consumer-provider-plan.mjs';
+import {sha,planConsumerQualification,admitConsumerPlan,admitConsumerRequest,verifyConsumerObservation,verifyConsumerUsage,admitQualificationCredential,SYNTHETIC_TASK} from './consumer-provider-plan.mjs';
 const here=dirname(fileURLToPath(import.meta.url)),root=resolve(here,'../..'),dist=resolve(here,'dist');
 const fail=code=>{throw Object.assign(Error(code),{code});};
 const git=args=>execFileSync('git',args,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim();
@@ -80,7 +80,8 @@ async function execute(plan,planPin,build,key,{fixtureTransport}={}){
 export async function runQualificationFixture({provider,model,fixtureTransport}={}){
  if(typeof fixtureTransport!=='function')fail('FIXTURE_TRANSPORT_REQUIRED');
  const build=await inspect(),p=planConsumerQualification({...build,provider,model,costMode:'approved_credits_or_cost',authorizationRef:'fixture-only'});
- return execute(p.plan,p.planPin,build,'SYNTHETIC_QUALIFICATION_BROWSER_KEY',{fixtureTransport});
+ const key=provider==='otari_eu'?'otk_v1_eu_SYNTHETIC_QUALIFICATION_BROWSER_KEY':provider==='otari'?'otk_v1_global_SYNTHETIC_QUALIFICATION_BROWSER_KEY':'SYNTHETIC_QUALIFICATION_BROWSER_KEY';
+ return execute(p.plan,p.planPin,build,admitQualificationCredential({provider,key,model,authorizationRef:'fixture-only'}),{fixtureTransport});
 }
 async function main(){
  const args=process.argv.slice(2),preview=args[0]==='--plan';
@@ -89,7 +90,7 @@ async function main(){
  if(preview){console.log(JSON.stringify(p,null,2));return;}
  const plan=admitConsumerPlan(p,{pin:args[4],approveContact:true,approveCost:true});
  const key=process.env.SUTRA_BROWSER_QUALIFICATION_KEY;delete process.env.SUTRA_BROWSER_QUALIFICATION_KEY;
- if(typeof key!=='string'||key.length<8||key.length>4096||/[\x00-\x20\x7f]/.test(key)||model.includes(key)||authorizationRef.includes(key))fail('CREDENTIAL_REQUIRED');
+ admitQualificationCredential({provider,key,model,authorizationRef});
  const r=await execute(plan,p.planPin,build,key);console.log(JSON.stringify(r,null,2));if(r.status!=='passed')process.exitCode=1;
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))main().catch(e=>{console.log(JSON.stringify({status:'refused',code:typeof e?.code==='string'&&/^[A-Z_]{1,80}$/.test(e.code)?e.code:'CONSUMER_QUALIFICATION_REFUSED'}));process.exitCode=1;});

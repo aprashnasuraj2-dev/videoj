@@ -9,7 +9,7 @@ function response(provider,delta,finish){
  return frame(chunk)+'data: [DONE]\n\n';
 }
 const tool=(name,args,id)=>({tool_calls:[{index:0,id,type:'function',function:{name,arguments:JSON.stringify(args)}}]});
-for(const provider of ['nvidia','groq','openrouter']){
+for(const provider of ['nvidia','groq','openrouter','gemini','otari','otari_eu']){
  const result=await runQualificationFixture({provider,model,fixtureTransport:({stage,index,body})=>{
   if(stage==='probe')return response(provider,tool('check',{value:'ready'},'probe1'),'tool_calls');
   const names=(body.tools??[]).map(t=>t.function.name);

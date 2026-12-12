@@ -33,7 +33,7 @@ on:
       provider:
         description: 'V3 selected provider'
         type: choice
-        options: [openrouter, groq, nvidia]
+        options: [openrouter, groq, nvidia, gemini, otari, otari_eu]
         default: openrouter
       cost_mode:
         description: 'V3 owner-reviewed free route or explicitly approved cost/credits'
@@ -195,7 +195,7 @@ jobs:
           COST_MODE: ${{ inputs.cost_mode }}
           AUTHORIZATION_REF: ${{ inputs.authorization_ref }}
           APPROVED_PIN: ${{ inputs.plan_pin }}
-          SUTRA_BROWSER_QUALIFICATION_KEY: ${{ (inputs.provider == 'nvidia' && (secrets.SUTRA_HOSTED_NVIDIA || secrets.NVIDIA_API_KEY || secrets.NVIDIA_KEY || secrets.NVIDIA)) || (inputs.provider == 'groq' && (secrets.SUTRA_HOSTED_GROQ || secrets.GROQ_API_KEY || secrets.GROQ_KEY || secrets.GROQ_API || secrets.GROQ)) || (inputs.provider == 'openrouter' && (secrets.SUTRA_HOSTED_OPENROUTER || secrets.OPENROUTER_API_KEY || secrets.OPENROUTER_KEY || secrets.OPENROUTER_API || secrets.OPEN_ROUTER_API_KEY || secrets.OPEN_ROUTER)) || '' }}
+          SUTRA_BROWSER_QUALIFICATION_KEY: ${{ (inputs.provider == 'nvidia' && (secrets.SUTRA_HOSTED_NVIDIA || secrets.NVIDIA_API_KEY || secrets.NVIDIA_KEY || secrets.NVIDIA)) || (inputs.provider == 'groq' && (secrets.SUTRA_HOSTED_GROQ || secrets.GROQ_API_KEY || secrets.GROQ_KEY || secrets.GROQ_API || secrets.GROQ)) || (inputs.provider == 'openrouter' && (secrets.SUTRA_HOSTED_OPENROUTER || secrets.OPENROUTER_API_KEY || secrets.OPENROUTER_KEY || secrets.OPENROUTER_API || secrets.OPEN_ROUTER_API_KEY || secrets.OPEN_ROUTER)) || (inputs.provider == 'gemini' && (secrets.SUTRA_HOSTED_GEMINI || secrets.GEMINI_API_KEY || secrets.GOOGLE_API_KEY || secrets.GEMINI_KEY || secrets.GEMINI_API || secrets.GEMINI)) || (inputs.provider == 'otari' && (secrets.SUTRA_HOSTED_OTARI || secrets.OTARI_API_KEY)) || (inputs.provider == 'otari_eu' && (secrets.SUTRA_HOSTED_OTARI_EU || secrets.OTARI_EU_API_KEY)) || '' }}
         run: |
           set -eu
           node apps/sutra-v2/qualify-consumer-provider.mjs --execute --approve-provider-contact --approve-estimated-cost --approve-plan "$APPROVED_PIN" "$SELECTED_PROVIDER" "$SELECTED_MODEL" "$COST_MODE" "$AUTHORIZATION_REF" > "$RUNNER_TEMP/sutra-live-consumer-observation.json"

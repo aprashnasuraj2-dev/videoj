@@ -1,8 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {planConsumerQualification,admitConsumerPlan,admitConsumerRequest,verifyConsumerObservation,verifyConsumerUsage,SYNTHETIC_TASK} from '../../consumer-provider-plan.mjs';
+import {planConsumerQualification,admitConsumerPlan,admitConsumerRequest,verifyConsumerObservation,verifyConsumerUsage,admitQualificationCredential,SYNTHETIC_TASK} from '../../consumer-provider-plan.mjs';
 const base={revision:'a'.repeat(40),inventoryDigest:'b'.repeat(64),provider:'nvidia',model:'fixture/model',costMode:'approved_credits_or_cost',authorizationRef:'owner-fixture'};
 test('exact V3 provider plan supports NVIDIA/Groq/OpenRouter without automatic fallback',()=>{
- for(const provider of ['nvidia','groq','openrouter','otari','otari_eu']){const p=planConsumerQualification({...base,provider});assert.equal(p.plan.maxCalls,6);assert.equal(p.plan.maxRequestedOutputTokens,2688);assert.equal(p.plan.automaticFallback,false);assert.equal(p.plan.streamUsageRequested,provider==='openrouter');assert.equal(admitConsumerPlan(p,{pin:p.planPin,approveContact:true,approveCost:true}),p.plan);assert.throws(()=>admitConsumerPlan(p,{pin:p.planPin,approveContact:true}));}
+ for(const provider of ['nvidia','groq','openrouter','gemini','otari','otari_eu']){const p=planConsumerQualification({...base,provider});assert.equal(p.plan.maxCalls,6);assert.equal(p.plan.maxRequestedOutputTokens,2688);assert.equal(p.plan.automaticFallback,false);assert.equal(p.plan.streamUsageRequested,provider==='openrouter');assert.equal(admitConsumerPlan(p,{pin:p.planPin,approveContact:true,approveCost:true}),p.plan);assert.throws(()=>admitConsumerPlan(p,{pin:p.planPin,approveContact:true}));}
  for(const patch of [{provider:'custom'},{model:'openrouter/free'},{costMode:'verified_free_only'},{revision:'bad'}])assert.throws(()=>planConsumerQualification({...base,...patch}));
  assert.doesNotThrow(()=>planConsumerQualification({...base,provider:'openrouter',model:'fixture/model:free',costMode:'verified_free_only'}));
 });
@@ -37,4 +37,19 @@ test('qualification usage reconciles exact actual calls but does not invent miss
  const args={observation,plan,probeCalls:1,taskCalls:4};
  const r=verifyConsumerUsage(args);assert.equal(r.usageComplete,false);assert.equal(r.missingUsage,1);assert.equal(r.totalTokens,50);assert.equal(Object.hasOwn(r,'cost'),false);
  for(const patch of [{totalTokens:51},{unknownOutcome:1},{reportedCalls:5},{outputCeilingExceeded:1},{reservedOutputTokens:512}])assert.throws(()=>verifyConsumerUsage({...args,observation:{...observation,usage:{...usage,...patch}}}),/USAGE_OBSERVATION/);
+});
+
+test('explicit direct credential qualification refuses serialized configurations and wrong Otari region',()=>{
+ const args={model:'fixture/model',authorizationRef:'owner-fixture'};
+ assert.equal(admitQualificationCredential({...args,provider:'gemini',key:'FIXTURE_GEMINI_KEY'}),'FIXTURE_GEMINI_KEY');
+ assert.equal(admitQualificationCredential({...args,provider:'otari_eu',key:'otk_v1_eu_FIXTURE'}),'otk_v1_eu_FIXTURE');
+ assert.equal(admitQualificationCredential({...args,provider:'otari',key:'otk_v1_global_FIXTURE'}),'otk_v1_global_FIXTURE');
+ for(const [provider,key] of [['otari','code-not-an-inference-key'],['otari_eu','otk_v1_global_FIXTURE'],['otari','otk_v1_eu_FIXTURE'],['gemini','{"implementation":"code"}'],['groq','abc defgh'],['nvidia','fixture/model']]){
+  assert.throws(()=>admitQualificationCredential({...args,provider,key}),/CREDENTIAL_REQUIRED|OTARI_INFERENCE_CREDENTIAL_REQUIRED/);
+ }
+});
+test('provider plan pins correct Gemini and Otari destinations without credentials',()=>{
+ for(const [provider,endpoint] of [['gemini','https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'],['otari','https://api.otari.ai/api/v1/chat/completions'],['otari_eu','https://eu.api.otari.ai/api/v1/chat/completions']]){
+  const p=planConsumerQualification({...base,provider});assert.equal(p.plan.endpoint,endpoint);assert.throws(()=>planConsumerQualification({...base,provider,costMode:'verified_free_only'}),/FREE_ROUTE_UNQUALIFIED/);
+ }
 });
