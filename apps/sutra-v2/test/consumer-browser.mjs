@@ -34,7 +34,8 @@ try{
  await status('Completed locally.');
  assert.equal(await page.locator('#answer').textContent(),'1000.00');
  assert.equal(await page.locator('#model-count').textContent(),'0');
- await submit('5 / 0');
+ await page.locator('input[name=mode][value=byok]').check();await status('Ready to explore.');assert.equal(await page.locator('#answer').textContent(),'');assert.equal(await page.locator('#events li').count(),0);
+ await page.locator('input[name=mode][value=local]').check();await submit('5 / 0');
  await status('Local calculation could not complete.');
  assert.equal(await page.locator('#answer').textContent(),'Division by zero is undefined.');
  assert.equal(await page.locator('#nodes .node').getAttribute('data-state'),'error');
@@ -125,9 +126,16 @@ try{
  await submit('Review my approved plan comparison.');
  await status('Unable to complete: PUBLIC_ROUTE_UNAVAILABLE');
  assert.equal(modelCalls,callsBeforeRefusal,'Configured legacy route without free admission must not receive a completion request');
+ // Mode change during an actual pending fixture transport cancels it and
+ // clears old answer/provenance/trace, even if a late response arrives.
+ admission=true;
+ let release,contacted;const pending=new Promise(r=>{release=r;}),started=new Promise(r=>{contacted=r;});
+ await page.route(origin+'/api/v1/chat/completions',async route=>{contacted();await pending;try{await route.fulfill({status:200,contentType:'text/event-stream',body:sse({content:'LATE_OLD_MODE_RESULT'},'stop')});}catch{}},{times:1});
+ await submit('Review my approved plan comparison.');await started;
+ await page.locator('input[name=mode][value=byok]').check();release();await status('Ready to explore.');
+ assert.equal(await page.locator('#answer').textContent(),'');assert.equal(await page.locator('#model-count').textContent(),'0');assert.equal(await page.locator('#events li').count(),0);assert.equal(await page.locator('#execution-record').isVisible(),false);
  await page.unroute(origin+'/api/status');
  await page.unroute(origin+'/api/v1/chat/completions');
- await page.locator('input[name=mode][value=byok]').check();
  assert.equal(await page.locator('#review-context').isVisible(),false);
  assert.equal(await page.locator('#compare').isVisible(),false);
  await submit('A simple question');
@@ -139,7 +147,7 @@ try{
  assert.equal(await page.locator('#submit').isEnabled(),true);
  assert.deepEqual(external,[],'No external contact is authorized in this fixture');
  assert.deepEqual(errors,[],'No unhandled browser errors');
- console.log(JSON.stringify({fixture:'built-consumer-static-no-credentials',localArithmetic:true,localInvalid:true,localUnsupported:true,comparisonReversal:true,independentCoreReplay:true,scriptedGroundedBrowser:true,scriptedModelCalls:modelCalls,toolOmissionRefused:true,matchingLocalGraph:true,missingFreeAdmissionRefused:true,localRequests:localRequests.length,byokMissingKey:true,publicUnavailable:true,externalRequests:external.length,pageErrors:errors.length}));
+ console.log(JSON.stringify({fixture:'built-consumer-static-no-credentials',localArithmetic:true,localInvalid:true,localUnsupported:true,comparisonReversal:true,independentCoreReplay:true,scriptedGroundedBrowser:true,scriptedModelCalls:modelCalls,toolOmissionRefused:true,matchingLocalGraph:true,missingFreeAdmissionRefused:true,modeSwitchFencesLateResult:true,localRequests:localRequests.length,byokMissingKey:true,publicUnavailable:true,externalRequests:external.length,pageErrors:errors.length}));
 }finally{
  try{await browser?.close();}finally{await new Promise((resolve,reject)=>server.httpServer.close(err=>err?reject(err):resolve()));}
 }
