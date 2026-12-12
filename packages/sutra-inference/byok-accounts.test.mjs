@@ -160,3 +160,22 @@ test('tab-local output reservations and account usage reconcile across models wi
  now+=60000;await assert.rejects(one.chat(args));u=a.list()[0].accountUsage;assert.equal(u.dispatched,3);assert.equal(u.unknownOutcome,1);assert.equal(u.active,0);assert.equal(u.totalTokens,14);
  one.revoke();two.revoke();assert.doesNotMatch(JSON.stringify(a.list()),/FIXTURE_USAGE_LEDGER_KEY/);
 });
+
+test('local validation and caller cancellation do not poison observed model reliability',async()=>{
+ let calls=0,now=100000,phase='success';
+ const a=createByokAccounts({clock:()=>now,fetchImpl:async(url,init)=>{
+  calls++;now+=20;
+  if(phase==='cancel'){return new Promise((resolve,reject)=>{init.signal.addEventListener('abort',()=>reject(Error('cancelled')),{once:true});});}
+  if(phase==='failure')return new Response('',{status:503});
+  return Response.json({choices:[{message:{content:'answer'},finish_reason:'stop'}]});
+ }});
+ const x=a.add({provider:'openai',apiKey:'FIXTURE_RELIABILITY_KEY',model:'fixture-model',approved:true});
+ const adapter=a.createAdapter(x.id,{maxCalls:5});
+ await assert.rejects(adapter.chat({messages:[{role:'user',content:'x'.repeat(70000)}]}));
+ let s=a.list()[0];assert.equal(calls,0);assert.equal(s.attempts,1);assert.equal(s.dispatched,0);assert.equal(s.failures,0);assert.equal(s.health,'unknown');assert.equal(s.accountUsage.notDispatched,1);
+ const input={messages:[{role:'user',content:'test'}]};
+ await adapter.chat(input);s=a.list()[0];assert.equal(s.successes,1);assert.equal(s.latencyMs,20);assert.equal(s.health,'ready');
+ phase='cancel';const c=new AbortController();const pending=adapter.chat({...input,signal:c.signal});await Promise.resolve();await Promise.resolve();c.abort();await assert.rejects(pending);
+ s=a.list()[0];assert.equal(s.health,'ready');assert.equal(s.failures,0);assert.equal(s.cancelledAfterDispatch,1);assert.equal(s.dispatched,2);
+ phase='failure';await assert.rejects(adapter.chat(input));s=a.list()[0];assert.equal(s.health,'degraded');assert.equal(s.failures,1);assert.equal(s.dispatched,3);assert.equal(s.accountUsage.active,0);assert.equal(s.accountUsage.unknownOutcome,2);adapter.revoke();
+});

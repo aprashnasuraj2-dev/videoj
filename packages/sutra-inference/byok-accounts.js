@@ -31,9 +31,9 @@ export function rankByok(candidates,{strategy='balanced',allowPaid=true,now=Date
 export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
  const entries=new Map();let next=0;
  const get=id=>{const a=entries.get(id);if(!a)fail('ACCOUNT_REQUIRED');return a;};
- const stats=(a,model)=>{let s=a.observed.get(model);if(!s){s={health:'unknown',attempts:0,successes:0,latencyMs:null,usage:null,cooldownUntil:0,reportedModel:null,toolsVerified:false,quality:.5};a.observed.set(model,s);}return s;};
+ const stats=(a,model)=>{let s=a.observed.get(model);if(!s){s={health:'unknown',attempts:0,dispatched:0,successes:0,failures:0,cancelledAfterDispatch:0,latencyMs:null,usage:null,cooldownUntil:0,reportedModel:null,toolsVerified:false,quality:.5};a.observed.set(model,s);}return s;};
  const snapshot=(a,model=a.model)=>({id:a.id,provider:a.provider,label:providers[a.provider].label,base:a.base,model,stream:a.stream,manage:providers[a.provider].manage??null,approved:a.approved,catalog:a.catalog,approvedModels:[...a.pool],localQuota:a.quota.snapshot(),accountUsage:a.usage.snapshot(),canRevokeHosted:a.connectionSource==='hosted'&&['otari','otari_eu'].includes(a.provider),...stats(a,model)});
- const eligible=(a,model)=>{const row=a.catalog?.expiresAt>clock()?a.catalog.models.find(m=>m.id===model):null;const s=stats(a,model);return {id:a.id,model,approved:a.approved&&a.pool.has(model),health:a.disabled?'disabled':s.health,cooldownUntil:Math.max(s.cooldownUntil,a.cooldownUntil),priceHint:row?.priceHint,toolsHint:s.toolsVerified?'verified':row?.toolsHint,chatHint:row?.chatHint,reliability:s.attempts?s.successes/s.attempts:.5,speed:s.latencyMs===null?.5:1/(1+s.latencyMs/2000),quality:s.quality};};
+ const eligible=(a,model)=>{const row=a.catalog?.expiresAt>clock()?a.catalog.models.find(m=>m.id===model):null;const s=stats(a,model);return {id:a.id,model,approved:a.approved&&a.pool.has(model),health:a.disabled?'disabled':s.health,cooldownUntil:Math.max(s.cooldownUntil,a.cooldownUntil),priceHint:row?.priceHint,toolsHint:s.toolsVerified?'verified':row?.toolsHint,chatHint:row?.chatHint,reliability:s.successes+s.failures?s.successes/(s.successes+s.failures):.5,speed:s.latencyMs===null?.5:1/(1+s.latencyMs/2000),quality:s.quality};};
  const registry={
   list:()=>[...entries.values()].map(a=>snapshot(a)),
   add({provider,apiKey,baseUrl,model='',approved=false,stream=false,connectionSource='manual'}){
@@ -72,18 +72,27 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
   },
   createAdapter(id,{maxCalls=8,maxOutputTokens=512,model}={}){
    const a=get(id);model??=a.model;if(!modelOk(model)||!a.pool.has(model))fail('MODEL_REQUIRED');if(a.disabled||a.cooldownUntil>clock()||stats(a,model).health==='disabled')fail('NO_ELIGIBLE_MODEL');const s=stats(a,model);
-   const controller=new AbortController();a.active.add(controller);
+   const controller=new AbortController();
    const options={baseUrl:a.base,model,providerLabel:a.provider,maxCalls,maxOutputTokens,fetchImpl,stream:a.stream};
    const factory=a.provider==='anthropic'?createAnthropicByokAdapter:createBrowserByokAdapter;
-   const template=factory({...options,apiKey:a.key});template.revoke();
+   const template=factory({...options,apiKey:a.key});template.revoke();a.active.add(controller);
    let revoked=false,calls=0;const inFlight=new Set();
    return Object.freeze({...template,budget:()=>Object.freeze({attemptedCalls:calls,reservedOutputTokens:calls*maxOutputTokens,remainingCalls:maxCalls-calls,usage:'provider-reported-partial'}),revoke(){if(revoked)return;revoked=true;controller.abort();for(const inner of inFlight)inner.revoke();a.active.delete(controller);},async chat(args){
-    if(revoked||controller.signal.aborted)fail('CANCELLED');if(a.disabled||a.cooldownUntil>clock()||s.health==='disabled'||s.cooldownUntil>clock()||!a.pool.has(model))fail('NO_ELIGIBLE_MODEL');const start=clock();if(args.signal?.aborted)fail('CANCELLED');if(calls>=maxCalls)fail('CALL_LIMIT');a.quota.reserve(maxOutputTokens);calls++;s.attempts++;const lease=a.usage.reserve(maxOutputTokens);
-    const inner=factory({...options,apiKey:a.key,maxCalls:1,fetchImpl:(...args)=>{lease.dispatch();return fetchImpl(...args);}});inFlight.add(inner);
+    if(revoked||controller.signal.aborted)fail('CANCELLED');if(a.disabled||a.cooldownUntil>clock()||s.health==='disabled'||s.cooldownUntil>clock()||!a.pool.has(model))fail('NO_ELIGIBLE_MODEL');if(args.signal?.aborted)fail('CANCELLED');if(calls>=maxCalls)fail('CALL_LIMIT');a.quota.reserve(maxOutputTokens);calls++;s.attempts++;const lease=a.usage.reserve(maxOutputTokens);
     const signal=args.signal?AbortSignal.any([args.signal,controller.signal]):controller.signal;
-    try{const r=await inner.chat({...args,signal});if(signal.aborted)fail('CANCELLED');if(JSON.stringify(r).includes(a.key))fail('RESPONSE');s.successes++;s.health='ready';s.latencyMs=clock()-start;if(r.usage)s.usage=Object.freeze({...r.usage});if(r.reportedModel)s.reportedModel=r.reportedModel;if(r.toolCalls?.length)s.toolsVerified=true;lease.finish(true,r.usage);return r;}
-    catch(e){if(!signal.aborted){s.health=['AUTHENTICATION','PAYMENT_REQUIRED','FORBIDDEN','MODEL_OR_ENDPOINT_NOT_FOUND'].includes(e.code)?'disabled':'degraded';if(e.code==='QUOTA'){s.cooldownUntil=clock()+Math.max(60000,Number.isSafeInteger(e.retryAfterMs)?e.retryAfterMs:0);a.cooldownUntil=s.cooldownUntil;}if(['AUTHENTICATION','PAYMENT_REQUIRED','FORBIDDEN'].includes(e.code)){a.disabled=true;for(const v of a.observed.values())v.health='disabled';}}throw e;}
-    finally{lease.finish(false);inner.revoke();inFlight.delete(inner);}
+    let inner,sentAt=null;
+    try{
+     inner=factory({...options,apiKey:a.key,maxCalls:1,fetchImpl:(...args)=>{lease.dispatch();sentAt=clock();s.dispatched++;return fetchImpl(...args);}});inFlight.add(inner);
+     const r=await inner.chat({...args,signal});if(signal.aborted)fail('CANCELLED');if(JSON.stringify(r).includes(a.key))fail('RESPONSE');
+     s.successes++;s.health='ready';s.latencyMs=Math.max(0,clock()-sentAt);if(r.usage)s.usage=Object.freeze({...r.usage});if(r.reportedModel)s.reportedModel=r.reportedModel;if(r.toolCalls?.length)s.toolsVerified=true;lease.finish(true,r.usage);return r;
+    }catch(e){
+     // Local request validation and cancellation are not evidence that a provider
+     // model is degraded. Transport invocation is distinct from delivery/billing.
+     if(sentAt!==null){
+      if(signal.aborted||e.code==='CANCELLED')s.cancelledAfterDispatch++;
+      else{s.failures++;s.health=['AUTHENTICATION','PAYMENT_REQUIRED','FORBIDDEN','MODEL_OR_ENDPOINT_NOT_FOUND'].includes(e.code)?'disabled':'degraded';if(e.code==='QUOTA'){s.cooldownUntil=clock()+Math.max(60000,Number.isSafeInteger(e.retryAfterMs)?e.retryAfterMs:0);a.cooldownUntil=s.cooldownUntil;}if(['AUTHENTICATION','PAYMENT_REQUIRED','FORBIDDEN'].includes(e.code)){a.disabled=true;for(const v of a.observed.values())v.health='disabled';}}
+     }throw e;
+    }finally{lease.finish(false);inner?.revoke();if(inner)inFlight.delete(inner);}
    }});
   },
   // One run-scoped pool with explicit host routes, no graph-controlled model selection.
