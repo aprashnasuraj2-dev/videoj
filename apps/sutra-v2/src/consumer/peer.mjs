@@ -2,6 +2,13 @@
 // credentials, automatic discovery, background contacts or private context.
 import {loadPeerNetwork,compileNetwork} from '../../../../packages/sutra-runtime/index.js';
 import {createConsentInspector,fetchJsonWithConsent} from '../../../../packages/sutra-consent/index.js';
+export const CURATED_PEERS=Object.freeze({
+ plainly:Object.freeze({label:'Plainly',url:'https://sainath998.github.io/plainly-agent/plainly_document_helper',capability:'Explain public or synthetic documents in plain language'}),
+ bacajelas:Object.freeze({label:'BacaJelas',url:'https://bacajelas-agentic.web.app/bacajelas',capability:'Simplify, translate and summarize Indonesian or English text'}),
+ voiceloom:Object.freeze({label:'VoiceLoom',url:'https://linhnguyen-gt.github.io/voiceloom/voiceloom',capability:'Accessibility and speech-friendly rewriting'}),
+ briefdesk:Object.freeze({label:'Brief Desk',url:'https://agenticsystemcore.com/desk/brief_desk',capability:'Digest-checked knowledge passage research'}),
+ deadlinedesk:Object.freeze({label:'Deadline Desk',url:'https://deadline-desk-agent.pages.dev/deadline_desk',capability:'Contest and hackathon deadline discovery'})
+});
 // A public directory is metadata, not permission to execute a listed network.
 export async function discoverPeerDirectory({url,decide,signal,fetchImpl=fetch}){
  if(typeof url!=='string'||url.length>2048||/[\x00-\x20\x7f]/.test(url))throw Error('PEER_DIRECTORY_URL');
@@ -68,7 +75,12 @@ export function mountPeerSelector({onBusy=()=>false,decide}={}){
  if(typeof decide!=='function')throw Error('APPROVAL_HANDLER_REQUIRED');
  function clearDirectory(){directory=null;$('peer-directory-select').replaceChildren(new Option('List networks first',''));$('peer-directory-pick').disabled=true;$('peer-directory-result').textContent='';}
  $('peer-directory-url').addEventListener('input',()=>{directoryController?.abort();clearDirectory();});
- $('peer-plainly-example').addEventListener('click',()=>{if(onBusy()||controller||directoryController)return;clear();$('peer-url').value='https://sainath998.github.io/plainly-agent/plainly_document_helper';report('Independent publisher selected. Inspect its exact graph before linking. Use only public or synthetic text: inference goes to your selected provider. Plainly site actions are not available here.');});
+ for(const button of document.querySelectorAll('[data-peer-example]'))button.addEventListener('click',()=>{
+  if(onBusy()||controller||directoryController)return;
+  const example=CURATED_PEERS[button.dataset.peerExample];if(!example)return;
+  clear();$('peer-url').value=example.url;
+  report(example.label+' selected from the official Open Agentic Web directory. Inspect its exact public graph before linking; SUTRA uses the same generic peer loader for every site.');
+ });
  $('peer-directory-list').addEventListener('click',async()=>{
   if(directoryController||controller||onBusy())return;clearDirectory();const c=new AbortController();directoryController=c;$('peer-directory-list').disabled=true;
   try{const r=await discoverPeerDirectory({url:$('peer-directory-url').value.trim(),decide,signal:c.signal});if(c.signal.aborted)return;directory=r;$('peer-directory-select').replaceChildren(new Option('Select a published network',''),...r.networks.map(n=>new Option(n.name+' · front '+n.front,n.name)));$('peer-directory-pick').disabled=false;$('peer-directory-result').textContent=r.networks.length+' listed networks (metadata only; not execution-qualified). Manifest SHA-256: '+r.sha256;}

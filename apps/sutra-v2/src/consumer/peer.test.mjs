@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {inspectPeer,linkPeer,peerInvocation,discoverPeerDirectory,peerSelections,describeInspectedPeer,admitComposedPeer} from './peer.mjs';
+import {inspectPeer,linkPeer,peerInvocation,discoverPeerDirectory,peerSelections,describeInspectedPeer,admitComposedPeer,CURATED_PEERS} from './peer.mjs';
 import {runNetwork} from '../../../../packages/sutra-runtime/index.js';
 const root='https://example.test/agents/',url=root+'specialist';
 const graph=JSON.parse(await readFile(new URL('../../public/agents/consumer.network.json',import.meta.url),'utf8'));
@@ -67,4 +67,13 @@ test('peer compatibility review discloses projection and keeps original pins',as
  const g=structuredClone(specialist);g.commondefs={replacement_strings:{name:'Independent reader'}};g.tools[0].instructions='You are {name}.';delete g.tools[0].function.parameters.additionalProperties;g.max_steps=10;
  const selection=await inspectPeer({url,decide:()=> 'allow',fetchImpl:async u=>Response.json(u.endsWith('agent-manifest.json')?manifest:g)});
  assert.match(describeInspectedPeer(selection),/Caller compatibility projection/);assert.match(describeInspectedPeer(selection),/Independent reader/);assert.match(describeInspectedPeer(selection),/site actions and private context unavailable/);
+});
+
+
+test('curated competition peers remain data-only entries for the generic loader',()=>{
+ const rows=Object.values(CURATED_PEERS);assert.equal(rows.length,5);assert.equal(new Set(rows.map(x=>x.url)).size,5);
+ for(const row of rows){const u=new URL(row.url);assert.equal(u.protocol,'https:');assert.ok(row.label&&row.capability);assert.equal(u.search,'');assert.equal(u.hash,'');}
+ assert.equal(CURATED_PEERS.plainly.url,'https://sainath998.github.io/plainly-agent/plainly_document_helper');
+ assert.equal(CURATED_PEERS.bacajelas.url,'https://bacajelas-agentic.web.app/bacajelas');
+ assert.equal(CURATED_PEERS.voiceloom.url,'https://linhnguyen-gt.github.io/voiceloom/voiceloom');
 });
