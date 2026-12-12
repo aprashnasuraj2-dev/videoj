@@ -46,7 +46,9 @@ const inventory=candidates.map(path=>{
 // then conservatively retain its transitive candidate references. Preserve
 // historical public artifacts and non-UI components as additional roots.
 // This deliberately over-retains basename collisions.
-const retained=new Set(inventory.filter(x=>x.nonHistoricalLiteralReferenceFiles||x.kind==='retired-public-source'||!/(?:\.css$|(?:^|\/)(?:[\w-]+-view|[\w-]+-panel|[\w-]+-console|[\w-]+-lab|agent-studio|master|orbit|main|reviewed-workspace|pinned-workspace|workspace|debugger|quiz)\.(?:js|mjs)$))/.test(x.path)).map(x=>x.path));
+const uiNames=new Set(['agent-studio','master','orbit','main','reviewed-workspace','pinned-workspace','workspace','debugger','quiz']);
+const uiCandidate=path=>{const ext=extname(path),stem=basename(path,ext);return ext==='.css'||['.js','.mjs'].includes(ext)&&(uiNames.has(stem)||['-view','-panel','-console','-lab'].some(s=>stem.endsWith(s)));};
+const retained=new Set(inventory.filter(x=>x.nonHistoricalLiteralReferenceFiles||x.kind==='retired-public-source'||!uiCandidate(x.path)).map(x=>x.path));
 const initialRoots=[...retained].sort();
 let changed=true;
 while(changed){changed=false;for(const item of inventory)if(!retained.has(item.path)&&item.references.some(r=>r.category==='legacy-candidate'&&retained.has(r.path))){retained.add(item.path);changed=true;}}

@@ -129,8 +129,8 @@ try{
  // Mode change during an actual pending fixture transport cancels it and
  // clears old answer/provenance/trace, even if a late response arrives.
  admission=true;
- let release,contacted;const pending=new Promise(r=>{release=r;}),started=new Promise(r=>{contacted=r;});
- await page.route(origin+'/api/v1/chat/completions',async route=>{contacted();await pending;try{await route.fulfill({status:200,contentType:'text/event-stream',body:sse({content:'LATE_OLD_MODE_RESULT'},'stop')});}catch{}},{times:1});
+ let release;const pending=new Promise(r=>{release=r;});const started=page.waitForRequest(req=>req.url()===origin+'/api/v1/chat/completions'&&req.method()==='POST');
+ await page.route(origin+'/api/v1/chat/completions',async route=>{await pending;try{await route.fulfill({status:200,contentType:'text/event-stream',body:sse({content:'LATE_OLD_MODE_RESULT'},'stop')});}catch{}},{times:1});
  await submit('Review my approved plan comparison.');await started;
  await page.locator('input[name=mode][value=byok]').check();release();await status('Ready to explore.');
  assert.equal(await page.locator('#answer').textContent(),'');assert.equal(await page.locator('#model-count').textContent(),'0');assert.equal(await page.locator('#events li').count(),0);assert.equal(await page.locator('#execution-record').isVisible(),false);
