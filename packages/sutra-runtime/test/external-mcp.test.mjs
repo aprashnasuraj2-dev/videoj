@@ -222,3 +222,34 @@ test('explicit November 2025 legacy revision preserves initialize and exact sele
  const r=await run({thirdPartyMcp:{url:target,protocolVersion:'2025-11-25',inspector:inspector(),fetchImpl:transport}});
  assert.match(r.text,/third_party_unverified/);assert.deepEqual(requests,['initialize','notifications/initialized','tools/list','tools/call']);
 });
+
+test('selected public text search admits exactly one reviewed schema from a bounded paginated catalog',async()=>{
+ const {createExternalReadMcp}=await import('../external-mcp.js');
+ const calls=[],decisions=[],querySchema={additionalProperties:false,required:['query'],properties:{query:{type:'string'}},type:'object'};
+ const transport=async(url,opts)=>{
+  const body=JSON.parse(opts.body);calls.push(body);assert.equal(url,target);assert.equal(opts.credentials,'omit');assert.equal(opts.headers.Authorization,undefined);
+  const result=body.method==='tools/list'?(body.params.cursor?{tools:[{name:'search',inputSchema:querySchema,annotations:{readOnlyHint:true,destructiveHint:false}}]}:{tools:[{name:'unselected',inputSchema:{type:'object'},annotations:{readOnlyHint:false}}],nextCursor:'page2'}):{content:[{type:'text',text:'Public learning resource'}]};
+  return Response.json({jsonrpc:'2.0',id:body.id,result});
+ };
+ const client=createExternalReadMcp({url:target,protocolVersion:'2026-07-28',toolProfile:'public_search',inspector:inspector(c=>{decisions.push(c.kind);return 'allow';}),fetchImpl:transport});
+ assert.deepEqual((await client.listTools()).map(t=>t.name),['search']);
+ await assert.rejects(client.callTool('unselected',{query:'learning'}),e=>e.code==='MCP_TOOL');
+ await assert.rejects(client.callTool('search',{query:'x'.repeat(121)}),e=>e.code==='MCP_ARGUMENTS');
+ assert.match(await client.callTool('search',{query:'learning'}),/Public learning resource/);
+ assert.deepEqual(calls.map(c=>c.method),['tools/list','tools/list','tools/call']);assert.deepEqual(decisions,['mcp_discovery','mcp_call']);
+});
+test('public search rejects incomplete catalogs, unsafe tool declarations and non-text results',async()=>{
+ const {createExternalReadMcp}=await import('../external-mcp.js');
+ for(const scenario of ['repeat','write','schema','image','duplicate']){
+  let calls=0;const schema={type:'object',properties:{query:{type:'string'}},required:['query'],additionalProperties:false};
+  const entry={name:'search',inputSchema:schema,annotations:{readOnlyHint:true,destructiveHint:false}};
+  if(scenario==='write')entry.annotations.destructiveHint=true;
+  if(scenario==='schema')entry.inputSchema={type:'object'};
+  const client=createExternalReadMcp({url:target,protocolVersion:'2026-07-28',toolProfile:'public_search',inspector:inspector(),fetchImpl:async(url,opts)=>{
+   const body=JSON.parse(opts.body);calls++;
+   const result=body.method==='tools/list'?(scenario==='repeat'?{tools:[],nextCursor:'repeat'}:{tools:scenario==='duplicate'?[entry,entry]:[entry]}):{content:[{type:'image',data:'not admitted'}]};
+   return Response.json({jsonrpc:'2.0',id:body.id,result});
+  }});
+  await assert.rejects(client.callTool('search',{query:'learning'}));assert.ok(calls<=2);
+ }
+});

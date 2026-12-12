@@ -20,6 +20,10 @@ const readTool=Object.freeze({
   required:['query'],additionalProperties:false
  }
 });
+const searchTool=Object.freeze({name:'search',description:'Search a public information catalog. Returned text is unverified third-party material.',inputSchema:{type:'object',properties:{query:{type:'string'}},required:['query'],additionalProperties:false}});
+// Only parsed data records reach this equality check. Object member order is not schema semantics.
+const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])])):value;
+const schemaEquals=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 // Shallow host configuration is not arbitrary executable metadata. Retain
 // admitted callback references without invoking getters or conversion hooks.
 export function snapshotContactConfig(value,keys,code){
@@ -33,7 +37,7 @@ export function snapshotContactConfig(value,keys,code){
  return result;
 }
 export function validateExternalMcpConfig(value){
- value=snapshotContactConfig(value,['url','inspector','fetchImpl','beforeDispatch','protocolVersion'],'MCP_CONFIG');
+ value=snapshotContactConfig(value,['url','inspector','fetchImpl','beforeDispatch','protocolVersion','toolProfile'],'MCP_CONFIG');
  if(typeof value.url!=='string'||value.url.length>2048||/[\u0000-\u0020\u007f]/.test(value.url))fail('MCP_URL','External MCP requires a fixed complete endpoint URL.');
  let parsed;
  try{parsed=new URL(value.url);}catch{fail('MCP_URL','External MCP endpoint URL is invalid.');}
@@ -45,10 +49,12 @@ export function validateExternalMcpConfig(value){
  if(fetchImpl!==undefined&&typeof fetchImpl!=='function'||beforeDispatch!==undefined&&typeof beforeDispatch!=='function')fail('MCP_CONFIG','External MCP transport and dispatch hook must be callable.');
  const protocolVersion=value.protocolVersion??'2025-06-18';
  if(!['2025-06-18','2025-11-25','2026-07-28'].includes(protocolVersion))fail('MCP_PROTOCOL','Unsupported selected MCP protocol version.');
- return Object.freeze({url:parsed.href,origin:parsed.origin,inspector,fetchImpl:fetchImpl??fetch,beforeDispatch:beforeDispatch??(async()=>{}),protocolVersion});
+ const toolProfile=value.toolProfile??'public_records';if(!['public_records','public_search'].includes(toolProfile))fail('MCP_PROFILE','Unsupported selected public tool profile.');
+ return Object.freeze({url:parsed.href,origin:parsed.origin,inspector,fetchImpl:fetchImpl??fetch,beforeDispatch:beforeDispatch??(async()=>{}),protocolVersion,toolProfile});
 }
 export function createExternalReadMcp(options,{signal}={}){
- const {url,origin,inspector,fetchImpl,beforeDispatch,protocolVersion}=validateExternalMcpConfig(options);
+ const {url,origin,inspector,fetchImpl,beforeDispatch,protocolVersion,toolProfile}=validateExternalMcpConfig(options);
+ const search=toolProfile==='public_search',selectedTool=search?searchTool:readTool;
  const modern=protocolVersion==='2026-07-28';
  let sequence=0,rpcCount=0,initialized=false,initialization=null,dispatchStarted=false;
  const beginDispatch=async()=>{if(dispatchStarted)return;await beforeDispatch();dispatchStarted=true;};
@@ -89,16 +95,24 @@ export function createExternalReadMcp(options,{signal}={}){
   check(signal);checkOutcome();if(initialized)return;
   if(!initialization)initialization=(async()=>{
    // One approval covers the fixed initialization/read-only discovery sequence.
-   await inspector.perform(contact('mcp_discovery','Discover the fixed public read tool using MCP '+protocolVersion+(modern?' (tools/list; no handshake)':' (initialize, acknowledge, list)'),['tool name']),async(_contact,approvedSignal)=>{
+   await inspector.perform(contact('mcp_discovery','Discover only the selected '+selectedTool.name+' public tool using MCP '+protocolVersion+(modern?' (tools/list; no handshake)':' (initialize, acknowledge, list)')+(search?'; at most three catalog pages':''),['tool name']),async(_contact,approvedSignal)=>{
     const active=signal&&approvedSignal?AbortSignal.any([signal,approvedSignal]):signal??approvedSignal;
     if(!modern){const init=await rpc('initialize',{protocolVersion,capabilities:{},clientInfo:{name:'sutra-read-only',version:'0.1.0'}},false,active);
     const capability=init.capabilities?.tools;
     if(init.protocolVersion!==protocolVersion||!capability||typeof capability!=='object'||Array.isArray(capability)||Object.hasOwn(capability,'listChanged')&&capability.listChanged!==false)fail('MCP_PROTOCOL','Expected exact MCP version and static tool capabilities.');
     await rpc('notifications/initialized',{},true,active);}
-    const catalog=await rpc('tools/list',{},false,active);
-    if(Object.hasOwn(catalog,'nextCursor')||!Array.isArray(catalog.tools)||catalog.tools.length!==1||!catalog.tools[0]||typeof catalog.tools[0]!=='object'||Array.isArray(catalog.tools[0]))fail('MCP_TOOLS','Unexpected tool discovery result.');
-    const tool=catalog.tools[0];
-    if(tool.name!==readTool.name||JSON.stringify(tool.inputSchema)!==JSON.stringify(readTool.inputSchema)||tool.annotations?.readOnlyHint!==true||tool.annotations?.destructiveHint===true)fail('MCP_TOOLS','External tool is outside the approved read-only contract.');
+    let cursor,tool;const seen=new Set(),cursors=new Set();
+    for(let page=0;page<(search?3:1);page++){
+     const catalog=await rpc('tools/list',cursor?{cursor}:{},false,active);
+     if(!Array.isArray(catalog.tools)||catalog.tools.length>(search?32:1)||!search&&catalog.tools.length!==1)fail('MCP_TOOLS','Unexpected tool discovery result.');
+     for(const entry of catalog.tools){
+      if(!entry||typeof entry!=='object'||Array.isArray(entry)||typeof entry.name!=='string'||!/^[A-Za-z0-9_.-]{1,128}$/.test(entry.name)||seen.has(entry.name)||seen.size>=32)fail('MCP_TOOLS','Invalid or duplicate catalog tool.');
+      seen.add(entry.name);if(entry.name===selectedTool.name)tool=entry;
+     }
+     if(!Object.hasOwn(catalog,'nextCursor')){cursor=undefined;break;}
+     cursor=catalog.nextCursor;if(!search||typeof cursor!=='string'||!cursor||cursor.length>256||/[\x00-\x1f\x7f]/.test(cursor)||cursors.has(cursor))fail('MCP_TOOLS','Unapproved or invalid catalog cursor.');cursors.add(cursor);
+    }
+    if(cursor||!tool||!schemaEquals(tool.inputSchema,selectedTool.inputSchema)||tool.annotations?.readOnlyHint!==true||(search?tool.annotations?.destructiveHint!==false:tool.annotations?.destructiveHint===true))fail('MCP_TOOLS','External tool is outside the selected public read contract.');
     check(active);
    },{signal});
    check(signal);initialized=true;
@@ -111,15 +125,22 @@ export function createExternalReadMcp(options,{signal}={}){
   outcome:fence.snapshot,
   async listTools(){
    await discover();check(signal);
-   return [structuredClone(readTool)];
+   return [structuredClone(selectedTool)];
   },
   async callTool(name,args){
-   check(signal);if(name!==readTool.name)fail('MCP_TOOL','Unapproved MCP tool name.');
-   try{args=Object.freeze(snapshotDataRecord(args,2));validateData(readTool.inputSchema,args);if(!args.query.trim()||/[\u0000-\u001f\u007f]/.test(args.query))throw Error('Invalid query');}catch{fail('MCP_ARGUMENTS','External MCP argument schema refused input.');}
+   check(signal);if(name!==selectedTool.name)fail('MCP_TOOL','Unapproved MCP tool name.');
+   try{args=Object.freeze(snapshotDataRecord(args,2));validateData(selectedTool.inputSchema,args);if(args.query.length>120||!args.query.trim()||/[\u0000-\u001f\u007f]/.test(args.query))throw Error('Invalid query');}catch{fail('MCP_ARGUMENTS','External MCP argument schema refused input.');}
    await discover();check(signal);checkOutcome();
    return inspector.perform(contact('mcp_call','Read a preapproved public data record',['tool name','query text'],{'tool name':name,'query text':args.query}),async(_contact,approvedSignal)=>{
     const active=signal&&approvedSignal?AbortSignal.any([signal,approvedSignal]):signal??approvedSignal;
     const response=await rpc('tools/call',{name,arguments:args},false,active);check(active);
+    if(search){
+     if(response.isError||!Array.isArray(response.content)||response.content.length<1||response.content.length>5)fail('MCP_RESULT','Public search did not return bounded text.');
+     const items=response.content.map((entry,i)=>{
+      if(!entry||typeof entry!=='object'||Array.isArray(entry)||Object.keys(entry).sort().join(',')!=='text,type'||entry.type!=='text'||typeof entry.text!=='string'||!entry.text.trim()||entry.text.length>1200)fail('MCP_RESULT','Unsupported public search content.');
+      return {id:'text-'+(i+1),excerpt:entry.text};
+     });check(active);return JSON.stringify({sourceType:'third_party_unverified',truthStatus:'unverified',items});
+    }
     const payload=response.structuredContent;
     if(response.isError||!payload||payload.version!==1||payload.truthStatus!=='unverified'||!Array.isArray(payload.items)||payload.items.length>5)fail('MCP_RESULT','External read did not produce the expected bounded unverified records.');
     const ids=new Set(),items=payload.items.map(item=>{

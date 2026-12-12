@@ -29,7 +29,7 @@ export async function executeSession({origin,mode,question,byok,approvedInputs,p
  const connected=peer?linkPeer(graph.definition,selectedPeers):graph.definition;
  const workspace=workspaceTool&&!decision?createWorkspaceTools(graph,controller.signal):null;
  const withWorkspace=workspace?bindWorkspaceTool(connected):connected;
- const definition=mcpSession?bindMcp(withWorkspace,mcpSession.options.url):withWorkspace;
+ const definition=mcpSession?bindMcp(withWorkspace,mcpSession.options.url,mcpSession.options.toolProfile):withWorkspace;
  const peerRuntime=peer?peerInvocation(selectedPeers,peer.decide):undefined;
  const result=await runNetwork({definition,name:graph.name,frontMan:graph.frontMan,request:question,model:adapter,signal:controller.signal,onEvent,...(decision?{siteTools:decision.siteTools}:workspace?{siteTools:workspace.siteTools}:{}),...(peerRuntime?{peerRuntime}:{}),...(mcpSession?{thirdPartyMcp:mcpSession.options}:{}),limits:{maxDepth:peer?3:2,maxAgents:peer?8:3,maxModelCalls:8,maxSteps:4,concurrency:selectedPeers.length>1?1:2,timeoutMs:60000,maxToolCalls:6}});
  if(peer&&(result.completedPeerInvocations?.length!==selectedPeers.length||selectedPeers.some(s=>!result.completedPeerInvocations.some(r=>r.peerUrl===s.peerUrl&&r.digests.manifest===s.digests.manifest&&r.digests.definition===s.digests.definition))))throw Error('PEER_INVOCATION_REQUIRED');
