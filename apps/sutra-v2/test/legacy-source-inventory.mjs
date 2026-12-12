@@ -42,6 +42,15 @@ const inventory=candidates.map(path=>{
  const nonHistorical=refs.filter(r=>!['legacy-candidate','documentation'].includes(r.category));
  return {path,kind:path.startsWith(prefix)?'legacy-source':'retired-public-source',references:refs,nonHistoricalLiteralReferenceFiles:nonHistorical.length};
 });
-const report={profile:'sutra-legacy-source-inventory/v1',revision,qualification:'conservative-basename-literal-scan-not-dependency-closure',scannedTextFiles:scanned,skippedEligibleTextFiles:skipped,exclusions:['binary/nonlisted text extensions','package-lock.json','files larger than 2 MiB','dynamic/generated references not inferred'],inventory};
+// Retain every candidate with a literal reference from active tracked text,
+// then conservatively retain its transitive candidate references. Preserve
+// historical public artifacts and non-UI components as additional roots.
+// This deliberately over-retains basename collisions.
+const retained=new Set(inventory.filter(x=>x.nonHistoricalLiteralReferenceFiles||x.kind==='retired-public-source'||!/(?:\.css$|(?:^|\/)(?:[\w-]+-view|[\w-]+-panel|[\w-]+-console|[\w-]+-lab|agent-studio|master|orbit|main|reviewed-workspace|pinned-workspace|workspace|debugger|quiz)\.(?:js|mjs)$))/.test(x.path)).map(x=>x.path));
+const initialRoots=[...retained].sort();
+let changed=true;
+while(changed){changed=false;for(const item of inventory)if(!retained.has(item.path)&&item.references.some(r=>r.category==='legacy-candidate'&&retained.has(r.path))){retained.add(item.path);changed=true;}}
+const disconnectedUi=inventory.filter(x=>!retained.has(x.path)).map(x=>x.path);
+const report={profile:'sutra-legacy-source-inventory/v1',revision,qualification:'conservative-literal-reference-closure-not-dynamic-dependency-proof',scannedTextFiles:scanned,skippedEligibleTextFiles:skipped,exclusions:['binary/nonlisted text extensions','package-lock.json','files larger than 2 MiB','dynamic/generated references not inferred'],initialRetentionRoots:initialRoots,retainedCandidates:[...retained].sort(),disconnectedUiCandidates:disconnectedUi,inventory};
 const dir=resolve(root,'apps/sutra-v2/test-output');await mkdir(dir,{recursive:true});await writeFile(resolve(dir,'legacy-source-inventory.json'),JSON.stringify(report,null,2)+'\n');
-console.log(JSON.stringify({fixture:'legacy-source-inventory',revision,scannedTextFiles:scanned,skippedEligibleTextFiles:skipped.length,legacyCandidates:inventory.filter(x=>x.kind==='legacy-source').length,retiredPublicCandidates:inventory.filter(x=>x.kind==='retired-public-source').length,withoutNonHistoricalLiteralReferences:inventory.filter(x=>!x.nonHistoricalLiteralReferenceFiles).map(x=>x.path),qualification:report.qualification}));
+console.log(JSON.stringify({fixture:'legacy-source-inventory',revision,scannedTextFiles:scanned,skippedEligibleTextFiles:skipped.length,legacyCandidates:inventory.filter(x=>x.kind==='legacy-source').length,retiredPublicCandidates:inventory.filter(x=>x.kind==='retired-public-source').length,withoutNonHistoricalLiteralReferences:inventory.filter(x=>!x.nonHistoricalLiteralReferenceFiles).map(x=>x.path),retentionRoots:initialRoots.length,retainedClosure:retained.size,disconnectedUiCandidates:disconnectedUi,qualification:report.qualification}));
