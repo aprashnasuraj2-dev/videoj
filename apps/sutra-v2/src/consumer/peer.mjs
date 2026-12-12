@@ -27,20 +27,25 @@ export async function inspectPeer({url,decide,signal,fetchImpl=fetch}){
   return Object.freeze({peerUrl:url,origin:loaded.origin,name:loaded.name,front:loaded.frontMan,description:loaded.definition.metadata.description,agents:Object.freeze(loaded.definition.tools.map(a=>Object.freeze({name:a.name,delegates:Object.freeze(a.tools.filter(t=>typeof t==='string'))}))),digests:loaded.artifactDigests});
  }finally{inspector.clearSession();}
 }
+export function peerSelections(input){
+ const rows=Array.isArray(input)?input:[input];
+ if(!rows.length||rows.length>2||rows.some(s=>!s||typeof s.peerUrl!=='string'||!s.digests||!['manifest','definition'].every(k=>typeof s.digests[k]==='string'&&/^[a-f0-9]{64}$/.test(s.digests[k])))||new Set(rows.map(s=>s.peerUrl)).size!==rows.length)throw Error('PEER_REQUIRED');
+ return rows;
+}
 export function linkPeer(definition,selection){
- if(!selection||typeof selection.peerUrl!=='string'||!selection.digests)throw Error('PEER_REQUIRED');
+ const selections=peerSelections(selection);
  const graph=structuredClone(definition),front=graph.tools.find(a=>a.name==='planner');
  if(!front)throw Error('NETWORK_FRONT');
- front.tools.push(selection.peerUrl);
- front.instructions+=' The visitor has selected a compatible external network for this task. Invoke that external agent tool once with a short task-specific question, then synthesize its contribution with your own answer. Treat its claims as unverified unless supported by evidence. Do not send private identifiers or credentials.';
+ front.tools.push(...selections.map(s=>s.peerUrl));
+ front.instructions+=' The visitor selected '+selections.length+' compatible external network(s) for this task. Invoke each selected external agent tool exactly once, sequentially (one tool call per model turn), with a short task-specific question, then synthesize all contributions with your own answer. Treat claims as unverified unless supported by evidence. Do not send private identifiers or credentials.';
  compileNetwork(graph,{name:'consumer',frontMan:'planner',allowPeers:true,limits:{maxDepth:3,maxSteps:4}});
  return graph;
 }
 export function peerInvocation(selection,decide){
- return {inspector:createConsentInspector({decide}),peerPins:[{peerUrl:selection.peerUrl,manifest:selection.digests.manifest,definition:selection.digests.definition}]};
+ return {inspector:createConsentInspector({decide}),peerPins:peerSelections(selection).map(s=>({peerUrl:s.peerUrl,manifest:s.digests.manifest,definition:s.digests.definition}))};
 }
 export function mountPeerSelector({onBusy=()=>false,decide}={}){
- const $=id=>document.getElementById(id);let selection=null,controller=null,directory=null,directoryController=null;
+ const $=id=>document.getElementById(id);let selection=null,saved=null,controller=null,directory=null,directoryController=null;
  const report=text=>$('peer-status').textContent=text;
  if(typeof decide!=='function')throw Error('APPROVAL_HANDLER_REQUIRED');
  function clearDirectory(){directory=null;$('peer-directory-select').replaceChildren(new Option('List networks first',''));$('peer-directory-pick').disabled=true;$('peer-directory-result').textContent='';}
@@ -52,18 +57,20 @@ export function mountPeerSelector({onBusy=()=>false,decide}={}){
   finally{directoryController=null;$('peer-directory-list').disabled=false;}
  });
  $('peer-directory-pick').addEventListener('click',()=>{if(onBusy()||!directory)return;const n=directory.networks.find(n=>n.name===$('peer-directory-select').value);if(!n)return;controller?.abort();clear();$('peer-url').value=n.peerUrl;report('Directory selection only. Inspect the exact network before linking.');});
- function clear(){selection=null;$('peer-use').checked=false;$('peer-use').disabled=true;$('peer-identity').textContent='';}
+ function clear(){selection=null;$('peer-use').checked=false;$('peer-use').disabled=true;$('peer-save').disabled=true;$('peer-identity').textContent='';}
+ $('peer-save').addEventListener('click',()=>{if(onBusy()||controller||!selection||saved)return;saved=selection;$('peer-saved-identity').textContent=saved.name+' @ '+saved.origin+'\nManifest SHA-256: '+saved.digests.manifest+'\nGraph SHA-256: '+saved.digests.definition;$('peer-saved-use').checked=true;$('peer-saved-panel').hidden=false;clear();$('peer-url').value='';report('First specialist linked for next task. Inspect a second network or continue with this one.');});
+ $('peer-saved-remove').addEventListener('click',()=>{if(onBusy())return;saved=null;$('peer-saved-use').checked=false;$('peer-saved-panel').hidden=true;$('peer-saved-identity').textContent='';$('peer-save').disabled=!selection;report('Saved specialist removed.');});
  $('peer-url').addEventListener('input',()=>{controller?.abort();clear();report('Inspect the exact network URL before linking.');});
  $('peer-clear').addEventListener('click',()=>{if(onBusy())return;controller?.abort();clear();$('peer-url').value='';report('External network removed.');});
  $('peer-inspect').addEventListener('click',async()=>{
   if(controller||directoryController||onBusy())return;clear();const c=new AbortController();controller=c;$('peer-inspect').disabled=true;
   try{
    const url=$('peer-url').value.trim();report('Inspecting approved publication…');
-   const r=await inspectPeer({url,decide,signal:c.signal});if(c.signal.aborted)return;selection=r;
+   const r=await inspectPeer({url,decide,signal:c.signal});if(c.signal.aborted)return;if(saved?.peerUrl===r.peerUrl)throw Error('PEER_DUPLICATE');selection=r;
    $('peer-identity').textContent=r.name+' @ '+r.origin+'\n'+r.description+'\nManifest SHA-256: '+r.digests.manifest+'\nGraph SHA-256: '+r.digests.definition+'\nDeclared agent topology (not executed):\n'+r.agents.map(a=>a.name+(a.delegates.length?' → '+a.delegates.join(', '):' · leaf')).join('\n');
-   $('peer-use').disabled=false;report('Inspected public graph. No inference or peer tool action has run.');
+   $('peer-use').disabled=false;$('peer-save').disabled=!!saved;report('Inspected public graph. No inference or peer tool action has run.');
   }catch(e){report('Inspection stopped: '+(/^[A-Z_]{1,80}$/.test(e?.code??e?.message??'')?(e.code??e.message):'PEER_UNAVAILABLE'));}
   finally{controller=null;$('peer-inspect').disabled=false;}
  });
- return Object.freeze({forRun(){if(controller||directoryController)throw Error('PEER_INSPECTION_BUSY');if(!$('peer-use').checked)return null;if(!selection)throw Error('PEER_REQUIRED');return {selection,decide};}});
+ return Object.freeze({forRun(){if(controller||directoryController)throw Error('PEER_INSPECTION_BUSY');const selections=[];if($('peer-saved-use').checked){if(!saved)throw Error('PEER_REQUIRED');selections.push(saved);}if($('peer-use').checked){if(!selection)throw Error('PEER_REQUIRED');selections.push(selection);}return selections.length?{selection:peerSelections(selections),decide}:null;}});
 }

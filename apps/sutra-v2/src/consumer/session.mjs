@@ -6,7 +6,7 @@ import {createProviderAdapter} from '../../../../packages/sutra-inference/client
 import {createBrowserByokAdapter} from '../../../../packages/sutra-inference/browser-byok.js';
 import {createDecisionSiteTools} from './decision-tools.mjs';
 import {admitPublicStatus} from './public-status.mjs';
-import {linkPeer,peerInvocation} from './peer.mjs';
+import {linkPeer,peerInvocation,peerSelections} from './peer.mjs';
 import {bindWorkspaceTool,createWorkspaceTools} from './workspace-tools.mjs';
 import {bindMcp,createMcpSession} from './mcp.mjs';
 async function publicAdapter(origin,signal){const {bytes}=await readBoundedResponse({url:origin+'/api/status',signal,maxBytes:8192,init:{method:'GET',headers:{Accept:'application/json'}},inspect:r=>{if(!isFullJson(r))throw Error('PUBLIC_ROUTE_UNAVAILABLE');return true;}});
@@ -25,13 +25,14 @@ export async function executeSession({origin,mode,question,byok,approvedInputs,p
  adapter=mode==='byok'?(byok?.createAdapter?await byok.createAdapter({signal:controller.signal}):createBrowserByokAdapter({...byok,maxCalls:8})):await publicAdapter(origin,controller.signal);
  if(controller.signal.aborted)throw Error('CANCELLED');
  onReady?.({model:adapter.approvedModel,provider:adapter.providerLabel,roles:graph.definition.tools.map(t=>t.name)});
- const connected=peer?linkPeer(graph.definition,peer.selection):graph.definition;
+ const selectedPeers=peer?peerSelections(peer.selection):[];
+ const connected=peer?linkPeer(graph.definition,selectedPeers):graph.definition;
  const workspace=workspaceTool&&!decision?createWorkspaceTools(graph,controller.signal):null;
  const withWorkspace=workspace?bindWorkspaceTool(connected):connected;
  const definition=mcpSession?bindMcp(withWorkspace,mcpSession.options.url):withWorkspace;
- const peerRuntime=peer?peerInvocation(peer.selection,peer.decide):undefined;
- const result=await runNetwork({definition,name:graph.name,frontMan:graph.frontMan,request:question,model:adapter,signal:controller.signal,onEvent,...(decision?{siteTools:decision.siteTools}:workspace?{siteTools:workspace.siteTools}:{}),...(peerRuntime?{peerRuntime}:{}),...(mcpSession?{thirdPartyMcp:mcpSession.options}:{}),limits:{maxDepth:peer?3:2,maxAgents:peer?8:3,maxModelCalls:8,maxSteps:4,concurrency:2,timeoutMs:60000,maxToolCalls:6}});
- if(peer&&!result.peerArtifacts?.length)throw Error('PEER_INVOCATION_REQUIRED');
+ const peerRuntime=peer?peerInvocation(selectedPeers,peer.decide):undefined;
+ const result=await runNetwork({definition,name:graph.name,frontMan:graph.frontMan,request:question,model:adapter,signal:controller.signal,onEvent,...(decision?{siteTools:decision.siteTools}:workspace?{siteTools:workspace.siteTools}:{}),...(peerRuntime?{peerRuntime}:{}),...(mcpSession?{thirdPartyMcp:mcpSession.options}:{}),limits:{maxDepth:peer?3:2,maxAgents:peer?8:3,maxModelCalls:8,maxSteps:4,concurrency:selectedPeers.length>1?1:2,timeoutMs:60000,maxToolCalls:6}});
+ if(peer&&(result.completedPeerInvocations?.length!==selectedPeers.length||selectedPeers.some(s=>!result.completedPeerInvocations.some(r=>r.peerUrl===s.peerUrl&&r.digests.manifest===s.digests.manifest&&r.digests.definition===s.digests.definition))))throw Error('PEER_INVOCATION_REQUIRED');
  if(workspace&&!workspace.getResult())throw Error('WORKSPACE_TOOL_REQUIRED');
  const mcpRead=mcpSession?.completed();if(mcpSession&&!mcpRead)throw Error('MCP_INVOCATION_REQUIRED');
  if(!decision)return {...result,...(workspace?{workspaceMetadata:workspace.getResult()}:{}),...(mcpRead?{mcpRead}:{})};

@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {inspectPeer,linkPeer,peerInvocation,discoverPeerDirectory} from './peer.mjs';
+import {inspectPeer,linkPeer,peerInvocation,discoverPeerDirectory,peerSelections} from './peer.mjs';
 import {runNetwork} from '../../../../packages/sutra-runtime/index.js';
 const root='https://example.test/agents/',url=root+'specialist';
 const graph=JSON.parse(await readFile(new URL('../../public/agents/consumer.network.json',import.meta.url),'utf8'));
@@ -31,4 +31,22 @@ test('public directory listing is separately consented metadata only and rejects
  await assert.rejects(discoverPeerDirectory({...options,decide:()=> 'deny'}));assert.equal(calls,1);
  await assert.rejects(discoverPeerDirectory({...options,url:base+'?secret=invalid'}));assert.equal(calls,1);
  await assert.rejects(discoverPeerDirectory({...options,fetchImpl:async()=>Response.json({networks:[manifest.networks[0],manifest.networks[0]]})}),/PEER_DIRECTORY_SCHEMA/);
+});
+
+test('two pinned specialists execute sequentially and both contribute to the caller result',async()=>{
+ const targets=[{base:'https://study.example/agents/',name:'study'},{base:'https://review.example/agents/',name:'review'}],requests=[],decisions=[];
+ const decide=contact=>{decisions.push(contact.kind);return 'allow';};
+ const fetchImpl=async(u,init)=>{requests.push(u);assert.equal(init.credentials,'omit');const t=targets.find(t=>u.startsWith(t.base));assert.ok(t);return Response.json(u.endsWith('agent-manifest.json')?{networks:[{name:t.name,front_man:t.name,hocon:'./'+t.name+'.network.json'}]}:{...specialist,tools:[{...specialist.tools[0],name:t.name,instructions:'Contribution from '+t.name}]});};
+ const selected=[];for(const t of targets)selected.push(await inspectPeer({url:t.base+t.name,decide,fetchImpl}));
+ assert.throws(()=>peerSelections([selected[0],selected[0]]));
+ assert.throws(()=>peerSelections([...selected,selected[0]]));
+ const local=linkPeer(graph,selected),peerRuntime={...peerInvocation(selected,decide),fetchImpl};let n=0,plannerTurns=0;
+ const model={mode:'scripted-test',async chat({tools,messages,origin}){
+  n++;if(!tools.length)return {content:origin.includes('study')?'Study advice.':'Review advice.',toolCalls:[],finishReason:'stop'};
+  const external=tools.filter(t=>!['analyst','critic'].includes(t.function.name));assert.equal(external.length,2);
+  if(plannerTurns<2){const chosen=external[plannerTurns++];return {content:'',toolCalls:[{id:'peer-'+plannerTurns,type:'function',function:{name:chosen.function.name,arguments:JSON.stringify({request:'Review this learning task'})}}],finishReason:'tool_calls'};}
+  const history=JSON.stringify(messages);assert.match(history,/Study advice/);assert.match(history,/Review advice/);return {content:'Combined study and review.',toolCalls:[],finishReason:'stop'};
+ }};
+ const r=await runNetwork({definition:local,name:'consumer',frontMan:'planner',request:'How can I learn?',model,peerRuntime,limits:{maxDepth:3,maxAgents:8,maxSteps:4,maxModelCalls:8,concurrency:1,timeoutMs:10000}});
+ assert.equal(n,5);assert.equal(r.completedPeerInvocations.length,2);assert.deepEqual(new Set(r.completedPeerInvocations.map(x=>x.peerUrl)),new Set(selected.map(x=>x.peerUrl)));assert.equal(requests.length,8);assert.equal(decisions.length,8);assert.match(r.text,/Combined study and review/);
 });
