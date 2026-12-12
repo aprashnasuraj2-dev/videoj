@@ -26,22 +26,27 @@ function evaluate(spec,inputs,previous=null){
  for(const node of spec.nodes){if(previous&&!node.deps.some(d=>changed.has(d))){values[node.id]=previous.values[node.id];reused.push(node.id);}else{values[node.id]=calculate(node.op,node.deps.map(d=>values[d]));recomputed.push(node.id);if(!previous||values[node.id]!==previous.values[node.id])changed.add(node.id);}}
  return {values,changed:[...changed],recomputed,reused};
 }
+// Only immutable documents created or fully validated by this module are eligible
+// for incremental reuse. Foreign objects always undergo full replay.
+const validated=new WeakSet();
+function freezeTree(value){if(value&&typeof value==='object'){for(const child of Object.values(value))freezeTree(child);Object.freeze(value);}return value;}
+function remember(doc){freezeTree(doc);validated.add(doc);return doc;}
 function createComputationalOutcome(spec,inputValues){
  const definition=validateSpec(spec),inputs=validateInputs(definition,inputValues),result=evaluate(definition,inputs);
- return {profile:'sutra-computational-outcome/v1',revision:1,definition,inputs,values:result.values};
+ return remember({profile:'sutra-computational-outcome/v1',revision:1,definition,inputs,values:result.values});
 }
 function validateOutcome(doc){
  if(!exact(doc,['profile','revision','definition','inputs','values'])||doc.profile!=='sutra-computational-outcome/v1'||!Number.isSafeInteger(doc.revision)||doc.revision<1||doc.revision>1000)fail();
  const normalized=createComputationalOutcome(doc.definition,doc.inputs);
  if(!exact(doc.values,Object.keys(normalized.values))||Object.keys(normalized.values).some(k=>doc.values[k]!==normalized.values[k]))fail();
- return {...normalized,revision:doc.revision};
+ return remember({...normalized,revision:doc.revision});
 }
 function reviseComputationalOutcome(previous,inputValues){
- const p=validateOutcome(previous),inputs=validateInputs(p.definition,inputValues);
+ const replayed=!validated.has(previous),p=replayed?validateOutcome(previous):previous,inputs=validateInputs(p.definition,inputValues);
+ if(!p.definition.inputs.some(x=>inputs[x.id]!==p.inputs[x.id]))return {document:p,changed:[],recomputed:[],reused:p.definition.nodes.map(n=>n.id),validationRecomputed:replayed?p.definition.nodes.length:0};
  if(p.revision===1000)fail();
  const result=evaluate(p.definition,inputs,p);
- if(!p.definition.inputs.some(x=>inputs[x.id]!==p.inputs[x.id]))return {document:p,changed:[],recomputed:[],reused:p.definition.nodes.map(n=>n.id)};
- return {document:{...p,revision:p.revision+1,inputs,values:result.values},changed:result.changed,recomputed:result.recomputed,reused:result.reused};
+ return {document:remember({...p,revision:p.revision+1,inputs,values:result.values}),changed:result.changed,recomputed:result.recomputed,reused:result.reused,validationRecomputed:replayed?p.definition.nodes.length:0};
 }
 function libraryDefinition(){
  const field=(id,label,min,max)=>({id,label,min,max});

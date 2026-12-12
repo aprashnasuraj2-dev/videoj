@@ -4,3 +4,4 @@ export {createLivingOutcome,parseLivingOutcome,reviseLivingOutcome,compareOutcom
 export {createExecutionRecord} from './execution-record.mjs';
 
 export {createComputationalOutcome,reviseComputationalOutcome,parseComputationalOutcome,libraryDefinition,libraryDefaults} from './computational-outcome.mjs';
+export {proposeCollaboration} from './collaboration.mjs';
