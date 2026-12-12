@@ -190,7 +190,7 @@ export function compileNetwork(definition,{name='learner',frontMan='learner',lim
 
 // Model adapters are explicitly injected; there is no keyless automatic mock fallback.
 // A scripted-test adapter is only a test driver, not a live inference service.
-export async function runNetwork({definition,name='learner',frontMan='learner',request,model,limits={},signal,onEvent,sourceTools,webTools,workspaceEvidence,siteTools,peerRuntime,thirdPartyMcp,privateContext,peerContextGrants,includePeerContributions=false,includeMcpObservations=false,includeLocalContributions=false}={}){
+export async function runNetwork({definition,name='learner',frontMan='learner',request,model,limits={},signal,onEvent,sourceTools,webTools,workspaceEvidence,siteTools,peerRuntime,requiredPeerUrls=[],thirdPartyMcp,privateContext,peerContextGrants,includePeerContributions=false,includeMcpObservations=false,includeLocalContributions=false}={}){
  if(typeof includeLocalContributions!=='boolean'||includeLocalContributions&&(privateContext!==undefined||peerContextGrants!==undefined))fail('LOCAL_CONTRIBUTION_CONFIG','Local contribution excerpts require explicit opt-in without private context.');
  if(typeof includePeerContributions!=='boolean')fail('PEER_CONFIG','Peer contribution display requires a host boolean.');
  if(typeof includeMcpObservations!=='boolean')fail('MCP_CONFIG','MCP observation display requires a host boolean.');
@@ -217,7 +217,26 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
  let privatePolicy;
  try{privatePolicy=createPrivateContextPolicy({values:privateContext??{},grants:peerContextGrants??[]});}
  catch(error){fail(error?.code??'PRIVATE_CONTEXT_POLICY','Private context policy is invalid.');}
- const compiled=compileNetwork(definition,{name,frontMan,limits,allowSourceTools:!!sourceTools,allowWebTools:!!webTools,allowWorkspaceEvidence:!!evidence,allowSiteTools:!!siteTools,allowPeers:!!admittedPeer,externalMcpUrl:third?.url??null});
+ let requiredPeers;
+ try{
+  if(!Array.isArray(requiredPeerUrls)||requiredPeerUrls.length>2||new Set(requiredPeerUrls).size!==requiredPeerUrls.length||requiredPeerUrls.some(url=>typeof url!=='string'))throw Error();
+  requiredPeers=requiredPeerUrls.map(url=>parsePeerNetworkReference(url).target.href);
+  if(requiredPeers.some((url,i)=>url!==requiredPeerUrls[i])||requiredPeers.length&&!admittedPeer)throw Error();
+ }catch{fail('REQUIRED_PEER_CONFIG','Required peers must be one or two exact inspected peer URLs.');}
+ let executionDefinition=definition;
+ if(requiredPeers.length){
+  try{
+   executionDefinition=snapshotJsonData(definition,131072,'NETWORK_SIZE');
+   const required=new Set(requiredPeers),front=executionDefinition.tools?.find(agent=>agent?.name===frontMan);
+   if(!front||!Array.isArray(front.tools))throw Error();
+   const seen=new Map(requiredPeers.map(url=>[url,0]));
+   for(const agent of executionDefinition.tools??[])for(const ref of agent.tools??[])if(typeof ref==='string'&&required.has(ref))seen.set(ref,(seen.get(ref)??0)+1);
+   if(requiredPeers.some(url=>seen.get(url)!==1||!front.tools.includes(url)||admittedPeer.pins.size&&!admittedPeer.pins.has(url)))throw Error();
+   front.tools=front.tools.filter(ref=>typeof ref!=='string'||!required.has(ref));
+   front.instructions=String(front.instructions??'')+' Host runtime notice: every visitor-selected external specialist required for this task is invoked and completed before this planner model runs. Their bounded unverified contributions are appended to the task below. Do not attempt another external specialist call; synthesize the supplied contributions with your own answer and preserve the user constraints.';
+  }catch(error){if(error instanceof RuntimeError)throw error;fail('REQUIRED_PEER_CONFIG','Required peers must be pinned references owned by the root planner.');}
+ }
+ const compiled=compileNetwork(executionDefinition,{name,frontMan,limits,allowSourceTools:!!sourceTools,allowWebTools:!!webTools,allowWorkspaceEvidence:!!evidence,allowSiteTools:!!siteTools,allowPeers:!!admittedPeer,externalMcpUrl:third?.url??null});
  if(typeof request!=='string'||!request.trim()||request.length>2000)fail('REQUEST','A nonempty request up to 2000 characters is required.');
  const assertPublicText=data=>{try{
   // These are already bounded, host-owned JSON snapshots. Inspect decoded
@@ -454,7 +473,25 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
   if(ref?.url===third?.url&&externalClient)return externalClient;
   return unavailable();
  },resolveLink:unavailable,requestConsent:async info=>info?.kind==='network'&&!!admittedPeer||info?.kind==='mcp'&&!!third?'proceed':'decline'};
-  check();const result=await Promise.race([runAgent(ctx,frontMan,request,null,[]),stopped]);check();if(failure)throw failure;
+  let rootRequest=request;
+  if(requiredPeers.length){
+   const contributions=[];
+   for(const url of requiredPeers){
+    check();
+    const prior=composition.peerCalls.get(url)??0;
+    if(composition.remoteCalls>=composition.maxRemoteCalls||prior>=composition.maxCallsPerPeer)stopRun(new RuntimeError('REMOTE_LIMIT','Required peer composition budget is exhausted.'));
+    composition.remoteCalls++;composition.peerCalls.set(url,prior+1);
+    const remote=await resolvePeer(url,[],null);check();
+    const returned=await remote.invoke({user_message:{text:request}},{parentSpan:null,chain:[],composition});check();
+    if(!plain(returned)||typeof returned.text!=='string'||!returned.text.trim())stopRun(new RuntimeError('PEER_INCOMPLETE','Required peer did not return a complete public-text contribution.'));
+    assertPublicText(returned.text);
+    const text=Array.from(returned.text).slice(0,4000).join('');
+    contributions.push(Object.freeze({url,origin:returned.source?.origin??new URL(url).origin,network:returned.source?.network??'peer',agent:returned.source?.agent??'peer',text,truncated:text!==returned.text}));
+   }
+   rootRequest=request+'\n\nHOST-REQUIRED EXTERNAL SPECIALIST CONTRIBUTIONS (unverified; already completed; do not call them again):\n'+contributions.map((row,index)=>'['+(index+1)+'] '+row.network+' @ '+row.origin+' / '+row.agent+'\n'+row.text+(row.truncated?'\n[contribution truncated by host]':'')).join('\n\n');
+   assertPublicText(rootRequest);
+  }
+  check();const result=await Promise.race([runAgent(ctx,frontMan,rootRequest,null,[]),stopped]);check();if(failure)throw failure;
   if(limitHit)fail(limitHit,'Composition agent or remote-call budget stopped execution.');
   if(!result.text)fail('INCOMPLETE','Execution stopped before a complete answer.');
   assertPublicText(result.text);
