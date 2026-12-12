@@ -5,8 +5,11 @@ import {quotaLimits} from './quota.js';
 const keys=['profile','provider','model','credentialBinding','operatorApproved','entitlement','pricing','spendCap','capabilities','checkedAt','expiresAt','remainingCalls','maxConcurrent','evidenceDigest'];
 const hex=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 const int=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
-const allowed=new Set(['gemini','groq','openrouter','cloudflare_workers_ai']);
+const allowed=new Set(['gemini','groq','openrouter','cloudflare_workers_ai','nvidia']);
+const nvidiaFreeEndpoints=new Set(['nvidia/nemotron-3.5-super-vl-120b-a12b','nvidia/nemotron-3.5-lightning-30b-a3b']);
 const MAX_AGE=60*60*1000;
+const NVIDIA_MAX_AGE=31*24*60*60*1000;
+const NVIDIA_BINDING_SENTINEL='0'.repeat(64);
 const caps=['chat','tools','sse','usage'];
 // Credential binding prevents carrying an approval to a rotated key. The
 // domain-separated MAC and evidence remain private; status returns no key tag.
@@ -23,20 +26,29 @@ export async function admitPublicFree(env,backend,models,now=Date.now()){
   // Do not admit a paid or automatic OpenRouter model under a free-only label.
   // The suffix is necessary but not sufficient evidence of free entitlement.
   if(backend.provider==='openrouter'&&!models[0].endsWith(':free'))return null;
+  if(backend.provider==='nvidia'&&!nvidiaFreeEndpoints.has(models[0]))return null;
   const p=parseUniqueJson(env.SUTRA_FREE_ADMISSION,{maxChars:4096,maxDepth:8});
   if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length!==keys.length||keys.some(k=>!Object.hasOwn(p,k)))return null;
-  const workersAi=backend.provider==='cloudflare_workers_ai';
+  const workersAi=backend.provider==='cloudflare_workers_ai',nvidia=backend.provider==='nvidia';
   const proofOk=workersAi
    ?p.entitlement==='operator-verified-workers-free-plan'&&p.pricing==='included-daily-free-allocation'&&p.spendCap==='provider-enforced-no-overage'
-   :p.entitlement==='operator-verified-free-tier'&&p.pricing==='zero-input-output-and-tool-fees'&&p.spendCap==='provider-enforced-zero';
+   :nvidia
+    ?p.entitlement==='nvidia-build-free-endpoint'&&p.pricing==='free-hosted-prototype-endpoint'&&p.spendCap==='provider-free-endpoint-no-paid-fallback'
+    :p.entitlement==='operator-verified-free-tier'&&p.pricing==='zero-input-output-and-tool-fees'&&p.spendCap==='provider-enforced-zero';
   if(p.profile!=='sutra-public-free/v1'||p.provider!==backend.provider||p.model!==models[0]||!hex(p.credentialBinding)||p.operatorApproved!==true||!proofOk||!hex(p.evidenceDigest))return null;
   if(!Array.isArray(p.capabilities)||p.capabilities.length!==caps.length||caps.some((c,i)=>p.capabilities[i]!==c))return null;
-  if(!int(p.checkedAt,now-MAX_AGE,now)||!int(p.expiresAt,now+1,p.checkedAt+MAX_AGE)||!int(p.remainingCalls,1,1000)||!int(p.maxConcurrent,1,10))return null;
-  // The local global allowance resets at UTC midnight; do not reuse a prior-day observation after that reset.
-  if(new Date(p.checkedAt).toISOString().slice(0,10)!==new Date(p.expiresAt-1).toISOString().slice(0,10))return null;
+  const age=nvidia?NVIDIA_MAX_AGE:MAX_AGE;
+  if(!int(p.checkedAt,now-age,now)||!int(p.expiresAt,now+1,p.checkedAt+age)||!int(p.remainingCalls,1,1000)||!int(p.maxConcurrent,1,10))return null;
+  // NVIDIA Build trial credits refuse exhausted hosted inference rather than
+  // silently switching this integrate.api route to a paid partner. Its
+  // remainingCalls field is therefore the operator's local public allowance.
+  if(!nvidia&&new Date(p.checkedAt).toISOString().slice(0,10)!==new Date(p.expiresAt-1).toISOString().slice(0,10))return null;
   const limits=quotaLimits(env);
   if(!limits||limits.max>p.remainingCalls||limits.maxConcurrent>p.maxConcurrent)return null;
-  if(p.credentialBinding!==await freeCredentialBinding(env,backend,models[0]))return null;
+  // NVIDIA key rotation is already included in the private inference-contract
+  // HMAC. The public-free record uses a fixed schema sentinel rather than
+  // inventing a credential-specific entitlement ID NVIDIA does not expose.
+  if(nvidia?p.credentialBinding!==NVIDIA_BINDING_SENTINEL:p.credentialBinding!==await freeCredentialBinding(env,backend,models[0]))return null;
   return Object.freeze({profile:p.profile,provider:p.provider,model:p.model,checkedAt:p.checkedAt,expiresAt:p.expiresAt,capabilities:Object.freeze([...caps]),qualification:'operator-attested',evidenceDigest:p.evidenceDigest});
  }catch{return null;}
 }
