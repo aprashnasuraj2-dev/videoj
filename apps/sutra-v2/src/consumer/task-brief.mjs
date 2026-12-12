@@ -34,4 +34,5 @@ export function mountTaskBrief({onBusy=()=>false,onUse,onRetain}={}){
  use.addEventListener('click',()=>{if(!onBusy()&&current&&typeof onUse==='function')onUse(formatTaskBrief(current),current);});
  retain.addEventListener('click',()=>{if(!onBusy()&&current&&typeof onRetain==='function')onRetain(current);});
  download.addEventListener('click',()=>{if(onBusy()||!current)return;const url=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)+'\n'],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='sutra-task-brief.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+ return Object.freeze({editFromOutcome(brief){if(onBusy())return;const b=parseTaskBrief(JSON.stringify(brief));file.value='';invalidate('Editing a copy of retained brief. Historical outcome unchanged.');for(const k of Object.keys(fields))form.elements.namedItem(k).value=b[k];}});
 }

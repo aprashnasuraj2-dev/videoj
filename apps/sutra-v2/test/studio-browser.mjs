@@ -36,6 +36,11 @@ try{
  const briefDownload=page.waitForEvent('download');await page.locator('#brief-export').click();const bd=await briefDownload;let briefBytes;try{briefBytes=await readFile(await bd.path());}finally{await bd.delete();}
  assert.equal(JSON.parse(briefBytes.toString()).goal,'Plan a reading club');
  await page.locator('#brief-retain').click();assert.match(await page.locator('#outcome-preview').textContent(),/Plan a reading club/);assert.match(await page.locator('#outcome-preview').textContent(),/No model execution/);
+ const parentDownload=page.waitForEvent('download');await page.locator('#outcome-download').click();const pd=await parentDownload;let parentBytes;try{parentBytes=await readFile(await pd.path());}finally{await pd.delete();}
+ await page.locator('#outcome-notes').fill('Review volunteer availability.');await page.locator('#outcome-revise').click();await page.waitForFunction(()=>document.getElementById('outcome-status').textContent.startsWith('Revision 2'));
+ await page.locator('#outcome-parent-file').setInputFiles({name:'parent.json',mimeType:'application/json',buffer:parentBytes});await page.locator('#outcome-compare').click();await page.waitForFunction(()=>document.getElementById('outcome-comparison').textContent.startsWith('Matching adjacent notes revision.'));
+ await page.locator('#outcome-edit-brief').click();assert.equal(await page.locator('#brief-goal').inputValue(),'Plan a reading club');assert.equal(await page.locator('#brief-export').isDisabled(),true);assert.match(await page.locator('#outcome-preview').textContent(),/Revision 2/);
+ await page.locator('#task-brief-form button[type=submit]').click();
  await page.locator('#brief-use').click();assert.match(await page.locator('#question').inputValue(),/A four-week schedule/);
  assert.equal(await page.locator('input[name=mode][value=local]').isChecked(),true);
  await page.locator('#brief-goal').fill('Changed');assert.equal(await page.locator('#brief-export').isDisabled(),true);
