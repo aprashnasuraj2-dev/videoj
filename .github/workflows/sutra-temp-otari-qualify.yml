@@ -29,7 +29,7 @@ jobs:
           for(const c of candidates){
             if(!c.key||c.key.length<8){report.candidates.push({region:c.region,status:'not-configured'});continue;}
             const headers={Authorization:'Bearer '+c.key,Accept:'application/json'};
-            const row={region:c.region,status:'unknown'};
+            const row={region:c.region,status:'unknown',credentialShape:{length:c.key.length,hasWhitespace:/\\s/.test(c.key),hasControl:/[\\x00-\\x1f\\x7f]/.test(c.key),looksOtari:/^(?:otk_|tk-|otari-)/i.test(c.key)}};
             try{
               const models=await fetch(c.base+'/models',{headers,redirect:'error',signal:AbortSignal.timeout(8000)});
               row.modelsStatus=models.status;
@@ -39,7 +39,7 @@ jobs:
                 row.hasRecommended=row.models.includes('alibaba/qwen3.8-flash');
                 row.status='accepted';
               }else{await models.body?.cancel().catch(()=>{});row.status=[401,403].includes(models.status)?'rejected':'unavailable';}
-            }catch{row.status='unavailable';}
+            }catch(e){row.status='unavailable';row.errorClass=e?.name||'Error';}
             if(row.status==='accepted'){
               for(const [name,path] of [['orgUsage','/organizations/me/usage/summary?dimensions=none'],['usage','/usage/summary?dimensions=none']]){
                 try{
