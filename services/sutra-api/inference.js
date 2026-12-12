@@ -274,9 +274,13 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
     send(out,`data: ${JSON.stringify(clean)}\n\n`);
    }catch{
     if(terminal)return;
+    // Settle the bounded release attempt before exposing terminal failure,
+    // just as for a successful stream. A failed release still has lease TTL.
+    await finish();
+    if(consumerCancelled)return;
+    if(request.signal.aborted){try{out.error(new InferenceError('CANCELLED'));}catch{}return;}
     try{send(out,'data: {"error":{"code":"INCOMPLETE_STREAM"}}\n\n');out.close();}
     catch{try{out.error(new InferenceError('INCOMPLETE_STREAM'));}catch{}}
-    await finish();
    }
   },
   cancel(){consumerCancelled=true;return finish();},
