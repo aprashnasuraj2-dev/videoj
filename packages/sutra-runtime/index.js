@@ -3,7 +3,7 @@ import {SITE_TOOLS_REF,SITE_TOOL_NAMES} from './site-tools.js';
 import {createSourceMcp,admitSourceConfig} from './source-mcp.js';
 import {createWebAccess,admitWebConfig} from './web-access.js';
 import {parseUniqueJson} from './strict-json.js';
-import {createExternalReadMcp,validateExternalMcpConfig,snapshotContactConfig} from './external-mcp.js';
+import {createExternalReadMcp,validateExternalMcpConfig,createDeclaredPeerMcp,validateDeclaredPeerMcp,snapshotContactConfig} from './external-mcp.js';
 import {fetchJsonWithConsent,pinConsentInspector} from '../sutra-consent/index.js';
 import {readBoundedResponse,BoundedResponseError,isFullJson} from './bounded-response.js';
 import {AgentNetwork, validateNetwork, parseExternalAgent} from './vendor/nsdeploy/kernel.js';
@@ -104,7 +104,7 @@ function snapshotJsonData(value,maxBytes,sizeCode='NETWORK_SIZE'){
 
 // The current profile deliberately accepts local declarative agents only.
 // Peer/MCP/action/code loading must be integrated with consent in later phases.
-export function compileNetwork(definition,{name='learner',frontMan='learner',limits={},allowSourceTools=false,allowWebTools=false,allowWorkspaceEvidence=false,allowSiteTools=false,allowPeers=false,externalMcpUrl=null}={}){
+export function compileNetwork(definition,{name='learner',frontMan='learner',limits={},allowSourceTools=false,allowWebTools=false,allowWorkspaceEvidence=false,allowSiteTools=false,allowPeers=false,externalMcpUrl=null,peerMcpOrigin=null}={}){
  const bounds=executionLimits(limits);
  const raw=snapshotJsonData(definition,65536);
  if(!plain(raw))fail('NETWORK_DATA','Network must be an object.');
@@ -123,7 +123,19 @@ export function compileNetwork(definition,{name='learner',frontMan='learner',lim
   allowed(agent.function,['description','parameters'],'function');
   try{checkSchema(agent.function.parameters);}catch{fail('SCHEMA','Unsupported or malformed invocation schema.');}
   if(agent.function.parameters.type!=='object'||agent.function.parameters.additionalProperties!==false)fail('SCHEMA','Invocation schema must reject extra object fields.');
-  if(!Array.isArray(agent.tools)||agent.tools.length>16||agent.tools.some(ref=>typeof ref!=='string'&&!((allowSourceTools===true&&plain(ref)&&Object.keys(ref).length===1&&ref.url==='/api/source-tools')||(allowWebTools===true&&plain(ref)&&Object.keys(ref).length===1&&ref.url==='/api/web-tools')||(allowWorkspaceEvidence===true&&plain(ref)&&Object.keys(ref).length===1&&ref.url===WORKSPACE_EVIDENCE_REF)||(allowSiteTools===true&&plain(ref)&&Object.keys(ref).length===1&&ref.url===SITE_TOOLS_REF)||(typeof externalMcpUrl==='string'&&plain(ref)&&Object.keys(ref).length===1&&ref.url===externalMcpUrl))))fail('TOOLS','Agent needs a bounded local tool list.');
+  if(!Array.isArray(agent.tools)||agent.tools.length>16)fail('TOOLS','Agent needs a bounded local tool list.');
+  for(const ref of agent.tools){
+   if(typeof ref==='string')continue;
+   let accepted=(allowSourceTools===true&&plain(ref)&&Object.keys(ref).length===1&&ref.url==='/api/source-tools')||
+    (allowWebTools===true&&plain(ref)&&Object.keys(ref).length===1&&ref.url==='/api/web-tools')||
+    (allowWorkspaceEvidence===true&&plain(ref)&&Object.keys(ref).length===1&&ref.url===WORKSPACE_EVIDENCE_REF)||
+    (allowSiteTools===true&&plain(ref)&&Object.keys(ref).length===1&&ref.url===SITE_TOOLS_REF)||
+    (typeof externalMcpUrl==='string'&&plain(ref)&&Object.keys(ref).length===1&&ref.url===externalMcpUrl);
+   if(!accepted&&typeof peerMcpOrigin==='string'&&plain(ref)&&Object.keys(ref).sort().join(',')==='tools,url'){
+    try{validateDeclaredPeerMcp({url:ref.url,toolNames:ref.tools,expectedOrigin:peerMcpOrigin});accepted=true;}catch{}
+   }
+   if(!accepted)fail('TOOLS','Agent needs a bounded local tool list or explicitly admitted peer capability.');
+  }
   if(new Set(agent.tools.map(r=>JSON.stringify(r))).size!==agent.tools.length)fail('TOOLS','Duplicate local references are unsupported.');
   const steps=agent.max_steps??raw.max_steps??bounds.maxSteps;
   if(!Number.isInteger(steps)||steps<1||steps>bounds.maxSteps)fail('STEPS','Invalid or over-budget step count.');
@@ -155,7 +167,11 @@ export function compileNetwork(definition,{name='learner',frontMan='learner',lim
   const exposed=new Set();
   for(const ref of agent.tools){
    const namesForRef=typeof ref==='string'?[safeName(names.has(ref)?ref:parseExternalAgent(ref).agentName)]:
-    ref.url==='/api/source-tools'?['mcp_search_lesson','mcp_read_cue']:ref.url==='/api/web-tools'?['mcp_search_web','mcp_read_web_source']:ref.url===WORKSPACE_EVIDENCE_REF?['mcp_inspect_evidence']:ref.url===SITE_TOOLS_REF?SITE_TOOL_NAMES.map(name=>safeName('mcp_'+name)):['mcp_read_public'];
+    ref.url==='/api/source-tools'?['mcp_search_lesson','mcp_read_cue']:
+    ref.url==='/api/web-tools'?['mcp_search_web','mcp_read_web_source']:
+    ref.url===WORKSPACE_EVIDENCE_REF?['mcp_inspect_evidence']:
+    ref.url===SITE_TOOLS_REF?SITE_TOOL_NAMES.map(name=>safeName('mcp_'+name)):
+    Array.isArray(ref.tools)?ref.tools.map(name=>safeName('mcp_'+name)):['mcp_read_public'];
    for(const tool of namesForRef){if(exposed.has(tool))fail('TOOL_NAME_COLLISION','Distinct capabilities cannot share one model-facing tool name.');exposed.add(tool);}
   }
  }
@@ -367,7 +383,7 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
   try{
    const expected=admittedPeer.pins.get(url);if(admittedPeer.pins.size&&!expected)return stopRun(new RuntimeError('PEER_PIN_MISSING','External network is not bound to the inspected artifact set.'));
     loaded=await loadPeerNetwork({peerUrl:url,inspector:admittedPeer.inspector,fetchImpl:admittedPeer.fetchImpl,disclosureBudget:admittedPeer.disclosureBudget,expectedArtifactDigests:expected,signal:controller.signal,timeoutMs:bounds.timeoutMs,contactTimeoutMs:Math.min(bounds.timeoutMs,5000)});
-   check();assertPublicText(loaded.definition);peer=compileNetwork(loaded.definition,{name:loaded.name,frontMan:loaded.frontMan,limits:{...bounds,maxDepth:remainingDepth},allowPeers:true});
+   check();assertPublicText(loaded.definition);peer=compileNetwork(loaded.definition,{name:loaded.name,frontMan:loaded.frontMan,limits:{...bounds,maxDepth:remainingDepth},allowPeers:true,peerMcpOrigin:loaded.origin});
    peerArtifacts.push(Object.freeze({name:loaded.name,front:loaded.frontMan,origin:loaded.origin,artifacts:Object.freeze({...loaded.artifacts}),digests:loaded.artifactDigests,bytes:loaded.artifactBytes}));
   }catch(error){
    if(controller.signal.aborted)throw controller.signal.reason;
@@ -375,6 +391,19 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
    const controlled=new RuntimeError('PEER_'+code,`Peer artifact loading stopped (${code}); no completed peer answer is claimed.`);
    failure=controlled;controller.abort(controlled);throw controlled;
   }
+  const peerMcpClients=new Map();
+  for(const agent of loaded.definition.tools??[])for(const ref of agent.tools??[])if(plain(ref)&&Array.isArray(ref.tools)){
+   const key=JSON.stringify([ref.url,ref.tools]);
+   if(peerMcpClients.has(key))continue;
+   validateDeclaredPeerMcp({url:ref.url,toolNames:ref.tools,expectedOrigin:loaded.origin,fetchImpl:admittedPeer.fetchImpl});
+   peerMcpClients.set(key,createDeclaredPeerMcp({url:ref.url,toolNames:ref.tools,expectedOrigin:loaded.origin,fetchImpl:admittedPeer.fetchImpl},{signal:controller.signal}));
+  }
+  const resolvePeerMcp=async ref=>{
+   check();
+   if(!plain(ref)||!Array.isArray(ref.tools))return unavailable();
+   const client=peerMcpClients.get(JSON.stringify([ref.url,ref.tools]));
+   return client??unavailable();
+  };
   return {invoke:async(message,{parentSpan:span,chain:visited=[],composition:sharedBudget}={})=>{
    check();
    if(!plain(message)||!plain(message.user_message)||typeof message.user_message.text!=='string')fail('PEER_REQUEST','Invalid delegated peer request.');
@@ -395,7 +424,7 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
      {...message,content:String(message.content??'')+hostPrompt}:message);
     return ctx.llm.chat({...args,messages});
    }};
-   const peerCtx={...ctx,network:peer.network,llm:peerLlm,frontMan:peer.frontMan,baseOrigin:loaded.origin,displayOrigin:loaded.origin,isTop:false,slyData:{...approvedContext},composition:sharedBudget??composition};
+   const peerCtx={...ctx,network:peer.network,llm:peerLlm,frontMan:peer.frontMan,baseOrigin:loaded.origin,displayOrigin:loaded.origin,isTop:false,slyData:{...approvedContext},composition:sharedBudget??composition,resolveMcp:resolvePeerMcp,requestConsent:async info=>info?.kind==='network'&&!!admittedPeer?'proceed':'decline'};
    // Run the published data as local agents under the caller's one model
    // adapter, total model budget, trace and abort signal. Never send prompt
    // text or an API key to the artifact-serving peer origin.
@@ -728,7 +757,7 @@ async function loadPeerNetworkData({peerUrl,inspector,fetchImpl=fetch,signal,all
  });if(expectedArtifactDigests&&definitionReceipt.sha256!==expectedArtifactDigests.definition)fail('ARTIFACT_CHANGED','Peer definition changed after inspection.');definition=definitionReceipt.value;}
  catch(error){if(/^CONTACT_(?:FAILED|RESPONSE|SIZE|JSON|FETCH|REDIRECT|TIMEOUT)$/.test(error?.code??''))fail('GRAPH_UNAVAILABLE','The declared peer graph was unavailable or not a valid public JSON response.');throw error;}
  const projected=projectPeerDefinition(definition);definition=projected.definition;
- compileNetwork(definition,{name:networkName,frontMan:entry.front_man,allowSourceTools,allowPeers:true});
+ compileNetwork(definition,{name:networkName,frontMan:entry.front_man,allowSourceTools,allowPeers:true,peerMcpOrigin:base.origin});
  return {definition,compatibility:projected.changes,name:networkName,frontMan:entry.front_man,artifacts:{manifest:manifestUrl.href,definition:graphUrl.href},origin:base.origin,artifactDigests:Object.freeze({manifest:manifestReceipt.sha256,definition:definitionReceipt.sha256}),artifactBytes:Object.freeze({manifest:manifestReceipt.bytes,definition:definitionReceipt.bytes}),...(publishedActions?{publishedActions}:{})};
 }
 
