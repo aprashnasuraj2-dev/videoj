@@ -24,7 +24,9 @@ const messages=Object.freeze({
 });
 export function failureExplanation(error,mode){
  const candidate=typeof error?.code==='string'?error.code:typeof error?.message==='string'?error.message:'';
- const code=Object.hasOwn(messages,candidate)?candidate:'RUN_FAILED';
- const message=messages[code]??(mode==='public'?'The public route did not complete. Choose BYOK or No provider explicitly.':'The selected route did not complete. Check the connection or explicitly choose No provider.');
+ const providerCode=candidate.startsWith('PROVIDER_')?candidate.slice(9):'';
+ const knownProviderCodes=['AUTHENTICATION','FORBIDDEN','PAYMENT_REQUIRED','QUOTA','MODEL_OR_ENDPOINT_NOT_FOUND','UNAVAILABLE','TRANSPORT','REQUEST_REJECTED','CANCELLED'];
+ const code=Object.hasOwn(messages,candidate)||knownProviderCodes.includes(providerCode)?candidate:'RUN_FAILED';
+ const message=(knownProviderCodes.includes(providerCode)?messages[providerCode]:messages[code])??(mode==='public'?'The public route did not complete. Choose BYOK or No provider explicitly.':'The selected route did not complete. Check the connection or explicitly choose No provider.');
  return Object.freeze({code,message});
 }

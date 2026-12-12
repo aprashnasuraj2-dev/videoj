@@ -11,6 +11,7 @@ import {createExecutionRecord} from './execution-record.mjs';
 import {mountStudio} from './studio.mjs';
 import {mountTaskBrief,formatTaskBrief} from './task-brief.mjs';
 import {mountLivingOutcome} from './living-outcome.mjs';
+import {describeTaskConfiguration} from './task-configuration.mjs';
 import {isLocalPlanComparison} from './workspace-entry.mjs';
 import {failureExplanation} from './failure-explanation.mjs';
 const $=id=>document.getElementById(id);let active=null,sequence=0,modeRevision=0;
@@ -52,6 +53,17 @@ const studio=mountStudio({onBusy:()=>!!active});
 const outcome=mountLivingOutcome({onBusy:()=>!!active,getCompleted:()=>completedTask,onUse:(text,brief)=>{clearReview();composerBrief=brief;$('question').value=text;$('question').focus();status('Saved question copied for a new task. Nothing submitted.');},onEditBrief:brief=>{taskBrief.editFromOutcome(brief);$('task-brief-panel').open=true;$('brief-goal').focus();}});
 const taskBrief=mountTaskBrief({onBusy:()=>!!active,onUse:(text,brief)=>{clearReview();composerBrief=brief;$('question').value=text;$('question').focus();status('Task brief copied to the composer. Nothing submitted.');},onRetain:brief=>{outcome.prepareLocal(brief);$('living-outcome').open=true;$('outcome-notes').focus();}});
 $('question').addEventListener('input',()=>{composerBrief=null;});
+function reviewConfiguration(){
+ const selected=mode(),target=$('task-configuration-result');
+ try{
+  const decision=pendingReview?.mode===selected;
+  const local=selected==='local'?null:studio.forRun();
+  const peer=selected==='local'||decision?null:peerSelector.forRun();
+  const mcp=selected==='local'?null:mcpSelector.forRun();
+  target.textContent=describeTaskConfiguration({mode:selected,local,peers:peer?.selection??[],workspaceTool:!decision&&$('workspace-tool').checked,mcp,decision,account:connections.preview()}).join('\n');
+ }catch(e){target.textContent=failureExplanation(e,selected).message+' Configuration review is not an approval.';}
+}
+$('review-task-configuration').addEventListener('click',()=>{if(!active)reviewConfiguration();});
 const openPanel=(panel,focus)=>{$(panel).open=true;$(focus).focus();};
 for(const [button,panel,focus] of [['start-brief','task-brief-panel','brief-goal'],['start-team','peer-panel','peer-directory-url'],['start-network','studio-panel','studio-name'],['start-outcome','living-outcome','outcome-notes']])$(button).addEventListener('click',()=>{if(!active)openPanel(panel,focus);});
 $('brief-from-question').addEventListener('click',()=>{if(active)return;const q=$('question').value.trim();if(!q||q.length>300){status('Enter a goal of up to 300 characters in the brief. Your question remains unchanged.');openPanel('task-brief-panel','brief-goal');return;}$('brief-goal').value=q;$('brief-goal').dispatchEvent(new Event('input',{bubbles:true}));openPanel('task-brief-panel','brief-outcome');status('Question copied into the brief goal. Add your desired outcome; nothing submitted.');});
@@ -107,6 +119,7 @@ $('ask').addEventListener('submit',async e=>{e.preventDefault();if(active)return
  $('submit').disabled=true;$('cancel').disabled=false;$('events').replaceChildren();$('route-observation').textContent='';clearGroundedResult();resetDecision();$('compare').hidden=true;$('run-mode').textContent=selected==='local'?'Deterministic · zero model calls':selected==='byok'?'BYOK · live inference':'Public AI · live inference when available';answer('');status('Request received.');render();tick();
  try{if(selected==='local'){showNodes(names,[['local','running']]);if(submittedBrief){outcome.prepareLocal(submittedBrief,{allowCurrentRun:true});$('living-outcome').open=true;answer('Your task brief is ready as a local outcome. Add human-authored notes, revise it or download it. No model-generated answer was produced.');status('Task brief prepared locally.');showNodes(names,[['local','ok']]);return;}let result=await arithmetic(question);if(controller.signal.aborted||id!==sequence)return;if(result!==null){answer(result);status('Completed locally.');timeline({who:'Local calculator',kind:'local',phase:'end',state:'ok',label:'Exact calculation completed'});}else if(isLocalPlanComparison(question)){$('compare').hidden=false;answer('Enter actual values in the comparison form. The example inputs are not extracted from your question.');status('Local comparison ready.');showNodes(names,[['local','idle']]);return;}else{answer('No provider supports public agent directory and graph inspection, portable network creation, task briefs and bounded arithmetic. Organize this question as a task brief or choose an optional calculation. Use Public AI or Your keys explicitly for a model-generated answer.');$('local-next').hidden=false;status('Unsupported local request.');showNodes(names,[['local','error']]);return;}showNodes(names,[['local','ok']]);return;}
  const byok=selected==='byok'?{createAdapter:({signal,localComposition})=>connections.adapterForRun({signal,localComposition,onAttempt:r=>{if(controller.signal.aborted||id!==sequence)return;const name=r.provider+' / '+r.requestedModel;const label=r.phase==='switch'?'Initial quota rejection; switching to approved '+name:r.phase==='start'?'Selected route '+name+' (attempt reserved)':r.status==='ok'?'Response completed · requested '+name+' · '+(r.reportedModel?'provider reported '+r.reportedModel:'served model unreported')+(r.usage?' · '+r.usage.totalTokens+' reported tokens':''):'Provider attempt stopped · '+r.code;$('route-observation').textContent='Model attempt reservations: '+r.attempts+' · '+label;timeline({who:r.role,kind:'route',phase:r.phase,state:r.status==='ok'?'ok':r.phase==='end'?'error':'running',label});}})}:undefined;
+ reviewConfiguration();
  const localSelection=studio.forRun();
  const peer=approvedInputs===undefined?peerSelector.forRun():null,workspaceTool=approvedInputs===undefined&&$('workspace-tool').checked;
  const mcp=mcpSelector.forRun();if(mcp&&approvedInputs!==undefined)throw Error('MCP_REQUIRES_GENERAL_TASK');

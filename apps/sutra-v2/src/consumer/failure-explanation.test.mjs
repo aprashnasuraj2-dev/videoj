@@ -10,3 +10,7 @@ test('unknown failure prose and prototype properties are never displayed',()=>{
   const f=failureExplanation(error,'public');assert.equal(f.code,'RUN_FAILED');assert.doesNotMatch(f.message,/secret-key|private.example|PRIVATE_TOKEN/);
  }
 });
+
+test('runtime provider-prefixed errors keep the correct fixed guidance',()=>{
+ assert.equal(failureExplanation({code:'PROVIDER_QUOTA'},'byok').code,'PROVIDER_QUOTA');assert.match(failureExplanation({code:'PROVIDER_QUOTA'},'byok').message,/quota limit/);assert.equal(failureExplanation({code:'PROVIDER_constructor'},'byok').code,'RUN_FAILED');
+});

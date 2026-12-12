@@ -60,7 +60,7 @@ export function mountConnections({onConnected,onBusy=()=>false,requestApproval}=
   const r=await finishAccountConnection({href:location.href,storage:sessionStorage,restore:path=>history.replaceState(null,'',path)});
   if(!r)return;const a=accounts.add({...r,approved:true,stream:true});onConnected?.();render(a.id);report('Provider connection authorized. Discover models to select an available model; no inference has run.');
  });
- return Object.freeze({finish,refresh:()=>render(),async adapterForRun({onAttempt,signal,localComposition=null}={}){
+ return Object.freeze({finish,refresh:()=>render(),preview(){const a=active();return {account:a?{provider:a.provider,model:a.model}:null,strategy:$('route-strategy').value,roleOverrides:['analyst','critic'].filter(role=>$(role+'-route').value).map(role=>({role,label:$(role+'-route').selectedOptions[0]?.textContent??'Configured'})),fallback:$('allow-fallback').checked,allowPaid:$('allow-paid').checked,maxCalls:Number($('run-max-calls').value),maxOutput:Number($('run-max-output').value),busy};},async adapterForRun({onAttempt,signal,localComposition=null}={}){
   if(busy)throw Error('CONNECTION_BUSY');
   const a=active();if(!a)throw Error('KEY_REQUIRED');
   const roleRoutes={};for(const role of ['analyst','critic']){const value=$(role+'-route').value;if(value)roleRoutes[role]=JSON.parse(value);}
