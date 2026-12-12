@@ -1,0 +1,73 @@
+name: SUTRA one-use live NVIDIA relay qualification
+on:
+  push:
+    branches: [ops/sutra-nvidia-relay-live]
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: sutra-live-research
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: Run direct and tool calls through SUTRA handleInference
+        env:
+          NVIDIA_KEY: ${{ secrets.SUTRA_HOSTED_NVIDIA || secrets.NVIDIA_API_KEY || secrets.NVIDIA_KEY || secrets.NVIDIA }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {handleInference,inferenceContractId} from './services/sutra-api/inference.js';
+          const key=process.env.NVIDIA_KEY;if(!key||key.length<8)throw Error('NVIDIA_KEY_NOT_CONFIGURED');
+          const model='nvidia/nemotron-3.5-lightning-30b-a3b',now=Date.now();
+          let seq=0,reserves=0,releases=0;
+          const quota={idFromName:x=>x,get:()=>({fetch:async(url)=>{
+            const path=new URL(url).pathname;
+            if(path==='/release'){releases++;return Response.json({released:true});}
+            if(path==='/reserve'){reserves++;seq++;return Response.json({allowed:true,lease:`00000000-0000-4000-8000-${String(seq).padStart(12,'0')}`});}
+            return new Response(null,{status:404});
+          }})};
+          const admission={profile:'sutra-public-free/v1',provider:'nvidia',model,credentialBinding:'0'.repeat(64),operatorApproved:true,
+            entitlement:'nvidia-build-free-endpoint',pricing:'free-hosted-prototype-endpoint',spendCap:'provider-free-endpoint-no-paid-fallback',
+            capabilities:['chat','tools','sse','usage'],checkedAt:now-1000,expiresAt:now+3600000,remainingCalls:2,maxConcurrent:1,evidenceDigest:'a'.repeat(64)};
+          const env={SUTRA_PUBLIC_FREE_ONLY:'true',SUTRA_ENABLE_INFERENCE:'true',SUTRA_INFERENCE_BACKEND:'hosted',SUTRA_HOSTED_PROVIDER:'nvidia',
+            SUTRA_MODELS:model,SUTRA_PROVIDER_KEY:key,SUTRA_CLIENT_HASH_SECRET:'q'.repeat(32),SUTRA_ALLOWED_ORIGIN:'https://sutra.test',
+            SUTRA_MAX_OUTPUT_TOKENS:'128',SUTRA_MAX_DAILY_CALLS:'2',SUTRA_MAX_CLIENT_CALLS:'2',SUTRA_MAX_CONCURRENT:'1',
+            SUTRA_MAX_DAILY_INPUT_BYTES:'65536',SUTRA_MAX_DAILY_OUTPUT_TOKENS:'256',SUTRA_QUOTA:quota,SUTRA_FREE_ADMISSION:JSON.stringify(admission)};
+          const pin=await inferenceContractId(env);
+          async function run(name,payload){
+            const started=Date.now();
+            const request=new Request('https://sutra.test/api/v1/chat/completions',{method:'POST',headers:{
+              Origin:'https://sutra.test','Content-Type':'application/json','CF-Connecting-IP':'192.0.2.55',
+              'X-Sutra-Public-Free':'v1','X-Sutra-Inference-Contract':pin
+            },body:JSON.stringify(payload)});
+            const response=await handleInference(request,env);
+            const text=await response.text();
+            return {name,status:response.status,elapsedMs:Date.now()-started,body:text};
+          }
+          const direct=await run('direct',{model,stream:true,messages:[
+            {role:'system',content:'Answer directly and concisely.'},{role:'user',content:'Reply exactly: SUTRA NVIDIA relay works.'}
+          ],tools:[]});
+          const tool=await run('tool',{model,stream:true,messages:[
+            {role:'system',content:'Call echo_fact exactly once. Do not answer directly.'},{role:'user',content:'Call echo_fact with text ok.'}
+          ],tools:[{type:'function',function:{name:'echo_fact',description:'Return the supplied synthetic text.',parameters:{type:'object',properties:{text:{type:'string',enum:['ok']}},required:['text'],additionalProperties:false}}}],tool_choice:'auto'});
+          const analyze=text=>{
+            const result={done:false,content:'',toolName:null,args:null,usage:null,errorCode:null};
+            for(const line of text.split(/\r?\n/)){if(!line.startsWith('data:'))continue;const d=line.slice(5).trim();if(!d)continue;if(d==='[DONE]'){result.done=true;continue;}let p;try{p=JSON.parse(d);}catch{continue;}
+              if(p.error?.code)result.errorCode=p.error.code;if(p.usage)result.usage=p.usage;
+              for(const ch of p.choices??[]){if(typeof ch.delta?.content==='string')result.content+=ch.delta.content;for(const tc of ch.delta?.tool_calls??[]){if(tc.function?.name)result.toolName=(result.toolName??'')+tc.function.name;if(tc.function?.arguments)result.args=(result.args??'')+tc.function.arguments;}}
+            }return result;
+          };
+          const da=analyze(direct.body),ta=analyze(tool.body);
+          const report={profile:'sutra-live-nvidia-relay/v1',revision:process.env.GITHUB_SHA,model,retries:0,
+            direct:{status:direct.status,elapsedMs:direct.elapsedMs,done:da.done,content:da.content,usage:da.usage,errorCode:da.errorCode},
+            tool:{status:tool.status,elapsedMs:tool.elapsedMs,done:ta.done,toolName:ta.toolName,args:ta.args,usage:ta.usage,errorCode:ta.errorCode},
+            quota:{reserves,releases}};
+          report.verified=direct.status===200&&da.done&&/SUTRA NVIDIA relay works/i.test(da.content)&&da.usage?.total_tokens>0&&
+            tool.status===200&&ta.done&&ta.toolName==='echo_fact'&&JSON.parse(ta.args??'{}').text==='ok'&&ta.usage?.total_tokens>0&&reserves===2&&releases===2;
+          console.log(JSON.stringify(report,null,2));
+          if(!report.verified)process.exit(1);
+          JS
