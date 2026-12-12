@@ -52,7 +52,8 @@ try{
    if(url==='https://otari.ai/api/v1/oauth/apps/revoke'){
     revocations++;assert.equal(provider,'otari');assert.equal(req.method(),'POST');const body=new URLSearchParams(req.postData());assert.equal(body.get('token'),key);assert.equal(body.get('token_type_hint'),'access_token');assert.equal(req.headers().authorization,undefined);assert.equal(req.headers().cookie,undefined);return route.fulfill({status:200,headers:cors,body:''});
    }
-   if(url===endpoint+'/models'){
+   if(url===endpoint+(provider==='openrouter'?'/models/user':'/models')){
+    if(provider==='openrouter'){assert.equal(u.searchParams.get('limit'),'50');assert.equal(u.searchParams.get('offset'),'0');}
     catalog++;assert.equal(req.headers().authorization,'Bearer '+key);
     return route.fulfill({status:200,headers:cors,json:{data:[{id:'paid-fixture',pricing:{prompt:'0.01',completion:'0.02'},supported_parameters:['tools']},{id:'free-fixture',pricing:{prompt:'0',completion:'0'},supported_parameters:['tools']}]}});
    }

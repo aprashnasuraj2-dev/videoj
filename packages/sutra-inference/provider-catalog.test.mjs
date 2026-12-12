@@ -37,3 +37,29 @@ test('oversized response, malformed payload and cancellation are explicit',async
 });
 
 test('catalog identifiers cannot echo credential canaries',async()=>{await assert.rejects(discoverProviderCatalog({...config,fetchImpl:async()=>Response.json({data:[{id:apiKey}]})}),e=>e.code==='CATALOG_RESPONSE');});
+
+test('bounded account-filtered OpenRouter pagination, cross-page duplicate refusal hint',async()=>{
+ const urls=[];const r=await discoverProviderCatalog({...config,provider:'openrouter',scope:'account',maxPages:3,fetchImpl:async(url,init)=>{
+  urls.push(url);assert.equal(init.headers.Authorization,'Bearer '+apiKey);
+  const u=new URL(url);assert.equal(u.pathname,'/api/v1/models/user');assert.equal(u.searchParams.get('limit'),'50');
+  if(urls.length===1)return Response.json({data:Array.from({length:50},(_,i)=>({id:'model-'+i,pricing:{prompt:'0',completion:'0'}}))});
+  assert.equal(u.searchParams.get('offset'),'50');return Response.json({data:[{id:'model-0',pricing:{prompt:'1',completion:'1'}},{id:'paid-model'}]});
+ }});
+ assert.equal(r.scope,'account-filtered');assert.equal(r.pages,2);assert.equal(r.complete,true);assert.equal(r.models.length,51);assert.equal(r.models[0].priceHint,'conflicting-duplicate');assert.equal(r.models.at(-1).id,'paid-model');assert.equal(urls.length,2);
+});
+test('Gemini and Claude cursors stay within exact provider endpoints',async()=>{
+ for(const provider of ['gemini','anthropic']){
+  const urls=[];const r=await discoverProviderCatalog({...config,provider,maxPages:3,fetchImpl:async(url,init)=>{
+   urls.push(url);const u=new URL(url);assert.ok(!url.includes(apiKey));
+   if(provider==='gemini'){assert.equal(u.origin,'https://generativelanguage.googleapis.com');assert.equal(u.searchParams.get('pageSize'),'100');if(urls.length===2)assert.equal(u.searchParams.get('pageToken'),'opaque+token/next');return Response.json(urls.length===1?{models:[{name:'models/one',supportedGenerationMethods:['generateContent']}],nextPageToken:'opaque+token/next'}:{models:[{name:'models/two',supportedGenerationMethods:['generateContent']}]});}
+   assert.equal(u.origin,'https://api.anthropic.com');if(urls.length===2)assert.equal(u.searchParams.get('after_id'),'one');return Response.json(urls.length===1?{data:[{id:'one'}],has_more:true,last_id:'one'}:{data:[{id:'two'}],has_more:false,last_id:'two'});
+  }});
+  assert.equal(r.pages,2);assert.equal(r.complete,true);assert.deepEqual(r.models.map(x=>x.id),['one','two']);assert.doesNotMatch(JSON.stringify(r),/opaque\+token/);
+ }
+});
+test('pagination cap returns partial; repeated or credential-echo cursor refuses without further contact',async()=>{
+ let calls=0;const fetchImpl=async()=>{calls++;return Response.json({models:[{name:'models/one'}],nextPageToken:'same'});};
+ const p=await discoverProviderCatalog({...config,provider:'gemini',maxPages:1,fetchImpl});assert.equal(p.complete,false);assert.equal(calls,1);
+ calls=0;await assert.rejects(discoverProviderCatalog({...config,provider:'gemini',maxPages:3,fetchImpl}),e=>e.code==='CATALOG_PAGINATION');assert.equal(calls,2);
+ calls=0;await assert.rejects(discoverProviderCatalog({...config,provider:'gemini',maxPages:3,fetchImpl:async()=>{calls++;return Response.json({models:[],nextPageToken:apiKey});}}),e=>e.code==='CATALOG_PAGINATION');assert.equal(calls,1);
+});

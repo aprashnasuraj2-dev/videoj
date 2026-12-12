@@ -44,25 +44,46 @@ function mapRows(provider,payload){
  }
  return {rows:normalizeCatalog(normalized).map(row=>({...row,...metadata.get(row.id),priceHint:counts.get(row.id)>1?'conflicting-duplicate':row.priceHint,duplicate:counts.get(row.id)>1,admitted:false})),complete:counts.size<=500&&!(provider==='gemini'&&payload.nextPageToken)&&!(provider==='anthropic'&&payload.has_more),totalEntries:rows.length};
 }
-export async function discoverProviderCatalog({provider,apiKey,approved=false,fetchImpl=fetch,signal,timeoutMs=8000,clock=Date.now}={}){
+export async function discoverProviderCatalog({provider,apiKey,approved=false,fetchImpl=fetch,signal,timeoutMs=8000,clock=Date.now,scope='general',maxPages=1}={}){
  if(approved!==true)fail('DISCOVERY_APPROVAL_REQUIRED');
- if(typeof provider!=='string'||!Object.hasOwn(profiles,provider)||typeof apiKey!=='string'||apiKey.length<8||apiKey.length>4096||/[\x00-\x20\x7f]/.test(apiKey)||typeof fetchImpl!=='function'||!Number.isInteger(timeoutMs)||timeoutMs<1||timeoutMs>10000||typeof clock!=='function')fail('DISCOVERY_CONFIG');
+ if(typeof provider!=='string'||!Object.hasOwn(profiles,provider)||typeof apiKey!=='string'||apiKey.length<8||apiKey.length>4096||/[\x00-\x20\x7f]/.test(apiKey)||typeof fetchImpl!=='function'||!Number.isInteger(timeoutMs)||timeoutMs<1||timeoutMs>10000||typeof clock!=='function'||!['general','account'].includes(scope)||!Number.isInteger(maxPages)||maxPages<1||maxPages>10)fail('DISCOVERY_CONFIG');
  const profile=profiles[provider],controller=new AbortController();
  const abort=()=>controller.abort();signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();const timer=setTimeout(abort,timeoutMs);
  try{
   const headers={Accept:'application/json',...(profile.auth==='google'?{'x-goog-api-key':apiKey}:profile.auth==='anthropic'?anthropicHeaders(apiKey):{Authorization:'Bearer '+apiKey})};
-  let failure=null;
-  const {bytes}=await readBoundedCatalogResponse({url:profile.url,fetchImpl,signal:controller.signal,maxBytes:262144,init:{method:'GET',headers},inspect:r=>{
-   if(r.status!==200){failure=classifyProviderStatus(r.status);return false;}
-   if(!isFullJson(r)){failure='CATALOG_RESPONSE';return false;}
-   return true;
-  }});
-  if(failure)fail(failure);
-  let payload;try{payload=parseUniqueJson(new TextDecoder('utf-8',{fatal:true}).decode(bytes),{maxChars:262144,maxDepth:24});}catch{fail('CATALOG_JSON');}
-  const result=mapRows(provider,payload),observedAt=clock();
+  // Account-filtered OpenRouter listing uses documented limit/offset. Other
+  // provider cursors are opaque values, never provider-supplied destinations.
+  const accountRouter=provider==='openrouter'&&scope==='account';
+  const base=new URL(accountRouter?'https://openrouter.ai/api/v1/models/user':profile.url);
+  if(accountRouter){base.searchParams.set('limit','50');base.searchParams.set('offset','0');}
+  const rows=[],seenCursors=new Set();let nextUrl=base.href,complete=false,pages=0,receivedBytes=0;
+  while(nextUrl&&pages<maxPages){
+   let failure=null;
+   const {bytes}=await readBoundedCatalogResponse({url:nextUrl,fetchImpl,signal:controller.signal,maxBytes:262144,init:{method:'GET',headers},inspect:r=>{
+    if(r.status!==200){failure=classifyProviderStatus(r.status);return false;}
+    if(!isFullJson(r)){failure='CATALOG_RESPONSE';return false;}
+    return true;
+   }});
+   if(failure)fail(failure);pages++;receivedBytes+=bytes.byteLength;
+   let payload;try{payload=parseUniqueJson(new TextDecoder('utf-8',{fatal:true}).decode(bytes),{maxChars:262144,maxDepth:24});}catch{fail('CATALOG_JSON');}
+   const page=provider==='gemini'?payload?.models:payload?.data;
+   if(!Array.isArray(page)||page.length>5000||rows.length+page.length>5000)fail('CATALOG_SHAPE');
+   rows.push(...page);nextUrl=null;let cursor=null,param=null;
+   if(provider==='gemini'&&payload.nextPageToken!==undefined&&payload.nextPageToken!==''){cursor=payload.nextPageToken;param='pageToken';}
+   if(provider==='anthropic'&&payload.has_more===true){cursor=payload.last_id;param='after_id';}
+   if(provider==='anthropic'&&payload.has_more!==undefined&&typeof payload.has_more!=='boolean')fail('CATALOG_PAGINATION');
+   if(accountRouter){if(page.length>50)fail('CATALOG_PAGINATION');if(page.length===50){cursor=String(pages*50);param='offset';}}
+   if(param){
+    if(typeof cursor!=='string'||!cursor||cursor.length>2048||/[\x00-\x1f\x7f]/.test(cursor)||cursor.includes(apiKey)||seenCursors.has(cursor))fail('CATALOG_PAGINATION');
+    seenCursors.add(cursor);const u=new URL(base.href);u.searchParams.set(param,cursor);nextUrl=u.href;
+   }else complete=true;
+   if(rows.length>=500&&nextUrl)break;
+  }
+  const result=mapRows(provider,provider==='gemini'?{models:rows}:{data:rows}),observedAt=clock();
+  result.complete=result.complete&&complete;
   if(result.rows.some(row=>row.id.includes(apiKey)))fail('CATALOG_RESPONSE');
   if(!Number.isSafeInteger(observedAt)||observedAt<0||observedAt>Number.MAX_SAFE_INTEGER-900000)fail('DISCOVERY_CLOCK');
-  return Object.freeze({profile:'sutra-provider-catalog/v1',provider,observedAt,expiresAt:observedAt+900000,complete:result.complete,totalEntries:result.totalEntries,models:Object.freeze(result.rows.map(Object.freeze)),qualification:'discovered-metadata-only'});
+  return Object.freeze({profile:'sutra-provider-catalog/v1',provider,observedAt,expiresAt:observedAt+900000,complete:result.complete,totalEntries:result.totalEntries,pages,receivedBytes,scope:accountRouter?'account-filtered':'provider-listing',models:Object.freeze(result.rows.map(Object.freeze)),qualification:'discovered-metadata-only'});
  }catch(e){if(controller.signal.aborted)fail(signal?.aborted?'CANCELLED':'DISCOVERY_TIMEOUT');if(typeof e?.code==='string'&&/^[A-Z_]{1,60}$/.test(e.code))fail(e.code);fail('DISCOVERY_FAILED');}
  finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);controller.abort();}
 }

@@ -51,7 +51,7 @@ test('Claude native Messages maps assistant tool use and tool results without fo
 });
 
 test('explicit model pool ranks both paid and free models within one account; exact manual selection stays pinned',async()=>{
- const a=createByokAccounts({fetchImpl:async(url)=>{assert.equal(url,'https://openrouter.ai/api/v1/models');return Response.json({data:[{id:'paid-model',pricing:{prompt:'0.1',completion:'0.1'}},{id:'free-model',pricing:{prompt:'0',completion:'0'}},{id:'not-approved'}]});}});
+ const a=createByokAccounts({fetchImpl:async(url)=>{assert.equal(url,'https://openrouter.ai/api/v1/models/user?limit=50&offset=0');return Response.json({data:[{id:'paid-model',pricing:{prompt:'0.1',completion:'0.1'}},{id:'free-model',pricing:{prompt:'0',completion:'0'}},{id:'not-approved'}]});}});
  const x=a.add({provider:'openrouter',apiKey:'FIXTURE_POOL_KEY',model:'paid-model',approved:true});
  await a.discover(x.id);a.approvePool(x.id,['paid-model','free-model']);a.setQuality(x.id,'paid-model',1);a.setQuality(x.id,'free-model',0);
  assert.equal(a.choose({strategy:'quality',id:x.id}).model,'paid-model');

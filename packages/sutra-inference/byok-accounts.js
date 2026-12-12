@@ -59,7 +59,7 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
   async discover(id,{signal}={}){
    const a=get(id);if(a.provider==='custom')fail('DISCOVERY_UNSUPPORTED');
    const c=new AbortController(),abort=()=>c.abort();signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();a.active.add(c);
-   try{const catalog=await discoverProviderCatalog({provider:a.provider,apiKey:a.key,approved:true,fetchImpl,signal:c.signal,clock});if(c.signal.aborted||entries.get(id)!==a)fail('CANCELLED');a.catalog=catalog;return snapshot(a);}
+   try{const catalog=await discoverProviderCatalog({provider:a.provider,apiKey:a.key,approved:true,fetchImpl,signal:c.signal,clock,scope:'account',maxPages:10,timeoutMs:10000});if(c.signal.aborted||entries.get(id)!==a)fail('CANCELLED');a.catalog=catalog;return snapshot(a);}
    finally{a.active.delete(c);signal?.removeEventListener('abort',abort);c.abort();}
   },
   choose({strategy='manual',id,allowPaid=true}={}){

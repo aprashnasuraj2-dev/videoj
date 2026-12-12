@@ -29,7 +29,7 @@ export function mountConnections({onConnected,onBusy=()=>false,requestApproval}=
   const a=accounts.add({provider:$('provider').value,baseUrl:$('base').value.trim(),model:$('model').value.trim(),apiKey:key,approved:true,stream:$('account-stream').checked});render(a.id);report('Account added locally. Discover models or enter an exact model ID. Inference access is not yet verified.');
  }));
  $('discover-models').addEventListener('click',()=>guard(async()=>{
-  const a=active();if(!a)return;report('Discovering account model metadata…');const r=await accounts.discover(a.id);render(a.id);report(r.catalog.models.length+' models listed'+(r.catalog.complete?'':' (partial catalog)')+'. Listing is not proof of inference access or free pricing.');
+  const a=active();if(!a)return;report('Discovering account model metadata…');const r=await accounts.discover(a.id);render(a.id);report(r.catalog.models.length+' models listed'+(r.catalog.complete?'':' (partial catalog)')+' · '+r.catalog.pages+' page(s) · '+(r.catalog.scope==='account-filtered'?'account-filtered':'provider listing')+'. Listing is not proof of inference access or free pricing.');
  }));
  $('select-account-model').addEventListener('click',()=>guard(async()=>{const a=active();if(!a)return;accounts.select(a.id,$('account-model').value.trim());render(a.id);report('Model selected; successful inference has not yet been verified.');}));
  $('approve-model-pool').addEventListener('click',()=>guard(async()=>{const a=active();if(!a)return;accounts.approvePool(a.id,[...$('model-pool').selectedOptions].map(x=>x.value));render(a.id);report('Approved model pool saved. Automatic routing chooses within this pool; explicit local role routes and optional initial fallback are selected before each run.');}));
