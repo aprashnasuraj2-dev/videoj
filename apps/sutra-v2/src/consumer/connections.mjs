@@ -10,14 +10,14 @@ export function mountConnections({onConnected,onBusy=()=>false,requestApproval}=
  const guard=async fn=>{if(busy||onBusy())return;busy=true;try{await fn();}catch(e){error(e);}finally{busy=false;}};
  const render=(id=$('account-select').value)=>{
   const rows=accounts.list();options($('account-select'),rows.map(a=>[a.id,a.label+' · '+a.id]),'No account');if(rows.some(a=>a.id===id))$('account-select').value=id;
-  const a=active();$('account-model').value=a?.model??'';
+  const a=active();$('account-model').value=a?.model??'';$('local-rpm').value=String(a?.localQuota.requestsPerMinute??60);$('set-local-rpm').disabled=!a;
   for(const role of ['analyst','critic']){const el=$(role+'-route'),prior=el.value;const choices=rows.flatMap(a=>a.approvedModels.map(m=>[JSON.stringify({id:a.id,model:m}),a.label+' / '+m]));options(el,choices,'Use default route');if(choices.some(([v])=>v===prior))el.value=prior;}
   options($('discovered-model'),(a?.catalog?.models??[]).map(m=>[m.id,m.id+' · '+(m.priceHint==='explicit-zero-components'?'zero-price metadata':'price unknown or nonzero')]),'Choose a model');
   $('model-pool').replaceChildren(...(a?.catalog?.models??[]).map(m=>new Option(m.id,m.id,false,a.approvedModels.includes(m.id))));$('approve-model-pool').disabled=!a?.catalog;$('quality-preference').value=String(a?.quality??.5);$('set-quality').disabled=!a?.model;$('probe-model').disabled=!a?.model;
   $('discover-models').disabled=!a||a.provider==='custom';$('disconnect-account').disabled=!a;$('select-account-model').disabled=!a;
   $('revoke-hosted').hidden=!a?.canRevokeHosted;$('revoke-hosted').disabled=!a?.canRevokeHosted;
   $('manage-account').hidden=!a?.manage;if(a?.manage)$('manage-account').href=a.manage;else $('manage-account').removeAttribute('href');
-  $('account-usage').textContent=a?'Health: '+a.health+' · successful model calls '+a.successes+'/'+a.attempts+(a.latencyMs===null?'':' · last latency '+a.latencyMs+' ms')+(a.usage?' · last reported tokens '+a.usage.totalTokens:' · usage not reported')+(a.reportedModel?' · reported model '+a.reportedModel:'')+' · approved pool '+a.approvedModels.length+' · native tools '+(a.toolsVerified?'observed':'unverified'):'';
+  $('account-usage').textContent=a?'Health: '+a.health+' · successful model calls '+a.successes+'/'+a.attempts+(a.latencyMs===null?'':' · last latency '+a.latencyMs+' ms')+(a.usage?' · last reported tokens '+a.usage.totalTokens:' · usage not reported')+(a.reportedModel?' · reported model '+a.reportedModel:'')+' · local rolling-minute reservations '+a.localQuota.reservedRequests+'/'+a.localQuota.requestsPerMinute+' · approved pool '+a.approvedModels.length+' · native tools '+(a.toolsVerified?'observed':'unverified'):'';
  };
  for(const [id,p] of Object.entries(providers))$('provider').append(new Option(p.label,id));$('provider').value='custom';
  const providerChanged=()=>{const p=providers[$('provider').value];$('base').value=p.base??'';$('base').readOnly=!!p.base;$('key').value='';};
@@ -33,6 +33,7 @@ export function mountConnections({onConnected,onBusy=()=>false,requestApproval}=
  }));
  $('select-account-model').addEventListener('click',()=>guard(async()=>{const a=active();if(!a)return;accounts.select(a.id,$('account-model').value.trim());render(a.id);report('Model selected; successful inference has not yet been verified.');}));
  $('approve-model-pool').addEventListener('click',()=>guard(async()=>{const a=active();if(!a)return;accounts.approvePool(a.id,[...$('model-pool').selectedOptions].map(x=>x.value));render(a.id);report('Approved model pool saved. Automatic routing chooses within this pool; explicit local role routes and optional initial fallback are selected before each run.');}));
+ $('set-local-rpm').addEventListener('click',()=>guard(async()=>{const a=active();if(!a)return;accounts.setLocalQuota(a.id,Number($('local-rpm').value));render(a.id);report('Local request limit saved. It applies to this in-memory account, including capability tests. Provider quotas may differ.');}));
  $('set-quality').addEventListener('click',()=>guard(async()=>{const a=active();if(!a)return;accounts.setQuality(a.id,a.model,Number($('quality-preference').value));render(a.id);report('User preference saved. No benchmark claim.');}));
  $('probe-model').addEventListener('click',()=>guard(async()=>{const a=active();if(!a)return;if(!confirm('Run one synthetic native-tool capability test on '+a.label+' / '+a.model+'? Your provider may charge for this request.'))return;report('Testing selected model…');const result=await accounts.probe(a.id,{approved:true,allowPaid:$('allow-paid').checked});render(a.id);report(result.probe==='tool-call-verified'?'Native tool call verified by this test.':'Model answered but did not pass the native-tool test.');}));
  $('disconnect-account').addEventListener('click',()=>{if(onBusy())return;const a=active();if(!a)return;accounts.disconnect(a.id);render('');report('Disconnected locally. Revoke the issued key at the provider if required.');});
@@ -54,12 +55,12 @@ export function mountConnections({onConnected,onBusy=()=>false,requestApproval}=
   const a=active();if(!a)throw Error('KEY_REQUIRED');
   const roleRoutes={};for(const role of ['analyst','critic']){const value=$(role+'-route').value;if(value)roleRoutes[role]=JSON.parse(value);}
   const strategy=$('route-strategy').value;
-  const adapter=accounts.createRunAdapter({strategy,id:a.id,allowPaid:$('allow-paid').checked,allowFallback:$('allow-fallback').checked,roleRoutes,maxCalls:8,onAttempt});
+  const adapter=accounts.createRunAdapter({strategy,id:a.id,allowPaid:$('allow-paid').checked,allowFallback:$('allow-fallback').checked,roleRoutes,maxCalls:Number($('run-max-calls').value),maxOutputTokens:Number($('run-max-output').value),onAttempt});
   const p=adapter.routePlan;const additional=Object.entries(p.roles).map(([role,r])=>role+': '+r.provider+' / '+r.model);if(p.fallback)additional.push('Initial quota fallback: '+p.fallback.provider+' / '+p.fallback.model);
   try{
    if(signal?.aborted)throw Error('CANCELLED');
    if(additional.length||strategy!=='manual'){
-    if(typeof requestApproval!=='function'||await requestApproval({title:'Approve model routes for this task',lines:['Default: '+p.primary.provider+' / '+p.primary.model,...additional,'Task context may reach each listed provider. Charges may apply; at most eight attempted model requests.'],signal})!=='allow')throw Error('ROUTE_APPROVAL_DENIED');
+    if(typeof requestApproval!=='function'||await requestApproval({title:'Approve model routes for this task',lines:['Default: '+p.primary.provider+' / '+p.primary.model,...additional,'Task context may reach each listed provider. Charges may apply. Maximum attempted calls: '+$('run-max-calls').value+'; output token ceiling per request: '+$('run-max-output').value+'. Not a currency spending guarantee.'],signal})!=='allow')throw Error('ROUTE_APPROVAL_DENIED');
    }
    if(signal?.aborted)throw Error('CANCELLED');return adapter;
   }catch(e){adapter.revoke();throw e;}

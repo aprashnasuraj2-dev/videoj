@@ -127,3 +127,23 @@ test('hosted Otari revoke discards local key on acknowledgment or ambiguous outc
   const manual=a.add({provider:'otari_eu',apiKey:'otk_v1_eu_FIXTURE_MANUAL',approved:true});assert.equal(a.list()[0].canRevokeHosted,false);await assert.rejects(a.revokeHosted(manual.id,{approved:true}),/REVOKE_UNSUPPORTED/);assert.equal(calls,1);
  }
 });
+
+test('account local minute cap spans adapters and probes, rejects without transport, expires at boundary',async()=>{
+ let now=100000,calls=0;
+ const a=createByokAccounts({clock:()=>now,fetchImpl:async()=>{calls++;return Response.json({choices:[{message:{content:'answer'},finish_reason:'stop'}]});}});
+ const x=a.add({provider:'openai',apiKey:'FIXTURE_RPM_TEST_KEY',model:'fixture-model',approved:true});
+ a.setLocalQuota(x.id,1);const one=a.createAdapter(x.id),two=a.createAdapter(x.id);
+ await one.chat({messages:[{role:'user',content:'hello'}]});one.revoke();
+ await assert.rejects(two.chat({messages:[]}),e=>e.code==='LOCAL_REQUEST_LIMIT');assert.equal(calls,1);
+ assert.equal(a.list()[0].localQuota.remaining,0);now+=59999;await assert.rejects(two.chat({messages:[]}),e=>e.code==='LOCAL_REQUEST_LIMIT');
+ now++;await two.chat({messages:[]});assert.equal(calls,2);two.revoke();
+});
+test('explicit task attempt and output ceilings bind the provider request',async()=>{
+ let calls=0;
+ const a=createByokAccounts({fetchImpl:async(url,init)=>{calls++;assert.equal(JSON.parse(init.body).max_tokens,96);return Response.json({choices:[{message:{content:'answer'},finish_reason:'stop'}]});}});
+ const x=a.add({provider:'groq',apiKey:'FIXTURE_RUN_CAP_KEY',model:'fixture-model',approved:true});
+ const r=a.createRunAdapter({id:x.id,maxCalls:1,maxOutputTokens:96});
+ await r.chat({messages:[{role:'user',content:'test'}]});
+ assert.equal(r.budget().reservedOutputTokens,96);assert.equal(r.budget().remainingCalls,0);
+ await assert.rejects(r.chat({messages:[]}),/CALL_LIMIT/);assert.equal(calls,1);r.revoke();
+});
