@@ -17,7 +17,7 @@
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Consumer release candidate: external peer execution is not yet enabled in this interface.",
+    "note": "Published graphs declare no automatic peer bindings. The consumer interface supports explicitly selected, inspected and pinned external graphs under caller-owned inference; live interoperability is not yet qualified.",
     "verification": "unverified"
   },
   "deployment": {

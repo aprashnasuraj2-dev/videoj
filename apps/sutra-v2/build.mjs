@@ -42,9 +42,9 @@ await copyFile(resolve(root,'docs/sutra-v2/agentic-web-upstream.json'),resolve(h
 await copyFile(resolve(root,'docs/sutra-v2/master-reconciliation.json'),resolve(here,'dist/conformance/master-reconciliation.json'));
 const runtimeMeta=JSON.parse(await readFile(resolve(root,'packages/sutra-runtime/package.json'),'utf8'));
 const publicManifest=JSON.parse(await readFile(resolve(here,'public/agents/agent-manifest.json'),'utf8'));
-// New deployment must not distribute the retired PWA shell. Historical public
-// source remains in Git until the CI retirement audit; never publish these bytes.
-const retiredShell=['offline.html','orbit-sw.js','orbit.webmanifest'];
+// Exclude retired shell and unadvertised legacy networks from V3 distribution.
+// Historical source remains available for preserved regression fixtures.
+const retiredShell=["offline.html","orbit-sw.js","orbit.webmanifest","sutra-orbit.svg","agents/sutra.network.json","agents/investigation.network.json","agents/reviewed-investigation.network.json","agents/peer-investigation.network.json"];
 for(const name of retiredShell)await rm(resolve(dist,name),{force:true});
 const offlineCache={profile:'disabled-consumer-clean-origin',authority:'NONE'};
 const buildInfo={
