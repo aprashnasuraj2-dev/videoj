@@ -200,3 +200,20 @@ test('route plan discloses exact inference destinations without credentials',()=
  assert.equal(r.routePlan.primary.endpoint,'https://api.anthropic.com/v1/messages');assert.equal(r.routePlan.roles.analyst.endpoint,'https://gateway.example/compatible/v1/chat/completions');
  assert.doesNotMatch(JSON.stringify(r.routePlan),/FIXTURE_.*_KEY/);r.revoke();
 });
+
+test('recent routing observations expire without clearing account authorization or historical counters',async()=>{
+ let now=100000;
+ const a=createByokAccounts({clock:()=>now,fetchImpl:async()=>{now+=20;return Response.json({choices:[{finish_reason:'tool_calls',message:{content:null,tool_calls:[{id:'probe1',type:'function',function:{name:'check',arguments:'{"value":"ready"}'}}]}}]});}});
+ const x=a.add({provider:'groq',apiKey:'FIXTURE_FRESHNESS_KEY',model:'fixture',approved:true});
+ await a.probe(x.id,{approved:true});let s=a.list()[0];assert.equal(s.toolEvidence,'passed');assert.equal(s.recentSamples,1);assert.equal(s.reliability,.6);assert.equal(s.recentLatencyMs,20);
+ now+=900000;s=a.list()[0];assert.equal(s.toolEvidence,'stale');assert.equal(s.recentSamples,0);assert.equal(s.reliability,.5);assert.equal(s.speed,.5);assert.equal(s.successes,1);assert.equal(s.toolsVerified,true);
+});
+test('fresh catalog output ceiling refuses oversized route before inference, stale metadata is not a guaranteed limit',async()=>{
+ let now=100000,calls=0;
+ const a=createByokAccounts({clock:()=>now,fetchImpl:async(url)=>{calls++;return Response.json({data:[{id:'fixture',max_completion_tokens:96}]});}});
+ const x=a.add({provider:'groq',apiKey:'FIXTURE_LIMIT_KEY',model:'fixture',approved:true});
+ await a.discover(x.id);assert.throws(()=>a.createAdapter(x.id,{maxOutputTokens:128}),/MODEL_OUTPUT_LIMIT/);
+ assert.throws(()=>a.createRunAdapter({id:x.id,maxOutputTokens:128}),/MODEL_OUTPUT_LIMIT/);assert.equal(calls,1);
+ const m=a.createRunAdapter({id:x.id,maxOutputTokens:96});m.revoke();now+=900000;
+ const later=a.createRunAdapter({id:x.id,maxOutputTokens:128});later.revoke();assert.equal(calls,1);
+});
