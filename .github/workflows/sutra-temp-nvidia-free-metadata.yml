@@ -1,0 +1,40 @@
+name: SUTRA one-use NVIDIA free endpoint metadata
+on:
+  push:
+    branches: [ops/sutra-nvidia-free-qualify]
+permissions:
+  contents: read
+jobs:
+  metadata:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    environment: sutra-live-research
+    steps:
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: Inspect NVIDIA hosted model catalog only
+        env:
+          NVIDIA_KEY: ${{ secrets.SUTRA_HOSTED_NVIDIA || secrets.NVIDIA_API_KEY || secrets.NVIDIA_KEY || secrets.NVIDIA }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          const key=process.env.NVIDIA_KEY;
+          const report={profile:'sutra-nvidia-free-metadata/v1',inferenceRequests:0};
+          if(!key||key.length<8){console.log(JSON.stringify({...report,status:'refused',code:'NVIDIA_KEY_NOT_CONFIGURED'},null,2));process.exit(0);}
+          try{
+            const r=await fetch('https://integrate.api.nvidia.com/v1/models',{method:'GET',headers:{Authorization:'Bearer '+key,Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(10000)});
+            report.httpStatus=r.status;
+            if(r.status!==200){
+              await r.body?.cancel().catch(()=>{});
+              report.status=[401,403].includes(r.status)?'rejected':'unavailable';
+              report.code=[401,403].includes(r.status)?'AUTHENTICATION':'CATALOG_UNAVAILABLE';
+            }else{
+              const p=await r.json(),rows=Array.isArray(p?.data)?p.data:[];
+              const ids=rows.map(x=>x?.id).filter(x=>typeof x==='string');
+              report.status='metadata-observed';report.modelCount=ids.length;
+              report.candidates=ids.filter(id=>/nemotron-3\.5-(?:super-vl-120b-a12b|lightning-30b-a3b)/i.test(id));
+              report.sample=ids.filter(id=>/nemotron|llama|qwen/i.test(id)).slice(0,40);
+            }
+          }catch(e){report.status='unavailable';report.code=e?.name||'CATALOG_FAILED';}
+          console.log(JSON.stringify(report,null,2));
+          JS
