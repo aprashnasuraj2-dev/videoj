@@ -58,3 +58,28 @@ jobs:
           }
           console.log(JSON.stringify(report,null,2));
           JS
+      - name: Qualify five independent published peer graphs
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {inspectPeer} from './apps/sutra-v2/src/consumer/peer.mjs';
+          const peers={
+            Plainly:'https://sainath998.github.io/plainly-agent/plainly_document_helper',
+            BacaJelas:'https://bacajelas-agentic.web.app/bacajelas',
+            VoiceLoom:'https://linhnguyen-gt.github.io/voiceloom/voiceloom',
+            BriefDesk:'https://agenticsystemcore.com/desk/brief_desk',
+            DeadlineDesk:'https://deadline-desk-agent.pages.dev/deadline_desk'
+          };
+          const out={profile:'sutra-independent-peer-live-qualification/v1',inferenceRequests:0,peers:[]};
+          for(const [label,url] of Object.entries(peers)){
+            const started=Date.now();
+            try{
+              const p=await inspectPeer({url,decide:()=> 'allow',signal:AbortSignal.timeout(30000)});
+              out.peers.push({label,status:'compatible',elapsedMs:Date.now()-started,origin:p.origin,name:p.name,front:p.front,agents:p.agents.map(a=>({name:a.name,delegates:a.delegates.length,otherDeclarations:a.otherDeclarations})),compatibility:p.compatibility,digests:p.digests});
+            }catch(e){
+              out.peers.push({label,status:'refused',elapsedMs:Date.now()-started,code:typeof e?.code==='string'?e.code:typeof e?.message==='string'&&/^[A-Z_]{1,80}$/.test(e.message)?e.message:'PEER_UNAVAILABLE'});
+            }
+          }
+          console.log(JSON.stringify(out,null,2));
+          if(out.peers.filter(x=>x.status==='compatible').length<3)process.exitCode=1;
+          JS
