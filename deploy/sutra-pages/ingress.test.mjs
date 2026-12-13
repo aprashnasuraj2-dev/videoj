@@ -44,7 +44,7 @@ test('exact opt-in preview rewrites only its own same-origin service request to 
  const wrongOrigin='https://wrong.example';
  const denied=await onRequest({request:new Request(preview+'/api/v1/chat/completions',{method:'POST',headers:{Origin:wrongOrigin,'Content-Type':'application/json'},body:'{}'}),env});
  assert.equal(denied.status,403);assert.equal((await denied.json()).error.code,'PREVIEW_ORIGIN');assert.equal(calls,2,'wrong preview Origin must be rejected before private Worker contact');
- const other=await onRequest({request:req('/api/status'),env});assert.equal(other.status,403);assert.equal(calls,3,'configured preview origin cannot authorize another host');
+ const other=await onRequest({request:req('/api/status'),env});assert.equal(other.status,403);assert.equal(calls,2,'configured preview origin must reject another host before private Worker contact');
 });
 
 test('Pages service binding exposes only the bounded Worker research search contract',async()=>{
