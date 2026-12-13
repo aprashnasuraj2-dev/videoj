@@ -50,7 +50,9 @@ test('publisher-configured Groq and NVIDIA pool is admitted without claiming fre
  const now=Date.UTC(2026,11,13,12);
  const providers=[{provider:'groq',model:'openai/gpt-oss-120b'},{provider:'nvidia',model:'nvidia/nemotron-3.5-lightning-30b-a3b'}];
  const comparisonRoute={provider:'nvidia',model:providers[1].model,requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:false};
- const r={inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted_pool',provider:'publisher_pool',model:'sutra/public-pool',inferenceContractId:'e'.repeat(64),providers,publicIntegrated:{profile:'sutra-public-integrated/v1',qualification:'publisher-configured',providers,comparisonRoute}};
+ const legacy={inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted_pool',provider:'publisher_pool',model:'sutra/public-pool',inferenceContractId:'e'.repeat(64),providers,publicIntegrated:{profile:'sutra-public-integrated/v1',qualification:'publisher-configured',providers}};
+ assert.equal(admitPublicStatus(legacy,now),true,'ordinary Public AI must stay available while Worker and Pages roll independently');
+ const r={...legacy,publicIntegrated:{...legacy.publicIntegrated,comparisonRoute}};
  assert.equal(admitPublicStatus(r,now),true);
  assert.equal(r.publicFree,undefined);
  assert.equal(!!admitPublicStatus({...r,providers:[providers[1],providers[0]],publicIntegrated:{...r.publicIntegrated,providers:[providers[1],providers[0]]}},now),false);
