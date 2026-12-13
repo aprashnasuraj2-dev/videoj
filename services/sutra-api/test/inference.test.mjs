@@ -720,13 +720,26 @@ test('publisher pool keeps ordinary chat Groq-first but uses NVIDIA first for to
  assert.equal(plain.status,200);await plain.text();assert.equal(selected[0],'https://api.groq.com/openai/v1/chat/completions');
 });
 
+test('publisher pool comparison route pin is physical and disables fallback',async()=>{
+ const env={...environment(),SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:'GROQ_PIN_SECRET',SUTRA_PROVIDER_KEY_NVIDIA:'NVIDIA_PIN_SECRET'};
+ const urls=[];
+ const pinned=await handleInference(request({...payload(),model:'sutra/public-pool'},{'X-Sutra-Publisher-Route':'nvidia'}),env,{fetchImpl:async url=>{urls.push(url);return sse();}});
+ assert.equal(pinned.status,200);assert.equal(pinned.headers.get('X-Sutra-Provider'),'nvidia');await pinned.text();assert.deepEqual(urls,['https://integrate.api.nvidia.com/v1/chat/completions']);
+ urls.length=0;
+ const rejected=await handleInference(request({...payload(),model:'sutra/public-pool'},{'X-Sutra-Publisher-Route':'nvidia'}),env,{fetchImpl:async url=>{urls.push(url);return new Response('unavailable',{status:503});}});
+ assert.equal(rejected.status,502);assert.deepEqual(urls,['https://integrate.api.nvidia.com/v1/chat/completions'],'a pinned comparison must never fail over to Groq');
+ urls.length=0;
+ const invalid=await handleInference(request({...payload(),model:'sutra/public-pool'},{'X-Sutra-Publisher-Route':'groq'}),env,{fetchImpl:async url=>{urls.push(url);return sse();}});
+ assert.equal(invalid.status,409);assert.equal((await invalid.json()).error.code,'PUBLISHER_ROUTE_MISMATCH');assert.deepEqual(urls,[]);
+});
+
 test('worker status admits publisher pool backed by Secrets Store handles without exposing credentials',async()=>{
  const secret=value=>({get:async()=>value});
  const env={...environment(),SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:secret('GROQ_STATUS_SECRET'),SUTRA_PROVIDER_KEY_NVIDIA:secret('NVIDIA_STATUS_SECRET')};
  const response=await worker.fetch(new Request('https://sutra.test/api/status'),env);
  assert.equal(response.status,200);const body=await response.json();
  assert.equal(body.inference,'configured');assert.equal(body.provider,'publisher_pool');assert.equal(body.backend,'hosted_pool');assert.equal(body.model,'sutra/public-pool');
- assert.deepEqual(body.providers.map(x=>x.provider),['groq','nvidia']);assert.equal(body.publicIntegrated.qualification,'publisher-configured');
+ assert.deepEqual(body.providers.map(x=>x.provider),['groq','nvidia']);assert.equal(body.publicIntegrated.qualification,'publisher-configured');assert.deepEqual(body.publicIntegrated.comparisonRoute,{provider:'nvidia',model:'nvidia/nemotron-3.5-lightning-30b-a3b',requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:false});
  assert.equal(JSON.stringify(body).includes('GROQ_STATUS_SECRET'),false);assert.equal(JSON.stringify(body).includes('NVIDIA_STATUS_SECRET'),false);
 });
 
