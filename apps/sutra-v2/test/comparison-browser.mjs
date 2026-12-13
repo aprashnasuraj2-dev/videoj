@@ -48,8 +48,8 @@ try{
    assert.equal(req.headers().authorization,undefined);assert.equal(req.headers().cookie,undefined);assert.equal(req.headers().referer,undefined);
    if(req.method()==='GET'){
     peerContacts.push(u.pathname);
-    if(u.pathname==='/agents/agent-manifest.json')return route.fulfill({status:200,headers:cors,json:peerManifest});
-    if(u.pathname==='/agents/deadline_desk.network.json')return route.fulfill({status:200,headers:cors,json:peerGraph});
+    if(u.pathname==='/agent-manifest.json')return route.fulfill({status:200,headers:cors,json:peerManifest});
+    if(u.pathname==='/deadline_desk.network.json')return route.fulfill({status:200,headers:cors,json:peerGraph});
    }
    if(req.method()==='POST'&&u.pathname==='/api/mcp'){
     const rpc=req.postDataJSON();mcpMethods.push(rpc.method);
