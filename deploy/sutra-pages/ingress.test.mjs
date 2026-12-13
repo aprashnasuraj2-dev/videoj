@@ -1,8 +1,21 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {onRequest} from './functions/api/[[path]].js';
+import {derivePreviewOrigin,renderPreviewOrigin} from './generate-preview-origin.mjs';
 import worker from '../../services/sutra-api/worker.js';
 const base='https://sutra-c70.pages.dev', req=(path,init)=>new Request(base+path,init);
+test('Pages build derives preview authorization only from an immutable non-main deployment URL',()=>{
+ const revision='a'.repeat(40);
+ const preview='https://deadbeef.sutra-c70.pages.dev';
+ assert.equal(derivePreviewOrigin({CF_PAGES_BRANCH:'release/x',CF_PAGES_URL:preview,CF_PAGES_COMMIT_SHA:revision}),preview);
+ assert.equal(derivePreviewOrigin({CF_PAGES_BRANCH:'main',CF_PAGES_URL:preview,CF_PAGES_COMMIT_SHA:revision}),null);
+ assert.equal(derivePreviewOrigin({CF_PAGES_BRANCH:'release/x',CF_PAGES_URL:'https://sutra-c70.pages.dev',CF_PAGES_COMMIT_SHA:revision}),null);
+ assert.equal(derivePreviewOrigin({CF_PAGES_BRANCH:'release/x',CF_PAGES_URL:'https://deadbeef.other.pages.dev',CF_PAGES_COMMIT_SHA:revision}),null);
+ assert.equal(derivePreviewOrigin({CF_PAGES_BRANCH:'release/x',CF_PAGES_URL:preview+'?x=1',CF_PAGES_COMMIT_SHA:revision}),null);
+ assert.equal(derivePreviewOrigin({CF_PAGES_BRANCH:'release/x',CF_PAGES_URL:preview,CF_PAGES_COMMIT_SHA:'short'}),null);
+ assert.match(renderPreviewOrigin({CF_PAGES_BRANCH:'release/x',CF_PAGES_URL:preview,CF_PAGES_COMMIT_SHA:revision}),/deadbeef\\.sutra-c70\\.pages\\.dev/);
+});
+
 test('private Worker config does not expose workers.dev or activate inference',async()=>{
  const cfg=JSON.parse(await readFile(new URL('../../services/sutra-api/wrangler.private.jsonc',import.meta.url)));
  const pages=JSON.parse(await readFile(new URL('./wrangler.jsonc',import.meta.url)));

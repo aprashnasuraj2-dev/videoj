@@ -67,9 +67,9 @@ This table states what the source tree and already-observed evidence support. Fi
 
 ## Authorized preview ingress
 
-The private inference Worker remains production-origin restricted. PR #103 adds a fail-closed Pages preview bridge used only when the Pages **preview** environment explicitly names the release branch alias in `SUTRA_PREVIEW_SOURCE_ORIGIN`. Production has no such variable. The bridge accepts only that exact source origin and rewrites it to the canonical Worker origin; another hostname or browser `Origin` cannot use the translation. Automatic previews are enabled only for the release branch during qualification and must be disabled again after production promotion.
+The private inference Worker remains production-origin restricted. PR #103 adds a fail-closed Pages preview bridge whose authorization is generated during a non-`main` Cloudflare Pages build from the platform-provided immutable deployment URL and 40-character commit SHA. Only this project's eight-hex immutable preview hostname is accepted. The root Function injects that generated origin into the narrow ingress, which rewrites only a request whose URL and browser `Origin` match it to the canonical Worker origin. Main/production builds generate no preview origin, and another hostname or browser `Origin` cannot use the translation. Automatic previews are enabled only for the release branch during qualification and must be disabled again after production promotion.
 
-This mechanism exists to satisfy live-preview qualification without widening the Worker's production origin allowlist, copying credentials, or reconnecting an account.
+This mechanism exists to satisfy live-preview qualification without widening the Worker's production origin allowlist, copying credentials, dashboard-injected runtime secrets, or reconnecting an account.
 
 ## Static capability versus runtime availability
 
