@@ -78,7 +78,7 @@ try{
  assert.match(await page.locator('#controlled-comparison').textContent(),/1 additional record matched/);
  assert.match(await page.locator('#controlled-comparison').textContent(),/SUTRA alone/);
  assert.match(await page.locator('#controlled-comparison').textContent(),/With deadline_desk/);
- assert.match(await page.locator('#controlled-comparison').textContent(),/No source read observed/);
+ assert.match(await page.locator('#controlled-comparison').textContent(),/Source read: None expected/);
  assert.match(await page.locator('#controlled-comparison').textContent(),/1 observed/);
  assert.match(await page.locator('#controlled-comparison').textContent(),/QNX Global Hackathon/);
  assert.equal(mcpMethods.filter(x=>x==='tools/call').length,1);
