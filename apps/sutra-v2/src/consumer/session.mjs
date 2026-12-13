@@ -8,14 +8,20 @@ import {linkPeer,peerInvocation,peerSelections,admitComposedPeer} from './peer.m
 import {bindWorkspaceTool,createWorkspaceTools} from './workspace-tools.mjs';
 import {bindMcp,createMcpSession} from './mcp.mjs';
 import {loadComposedStarter} from './studio.mjs';
-async function publicAdapter(origin,signal){const r=await readPublicStatus({origin,signal});
+async function publicAdapter(origin,signal,routePin=null){const r=await readPublicStatus({origin,signal});
  if(!admitPublicStatus(r,Date.now()))throw Error('PUBLIC_ROUTE_UNAVAILABLE');
- const adapter=createProviderAdapter({origin,model:r.model,fetchImpl:(url,init)=>{if(url!==origin+'/api/v1/chat/completions')throw Error('ROUTE_MISMATCH');if(!admitPublicStatus(r,Date.now()))throw Error('PUBLIC_ROUTE_UNAVAILABLE');const headers={...init.headers,'X-Sutra-Inference-Contract':r.inferenceContractId};if(r.publicFree)headers['X-Sutra-Public-Free']='v1';return fetch(url,{...init,headers});}});
- const providerLabel=r.provider==='publisher_pool'?r.providers.map(x=>x.provider+' / '+x.model).join(' → '):r.provider;
- return {...adapter,providerLabel,routeRef:'public:'+r.inferenceContractId};
+ let fixed=null;
+ if(routePin!==null){
+  const declared=r.publicIntegrated?.comparisonRoute;
+  if(r.provider!=='publisher_pool'||!routePin||routePin.provider!==declared?.provider||routePin.model!==declared?.model||routePin.header!==declared?.requestHeader||routePin.value!==declared?.requestValue||declared?.fallback!==false)throw Error('PUBLIC_ROUTE_PIN_MISMATCH');
+  fixed=Object.freeze({provider:declared.provider,model:declared.model,header:declared.requestHeader,value:declared.requestValue});
+ }
+ const adapter=createProviderAdapter({origin,model:r.model,fetchImpl:(url,init)=>{if(url!==origin+'/api/v1/chat/completions')throw Error('ROUTE_MISMATCH');if(!admitPublicStatus(r,Date.now()))throw Error('PUBLIC_ROUTE_UNAVAILABLE');const headers={...init.headers,'X-Sutra-Inference-Contract':r.inferenceContractId};if(r.publicFree)headers['X-Sutra-Public-Free']='v1';if(fixed)headers[fixed.header]=fixed.value;return fetch(url,{...init,headers});}});
+ const providerLabel=fixed?.provider??(r.provider==='publisher_pool'?r.providers.map(x=>x.provider+' / '+x.model).join(' → '):r.provider);
+ return {...adapter,...(fixed?{approvedModel:fixed.model}:{}),providerLabel,routeRef:fixed?'public:'+r.inferenceContractId+':'+fixed.provider+':'+fixed.model:'public:'+r.inferenceContractId};
 }
-export async function executeSession({origin,mode,question,byok,approvedInputs,peer,workspaceTool=false,mcp,includePeerContributions=false,includePeerReadEvaluation=false,includeLocalContributions=false,localSelection=null,limits=null,signal,onEvent,onReady}){
- if(!['public','byok'].includes(mode)||typeof question!=='string'||!question.trim()||question.length>1000)throw Error('SESSION_INPUT');
+export async function executeSession({origin,mode,question,byok,approvedInputs,peer,workspaceTool=false,mcp,includePeerContributions=false,includePeerReadEvaluation=false,includeLocalContributions=false,localSelection=null,publicRoutePin=null,limits=null,signal,onEvent,onReady}){
+ if(!['public','byok'].includes(mode)||typeof question!=='string'||!question.trim()||question.length>1000||publicRoutePin!==null&&mode!=='public')throw Error('SESSION_INPUT');
  if(localSelection&&(mode!=='byok'||approvedInputs!==undefined||workspaceTool||mcp))throw Error('STUDIO_RUN_COMBINATION');
  if(limits!==null&&(!limits||typeof limits!=='object'||Array.isArray(limits)||Object.keys(limits).some(k=>!['maxModelCalls','maxToolCalls','maxTotalCalls'].includes(k))||!Number.isSafeInteger(limits.maxModelCalls??8)||!Number.isSafeInteger(limits.maxToolCalls??6)||!Number.isSafeInteger(limits.maxTotalCalls??14)||limits.maxModelCalls<1||limits.maxModelCalls>8||limits.maxToolCalls<1||limits.maxToolCalls>6||limits.maxTotalCalls<1||limits.maxTotalCalls>14))throw Error('SESSION_LIMITS');
  const runLimits={maxDepth:peer?3:2,maxAgents:peer?8:3,maxModelCalls:limits?.maxModelCalls??8,maxSteps:4,concurrency:1,timeoutMs:60000,maxToolCalls:limits?.maxToolCalls??6,maxTotalCalls:limits?.maxTotalCalls??14};
@@ -26,7 +32,7 @@ export async function executeSession({origin,mode,question,byok,approvedInputs,p
  if(localSelection&&selectedPeers.length)admitComposedPeer(selectedPeers);
  const graph=localSelection?await loadComposedStarter(localSelection):await loadLocalNetwork({baseUrl:origin+'/agents/',networkName:decision?'consumer_decision':'consumer',expectedOrigin:origin,allowSiteTools:!!decision,signal:controller.signal});
  if(graph.frontMan!=='planner')throw Error('NETWORK_FRONT');
- adapter=mode==='byok'?(byok?.createAdapter?await byok.createAdapter({signal:controller.signal,localComposition:graph.identity??null,composedPeer:localSelection?selectedPeers[0]??null:null}):createBrowserByokAdapter({...byok,maxCalls:8})):await publicAdapter(origin,controller.signal);
+ adapter=mode==='byok'?(byok?.createAdapter?await byok.createAdapter({signal:controller.signal,localComposition:graph.identity??null,composedPeer:localSelection?selectedPeers[0]??null:null}):createBrowserByokAdapter({...byok,maxCalls:8})):await publicAdapter(origin,controller.signal,publicRoutePin);
  if(controller.signal.aborted)throw Error('CANCELLED');
  onReady?.({model:adapter.approvedModel,provider:adapter.providerLabel,routeRef:adapter.routeRef??(mode+':'+adapter.providerLabel+':'+adapter.approvedModel),roles:graph.definition.tools.map(t=>t.name),localComposition:graph.identity??null});
  const connected=peer?linkPeer(graph.definition,selectedPeers,{name:graph.name,local:!!localSelection}):graph.definition;
