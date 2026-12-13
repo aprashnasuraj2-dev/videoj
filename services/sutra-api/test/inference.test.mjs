@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {handleInference,UPSTREAM,inferenceStatus,inferenceBackend,inferenceContractId,readJson} from '../inference.js';import {InferenceQuota,admissionWindow,ADMISSION_MS,LEASE_MS} from '../quota.js';import worker,{handleSourceTools,securityHeaders,allowedPeerOrigins,withCachePolicy,contentBindingMatches} from '../worker.js';import {createProviderAdapter} from '../../../packages/sutra-inference/client.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {groqUsageChunk} from '../../../packages/sutra-inference/groq-usage.js';import {handleInference,UPSTREAM,inferenceStatus,inferenceBackend,inferenceContractId,readJson} from '../inference.js';import {InferenceQuota,admissionWindow,ADMISSION_MS,LEASE_MS} from '../quota.js';import worker,{handleSourceTools,securityHeaders,allowedPeerOrigins,withCachePolicy,contentBindingMatches} from '../worker.js';import {createProviderAdapter} from '../../../packages/sutra-inference/client.js';
 const payload=()=>({model:'operator-approved',stream:true,messages:[{role:'user',content:'hello'}],tools:[]});
 const request=(body=payload(),extra={},path='/api/infer')=>new Request('https://sutra.test'+path,{method:'POST',headers:{Origin:'https://sutra.test','Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1',...extra},body:JSON.stringify(body)});
 let leaseSequence=0;
@@ -716,5 +716,41 @@ test('Groq terminal finish plus usage may close cleanly without upstream DONE, b
 test('clean EOF exception never widens non-Groq hosted completion semantics',async()=>{
  const env=environment(),terminal='data: '+JSON.stringify({choices:[{index:0,delta:{content:'partial'},finish_reason:'stop'}],usage:{prompt_tokens:1,completion_tokens:1,total_tokens:2}})+'\n\n';
  const response=await handleInference(request(),env,{fetchImpl:async()=>new Response(terminal,{headers:{'Content-Type':'text/event-stream'}})});
+ const text=await response.text();assert.match(text,/INCOMPLETE_STREAM/);assert.doesNotMatch(text,/data: \[DONE\]/);
+});
+
+
+test('Groq duplicate terminal usage is suppressed only when identical and usage-only',()=>{
+ const usage={prompt_tokens:81,completion_tokens:87,total_tokens:168};
+ const first=groqUsageChunk({choices:[{index:0,delta:{},finish_reason:'stop'}],x_groq:{usage:{...usage,queue_time:0.1}},usage:{...usage,total_time:0.2}});
+ assert.deepEqual(first.usage,usage);
+ const duplicate=groqUsageChunk({choices:[],usage:{...usage,total_time:0.2},service_tier:'on_demand'},first.usage);
+ assert.equal(duplicate.usage,undefined);assert.deepEqual(duplicate.choices,[]);
+ assert.throws(()=>groqUsageChunk({choices:[],usage:{...usage,total_tokens:169}},first.usage),/USAGE_INCONSISTENT/);
+ assert.throws(()=>groqUsageChunk({choices:[{index:0,delta:{content:'late'},finish_reason:null}],usage},first.usage),/USAGE_INCONSISTENT/);
+});
+
+test('live Groq shape with finish usage, duplicate usage-only chunk and DONE completes exactly once',async()=>{
+ const env={...environment(),SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:'GROQ_DUP_SECRET',SUTRA_PROVIDER_KEY_NVIDIA:'NVIDIA_DUP_SECRET'};
+ const usage={prompt_tokens:81,completion_tokens:87,total_tokens:168};
+ const events=[
+  {choices:[{index:0,delta:{content:'SUTRA_OK'},finish_reason:null}]},
+  {choices:[{index:0,delta:{},finish_reason:'stop'}],x_groq:{usage:{...usage,queue_time:0.1}},usage:{...usage,total_time:0.2}},
+  {choices:[],usage:{...usage,total_time:0.2},service_tier:'on_demand'}
+ ];
+ const raw=events.map(x=>'data: '+JSON.stringify(x)+'\n\n').join('')+'data: [DONE]\n\n';
+ const response=await handleInference(request({...payload(),model:'sutra/public-pool'}),env,{fetchImpl:async()=>new Response(raw,{headers:{'Content-Type':'text/event-stream'}})});
+ const text=await response.text();
+ assert.equal(response.status,200);assert.equal(response.headers.get('X-Sutra-Provider'),'groq');
+ assert.match(text,/SUTRA_OK/);assert.match(text,/data: \[DONE\]/);assert.doesNotMatch(text,/INCOMPLETE_STREAM/);
+ assert.equal((text.match(/data: \[DONE\]/g)||[]).length,1);
+});
+
+test('conflicting Groq duplicate usage still terminates incomplete and never emits DONE',async()=>{
+ const env={...environment(),SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:'GROQ_DUP_SECRET',SUTRA_PROVIDER_KEY_NVIDIA:'NVIDIA_DUP_SECRET'};
+ const usage={prompt_tokens:10,completion_tokens:2,total_tokens:12};
+ const raw='data: '+JSON.stringify({choices:[{index:0,delta:{content:'x'},finish_reason:'stop'}],x_groq:{usage}})+'\n\n'
+  +'data: '+JSON.stringify({choices:[],usage:{prompt_tokens:10,completion_tokens:3,total_tokens:13}})+'\n\ndata: [DONE]\n\n';
+ const response=await handleInference(request({...payload(),model:'sutra/public-pool'}),env,{fetchImpl:async()=>new Response(raw,{headers:{'Content-Type':'text/event-stream'}})});
  const text=await response.text();assert.match(text,/INCOMPLETE_STREAM/);assert.doesNotMatch(text,/data: \[DONE\]/);
 });
