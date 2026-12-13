@@ -7,9 +7,10 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {V2_STATIC_CSP,GUIDE_ORIGIN} from '../../apps/sutra-v2/static-headers.mjs';
 import {parseUniqueJson} from '../../packages/sutra-consent/strict-json.js';
+import {admitPublicStatus} from '../../apps/sutra-v2/src/consumer/public-status.mjs';
 const PUBLIC='https://sutra-c70.pages.dev',PROBE_ORIGIN='https://neutral-check.invalid',MAX=1024*1024;
 const root=dirname(fileURLToPath(import.meta.url));
-const artifacts=['agents/agent-manifest.json','agents/investigation.network.json','agents/reviewed-investigation.network.json','agents/peer-investigation.network.json','agents/links.json'];
+const artifacts=['agents/agent-manifest.json','agents/consumer.network.json','agents/links.json'];
 const guideArtifacts=['agents/agent-manifest.json','agents/checklist.network.json','agents/links.json'];
 const digest=b=>createHash('sha256').update(b).digest('hex');
 const fail=code=>{throw Object.assign(Error(code),{code});};
@@ -50,9 +51,8 @@ export async function observePublic({fetchImpl=fetch,candidate=resolve(root,'dis
   if(headers.has('access-control-allow-origin')||headers.has('access-control-allow-credentials'))fail('ROUTER_CORS');
   const data=parseUniqueJson(new TextDecoder('utf-8',{fatal:true}).decode(bytes),{maxChars:8192,maxDepth:16});
   if(expectedModel===null){if(data.inference!=='disabled')fail('UNEXPECTED_INFERENCE_CONFIGURATION');return {inference:'disabled'};}
-  if(data.inference!=='configured'||data.model!==expectedModel||data.routerBase!=='/api/v1'||data.publisherFunded!==true||data.byok!==false||!['hosted','self_hosted'].includes(data.backend)||!/^[a-f0-9]{64}$/.test(data.inferenceContractId??''))fail('ROUTER_CONTRACT');
-  if(data.provider!==undefined&&!(data.backend==='hosted'?['openai','gemini','groq','openrouter']:['self_hosted']).includes(data.provider))fail('ROUTER_CONTRACT');
-  return {inference:'configured',model:data.model,backend:data.backend,provider:data.provider??'publisher_unspecified',inferenceContractId:data.inferenceContractId};
+  if(data.model!==expectedModel||!admitPublicStatus(data,Date.now()))fail('ROUTER_CONTRACT');
+  return {inference:'configured',model:data.model,backend:data.backend,provider:data.provider,inferenceContractId:data.inferenceContractId,publicFree:true};
  });
  return {schema:'sutra-public-observation/v1',observedAt:new Date().toISOString(),status:checks.every(c=>c.status==='passed')?'matched':'not_verified',checks,releaseAuthority:'NONE',qualification:'Read-only GET observations relative to the supplied candidate bytes; no browser invocation, actual inference, rollback or identity proof.'};
 }
