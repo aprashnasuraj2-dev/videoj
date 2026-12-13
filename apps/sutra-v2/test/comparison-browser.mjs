@@ -6,7 +6,7 @@ import {chromium} from 'playwright';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),origin='http://127.0.0.1:4180';
-const peerOrigin='https://deadline-desk-agent.pages.dev',endpoint=peerOrigin+'/api/mcp',peerUrl=peerOrigin+'/agents/deadline_desk';
+const peerOrigin='https://deadline-desk-agent.pages.dev',endpoint=peerOrigin+'/api/mcp',peerUrl=peerOrigin+'/deadline_desk';
 const contract='a'.repeat(64),peerManifest={networks:[{name:'deadline_desk',front_man:'deadline_reader',hocon:'./deadline_desk.network.json'}]};
 const peerGraph={metadata:{description:'Synthetic Deadline Desk browser fixture.'},max_steps:4,tools:[{name:'deadline_reader',function:{description:'Read public open calls.',parameters:{type:'object',properties:{request:{type:'string'}},required:['request'],additionalProperties:false}},instructions:'Use mcp_find_open_calls once and report the current public result with date and source URL.',tools:[{url:endpoint,tools:['find_open_calls']}]}]};
 const findSchema={type:'object',properties:{withinDays:{type:'integer',minimum:1,maximum:366}},additionalProperties:false};
