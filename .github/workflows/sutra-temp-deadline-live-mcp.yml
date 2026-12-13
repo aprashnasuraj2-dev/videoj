@@ -1,4 +1,4 @@
-name: SUTRA one-use Deadline Desk live MCP
+name: SUTRA one-use Deadline Desk live MCP schema
 on:
   push:
     branches: [ops/sutra-deadline-live-mcp]
@@ -13,36 +13,33 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: 24}
-      - name: Read live Deadline Desk through bounded same-origin MCP
+      - name: Inspect live Deadline Desk MCP catalog schema
         run: |
           set -euo pipefail
           node --input-type=module <<'JS'
-          import {createDeclaredPeerMcp} from './packages/sutra-runtime/external-mcp.js';
-          const origin='https://deadline-desk-agent.pages.dev';
-          const endpoint=origin+'/api/mcp';
-          const client=createDeclaredPeerMcp({
-            url:endpoint,
-            toolNames:['find_open_calls','plan_deadlines'],
-            expectedOrigin:origin,
-            protocolVersion:'2026-07-28'
-          });
-          const started=Date.now();
-          const tools=await client.listTools();
-          const read=JSON.parse(await client.callTool('find_open_calls',{withinDays:30}));
+          const endpoint='https://deadline-desk-agent.pages.dev/api/mcp';
+          const protocol='2026-07-28';
+          const body={jsonrpc:'2.0',id:1,method:'tools/list',params:{_meta:{
+            'io.modelcontextprotocol/protocolVersion':protocol,
+            'io.modelcontextprotocol/clientInfo':{name:'sutra-schema-inspector',version:'0.1.0'},
+            'io.modelcontextprotocol/clientCapabilities':{}
+          }}};
+          const r=await fetch(endpoint,{method:'POST',redirect:'error',credentials:'omit',headers:{
+            'Content-Type':'application/json',
+            'Accept':'application/json, text/event-stream',
+            'MCP-Protocol-Version':protocol,
+            'Mcp-Method':'tools/list'
+          },body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
+          const text=await r.text();
+          let parsed;try{parsed=JSON.parse(text);}catch{throw new Error('NON_JSON_'+r.status);}
+          const tools=parsed?.result?.tools??[];
           const report={
-            profile:'sutra-live-deadline-mcp/v1',
-            revision:process.env.GITHUB_SHA,
-            elapsedMs:Date.now()-started,
-            inferenceRequests:0,
-            origin,
-            toolNames:tools.map(t=>t.name),
-            sourceType:read.sourceType,
-            truthStatus:read.truthStatus,
-            selectedTool:read.tool,
-            content:read.content,
-            structuredContent:read.structuredContent??null,
-            outcome:client.outcome()
+            profile:'sutra-live-deadline-mcp-schema/v1',
+            status:r.status,
+            protocol:r.headers.get('mcp-protocol-version'),
+            session:r.headers.has('mcp-session-id'),
+            tools:tools.map(t=>({name:t.name,description:t.description,inputSchema:t.inputSchema,annotations:t.annotations}))
           };
           console.log(JSON.stringify(report,null,2));
-          if(report.sourceType!=='peer_same_origin_mcp_unverified'||report.truthStatus!=='unverified'||!report.toolNames.includes('find_open_calls')||!report.content?.length)process.exitCode=1;
+          if(r.status!==200||!tools.length)process.exitCode=1;
           JS
