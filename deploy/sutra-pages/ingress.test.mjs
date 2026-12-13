@@ -19,6 +19,21 @@ test('status and synthetic MCP use real Worker handler with original URL and hea
  const denied=await onRequest({request:req('/api/source-tools',{method:'POST',headers:{Origin:'https://wrong.example','Content-Type':'application/json'},body:JSON.stringify(body)}),env});assert.equal(denied.status,403);
  assert.equal(calls,3);
 });
+test('exact opt-in preview rewrites only its own same-origin service request to canonical Worker origin',async()=>{
+ const preview='https://deadbeef.sutra-c70.pages.dev';
+ let calls=0;
+ const seen=[];
+ const env={SUTRA_PREVIEW_SOURCE_ORIGIN:preview,SUTRA_API:{fetch:r=>{calls++;seen.push(r);return Response.json({ok:true});}}};
+ const status=await onRequest({request:new Request(preview+'/api/status'),env});
+ assert.equal(status.status,200);assert.equal(calls,1);assert.equal(seen[0].url,base+'/api/status');assert.equal(seen[0].headers.get('Origin'),null);
+ const infer=await onRequest({request:new Request(preview+'/api/v1/chat/completions',{method:'POST',headers:{Origin:preview,'Content-Type':'application/json','X-Sutra-Inference-Contract':'a'.repeat(64)},body:'{}'}),env});
+ assert.equal(infer.status,200);assert.equal(calls,2);assert.equal(seen[1].url,base+'/api/v1/chat/completions');assert.equal(seen[1].headers.get('Origin'),base);assert.equal(await seen[1].text(),'{}');
+ const wrongOrigin='https://wrong.example';
+ const denied=await onRequest({request:new Request(preview+'/api/v1/chat/completions',{method:'POST',headers:{Origin:wrongOrigin,'Content-Type':'application/json'},body:'{}'}),env:{...env,SUTRA_API:{fetch:r=>{calls++;assert.equal(r.url,preview+'/api/v1/chat/completions');assert.equal(r.headers.get('Origin'),wrongOrigin);return new Response('',{status:403});}}}});
+ assert.equal(denied.status,403);assert.equal(calls,3);
+ const other=await onRequest({request:req('/api/status'),env});assert.equal(other.status,403);assert.equal(calls,3,'configured preview origin cannot authorize another host');
+});
+
 test('Pages service binding exposes only the bounded Worker research search contract',async()=>{
  const lease='00000000-0000-4000-8000-000000000901';
  const quota={idFromName:x=>x,get:()=>({fetch:async(url)=>{
