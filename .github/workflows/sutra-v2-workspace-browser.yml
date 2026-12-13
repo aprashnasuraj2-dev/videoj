@@ -2,10 +2,10 @@ name: Validate SUTRA workspace browser
 on:
   push:
     branches: ['main']
-    paths: ['apps/sutra-v2/**', 'apps/sutra-peer/**', 'packages/sutra-knowledge/**', 'packages/sutra-runtime/**', 'packages/sutra-inference/**', 'packages/sutra-consent/**', 'packages/sutra-research/**', 'tools/sutra-neutral-consumer/**', 'services/sutra-api/**', 'deploy/sutra-pages/**', '.github/workflows/sutra-v2-workspace-browser.yml']
+    paths: ['apps/sutra-v2/**', 'apps/sutra-peer/**', 'packages/sutra-knowledge/**', 'packages/sutra-runtime/**', 'packages/sutra-workspace/**', 'packages/sutra-inference/**', 'packages/sutra-consent/**', 'packages/sutra-research/**', 'tools/sutra-neutral-consumer/**', 'services/sutra-api/**', 'deploy/sutra-pages/**', '.github/workflows/sutra-v2-workspace-browser.yml']
   pull_request:
     branches: ['main']
-    paths: ['apps/sutra-v2/**', 'apps/sutra-peer/**', 'packages/sutra-knowledge/**', 'packages/sutra-runtime/**', 'packages/sutra-inference/**', 'packages/sutra-consent/**', 'packages/sutra-research/**', 'tools/sutra-neutral-consumer/**', 'services/sutra-api/**', 'deploy/sutra-pages/**', '.github/workflows/sutra-v2-workspace-browser.yml']
+    paths: ['apps/sutra-v2/**', 'apps/sutra-peer/**', 'packages/sutra-knowledge/**', 'packages/sutra-runtime/**', 'packages/sutra-workspace/**', 'packages/sutra-inference/**', 'packages/sutra-consent/**', 'packages/sutra-research/**', 'tools/sutra-neutral-consumer/**', 'services/sutra-api/**', 'deploy/sutra-pages/**', '.github/workflows/sutra-v2-workspace-browser.yml']
 permissions:
   contents: read
 jobs:
@@ -25,6 +25,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Verify controlled comparison state, evidence and replay contracts
+        run: |
+          node --test \
+            apps/sutra-v2/src/consumer/route-state.test.mjs \
+            apps/sutra-v2/src/consumer/run-coordinator.test.mjs \
+            apps/sutra-v2/src/consumer/task-checks.test.mjs \
+            apps/sutra-v2/src/consumer/task-presets.test.mjs \
+            apps/sutra-v2/src/consumer/comparison-view.test.mjs \
+            apps/sutra-v2/src/consumer/controlled-comparison.test.mjs \
+            apps/sutra-v2/src/consumer/public-status.test.mjs \
+            apps/sutra-v2/src/consumer/byok-registry.test.mjs \
+            packages/sutra-runtime/test/peer-invocation.test.mjs \
+            packages/sutra-workspace/read-receipt.test.mjs \
+            packages/sutra-workspace/comparison-record.test.mjs \
+            packages/sutra-workspace/offline-evaluation.test.mjs \
+            services/sutra-api/test/free-admission.test.mjs
       - run: node --test packages/sutra-runtime/test/site-tools.test.mjs packages/sutra-runtime/test/web-access.test.mjs packages/sutra-inference/test/browser-byok.test.mjs apps/sutra-v2/test/browser-public-web.test.mjs apps/sutra-v2/test/council-activity.test.mjs apps/sutra-v2/test/execution-channel.test.mjs apps/sutra-v2/test/investigation-graph.test.mjs apps/sutra-v2/test/frame-driver.test.mjs apps/sutra-v2/test/impact-projection.test.mjs apps/sutra-v2/test/research-source-handoff.test.mjs apps/sutra-v2/test/research-activity.test.mjs apps/sutra-v2/test/reviewed-answer.test.mjs apps/sutra-v2/test/browser-run-receipt.test.mjs apps/sutra-v2/test/history-host.test.mjs
       - run: node --test apps/sutra-v2/test/event-horizon.test.mjs apps/sutra-v2/test/event-horizon-acceptance.test.mjs apps/sutra-v2/test/ocr-queue.test.mjs
       - run: node packages/sutra-runtime/verify-vendor.mjs

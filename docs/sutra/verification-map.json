@@ -443,7 +443,8 @@
       "requiredWorkflows": [
         "SUTRA consumer rebuild qualification",
         "Validate SUTRA Open Kit candidate",
-        "Validate SUTRA Cloudflare ingress"
+        "Validate SUTRA Cloudflare ingress",
+        "Validate SUTRA workspace browser"
       ],
       "invalidates": [
         "publication_inventory"
