@@ -7,11 +7,11 @@ import {mkdir,readFile,writeFile} from 'node:fs/promises';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),origin='http://127.0.0.1:4180';
 const peerOrigin='https://deadline-desk-agent.pages.dev',endpoint=peerOrigin+'/api/mcp',peerUrl=peerOrigin+'/deadline_desk';
-const contract='a'.repeat(64),peerManifest={networks:[{name:'deadline_desk',front_man:'deadline_reader',hocon:'./deadline_desk.network.json'}]};
+const contract='a'.repeat(64),physicalModel='nvidia/nemotron-3.5-lightning-30b-a3b',providers=[{provider:'groq',model:'openai/gpt-oss-120b'},{provider:'nvidia',model:physicalModel}],peerManifest={networks:[{name:'deadline_desk',front_man:'deadline_reader',hocon:'./deadline_desk.network.json'}]};
 const peerGraph={metadata:{description:'Synthetic Deadline Desk browser fixture.'},max_steps:4,tools:[{name:'deadline_reader',function:{description:'Read public open calls.',parameters:{type:'object',properties:{request:{type:'string'}},required:['request'],additionalProperties:false}},instructions:'Use mcp_find_open_calls once and report the current public result with date and source URL.',tools:[{url:endpoint,tools:['find_open_calls']}]}]};
 const findSchema={type:'object',properties:{withinDays:{type:'integer',minimum:1,maximum:366}},additionalProperties:false};
 const cors={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'content-type,accept,mcp-protocol-version,mcp-method,mcp-name','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
-const sse=(delta,finish,usage=null)=>'data: '+JSON.stringify({model:'fixture-agent',choices:[{index:0,delta,finish_reason:finish}],...(usage?{usage}:{})})+'\n\ndata: [DONE]\n\n';
+const sse=(delta,finish,usage=null)=>'data: '+JSON.stringify({model:physicalModel,choices:[{index:0,delta,finish_reason:finish}],...(usage?{usage}:{})})+'\n\ndata: [DONE]\n\n';
 const tool=(id,name,args)=>sse({tool_calls:[{index:0,id,type:'function',function:{name,arguments:JSON.stringify(args)}}]},'tool_calls');
 const server=await preview({root,configFile:root+'vite.config.mjs',preview:{host:'127.0.0.1',port:4180,strictPort:true}});
 let browser;
@@ -28,9 +28,9 @@ try{
  await page.route('**/*',async route=>{
   const req=route.request(),u=new URL(req.url());
   if(u.origin===origin){
-   if(u.pathname==='/api/status')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted',provider:'groq',model:'fixture-agent',inferenceContractId:contract,publicFree:{profile:'sutra-public-free/v1',provider:'groq',model:'fixture-agent',checkedAt:Date.now(),expiresAt:Date.now()+60000,capabilities:['chat','tools','sse','usage'],qualification:'operator-attested',evidenceDigest:'b'.repeat(64)}})});
+   if(u.pathname==='/api/status')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted_pool',provider:'publisher_pool',model:'sutra/public-pool',inferenceContractId:contract,providers,publicIntegrated:{profile:'sutra-public-integrated/v1',qualification:'publisher-configured',providers,comparisonRoute:{provider:'nvidia',model:physicalModel,requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:false}}})});
    if(u.pathname==='/api/v1/chat/completions'){
-    modelCalls++;const body=req.postDataJSON();assert.equal(body.model,'fixture-agent');assert.equal(body.stream,true);assert.equal(req.headers()['x-sutra-inference-contract'],contract);assert.equal(req.headers()['x-sutra-public-free'],'v1');assert.equal(req.headers().authorization,undefined);
+    modelCalls++;const body=req.postDataJSON();assert.equal(body.model,'sutra/public-pool');assert.equal(body.stream,true);assert.equal(req.headers()['x-sutra-inference-contract'],contract);assert.equal(req.headers()['x-sutra-publisher-route'],'nvidia');assert.equal(req.headers()['x-sutra-public-free'],undefined);assert.equal(req.headers().authorization,undefined);
     const names=(body.tools??[]).map(t=>t.function.name),last=[...body.messages].reverse().find(m=>m.role==='tool');
     let reply;
     if(names.includes('mcp_find_open_calls')){
@@ -93,7 +93,7 @@ try{
  const at1280=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,document:document.documentElement.scrollWidth,grid:getComputedStyle(document.querySelector('.comparison-grid')).gridTemplateColumns}));
  assert.ok(at1280.document<=at1280.viewport+1,JSON.stringify(at1280));assert.ok(at1280.grid.split(' ').length>=2);
  const meta=page.waitForEvent('download');await page.getByRole('button',{name:'Download comparison metadata'}).click();const metadata=JSON.parse(await readFile(await (await meta).path(),'utf8'));
- assert.equal(metadata.profile,'sutra-comparison-record/v1');assert.equal(metadata.comparable,true);assert.doesNotMatch(JSON.stringify(metadata),/QNX Global Hackathon|qnx\.devpost\.com|SYNTHETIC/);
+ assert.equal(metadata.profile,'sutra-comparison-record/v1');assert.equal(metadata.comparable,true);assert.equal(metadata.arms.baseline.route.provider,'nvidia');assert.equal(metadata.arms.peer.route.provider,'nvidia');assert.equal(metadata.arms.baseline.route.model,physicalModel);assert.equal(metadata.arms.peer.route.model,physicalModel);assert.doesNotMatch(JSON.stringify(metadata),/QNX Global Hackathon|qnx\.devpost\.com|SYNTHETIC/);
  const fixture=page.waitForEvent('download');await page.getByRole('button',{name:'Download public fixture pack'}).click();const pack=JSON.parse(await readFile(await (await fixture).path(),'utf8'));
  assert.equal(pack.profile,'sutra-comparison-fixture-pack/v1');assert.match(pack.digest,/^[a-f0-9]{64}$/);assert.equal(pack.fixture.referenceRecords[0].id,'qnx-2026');
  assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);
