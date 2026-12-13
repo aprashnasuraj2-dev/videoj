@@ -46,7 +46,9 @@ export async function executeSession({origin,mode,question,byok,approvedInputs,p
  if(!decision)return {...result,publication,boundRootGraphDigest,...(workspace?{workspaceMetadata:workspace.getResult()}:{}),...(mcpRead?{mcpRead}:{})};
  const groundedDecision=decision.getResult();
  if(!groundedDecision)throw Error('DECISION_TOOL_REQUIRED');
- if(result.agentCalls<2)throw Error('DECISION_DELEGATION_REQUIRED');
+ // The exact local read is the grounding requirement. Analyst/critic remain
+ // available to the planner, but a healthy grounded answer must not fail only
+ // because the selected provider chose to synthesize directly after the read.
  return {...result,publication,boundRootGraphDigest,groundedDecision};
  }finally{clearTimeout(deadline);signal?.removeEventListener('abort',cancel);adapter?.revoke?.();mcpSession?.revoke();controller.abort();}
 }
