@@ -9,7 +9,7 @@ import {inventory as scanInventory} from './build.mjs';
 import {inventory} from './core-kit-verify.mjs';
 import {verify} from './workspace-kit-verify.mjs';
 const here=dirname(fileURLToPath(import.meta.url)),repo=resolve(here,'../..');
-const sourceNames=['index.mjs','studio.mjs','task-brief.mjs','living-outcome.mjs','execution-record.mjs','package.json','README.md'];
+const sourceNames=['index.mjs','studio.mjs','task-brief.mjs','living-outcome.mjs','execution-record.mjs','read-receipt.mjs','comparison-record.mjs','comparison-evaluation.mjs','offline-evaluation.mjs','package.json','README.md'];
 const git=(...args)=>execFileSync('git',args,{cwd:repo,encoding:'utf8'});
 export async function buildWorkspaceKit(destination){
  const out=resolve(await realpath(dirname(resolve(destination))),relative(dirname(resolve(destination)),resolve(destination)));
@@ -25,6 +25,7 @@ export async function buildWorkspaceKit(destination){
   for(const name of sourceNames){const path='packages/sutra-workspace/'+name;await writeFile(resolve(target,name),git('show',revision+':'+path),{flag:'wx'});}
   await copyFile(resolve(repo,'LICENSE'),resolve(out,'LICENSE'));
   for(const [source,dest] of [['WORKSPACE-KIT.md','README.md'],['workspace-kit-example.mjs','example.mjs'],['workspace-kit-verify.mjs','verify.mjs'],['core-kit-verify.mjs','inventory.mjs']])await copyFile(resolve(here,source),resolve(out,dest));
+  await mkdir(resolve(out,'examples'));for(const name of ['deadline-fixture-pack.json','deadline-expected.json'])await copyFile(resolve(here,'examples',name),resolve(out,'examples',name));
   await writeFile(resolve(out,'index.mjs'),"export * from './packages/sutra-workspace/index.mjs';\nexport {compileNetwork,runNetwork} from './packages/sutra-runtime/index.js';\nexport {createConsentInspector} from './packages/sutra-consent/index.js';\n");
   await writeFile(resolve(out,'package.json'),JSON.stringify({name:'sutra-workspace-v3-candidate',version:'0.1.0',private:true,type:'module',license:'Apache-2.0',engines:{node:'>=22'},exports:{'.':'./index.mjs'}},null,2)+'\n');
   await scanInventory(out); // existing bounded credential canaries; not universal secret detection

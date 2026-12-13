@@ -186,12 +186,15 @@ export function validateDeclaredPeerMcp({url,toolNames,expectedOrigin,fetchImpl,
  if(!['2025-06-18','2025-11-25','2026-07-28'].includes(protocolVersion))fail('MCP_PROTOCOL','Unsupported peer MCP protocol version.');
  return Object.freeze({url:parsed.href,origin:parsed.origin,toolNames:Object.freeze([...toolNames]),fetchImpl:fetchImpl??fetch,protocolVersion});
 }
-export function createDeclaredPeerMcp(options,{signal}={}){
+export function createDeclaredPeerMcp(options,{signal,onObservation,onReadResult}={}){
+ if(onObservation!==undefined&&typeof onObservation!=='function'||onReadResult!==undefined&&typeof onReadResult!=='function')fail('MCP_CONFIG','Peer MCP observation hooks must be callable.');
  const config=validateDeclaredPeerMcp(options),{url,origin,toolNames,fetchImpl,protocolVersion}=config;
  const modern=protocolVersion==='2026-07-28';
  const fence=createRemoteOutcomeFence({maxAttempts:12});
- let sequence=0,rpcCount=0,initialized=false,initialization=null;
+ let sequence=0,rpcCount=0,readSequence=0,initialized=false,initialization=null;
  const selected=new Map();
+ const observe=value=>{try{onObservation?.(Object.freeze(value));}catch{fail('MCP_OBSERVER','Peer MCP evidence observation failed.');}};
+ const sha256=async text=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))),b=>b.toString(16).padStart(2,'0')).join('');
  const check=active=>{if(active?.aborted)fail('MCP_CANCELLED','Peer MCP operation was cancelled.');};
  const checkOutcome=()=>{try{fence.check();}catch{fail('MCP_OUTCOME_UNKNOWN','Previous peer MCP contact has unknown outcome.');}};
  async function rpc(method,params,notification=false,active=signal){
@@ -253,7 +256,7 @@ export function createDeclaredPeerMcp(options,{signal}={}){
     cursor=catalog.nextCursor;if(typeof cursor!=='string'||!cursor||cursor.length>256||/[\x00-\x1f\x7f]/.test(cursor)||cursors.has(cursor))fail('MCP_TOOLS','Invalid peer MCP catalog cursor.');cursors.add(cursor);
    }
    if(cursor||selected.size!==wanted.size)fail('MCP_TOOLS','Not every publisher-declared peer MCP tool was discovered as read-only.');
-   check(signal);initialized=true;
+   check(signal);initialized=true;observe({kind:'discovery',origin,endpoint:url,protocolVersion,declaredTools:toolNames.length,capturedAt:Date.now()});
   })();
   const pending=initialization;try{await pending;check(signal);}finally{if(initialization===pending)initialization=null;}
  }
@@ -277,7 +280,9 @@ export function createDeclaredPeerMcp(options,{signal}={}){
     try{const encoded=JSON.stringify(structuredContent);if(encoded.length>20000)throw Error();structuredContent=JSON.parse(encoded);}catch{fail('MCP_RESULT','Peer MCP structured content exceeded the admitted data profile.');}
    }
    if(!content.length&&structuredContent===undefined)fail('MCP_RESULT','Peer MCP read returned no bounded result.');
-   return JSON.stringify({sourceType:'peer_same_origin_mcp_unverified',truthStatus:'unverified',origin,tool:name,content,...(structuredContent===undefined?{}:{structuredContent})});
+   const projected=JSON.stringify({sourceType:'peer_same_origin_mcp_unverified',truthStatus:'unverified',origin,tool:name,content,...(structuredContent===undefined?{}:{structuredContent})});
+   check(signal);const resultDigest=await sha256(projected);check(signal);const read={kind:'read',origin,endpoint:url,protocolVersion,tool:name,sequence:++readSequence,capturedAt:Date.now(),resultDigest,resultBytes:new TextEncoder().encode(projected).byteLength};observe(read);try{onReadResult?.(Object.freeze({...read,projected}));}catch{fail('MCP_OBSERVER','Peer MCP evaluation buffer failed.');}
+   return projected;
   }
  });
 }

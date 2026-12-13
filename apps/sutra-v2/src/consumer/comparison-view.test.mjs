@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {comparisonOutcome,comparisonViewModel} from './comparison-view.mjs';
+const completed=(answer='x')=>({status:'completed',elapsedMs:100,result:{answer,provider:'p',model:'m',counts:{logicalModelCalls:1,observedToolCalls:0,reportedTokens:null},peerReadReceipts:[]}});
+test('neutral outcome reports capability gain without combining speed and quality',()=>{const c={comparable:true,arms:{a:completed(),b:completed()}};assert.equal(comparisonOutcome(c,{a:{matched:[]},b:{matched:['x','y']}}),'2 additional records matched');const v=comparisonViewModel({comparison:c,evaluations:{a:{matched:[]},b:{matched:['x']}}});assert.equal(v.baseline.tokens,null);});
+test('incomplete pair is never presented as a quality comparison',()=>assert.equal(comparisonOutcome({comparable:false,arms:{a:completed(),b:{status:'failed',elapsedMs:1,error:'X'}}},{}),'Insufficient evidence'));

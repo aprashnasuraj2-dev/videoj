@@ -431,12 +431,20 @@
         "packages/sutra-workspace/task-brief.mjs",
         "packages/sutra-workspace/living-outcome.mjs",
         "packages/sutra-workspace/execution-record.mjs",
-        "packages/sutra-workspace/package.json"
+        "packages/sutra-workspace/package.json",
+        "packages/sutra-workspace/read-receipt.mjs",
+        "packages/sutra-workspace/read-receipt.test.mjs",
+        "packages/sutra-workspace/comparison-record.mjs",
+        "packages/sutra-workspace/comparison-record.test.mjs",
+        "packages/sutra-workspace/comparison-evaluation.mjs",
+        "packages/sutra-workspace/offline-evaluation.mjs",
+        "packages/sutra-workspace/offline-evaluation.test.mjs"
       ],
       "requiredWorkflows": [
         "SUTRA consumer rebuild qualification",
         "Validate SUTRA Open Kit candidate",
-        "Validate SUTRA Cloudflare ingress"
+        "Validate SUTRA Cloudflare ingress",
+        "Validate SUTRA workspace browser"
       ],
       "invalidates": [
         "publication_inventory"

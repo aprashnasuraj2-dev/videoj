@@ -9,9 +9,96 @@ on:
 permissions:
   contents: read
 jobs:
+  shared-runtime-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Assert exact candidate revision
+        env:
+          EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify pinned runtime and core shared regressions
+        run: |
+          node packages/sutra-runtime/verify-vendor.mjs
+          node --test packages/sutra-runtime/test/*.test.mjs packages/sutra-actions/test/*.test.mjs packages/sutra-inference/test/*.test.mjs packages/sutra-consent/test/*.test.mjs
+  source-content-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Assert exact candidate revision
+        env:
+          EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify source and content-profile regressions
+        run: node --test packages/sutra-source-tools/test/*.test.mjs packages/sutra-content-profile/test/*.test.mjs
+  api-core-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Assert exact candidate revision
+        env:
+          EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify inference, admission and quota API regressions
+        run: node --test services/sutra-api/test/inference.test.mjs services/sutra-api/test/free-admission.test.mjs services/sutra-api/test/status-config.test.mjs services/sutra-api/test/browser-quota.test.mjs services/sutra-api/test/quota-transport.test.mjs services/sutra-api/test/quota-wire.test.mjs
+  api-research-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Assert exact candidate revision
+        env:
+          EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify research, retrieval and load API regressions
+        run: node --test services/sutra-api/test/research.test.mjs services/sutra-api/test/browser-run-retrieval.test.mjs services/sutra-api/test/worker-public-retrieval.test.mjs services/sutra-api/test/load-lab.test.mjs
+  api-selfhost-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Assert exact candidate revision
+        env:
+          EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify self-hosted and runtime integration API regressions
+        run: node --test services/sutra-api/test/self-hosted.test.mjs services/sutra-api/test/selfhost-system.test.mjs services/sutra-api/test/runtime-integration.test.mjs services/sutra-api/test/workerd-load-report.test.mjs
   shell:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: apps/sutra
@@ -33,9 +120,6 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
-      - run: node --test ../../packages/sutra-actions/test/*.test.mjs ../../packages/sutra-inference/test/*.test.mjs ../../packages/sutra-source-tools/test/*.test.mjs ../../packages/sutra-consent/test/*.test.mjs ../../packages/sutra-content-profile/test/*.test.mjs ../../services/sutra-api/test/*.test.mjs
-      - run: node ../../packages/sutra-runtime/verify-vendor.mjs
-      - run: node --test ../../packages/sutra-runtime/test/*.test.mjs
       - name: Build and test independent SUTRA peer publication
         working-directory: apps/sutra-peer
         run: npm ci && npm run build && npm test

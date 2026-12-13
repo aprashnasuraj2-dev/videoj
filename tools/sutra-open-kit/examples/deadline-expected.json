@@ -1,0 +1,8 @@
+{
+  "schema": "sutra-open-kit-expected/v1",
+  "answerText": "sample-2026 closes Dec 20 2026 — https://example.com/opportunity",
+  "matched": [
+    "sample-2026"
+  ],
+  "qualification": "synthetic-deterministic"
+}

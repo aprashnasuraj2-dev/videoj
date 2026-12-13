@@ -8,7 +8,7 @@ import {V2_STATIC_CSP,GUIDE_ORIGIN} from '../../apps/sutra-v2/static-headers.mjs
 test('fixed credential-free GETs verify exact files and refuse drift, CORS and unexpected router',async()=>{
  const root=await mkdtemp(join(tmpdir(),'sutra-public-'));const candidate=join(root,'candidate'),guide=join(root,'guide');
  try{
-  for(const [dir,names] of [[candidate,['agent-manifest','investigation.network','reviewed-investigation.network','peer-investigation.network','links']],[guide,['agent-manifest','checklist.network','links']]]){await mkdir(join(dir,'agents'),{recursive:true});for(const name of names)await writeFile(join(dir,'agents',name+'.json'),'{"fixture":true}');}
+  for(const [dir,names] of [[candidate,['agent-manifest','consumer.network','links']],[guide,['agent-manifest','checklist.network','links']]]){await mkdir(join(dir,'agents'),{recursive:true});for(const name of names)await writeFile(join(dir,'agents',name+'.json'),'{"fixture":true}');}
   await writeFile(join(candidate,'index.html'),'<html>fixture</html>');
   let mode='ok',calls=0;
   const fetchImpl=async (url,init)=>{
@@ -20,7 +20,7 @@ test('fixed credential-free GETs verify exact files and refuse drift, CORS and u
    else{bytes=mode==='drift'?'{"changed":true}':await readFile(join(u.origin===GUIDE_ORIGIN?guide:candidate,u.pathname.slice(1)));headers={'content-type':'application/json','access-control-allow-origin':mode==='cors'?'https://wrong.invalid':'*'};}
    const response=new Response(bytes,{headers});Object.defineProperty(response,'url',{value:url});return response;
   };
-  let report=await observePublic({candidate,guide,fetchImpl});assert.equal(report.status,'matched');assert.equal(calls,10);assert.equal(report.releaseAuthority,'NONE');
+  let report=await observePublic({candidate,guide,fetchImpl});assert.equal(report.status,'matched');assert.equal(calls,8);assert.equal(report.releaseAuthority,'NONE');
   for(const [m,code] of [['drift','ARTIFACT_DRIFT'],['cors','PUBLIC_CORS'],['router','UNEXPECTED_INFERENCE_CONFIGURATION']]){mode=m;report=await observePublic({candidate,guide,fetchImpl});assert.equal(report.status,'not_verified');assert.ok(report.checks.some(c=>c.reason===code));}
  }finally{await rm(root,{recursive:true,force:true});}
 });
