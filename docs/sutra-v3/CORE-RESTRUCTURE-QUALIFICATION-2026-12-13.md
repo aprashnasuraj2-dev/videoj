@@ -54,7 +54,7 @@ This table states what the source tree and already-observed evidence support. Fi
 | T02 | Mode selection, late status, draft preservation, cancellation/recovery | AUTOMATED browser regressions cover late status, mode fences, draft preservation and no automatic submission |
 | T03 | BYOK providers, discovery/manual/pools/custom endpoint/cancel/disconnect/no-secret | AUTOMATED/CONTROLLED FIXTURE coverage retained; live connected-account row only is BLOCKED EXTERNAL |
 | T04 | Public route, streaming, usage, internal tool, cancellation, hosted deployment | Plain public route and internal tool reachability observed LIVE PRODUCTION on the predecessor; full predecessor decision run failed. Candidate adds direct grounded completion regression and requires new live acceptance |
-| T05 | Isolated A/B with shared fixed route/model and no evidence leakage | AUTOMATED controlled-comparison coordinator and pair-integrity tests |
+| T05 | Isolated A/B with shared fixed route/model and no evidence leakage | AUTOMATED coordinator now binds routeRef + physical provider + physical model. Publisher-pool comparisons require the status-declared NVIDIA no-fallback pin; the logical `sutra/public-pool` alias alone is not accepted as model identity. |
 | T06 | Exact required peer once, denial/digest/cycle/no fallback, identity pinned | AUTOMATED/CONTROLLED FIXTURE coverage; earlier live independent peer evidence is HISTORICAL until repeated on the final revision |
 | T07 | Linked read receipt and sanitized export | AUTOMATED/CONTROLLED FIXTURE coverage; earlier live Deadline Desk MCP read is HISTORICAL until repeated on the final revision |
 | T08 | Frozen-window scoring and deterministic integrity failures | AUTOMATED comparison/browser coverage including date/year and incomplete-pair rejection |
@@ -64,6 +64,12 @@ This table states what the source tree and already-observed evidence support. Fi
 | T12 | Reusable evaluation tests only; no recruiting/human outreach | AUTOMATED engineering scope only; human recruitment is explicitly outside this release |
 | T13 | Deterministic unit/browser route, cancellation, evidence and pair checks | AUTOMATED suites retained; exact final head must be green |
 | T14 | Identifiable build, preview/production, rollback | Current production identity and rollback targets are known; final Pages deployment and any preview limitation must be recorded after promotion |
+
+## Controlled Public-AI comparison identity
+
+The publisher pool is intentionally resilient for ordinary use: plain chat can prefer Groq, tool-bearing turns can prefer NVIDIA, and pre-stream fallback may select another configured route. Therefore `sutra/public-pool` is a logical service alias, **not** sufficient evidence that two comparison arms used the same physical provider/model.
+
+For controlled comparisons only, runtime status may advertise an exact `comparisonRoute` bound to NVIDIA `nvidia/nemotron-3.5-lightning-30b-a3b`, request header `X-Sutra-Publisher-Route`, and `fallback:false`. The comparison coordinator freezes route reference, physical provider and physical model; both arms must match all three. The Worker accepts the pin only for that declared pool route and does not fail over a pinned request. Runtime status also advertises the exact `chat-groq-first-tools-nvidia-first/v1` routing policy. Rollout is intentionally asymmetric: deploy the new Worker first because the preceding frontend ignores additive status fields; the new frontend refuses an older Worker that lacks this routing-policy contract. Controlled comparisons additionally fail closed until the physical pin is present.
 
 ## Authorized preview ingress
 

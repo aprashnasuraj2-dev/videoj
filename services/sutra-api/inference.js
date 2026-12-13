@@ -18,7 +18,8 @@ const HOSTED_PROFILES=Object.freeze({
 const WORKERS_AI_PROVIDER='cloudflare_workers_ai';
 export const PUBLISHER_POOL_MODEL='sutra/public-pool';
 const PUBLISHER_POOL_DEFAULTS=Object.freeze({groq:'openai/gpt-oss-120b',nvidia:'nvidia/nemotron-3.5-lightning-30b-a3b'});
-const PUBLISHER_POOL_ROUTING_POLICY='chat-groq-first-tools-nvidia-first/v1';
+export const PUBLISHER_POOL_ROUTING_POLICY='chat-groq-first-tools-nvidia-first/v1';
+const PUBLISHER_POOL_COMPARISON_PROVIDER='nvidia';
 export async function clientKeyForRequest(request,secretValue,day=new Date().toISOString().slice(0,10)){
  if(typeof secretValue!=='string'||secretValue.length<32)throw Error('CLIENT_KEY_CONFIG');
  const secret=await crypto.subtle.importKey('raw',new TextEncoder().encode(secretValue),{name:'HMAC',hash:'SHA-256'},false,['sign']);
@@ -179,7 +180,7 @@ export async function inferenceContractId(env={},snapshot={backend:inferenceBack
  const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(env.SUTRA_CLIENT_HASH_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  const credentialIdentity=backend.mode==='hosted'?await resolveHostedCredential(backend):backend.mode==='hosted_pool'?await Promise.all(backend.routes.map(async r=>[r.provider,r.model,await resolveCredentialReference(r.credentialRef)])):backend.mode==='self_hosted'?backend.credential:backend.bindingIdentity??null;
  const destinations=backend.mode==='hosted_pool'?backend.routes.map(r=>[r.provider,r.model,r.url,r.tokenField]):[backend.provider,backend.url??null,backend.tokenField];
- const message=JSON.stringify(['sutra-inference-contract-v6',env.SUTRA_PUBLIC_FREE_ONLY??null,env.SUTRA_FREE_ADMISSION??null,backend.mode,backend.mode==='hosted_pool'?PUBLISHER_POOL_ROUTING_POLICY:null,destinations,credentialIdentity,models,maxOutput,env.SUTRA_ALLOWED_ORIGIN,quotaLimits(env),sourceQuotaLimits(env),[env.SUTRA_CONTENT_MODE,env.SUTRA_CONTENT_VERSION,env.SUTRA_CATALOG_SHA256,env.SUTRA_TRANSCRIPT_SHA256]]);
+ const message=JSON.stringify(['sutra-inference-contract-v7',env.SUTRA_PUBLIC_FREE_ONLY??null,env.SUTRA_FREE_ADMISSION??null,backend.mode,backend.mode==='hosted_pool'?[PUBLISHER_POOL_ROUTING_POLICY,PUBLISHER_POOL_COMPARISON_PROVIDER]:null,destinations,credentialIdentity,models,maxOutput,env.SUTRA_ALLOWED_ORIGIN,quotaLimits(env),sourceQuotaLimits(env),[env.SUTRA_CONTENT_MODE,env.SUTRA_CONTENT_VERSION,env.SUTRA_CATALOG_SHA256,env.SUTRA_TRANSCRIPT_SHA256]]);
  const signature=await crypto.subtle.sign('HMAC',key,enc.encode(message));
  return Array.from(new Uint8Array(signature),b=>b.toString(16).padStart(2,'0')).join('');
 }
@@ -190,6 +191,14 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  const origin=new URL(request.url).origin;if(request.headers.get('Origin')!==origin||origin!==env.SUTRA_ALLOWED_ORIGIN||request.headers.has('Authorization')||!isJsonRequest(request))return error('ORIGIN_OR_HEADERS',403);
  const models=configuredModels(env),backend=inferenceBackend(env);const maxOutput=Number(env.SUTRA_MAX_OUTPUT_TOKENS);
  if(!models.length||models.length>3||models.some(m=>!m||m.length>100)||!Number.isInteger(maxOutput)||maxOutput<64||maxOutput>1024)return error('CONFIG',503);
+ const requestedPublisherRoute=request.headers.get('X-Sutra-Publisher-Route');
+ let pinnedPoolRoute=null;
+ if(requestedPublisherRoute!==null){
+  if(backend?.mode!=='hosted_pool'||requestedPublisherRoute!==PUBLISHER_POOL_COMPARISON_PROVIDER)return error('PUBLISHER_ROUTE_MISMATCH',409);
+  const matches=backend.routes.filter(r=>r.provider===requestedPublisherRoute);
+  if(matches.length!==1)return error('PUBLISHER_ROUTE_MISMATCH',409);
+  pinnedPoolRoute=matches[0];
+ }
  const freeRequired=env.SUTRA_PUBLIC_FREE_ONLY!==undefined||request.headers.has('X-Sutra-Public-Free');
  const freeAdmission=freeRequired?await admitPublicFree(env,backend,models):null;
  if(freeRequired&&(!freeAdmission||request.headers.get('X-Sutra-Public-Free')!=='v1'))return error('FREE_ADMISSION_REQUIRED',503);
@@ -262,8 +271,8 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
     // whose current NIM contract supports OpenAI-compatible function calling
     // and the required tool-result continuation. Fallback still happens only
     // before streaming starts; there is never a mid-stream replay.
-    const routeIndexes=backend.routes.map((_,i)=>i);
-    if(body.tools.length)routeIndexes.sort((a,b)=>Number(backend.routes[b].provider==='nvidia')-Number(backend.routes[a].provider==='nvidia'));
+    const routeIndexes=pinnedPoolRoute?[backend.routes.indexOf(pinnedPoolRoute)]:backend.routes.map((_,i)=>i);
+    if(!pinnedPoolRoute&&body.tools.length)routeIndexes.sort((a,b)=>Number(backend.routes[b].provider==='nvidia')-Number(backend.routes[a].provider==='nvidia'));
     for(let position=0;position<routeIndexes.length;position++){
      const i=routeIndexes[position],route=backend.routes[i],credential=poolCredentials[i];
      controller.signal.throwIfAborted();

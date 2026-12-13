@@ -2,6 +2,9 @@
 // response bodies or arbitrary exception messages as instructions.
 const messages=Object.freeze({
  PUBLIC_ROUTE_UNAVAILABLE:'Public AI has no currently admitted route. Choose BYOK or No provider explicitly.',
+ COMPARISON_ROUTE_NOT_FIXED:'Public AI is available for ordinary tasks, but this controlled comparison has no fixed physical provider/model yet. Retry after the comparison route is qualified, or use a manually fixed BYOK route.',
+ PUBLIC_ROUTE_PIN_MISMATCH:'The controlled Public AI route changed after review. Refresh route status and start a new comparison; no fallback route will be used.',
+ PUBLISHER_ROUTE_MISMATCH:'The publisher rejected the fixed comparison route. Refresh Public AI status and retry only after the exact physical route is available.',
  CATALOG_REFRESH_REQUIRED:'Discover models again before suggesting or approving a fresh routing pool.',
  NO_ELIGIBLE_MODEL:'No approved model fits the current price, availability and local limits. Review the model pool or reconnect a refused account.',
  MODEL_POOL_CONFIG:'Choose one to eight compatible models from a current catalog. Conflicting, unsupported and automatic aliases are excluded.',

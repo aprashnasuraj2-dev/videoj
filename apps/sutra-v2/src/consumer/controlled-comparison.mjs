@@ -9,7 +9,12 @@ import {deadlineDeskReferenceFromRead,compareAnswerTextToReference,evaluateDeadl
 const fail=code=>{const e=Error(code);e.code=code;throw e;};
 const exactDigest=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 const exactRevision=v=>typeof v==='string'&&/^[a-f0-9]{7,64}$/.test(v);
-const routeFromStatus=r=>Object.freeze({routeRef:'public:'+r.inferenceContractId,provider:r.provider,model:r.model});
+const routeFromStatus=r=>{
+ if(r.provider!=='publisher_pool')return Object.freeze({routeRef:'public:'+r.inferenceContractId,provider:r.provider,model:r.model,publicRoutePin:null});
+ const c=r.publicIntegrated?.comparisonRoute;
+ if(!c||c.fallback!==false||c.requestHeader!=='X-Sutra-Publisher-Route'||c.requestValue!==c.provider||c.provider!=='nvidia'||typeof c.model!=='string')fail('COMPARISON_ROUTE_NOT_FIXED');
+ return Object.freeze({routeRef:'public:'+r.inferenceContractId+':'+c.provider+':'+c.model,provider:c.provider,model:c.model,publicRoutePin:Object.freeze({provider:c.provider,model:c.model,header:c.requestHeader,value:c.requestValue})});
+};
 
 export async function resolveComparisonRoute({origin,mode,connections,signal,readStatus=readPublicStatus,now=Date.now}={}){
  if(mode==='public'){
@@ -48,14 +53,14 @@ export async function runDeadlineComparison({origin,mode,question,connections,pe
   appRevision?Promise.resolve(appRevision):readAppRevision(origin,signal,dependencies.fetchImpl??fetch)
  ]);
  if(root.name!=='consumer'||!exactDigest(root.artifactDigests?.definition)||!exactRevision(revision))fail('COMPARISON_BASELINE');
- const plan=createRunPlan({taskId:preset.id,rubricVersion:preset.rubricVersion,mode,routeRef:route.routeRef,model:route.model,rootNetwork:{name:root.name,definitionDigest:root.artifactDigests.definition},limits:{maxModelCalls:8,maxToolCalls:6,maxTotalCalls:12},peerPin:{url:chosen.peerUrl,manifestDigest:chosen.digests.manifest,definitionDigest:chosen.digests.definition}});
+ const plan=createRunPlan({taskId:preset.id,rubricVersion:preset.rubricVersion,mode,routeRef:route.routeRef,provider:route.provider,model:route.model,rootNetwork:{name:root.name,definitionDigest:root.artifactDigests.definition},limits:{maxModelCalls:8,maxToolCalls:6,maxTotalCalls:12},peerPin:{url:chosen.peerUrl,manifestDigest:chosen.digests.manifest,definitionDigest:chosen.digests.definition}});
  const byok=mode==='byok'?{createAdapter:args=>connections.adapterForRun(args)}:undefined;
  const coordinator=createComparisonCoordinator({executeArm:async({name,peerPin,signal:armSignal,budget})=>{
   if(signal?.aborted)fail('CANCELLED');if(!Number.isSafeInteger(budget.remaining)||budget.remaining<1)fail('SHARED_CALL_LIMIT');
   const total=Math.min(plan.limits.maxTotalCalls,budget.remaining),limits={maxModelCalls:Math.min(plan.limits.maxModelCalls,total),maxToolCalls:Math.min(plan.limits.maxToolCalls,total),maxTotalCalls:total};
   let ready=null;
   try{
-   const result=await execute({origin,mode,question,byok,peer:peerPin?peer:null,includePeerContributions:!!peerPin,includePeerReadEvaluation:!!peerPin,limits,signal:armSignal,onReady:r=>{ready=r;onArmReady?.(name,r);},onEvent:e=>onEvent?.(name,e)});
+   const result=await execute({origin,mode,question,byok,publicRoutePin:mode==='public'?route.publicRoutePin:null,peer:peerPin?peer:null,includePeerContributions:!!peerPin,includePeerReadEvaluation:!!peerPin,limits,signal:armSignal,onReady:r=>{ready=r;onArmReady?.(name,r);},onEvent:e=>onEvent?.(name,e)});
    const used=usage(result);budget.remaining=Math.max(0,budget.remaining-used);
    if(!ready||ready.routeRef!==plan.routeRef||ready.model!==plan.model)fail('ROUTE_CHANGED');
    const completedPeer=result.completedPeerInvocations?.[0]??null;

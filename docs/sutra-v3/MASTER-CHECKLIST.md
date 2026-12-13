@@ -41,6 +41,7 @@ Checkboxes remain intentionally open here: repository text is not the authority 
 
 - Production Public AI is configured through `sutra/public-pool`; runtime admission is reported by `/api/status`.
 - Current configured pool order is Groq `openai/gpt-oss-120b` then NVIDIA `nvidia/nemotron-3.5-lightning-30b-a3b`.
+- `sutra/public-pool` is a logical availability alias, not sufficient A/B identity. Controlled Public-AI comparisons must pin the status-declared physical NVIDIA provider/model with fallback disabled, and the coordinator must compare routeRef + provider + model.
 - A fresh production plain Public AI call on `b338bb9...` completed with `SUTRA_OK`.
 - A fresh production decision review on the same revision completed the exact local workspace read but then failed during delegated execution. The reconciliation candidate therefore keeps the read mandatory while making analyst/critic delegation optional.
 - No already-connected SUTRA BYOK account is available in the accessible browser state. Do not reconnect a real account just to fill this row.

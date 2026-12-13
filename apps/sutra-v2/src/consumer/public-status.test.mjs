@@ -46,12 +46,19 @@ test('public status admits durable NVIDIA hosted free endpoint evidence',()=>{
 });
 
 
-test('publisher-configured Groq and NVIDIA pool is admitted without claiming free entitlement',()=>{
+test('publisher-configured Groq and NVIDIA pool requires the exact routing policy contract',()=>{
  const now=Date.UTC(2026,11,13,12);
  const providers=[{provider:'groq',model:'openai/gpt-oss-120b'},{provider:'nvidia',model:'nvidia/nemotron-3.5-lightning-30b-a3b'}];
- const r={inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted_pool',provider:'publisher_pool',model:'sutra/public-pool',inferenceContractId:'e'.repeat(64),providers,publicIntegrated:{profile:'sutra-public-integrated/v1',qualification:'publisher-configured',providers}};
+ const comparisonRoute={provider:'nvidia',model:providers[1].model,requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:false};
+ const base={inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted_pool',provider:'publisher_pool',model:'sutra/public-pool',inferenceContractId:'e'.repeat(64),providers};
+ const legacy={...base,publicIntegrated:{profile:'sutra-public-integrated/v1',qualification:'publisher-configured',providers}};
+ assert.equal(!!admitPublicStatus(legacy,now),false,'new frontend must refuse an older Worker that does not advertise routing semantics');
+ const r={...base,publicIntegrated:{profile:'sutra-public-integrated/v1',qualification:'publisher-configured',routingPolicy:'chat-groq-first-tools-nvidia-first/v1',providers,comparisonRoute}};
  assert.equal(admitPublicStatus(r,now),true);
  assert.equal(r.publicFree,undefined);
+ assert.equal(!!admitPublicStatus({...r,publicIntegrated:{...r.publicIntegrated,routingPolicy:'chat-groq-first/v0'}},now),false);
  assert.equal(!!admitPublicStatus({...r,providers:[providers[1],providers[0]],publicIntegrated:{...r.publicIntegrated,providers:[providers[1],providers[0]]}},now),false);
+ assert.equal(!!admitPublicStatus({...r,publicIntegrated:{...r.publicIntegrated,comparisonRoute:{...comparisonRoute,fallback:true}}},now),false);
+ assert.equal(!!admitPublicStatus({...r,publicIntegrated:{...r.publicIntegrated,comparisonRoute:{...comparisonRoute,model:'nvidia/other'}}},now),false);
  assert.equal(!!admitPublicStatus({...r,provider:'groq'},now),false);
 });
