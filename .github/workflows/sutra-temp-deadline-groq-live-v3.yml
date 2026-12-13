@@ -1,0 +1,41 @@
+name: SUTRA one-use Deadline Desk Groq live execution v3
+on:
+  push:
+    branches: [ops/sutra-deadline-groq-live-v3]
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    environment: sutra-live-research
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: Execute Deadline Desk alone with live same-origin MCP
+        env:
+          GROQ_KEY: ${{ secrets.GROQ }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {runNetwork} from './packages/sutra-runtime/index.js';
+          import {createConsentInspector} from './packages/sutra-consent/index.js';
+          import {createBrowserByokAdapter} from './packages/sutra-inference/browser-byok.js';
+          const key=process.env.GROQ_KEY;if(!key)throw Error('GROQ_NOT_CONFIGURED');
+          const modelId='openai/gpt-oss-120b', evidence=[];
+          const base=createBrowserByokAdapter({baseUrl:'https://api.groq.com/openai/v1',model:modelId,apiKey:key,providerLabel:'groq',maxCalls:10,maxOutputTokens:384,maxInputBytes:65536,timeoutMs:15000,stream:false});
+          const model={mode:'provider',approvedModel:modelId,async chat(args){const at=Date.now(),r=await base.chat(args);evidence.push({elapsedMs:Date.now()-at,finishReason:r.finishReason??null,toolCalls:r.toolCalls?.map(x=>x.function.name)??[],usage:r.usage??null});return r;}};
+          const peer='https://deadline-desk-agent.pages.dev/deadline_desk';
+          const definition={metadata:{description:'SUTRA delegates one current public contest query to Deadline Desk.'},max_steps:4,tools:[{name:'caller',function:{description:'Delegate the complete request to Deadline Desk.',parameters:{type:'object',properties:{request:{type:'string'}},required:['request'],additionalProperties:false}},instructions:'Delegate the complete request to Deadline Desk. Do not answer it yourself. After the external result returns, summarize its facts and name Deadline Desk as the source.',tools:[peer]}]};
+          const started=Date.now();
+          try{
+            const result=await runNetwork({definition,name:'sutra_qualification',frontMan:'caller',request:'Which hackathons that allow generative AI close in the next four weeks?',model,limits:{maxDepth:4,maxAgents:8,maxModelCalls:10,maxSteps:4,concurrency:1,timeoutMs:45000,maxOutputChars:14000,maxToolCalls:16,maxContextBytes:65536},peerRuntime:{inspector:createConsentInspector({decide:()=> 'allow'}),fetchImpl:fetch},includePeerContributions:true});
+            const report={profile:'sutra-deadline-groq-live/v3',revision:process.env.GITHUB_SHA,status:'completed',elapsedMs:Date.now()-started,provider:'groq-free-tier',model:modelId,modelCalls:result.modelCalls,agentCalls:result.agentCalls,answer:result.text,peerArtifacts:result.peerArtifacts??[],completedPeerInvocations:result.completedPeerInvocations??[],peerContributions:result.peerContributions??[],inference:evidence,reportedTokens:evidence.reduce((n,x)=>n+(x.usage?.totalTokens??0),0)};
+            console.log(JSON.stringify(report,null,2));
+            if(!report.completedPeerInvocations.length||!report.peerContributions.length||!report.answer||report.reportedTokens<1)process.exitCode=1;
+          }catch(e){
+            console.log(JSON.stringify({profile:'sutra-deadline-groq-live/v3',revision:process.env.GITHUB_SHA,status:'failed',elapsedMs:Date.now()-started,code:e?.code??'RUN_FAILED',diagnostics:e?.diagnostics??null,inference:evidence},null,2));process.exitCode=1;
+          }
+          JS
