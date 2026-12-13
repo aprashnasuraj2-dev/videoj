@@ -14,9 +14,9 @@ export function comparisonOutcome(comparison,evaluations={}){
  }
  return 'No measurable gain';
 }
-export function comparisonViewModel({comparison,evaluations={}}={}){
+export function comparisonViewModel({comparison,evaluations={},peerLabel='specialist'}={}){
  if(!comparison?.arms)throw Error('COMPARISON_VIEW_INPUT');
- return Object.freeze({outcome:comparisonOutcome(comparison,evaluations),comparable:!!comparison.comparable,baseline:arm('SUTRA alone',comparison.arms.a,evaluations.a),peer:arm('With specialist',comparison.arms.b,evaluations.b)});
+ if(typeof peerLabel!=='string'||!peerLabel.trim()||peerLabel.length>80)peerLabel='specialist';return Object.freeze({outcome:comparisonOutcome(comparison,evaluations),comparable:!!comparison.comparable,baseline:arm('SUTRA alone',comparison.arms.a,evaluations.a),peer:arm('With '+peerLabel,comparison.arms.b,evaluations.b)});
 }
 const el=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;};
 const metric=(name,value)=>{const p=el('p','comparison-metric');p.append(el('b','',name+': '),document.createTextNode(value));return p;};

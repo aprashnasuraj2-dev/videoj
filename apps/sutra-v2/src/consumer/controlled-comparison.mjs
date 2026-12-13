@@ -41,7 +41,7 @@ const armCheck=evaluation=>evaluation?.state!=='known'?Object.freeze([{id:'recor
 export async function runDeadlineComparison({origin,mode,question,connections,peer,appRevision=null,signal,onArmReady,onEvent,dependencies={}}={}){
  if(typeof origin!=='string'||!/^https?:\/\//.test(origin)||typeof question!=='string'||!question.trim()||question.length>1000)fail('COMPARISON_INPUT');
  const load=dependencies.loadLocalNetwork??loadLocalNetwork,execute=dependencies.executeSession??executeSession,readStatus=dependencies.readPublicStatus??readPublicStatus;
- const preset=createDeadlinePreset({startIso:new Date().toISOString()}),chosen=selectedPeer(peer);
+ const preset=createDeadlinePreset({startIso:dependencies.nowIso?.()??new Date().toISOString()}),chosen=selectedPeer(peer);
  const [root,route,revision]=await Promise.all([
   load({baseUrl:origin+'/agents/',networkName:'consumer',expectedOrigin:origin,signal}),
   resolveComparisonRoute({origin,mode,connections,signal,readStatus}),
@@ -79,5 +79,5 @@ export async function runDeadlineComparison({origin,mode,question,connections,pe
   const normalized=evaluateDeadlineRecords(reference.records,preset.window).matched.map(row=>({id:row.id,deadline:row.deadline,url:row.url}));
   fixturePack=await sealFixturePack({taskId:preset.id,rubricVersion:preset.rubricVersion,startIso:preset.window.startIso,endExclusiveIso:preset.window.endExclusiveIso,referenceRecords:normalized,sourceLabel:'Deadline Desk browser-observed public read'});
  }
- return Object.freeze({preset,route,comparison,evaluations,record,fixturePack,referenceState:reference.state});
+ return Object.freeze({preset,route,comparison,evaluations,record,fixturePack,referenceState:reference.state,peerLabel:chosen.name});
 }
