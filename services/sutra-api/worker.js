@@ -145,7 +145,8 @@ export default {async fetch(request,env){
  else if(path==='/api/status'&&request.method==='GET'){
   const backend=inferenceBackend(env),models=configuredModels(env);
   const publicFree=await admitPublicFree(env,backend,models);
-  const publicIntegrated=backend?.mode==='hosted_pool'?Object.freeze({profile:'sutra-public-integrated/v1',qualification:'publisher-configured',providers:backend.routes.map(r=>({provider:r.provider,model:r.model}))}):null;
+  const comparisonRoute=backend?.mode==='hosted_pool'?backend.routes.find(r=>r.provider==='nvidia')??null:null;
+  const publicIntegrated=backend?.mode==='hosted_pool'&&comparisonRoute?Object.freeze({profile:'sutra-public-integrated/v1',qualification:'publisher-configured',providers:backend.routes.map(r=>({provider:r.provider,model:r.model})),comparisonRoute:Object.freeze({provider:comparisonRoute.provider,model:comparisonRoute.model,requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:false})}):null;
   let contractId=null;if(inferenceStatus(env)&&(env.SUTRA_PUBLIC_FREE_ONLY===undefined||publicFree)){try{contractId=await inferenceContractId(env,{backend,models,maxOutput:Number(env.SUTRA_MAX_OUTPUT_TOKENS)});}catch{}}
   const configured=!!contractId;
   response=json({inference:configured?'configured':'disabled',...(configured?{model:models[0],routerBase:'/api/v1',publisherFunded:true,byok:false,backend:backend.mode,provider:backend.provider,inferenceContractId:contractId,...(publicFree?{publicFree}:{}),...(publicIntegrated?{publicIntegrated,providers:publicIntegrated.providers}:{})}:{}),sourceTools:'catalog',content:{mode:activeContent.profile.mode,contentVersion:activeContent.profile.contentVersion,catalogSha256:activeContent.profile.catalog.sha256,primarySourceId:activeContent.profile.primarySourceId},factualTruth:'unverified'});
