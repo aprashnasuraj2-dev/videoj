@@ -1,0 +1,48 @@
+name: SUTRA one-use Deadline Desk live MCP v2
+on:
+  push:
+    branches: [ops/sutra-deadline-live-mcp-v2]
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: Execute live bounded Deadline Desk read
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {createDeclaredPeerMcp} from './packages/sutra-runtime/external-mcp.js';
+          const origin='https://deadline-desk-agent.pages.dev';
+          const client=createDeclaredPeerMcp({
+            url:origin+'/api/mcp',
+            toolNames:['find_open_calls','plan_deadlines'],
+            expectedOrigin:origin,
+            protocolVersion:'2026-07-28'
+          });
+          const started=Date.now();
+          const tools=await client.listTools();
+          const read=JSON.parse(await client.callTool('find_open_calls',{withinDays:30,limit:5}));
+          const report={
+            profile:'sutra-live-deadline-mcp/v2',
+            revision:process.env.GITHUB_SHA,
+            inferenceRequests:0,
+            elapsedMs:Date.now()-started,
+            origin,
+            toolNames:tools.map(t=>t.name),
+            normalizedDateFormat:tools.find(t=>t.name==='find_open_calls')?.inputSchema?.properties?.deadlineFrom?.format??null,
+            sourceType:read.sourceType,
+            truthStatus:read.truthStatus,
+            selectedTool:read.tool,
+            content:read.content,
+            structuredContent:read.structuredContent??null,
+            outcome:client.outcome()
+          };
+          console.log(JSON.stringify(report,null,2));
+          if(report.sourceType!=='peer_same_origin_mcp_unverified'||report.truthStatus!=='unverified'||report.selectedTool!=='find_open_calls'||!report.content?.length||report.normalizedDateFormat!=='date')process.exitCode=1;
+          JS
