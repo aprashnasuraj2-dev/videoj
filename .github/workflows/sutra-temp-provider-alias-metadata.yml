@@ -1,0 +1,90 @@
+name: SUTRA one-use provider alias metadata
+on:
+  push:
+    branches: [ops/sutra-provider-alias-metadata]
+permissions:
+  contents: read
+jobs:
+  metadata:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    environment: sutra-live-research
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: Qualify each configured provider alias without inference
+        env:
+          SUTRA_HOSTED_OTARI: ${{ secrets.SUTRA_HOSTED_OTARI }}
+          OTARI_API_KEY: ${{ secrets.OTARI_API_KEY }}
+          OTARI: ${{ secrets.OTARI }}
+          SUTRA_HOSTED_OTARI_EU: ${{ secrets.SUTRA_HOSTED_OTARI_EU }}
+          OTARI_EU_API_KEY: ${{ secrets.OTARI_EU_API_KEY }}
+          SUTRA_HOSTED_OPENROUTER: ${{ secrets.SUTRA_HOSTED_OPENROUTER }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_KEY: ${{ secrets.OPENROUTER_KEY }}
+          OPENROUTER_API: ${{ secrets.OPENROUTER_API }}
+          OPEN_ROUTER_API_KEY: ${{ secrets.OPEN_ROUTER_API_KEY }}
+          OPEN_ROUTER: ${{ secrets.OPEN_ROUTER }}
+          OPENROUTER: ${{ secrets.OPENROUTER }}
+          SUTRA_HOSTED_GROQ: ${{ secrets.SUTRA_HOSTED_GROQ }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_KEY: ${{ secrets.GROQ_KEY }}
+          GROQ_API: ${{ secrets.GROQ_API }}
+          GROQ: ${{ secrets.GROQ }}
+          SUTRA_HOSTED_NVIDIA: ${{ secrets.SUTRA_HOSTED_NVIDIA }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          NVIDIA_KEY: ${{ secrets.NVIDIA_KEY }}
+          NVIDIA: ${{ secrets.NVIDIA }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          const aliases=[
+            ['otari','global','SUTRA_HOSTED_OTARI','https://api.otari.ai/api/v1/models'],
+            ['otari','global','OTARI_API_KEY','https://api.otari.ai/api/v1/models'],
+            ['otari','global','OTARI','https://api.otari.ai/api/v1/models'],
+            ['otari','eu','SUTRA_HOSTED_OTARI_EU','https://eu.api.otari.ai/api/v1/models'],
+            ['otari','eu','OTARI_EU_API_KEY','https://eu.api.otari.ai/api/v1/models'],
+            ['openrouter','global','SUTRA_HOSTED_OPENROUTER','https://openrouter.ai/api/v1/key'],
+            ['openrouter','global','OPENROUTER_API_KEY','https://openrouter.ai/api/v1/key'],
+            ['openrouter','global','OPENROUTER_KEY','https://openrouter.ai/api/v1/key'],
+            ['openrouter','global','OPENROUTER_API','https://openrouter.ai/api/v1/key'],
+            ['openrouter','global','OPEN_ROUTER_API_KEY','https://openrouter.ai/api/v1/key'],
+            ['openrouter','global','OPEN_ROUTER','https://openrouter.ai/api/v1/key'],
+            ['openrouter','global','OPENROUTER','https://openrouter.ai/api/v1/key'],
+            ['groq','global','SUTRA_HOSTED_GROQ','https://api.groq.com/openai/v1/models'],
+            ['groq','global','GROQ_API_KEY','https://api.groq.com/openai/v1/models'],
+            ['groq','global','GROQ_KEY','https://api.groq.com/openai/v1/models'],
+            ['groq','global','GROQ_API','https://api.groq.com/openai/v1/models'],
+            ['groq','global','GROQ','https://api.groq.com/openai/v1/models'],
+            ['nvidia','global','SUTRA_HOSTED_NVIDIA','https://integrate.api.nvidia.com/v1/models'],
+            ['nvidia','global','NVIDIA_API_KEY','https://integrate.api.nvidia.com/v1/models'],
+            ['nvidia','global','NVIDIA_KEY','https://integrate.api.nvidia.com/v1/models'],
+            ['nvidia','global','NVIDIA','https://integrate.api.nvidia.com/v1/models']
+          ];
+          const report={profile:'sutra-provider-alias-metadata/v1',revision:process.env.GITHUB_SHA,inferenceRequests:0,aliases:[]};
+          for(const [provider,region,name,url] of aliases){
+            const key=process.env[name];
+            if(!key){report.aliases.push({provider,region,name,status:'not-configured'});continue;}
+            const row={provider,region,name,status:'unknown'};
+            try{
+              const r=await fetch(url,{headers:{Authorization:'Bearer '+key,Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(10000)});
+              row.httpStatus=r.status;
+              row.status=r.status===200?'accepted':[401,403].includes(r.status)?'rejected':'unavailable';
+              if(r.status===200){
+                const p=await r.json().catch(()=>null);
+                if(provider==='openrouter'){
+                  const d=p?.data??p??{};
+                  row.account={is_free_tier:typeof d.is_free_tier==='boolean'?d.is_free_tier:null,limit:Number.isFinite(d.limit)?d.limit:null,limit_remaining:Number.isFinite(d.limit_remaining)?d.limit_remaining:null,usage:Number.isFinite(d.usage)?d.usage:null};
+                }else{
+                  const data=Array.isArray(p?.data)?p.data:Array.isArray(p?.models)?p.models:Array.isArray(p)?p:[];
+                  row.modelCount=data.length;
+                  row.sampleModels=data.map(x=>x?.id??x?.name).filter(x=>typeof x==='string').slice(0,12);
+                }
+              }else await r.body?.cancel().catch(()=>{});
+            }catch(e){row.status='unavailable';row.errorClass=e?.name||'Error';}
+            report.aliases.push(row);
+          }
+          console.log(JSON.stringify(report,null,2));
+          JS
