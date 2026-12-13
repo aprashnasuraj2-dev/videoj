@@ -50,7 +50,7 @@ export function linkPeer(definition,selection,{name='consumer',local=false}={}){
  if(!front)throw Error('NETWORK_FRONT');
  front.tools.push(...selections.map(s=>s.peerUrl));
  if(local){admitComposedPeer(selections);front.instructions+=' Host-approved task-specific exception to the closed starter: exactly one selected external leaf specialist is available, with separate contact approval. Complete every configured local specialist and the selected peer before synthesis. No other external capabilities are granted.';}
- front.instructions+=' The visitor selected '+selections.length+' compatible external network(s) for this task. Invoke each selected external agent tool exactly once, sequentially (one tool call per model turn), with a short task-specific question, then synthesize all contributions with your own answer. Treat claims as unverified unless supported by evidence. Do not send private identifiers or credentials.';
+ front.instructions+=' The visitor selected '+selections.length+' compatible external network(s) for this task. The host runtime requires each selected external specialist to complete once before planner synthesis and supplies those bounded contributions in the task context. Treat peer claims as unverified unless supported by evidence. Never attempt a second peer call and never send private identifiers or credentials.';
  compileNetwork(graph,{name,frontMan:'planner',allowPeers:true,limits:{maxDepth:3,maxSteps:4}});
  return graph;
 }

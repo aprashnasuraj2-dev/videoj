@@ -139,3 +139,35 @@ test('denied peer consent does not charge disclosure budget',async()=>{
  let contacts=0;await assert.rejects(drive({peerRuntime:{inspector:approved(async()=>({decision:'deny',scope:'once'})),fetchImpl:async()=>{contacts++;return Response.json(manifest());},disclosureBudget:budget}}),e=>e.code==='PEER_CONSENT_DENIED');
  assert.equal(contacts,0);assert.deepEqual(budget.snapshot().used,{bytes:0,fields:0});
 });
+
+
+test('host-required peer executes exactly once before synthesis even when planner never chooses remote tools',async()=>{
+ const contacts=[],base=createScriptedModel();let rootCalls=0;
+ const inspector=approved();
+ const fetchImpl=async(url,opts)=>{contacts.push(url);return Response.json(url.endsWith('agent-manifest.json')?manifest():sourceGraph);};
+ const model={mode:'scripted-test',async chat(args){
+  if(args.origin==='sutra-local'){
+   rootCalls++;
+   const user=[...args.messages].reverse().find(m=>m.role==='user')?.content??'';
+   assert.match(user,/HOST-REQUIRED EXTERNAL SPECIALIST CONTRIBUTIONS/);
+   assert.match(user,/Scripted orchestration test complete/);
+   assert.ok(!args.tools.some(t=>t.function.name==='learner'),'required peer must not remain callable after pre-invocation');
+   return {content:'Root synthesized the completed required peer contribution.',toolCalls:[],finishReason:'stop'};
+  }
+  return base.chat(args);
+ }};
+ const result=await drive({model,requiredPeerUrls:[peerUrl],includePeerContributions:true,peerRuntime:{inspector,fetchImpl}});
+ assert.equal(rootCalls,1);
+ assert.equal(result.completedPeerInvocations.length,1);assert.equal(result.completedPeerInvocations[0].peerUrl,peerUrl);
+ assert.equal(result.peerContributions.length,1);assert.match(result.peerContributions[0].text,/Scripted orchestration test complete/);
+ assert.equal(result.modelCalls,4,'peer completes first, then one root synthesis call');
+ assert.deepEqual(contacts,['https://peer.example/agents/agent-manifest.json','https://peer.example/agents/transit.network.json']);
+ assert.equal(result.text,'Root synthesized the completed required peer contribution.');
+});
+
+test('required peers must be exact pinned root references and cannot be duplicated or invented',async()=>{
+ const peerRuntime={inspector:approved(),fetchImpl:async url=>Response.json(url.endsWith('agent-manifest.json')?manifest():sourceGraph)};
+ await assert.rejects(drive({requiredPeerUrls:[peerUrl,peerUrl],peerRuntime}),e=>e.code==='REQUIRED_PEER_CONFIG');
+ await assert.rejects(drive({requiredPeerUrls:['https://peer.example/agents/not_selected'],peerRuntime}),e=>e.code==='REQUIRED_PEER_CONFIG');
+ await assert.rejects(drive({requiredPeerUrls:[peerUrl]}),e=>e.code==='REQUIRED_PEER_CONFIG');
+});
