@@ -11,7 +11,7 @@ permissions:
 jobs:
   shell:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: apps/sutra
