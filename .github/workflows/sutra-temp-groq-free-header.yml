@@ -1,0 +1,44 @@
+name: SUTRA one-use Groq free entitlement headers
+on:
+  push:
+    branches: [ops/sutra-groq-free-header-metadata]
+permissions:
+  contents: read
+jobs:
+  metadata:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: sutra-live-research
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: Inspect non-inference Groq entitlement headers
+        env:
+          GROQ_KEY: ${{ secrets.GROQ }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          const key=process.env.GROQ_KEY;if(!key)throw Error('GROQ_NOT_CONFIGURED');
+          const headers={Authorization:'Bearer '+key,Accept:'application/json'};
+          const rows=[];
+          for(const [name,url] of [
+            ['models','https://api.groq.com/openai/v1/models'],
+            ['model','https://api.groq.com/openai/v1/models/openai/gpt-oss-120b'],
+            ['batch','https://api.groq.com/openai/v1/batches?limit=1']
+          ]){
+            const r=await fetch(url,{headers,redirect:'error',signal:AbortSignal.timeout(10000)});
+            rows.push({
+              name,status:r.status,
+              limitRequests:r.headers.get('x-ratelimit-limit-requests'),
+              remainingRequests:r.headers.get('x-ratelimit-remaining-requests'),
+              limitTokens:r.headers.get('x-ratelimit-limit-tokens'),
+              remainingTokens:r.headers.get('x-ratelimit-remaining-tokens'),
+              resetTokens:r.headers.get('x-ratelimit-reset-tokens'),
+              retryAfter:r.headers.get('retry-after')
+            });
+            await r.body?.cancel().catch(()=>{});
+          }
+          console.log(JSON.stringify({profile:'sutra-groq-free-header-metadata/v1',inferenceRequests:0,rows},null,2));
+          JS
