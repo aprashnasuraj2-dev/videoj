@@ -17,8 +17,8 @@
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Published graphs declare no automatic peer bindings. The consumer interface supports explicitly selected, inspected and pinned external graphs under caller-owned inference; live interoperability is not yet qualified.",
-    "verification": "unverified"
+    "note": "Published graphs declare no automatic peer bindings. The consumer interface supports explicitly selected, inspected and pinned external graphs under caller-owned inference. Release-bound interoperability evidence exists for explicitly approved peers; current peer reachability and task completion remain per-run observations.",
+    "verification": "release-bound-observed"
   },
   "deployment": {
     "mode": "static",
@@ -33,8 +33,10 @@
   "llm_router": {
     "base_url": "/api/v1",
     "mock": false,
-    "available": false,
-    "reason": "Candidate same-origin route; no authorized live default model has been qualified. Inspect /api/status; BYOK is separately caller-configured."
+    "configured": true,
+    "availability": "runtime",
+    "status_url": "/api/status",
+    "reason": "A publisher route is configured. Current admission, quota and provider capacity are determined by /api/status at dispatch; BYOK is separately caller-configured."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",

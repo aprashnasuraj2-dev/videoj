@@ -6,11 +6,12 @@
   "scripts": {
     "test:knowledge": "node --test packages/sutra-knowledge/test/*.test.mjs",
     "build:investigation": "node apps/sutra-v2/build.mjs",
-    "test:investigation-browser": "node apps/sutra-v2/test/browser.cjs",
+    "test:investigation-browser": "node apps/sutra-v2/test/consumer-browser.mjs",
     "benchmark:pilot": "node packages/sutra-knowledge/evaluation/living-pilot.mjs",
     "setup:investigation": "npm ci --prefix apps/sutra-v2",
     "build:pages": "sh deploy/sutra-pages/build-git-pages.sh",
-    "test:pages": "node --test apps/sutra-v2/test/build-contract.test.mjs"
+    "test:pages": "node --test apps/sutra-v2/test/build-contract.test.mjs",
+    "test:legacy-investigation-browser": "node apps/sutra-v2/test/browser.cjs"
   },
   "engines": {
     "node": ">=22.12"

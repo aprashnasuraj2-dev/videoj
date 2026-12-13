@@ -1,0 +1,49 @@
+name: Validate SUTRA Core plan matrix
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/sutra-v2/**'
+      - 'packages/sutra-knowledge/**'
+      - 'packages/sutra-runtime/**'
+      - 'packages/sutra-inference/**'
+      - 'packages/sutra-consent/**'
+      - 'packages/sutra-workspace/**'
+      - 'deploy/sutra-pages/**'
+      - 'package.json'
+      - 'docs/sutra-v3/**'
+      - '.github/workflows/sutra-core-plan-matrix.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plan-matrix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Assert exact candidate revision
+        env:
+          EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Record required toolchain versions
+        run: |
+          node --version
+          python3 --version
+          rustup --version
+      - name: Run authoritative knowledge command
+        run: npm run test:knowledge
+      - name: Run authoritative Pages build command
+        run: npm run build:pages
+      - name: Install Chromium for authoritative browser command
+        run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Run authoritative investigation browser command
+        run: npm run test:investigation-browser
+      - name: Run current controlled comparison browser suite
+        run: node apps/sutra-v2/test/comparison-browser.mjs

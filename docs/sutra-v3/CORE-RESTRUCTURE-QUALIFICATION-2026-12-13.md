@@ -1,94 +1,108 @@
-# SUTRA core restructure — qualification record
+# SUTRA V3 core-restructure qualification — 2026-12-13
 
-Date: 2026-12-13  
-Implementation candidate: `173837d19bb3cd3233fd357c6d5d2950a681b8d6`  
-Base: `4444a6be10182fadb9eeecaf6dbe3deb8344bb97`  
-Branch: `feat/sutra-core-restructure`  
-Review: draft PR #98  
-Production: unchanged
+This is the current engineering qualification record for the 13 December 2026 SUTRA Core plan. The authoritative requirements remain `SUTRA_Core_Engineering_Plan.pdf` pages 5–12. Earlier checklists are historical evidence only.
 
-This record closes the engineering implementation scope T01–T14 without converting unavailable external evidence into a pass. Documentation-only commits after the implementation candidate do not change the application/runtime tree.
+## Evidence rules
 
-## Executive result
+Acceptance is evidence-based. Use these labels only:
 
-The restructure is implemented on the existing V3/runtime architecture. SUTRA can now create a controlled two-arm comparison using the same task and fixed route/model, guarantee one selected peer runs, distinguish peer discovery from a validated same-origin MCP read, score both answers locally against one frozen board result, render a neutral side-by-side result, export redacted metadata plus a digest-pinned public fixture, and replay that fixture offline.
+- **HISTORICAL** — valid observation from an earlier revision; useful context, not current-release acceptance.
+- **AUTOMATED** — deterministic unit/browser/build evidence on an exact source revision.
+- **CONTROLLED FIXTURE** — deterministic injected transport/peer/provider evidence; never relabelled live.
+- **LIVE PREVIEW** — observation on an isolated deployed preview bound to a revision.
+- **LIVE PRODUCTION** — observation on production bound to a revision.
+- **BLOCKED EXTERNAL** — required live evidence cannot be produced without an unavailable external account/provider/publisher capability.
+- **NOT VERIFIED** — no adequate evidence yet.
 
-The remaining release blockers are operational evidence, not missing substitute features: the public default must be demonstrably admitted and live on the candidate, and the exact candidate CI must finish successfully before promotion. Production is deliberately untouched.
+A source file, passing build, synthetic peer, or plain model completion is not by itself functional acceptance.
 
-## Task evidence
+## Release identity
 
-| Task | Implemented evidence | Current boundary |
-|---|---|---|
-| T01 | Baseline/main/PR identities, starting source defects and unavailable local toolchain recorded. | Complete baseline; production identity was not mutated merely to inspect it. |
-| T02 | `route-state.mjs`; local default; manual Public selection triggers status; stale callback fenced; browser regression updated. | CI result pending. |
-| T03 | Existing connections/account architecture retained; provider registry regression covers Otari, Otari EU, OpenRouter, OpenAI, Anthropic, Gemini, Groq, NVIDIA, Cerebras and custom endpoints. | Live accounts are never required by normal CI. |
-| T04 | NVIDIA public backend/admission/sealed-credential support ported; UTC admission fix retained; visitor fallback prohibited. | **BLOCKED_LIVE:** no authorized candidate public-default run was performed. |
-| T05 | `run-coordinator.mjs`; immutable plan, sequential isolated arms, cancellation, fixed route/model, real runtime total-call ceiling and shared remaining budget. | CI pending. |
-| T06 | Required exact peer URL/pins invoked before root synthesis; existing consent, cycle, context and digest validation retained. | CI pending. |
-| T07 | Successful peer MCP `tools/call` emits bounded SHA-256 receipt; discovery is separate; raw projected result is opt-in and run-local only. | CI pending. |
-| T08 | Shared workspace evaluator supports observed Deadline Desk `structuredContent.calls[]`, ISO offsets, 28-day half-open window, duplicates/expired/ambiguous cases and Dec 20 2026 constraint. | Publisher accuracy is not inferred. |
-| T09 | Responsive comparison panels, neutral outcome, source/read/route/usage/calls; built-browser fixture asserts no horizontal overflow at 360 and 1280 and retains screenshots. | CI pending. |
-| T10 | `sutra-comparison-record/v1`; fixture pack canonical digest; browser downloads; fresh-browser offline re-evaluation with zero model/network calls; changed fixture refused. | Metadata-only record intentionally cannot reconstruct model answers. |
-| T11 | Top actions and general composer retained; Find deadlines prepares but does not contact Deadline Desk until inspection/approval; built-browser fixture drives the full A/B path. | **LIVE PUBLIC EVIDENCE BLOCKED** with T04. |
-| T12 | Existing detached Workspace Kit extended with exact shared evaluation modules, synthetic fixture/expected answer, integrity verification and zero-network example. | Optional packaging implemented; no publication/certification claim. |
-| T13 | New tests wired into `Validate SUTRA workspace browser`; workspace paths trigger it; controlled browser fixture is mandatory and produces JSON/screenshots. | Exact-head Actions are pending/queued; do not call them passed early. |
-| T14 | Candidate isolated in draft PR, application diff inventoried, production untouched, rollback path defined. | **BLOCKED** on exact-head CI plus authorized live-default evidence. |
+- Pre-reconciliation production source: `b338bb9b811eedf211208a9767647b474c13999c`.
+- Pre-reconciliation Pages deployment: `686d2b44-a305-476f-b246-d6d51acb0dab`.
+- Pre-reconciliation Worker deployment: `3bf7aef8-3639-4408-a589-76bdd3463d72`.
+- Pre-reconciliation Worker version: `32831603-3bbf-4da1-b558-a3ae4e9f4d4f`.
+- Reconciliation application/source-tree identity: `088cfdc879bc8d86d71a1fe788b91abc88f41939`.
+- Release-reconciliation PR: **#103**.
 
-## Controlled browser acceptance
+The application/source-tree identity above includes the functional and regression changes. Later documentation-only commits may move the PR head without changing application behavior. The exact final PR head, merge SHA and deployment ID are recorded by GitHub/Cloudflare evidence attached to PR #103 rather than embedding a documentation commit's own SHA here.
 
-`apps/sutra-v2/test/comparison-browser.mjs` exercises the built application, not a second frontend:
+PR #80 is excluded from this release.
 
-- starts local-first;
-- selects Find deadlines and obtains a synthetic admitted same-origin Public route;
-- inspects the exact Deadline Desk URL through the real peer UI and consent boundary;
-- loads a synthetic peer manifest/graph and same-origin declared MCP `find_open_calls`;
-- runs SUTRA-alone first and the same task with the required peer second;
-- observes exactly one MCP board read;
-- scores the baseline and peer answer against that one read;
-- renders `1 additional record matched`;
-- asserts 360px one-column and 1280px multi-column reflow with no horizontal overflow;
-- downloads redacted comparison metadata and a public fixture pack;
-- asserts the metadata does not contain the QNX answer/source row or a synthetic credential;
-- writes `test-output/controlled-comparison-browser.json` and 360/1280 screenshots.
+## Current production observations before promotion
 
-Every external route in this fixture is intercepted. It is **controlled synthetic evidence**, not proof that Deadline Desk or the Public provider is currently live.
+These observations are revision-bound to `b338bb9...`, not automatically transferred to the reconciliation candidate.
 
-## Resource and security mechanisms
+| Observation | Evidence class | Result |
+| --- | --- | --- |
+| Local 36-month comparison | LIVE PRODUCTION | A = 38,000; B = 38,400; Plan A saves 400; zero model calls |
+| Public AI plain completion | LIVE PRODUCTION | Completed with exact `SUTRA_OK`; one model call, zero tools |
+| Public AI exact comparison read | LIVE PRODUCTION | The planner invoked and completed the required local workspace tool |
+| Public AI full decision run | LIVE PRODUCTION | Failed after the tool read during delegated analyst execution; no completed answer was admitted |
+| Static manifest vs runtime status | LIVE PRODUCTION | Contradiction observed: static manifest said unavailable while `/api/status` admitted the configured publisher pool |
+| BYOK live account | BLOCKED EXTERNAL | No already-connected SUTRA browser account is accessible in the available browser state; reconnecting solely for qualification is prohibited |
 
-- Pair ceiling: 12 total model+tool calls shared by A and B; each arm is also bounded by at most 8 model and 6 tool calls.
-- Stop propagates into queued/active arms and existing runtime controllers.
-- BYOK comparison refuses automatic routing, role overrides or fallback; route identity pins account ID, provider and model.
-- Public comparison pins the admission contract ID and model.
-- Read receipt excludes arguments and content; raw board data is only supplied to the local evaluator when explicitly requested by comparison mode.
-- Reported token total is numeric only when all constituent model responses report valid usage; otherwise it is `null` / displayed as Unavailable.
-- No visitor account is a public fallback and no paid fallback was added.
+The decision-run failure is why this release removes *mandatory* second-agent participation from that local decision helper. The exact local read remains mandatory; analyst and critic remain available. Exact required peer participation is still enforced separately by the peer/comparison runtime.
 
-## CI state at qualification drafting
+## T01–T14 reconciliation
 
-The prior implementation head `0f77044ce5b0c2c9322cd15fbe62804652355c6e` started the normal PR workflow set, but the GitHub connector reported those runs still queued at the observation points. The final comparison-browser commits supersede that head, so those queued results cannot qualify this candidate.
+This table states what the source tree and already-observed evidence support. Final PASS/BLOCKED_EXTERNAL/NOT_VERIFIED disposition for the promoted revision is attached to PR #103 after exact-head CI and deployment.
 
-T13 is therefore **implemented but not yet evidenced as passed** in this record. The release decision must use checks attached to the exact application candidate (or a later documentation-only head with the identical application tree) and keep failures in the denominator.
+| Task | Requirement focus | Current evidence before final promotion |
+| --- | --- | --- |
+| T01 | Reproducible baseline and fresh local/public/BYOK surface | AUTOMATED suites exist; current production Local and plain Public AI observed live; live BYOK is externally blocked as described above |
+| T02 | Mode selection, late status, draft preservation, cancellation/recovery | AUTOMATED browser regressions cover late status, mode fences, draft preservation and no automatic submission |
+| T03 | BYOK providers, discovery/manual/pools/custom endpoint/cancel/disconnect/no-secret | AUTOMATED/CONTROLLED FIXTURE coverage retained; live connected-account row only is BLOCKED EXTERNAL |
+| T04 | Public route, streaming, usage, internal tool, cancellation, hosted deployment | Plain public route and internal tool reachability observed LIVE PRODUCTION on the predecessor; full predecessor decision run failed. Candidate adds direct grounded completion regression and requires new live acceptance |
+| T05 | Isolated A/B with shared fixed route/model and no evidence leakage | AUTOMATED controlled-comparison coordinator and pair-integrity tests |
+| T06 | Exact required peer once, denial/digest/cycle/no fallback, identity pinned | AUTOMATED/CONTROLLED FIXTURE coverage; earlier live independent peer evidence is HISTORICAL until repeated on the final revision |
+| T07 | Linked read receipt and sanitized export | AUTOMATED/CONTROLLED FIXTURE coverage; earlier live Deadline Desk MCP read is HISTORICAL until repeated on the final revision |
+| T08 | Frozen-window scoring and deterministic integrity failures | AUTOMATED comparison/browser coverage including date/year and incomplete-pair rejection |
+| T09 | Side-by-side comparison UI at 360px and 1280px | AUTOMATED browser coverage; final deployed desktop/mobile pass still required |
+| T10 | Metadata/public fixture export and zero-network deterministic replay | AUTOMATED export/replay coverage including digest change and prior record import |
+| T11 | Top actions and live lookup consent | AUTOMATED UI coverage; final live lookup remains revision-bound work |
+| T12 | Reusable evaluation tests only; no recruiting/human outreach | AUTOMATED engineering scope only; human recruitment is explicitly outside this release |
+| T13 | Deterministic unit/browser route, cancellation, evidence and pair checks | AUTOMATED suites retained; exact final head must be green |
+| T14 | Identifiable build, preview/production, rollback | Current production identity and rollback targets are known; final Pages deployment and any preview limitation must be recorded after promotion |
 
-## Live-vs-fixture release matrix
+## Authorized preview ingress
 
-| Evidence row | Fixture/local | Historical live | Current candidate live |
-|---|---:|---:|---:|
-| Local plan/computation | implemented | n/a | available without inference |
-| BYOK architecture | implemented | earlier separate evidence exists | no credential used in this restructure qualification |
-| Required independent peer | controlled built-browser + runtime tests | Dec 13 historical Deadline Desk/BacaJelas observations | not re-contacted |
-| Validated peer board read | controlled same-origin MCP fixture | historical Deadline Desk read | not re-contacted |
-| Public default inference | synthetic admitted same-origin fixture | separate earlier routes/evidence | **BLOCKED / not claimed** |
-| Production deployment | none | existing production only | **not authorized** |
+The private inference Worker remains production-origin restricted. PR #103 adds a fail-closed Pages preview bridge whose authorization is generated during a non-`main` Cloudflare Pages build from the platform-provided immutable deployment URL and 40-character commit SHA. Only this project's eight-hex immutable preview hostname is accepted. The root Function injects that generated origin into the narrow ingress, which rewrites only a request whose URL and browser `Origin` match it to the canonical Worker origin. Main/production builds generate no preview origin, and another hostname or browser `Origin` cannot use the translation. Automatic previews are enabled only for the release branch during qualification and must be disabled again after production promotion.
 
-## Rollback
+This mechanism exists to satisfy live-preview qualification without widening the Worker's production origin allowlist, copying credentials, dashboard-injected runtime secrets, or reconnecting an account.
 
-No production rollback is presently required because no deployment, DNS change or merge was performed. Before merge, rollback is simply to close/abandon PR #98 or reset the feature branch. If a future authorized deployment promotes this work, record the prior deployment/build identity first; rollback must restore that compatible deployment and its bindings rather than reusing stale public-funding admission.
+## Static capability versus runtime availability
 
-## Release decision
+The public manifest now states that a publisher route is **configured** and points callers to `/api/status` for current admission/capacity. It no longer hard-codes an availability claim. Runtime status remains authoritative for provider admission, quota and current capacity.
 
-**Engineering implementation:** complete for T01–T13 and candidate assembly for T14.  
-**Automated qualification:** pending exact-candidate CI.  
-**Public-default live qualification:** blocked external prerequisite.  
-**Production promotion:** not authorized and not performed.
+This distinction is intentional: configured capability is release metadata; operational availability is a time-varying runtime fact.
 
-A green build alone must not clear the live-default blocker. Conversely, an unavailable Public route must not invalidate the working Local/BYOK/product implementation; these are separate readiness decisions by design.
+## Rollback record
+
+Do not intentionally roll a healthy production deployment backwards merely to prove rollback.
+
+- Pages rollback target before reconciliation: `686d2b44-a305-476f-b246-d6d51acb0dab`.
+- Worker rollback target before reconciliation: deployment `3bf7aef8-3639-4408-a589-76bdd3463d72`, version `32831603-3bbf-4da1-b558-a3ae4e9f4d4f`.
+- Cloudflare control-plane inspection confirms prior Pages deployments and Worker versions remain addressable/selectable.
+
+## Historical evidence retained
+
+Earlier live independent interoperability observations (including Deadline Desk and its same-origin read-only MCP) remain valuable evidence of architecture capability, but they were recorded on earlier product revisions. They are not silently promoted to current-release acceptance.
+
+Likewise, earlier statements that Public AI was disabled were correct for the revisions/times in which they were recorded. They are historical, not current production truth.
+
+## Final evidence location
+
+PR #103 is the durable release evidence thread. After the exact final head is green and production is promoted, record there:
+
+- exact tested PR head and merged `main` SHA;
+- all triggered workflow names/conclusions;
+- final Pages deployment ID and build identity;
+- Worker deployment/version, or explicit confirmation that Worker source did not change;
+- final `/build-info.json`, static manifest and `/api/status` observations;
+- local, Public AI + internal tool, cancellation/recovery, desktop/mobile, export/replay observations;
+- current Deadline Desk peer/read result or precise external blocker;
+- BYOK live result or precise existing-account blocker;
+- no-secret result and rollback IDs.
+
+Do not declare the restructure complete from this document alone.

@@ -689,6 +689,37 @@ test('publisher pool resolves Secrets Store handles and fails over from Groq to 
  assert.ok(reads.groq>=2&&reads.nvidia>=2);
 });
 
+test('publisher pool keeps ordinary chat Groq-first but uses NVIDIA first for tool-bearing turns',async()=>{
+ const env={...environment(),SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:'GROQ_TOOL_SECRET',SUTRA_PROVIDER_KEY_NVIDIA:'NVIDIA_TOOL_SECRET'};
+ const schema={type:'object',properties:{},additionalProperties:false};
+ const tool={type:'function',function:{name:'website_read_workspace',description:'Read exact local workspace state.',parameters:schema}};
+ const selected=[];
+ const terminal=text=>new Response('data: '+JSON.stringify({choices:[{index:0,delta:{content:text},finish_reason:null}]})+'\n\ndata: '+JSON.stringify({choices:[{index:0,delta:{},finish_reason:'stop'}],usage:{prompt_tokens:3,completion_tokens:2,total_tokens:5}})+'\n\ndata: [DONE]\n\n',{headers:{'Content-Type':'text/event-stream'}});
+ const first=await handleInference(request({...payload(),model:'sutra/public-pool',tools:[tool],tool_choice:'auto'}),env,{fetchImpl:async(url,opts)=>{
+  selected.push({url,body:JSON.parse(opts.body)});
+  return terminal('grounded');
+ }});
+ assert.equal(first.status,200);assert.equal(first.headers.get('X-Sutra-Provider'),'nvidia');assert.match(await first.text(),/grounded/);
+ assert.equal(selected[0].url,'https://integrate.api.nvidia.com/v1/chat/completions');assert.equal(selected[0].body.model,'nvidia/nemotron-3.5-lightning-30b-a3b');assert.equal(selected[0].body.tool_choice,'auto');assert.equal(selected[0].body.chat_template_kwargs.enable_thinking,false);
+
+ selected.length=0;
+ const call={id:'call-local-1',type:'function',function:{name:'website_read_workspace',arguments:'{}'}};
+ const continued={...payload(),model:'sutra/public-pool',tools:[tool],tool_choice:'auto',messages:[
+  {role:'user',content:'Review the approved comparison.'},
+  {role:'assistant',content:null,tool_calls:[call]},
+  {role:'tool',tool_call_id:'call-local-1',name:'website_read_workspace',content:'{"winner":"A","savings":400}'}
+ ]};
+ const second=await handleInference(request(continued),env,{fetchImpl:async(url,opts)=>{
+  selected.push({url,body:JSON.parse(opts.body)});
+  return terminal('Plan A saves 400.');
+ }});
+ assert.equal(second.status,200);assert.equal(second.headers.get('X-Sutra-Provider'),'nvidia');assert.match(await second.text(),/Plan A saves 400/);assert.equal(selected.length,1);assert.equal(selected[0].url,'https://integrate.api.nvidia.com/v1/chat/completions');
+
+ selected.length=0;
+ const plain=await handleInference(request({...payload(),model:'sutra/public-pool'}),env,{fetchImpl:async(url)=>{selected.push(url);return sse();}});
+ assert.equal(plain.status,200);await plain.text();assert.equal(selected[0],'https://api.groq.com/openai/v1/chat/completions');
+});
+
 test('worker status admits publisher pool backed by Secrets Store handles without exposing credentials',async()=>{
  const secret=value=>({get:async()=>value});
  const env={...environment(),SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:secret('GROQ_STATUS_SECRET'),SUTRA_PROVIDER_KEY_NVIDIA:secret('NVIDIA_STATUS_SECRET')};

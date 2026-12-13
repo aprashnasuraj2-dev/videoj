@@ -85,23 +85,24 @@ Identical input: "Which hackathons that allow generative AI close in the next fo
 
 This is a capability-gain case, not a claim of universal quality gain: C spends materially more latency and tokens, but supplies current external data that A/B correctly did not have.
 
-## Public AI status — still disabled
+## Public AI status — historical and current
 
-The public production endpoint remains disabled for publisher-funded inference. Do not describe SUTRA as offering keyless public AI yet.
+The statement below in earlier qualification work that publisher-funded Public AI was disabled was **HISTORICAL** for revision `ac406236...`. Do not apply it to current production.
 
-Verified facts:
+Current production observation on 13 December 2026, revision `b338bb9b811eedf211208a9767647b474c13999c`:
 
-- GitHub's protected live-research environment contains an accepted Groq credential and accepted NVIDIA credential.
-- OpenRouter stored credential is rejected; Otari stored material is not an admitted inference credential.
-- NVIDIA hosted free endpoints were suitable for bounded development qualification, but NVIDIA documentation does not support silently treating that route as a free production end-user backend.
-- The Groq credential accepts normal model/tool calls, while a Developer-only Batch request returned HTTP 403. This is **free-tier-compatible evidence but not logically sufficient proof** that the account can never incur charges.
-- Non-inference Groq model endpoints did not expose rate-limit tier headers.
-- The Cloudflare Worker has an opaque `SUTRA_PROVIDER_KEY` secret associated with the current Gemini profile; its value is not readable and was not reinterpreted as Groq.
-- The GitHub environment containing the valid Groq credential has no Cloudflare deploy-token/account secret aliases, so the credential cannot currently be transferred secret-to-secret through the existing release workflow without exposing it.
-- SUTRA's free-admission contract additionally requires a fresh, credential/model-bound operator attestation and quota headroom; moving a key alone would not satisfy the gate.
-- An isolated empty Cloudflare preview was created while investigating opaque-secret qualification and deleted without code deployment, traffic or provider contact.
+- `/api/status` reports the configured publisher pool `sutra/public-pool` with Groq `openai/gpt-oss-120b` primary and NVIDIA `nvidia/nemotron-3.5-lightning-30b-a3b` fallback.
+- A fresh public browser run completed with exact answer `SUTRA_OK`, one model call and zero tools.
+- A fresh decision-review browser run completed the required local workspace tool read, then failed during delegated analyst execution. No completed answer was admitted.
+- Therefore ordinary Public AI is live, but the predecessor revision does **not** satisfy the full T04 internal-tool acceptance path.
 
-Exact blocker: establish a secure server-side provider credential plus provider-enforced zero-charge entitlement (or an equivalently strong admission mechanism) and an automated fresh admission/refresh path. Until then, fail closed and offer caller-owned BYOK/local capability.
+The reconciliation candidate in PR #103 keeps the exact local read mandatory while allowing the planner to synthesize directly after that read; analyst/critic remain available. The candidate still requires exact-head CI and new deployed live verification.
+
+The earlier provider-entitlement investigation remains useful historical context, but its conclusion "Public AI disabled" is superseded by the current admitted runtime configuration. Static metadata must not claim permanent availability; `/api/status` is authoritative for current admission and capacity.
+
+### Revision scope of independent-peer evidence
+
+The BacaJelas, VoiceLoom and Deadline Desk runs above remain valid **HISTORICAL** evidence of real interoperability on their recorded revisions. Final T06/T07 acceptance requires the exact final release revision to repeat the selected Deadline Desk path or record a precise external blocker. Controlled fixtures must not substitute for that live row.
 
 ## Competition significance
 

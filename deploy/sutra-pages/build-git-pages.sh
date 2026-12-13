@@ -2,6 +2,7 @@
 # Cloudflare Pages Git integration: run from repository root. Never deploy here.
 set -eu
 cd "$(dirname "$0")/../.."
+node deploy/sutra-pages/generate-preview-origin.mjs
 node --version
 python3 --version
 # Pin the compiler used by the verified ingress candidate. Cloudflare's v3
