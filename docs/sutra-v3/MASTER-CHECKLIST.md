@@ -2,7 +2,7 @@
 
 ## Authority
 
-The sole engineering authority for this release is `SUTRA_Core_Engineering_Plan.pdf` dated 13 December 2026, pages 5–12. This file is an execution index, not a competing plan.
+**Authority:** SUTRA_Core_Engineering_Plan.pdf, 2026-12-13, pages 5–12. This is the only active engineering queue. Earlier checklists and progress registers are historical evidence. Reuse the active V3 application and shared packages; this file is an execution index, not a competing plan.
 
 Current release-reconciliation PR: **#103**.  
 Application/source-tree identity: `088cfdc879bc8d86d71a1fe788b91abc88f41939`.  
@@ -16,22 +16,24 @@ For each requirement, accept only current **AUTOMATED**, **LIVE PREVIEW**, **LIV
 
 The final release matrix and deployment evidence are attached to PR #103 so documentation does not create a self-referential SHA loop.
 
-## Required matrix
+## Work orders
 
-- [ ] **T01 Baseline** — exact build identity; Local/Public/BYOK surface; deterministic demos/network/studio/brief/outcomes/export.
-- [ ] **T02 Routes** — disabled, pending, admitted, expired, unreachable, slow status; no unexpected dispatch; late status cannot override manual mode; draft survives; no auto-submit; useful recovery.
-- [ ] **T03 BYOK** — every supported provider synthetic path; endpoint/model discovery/manual model/pools/preview/cancel/stale clearing/custom endpoint/synthetic disconnect/no-secret; one existing live connected account only if already accessible.
-- [ ] **T04 Public AI** — real public run, streaming/usage, **real internal tool**, cancellation/recovery, hosted environment. Plain text alone is insufficient.
-- [ ] **T05 A/B isolation** — fixed same route/model/rubric, shared budget, no evidence crossing arms, no late cancelled success.
-- [ ] **T06 Exact peer** — explicitly selected peer runs exactly once; denial/missing name/digest change/cycle/no fallback; identity pinned before and after.
-- [ ] **T07 Read evidence** — distinguish discovery/empty/records/no-read/failure/linked-read; export excludes raw tool arguments.
-- [ ] **T08 Pair integrity** — route/model change, missing usage/arm, wrong 2024 date, conflicting year and omission become incomplete/incomparable where required.
-- [ ] **T09 Comparison UI** — 360px and 1280px, attribution, unknown fields, focus and no horizontal overflow.
-- [ ] **T10 Export/replay** — metadata-only export, public fixture pack, offline deterministic replay, changed digest failure, earlier execution-record import, zero network/model during offline replay.
-- [ ] **T11 Visitor actions** — Find deadlines / Try locally / Use my key / advanced tools; consent before live external contact.
-- [ ] **T12 Reusable evaluation** — engineering tests only; no hiring/recruiting/outreach/human-testing work.
-- [ ] **T13 Deterministic verification** — unit/browser/build matrix, cancellation at approval/read/model phases, quota and slow status, no skipped assertion relabelled successful.
-- [ ] **T14 Release** — identifiable build, preview/prod evidence, rollback record, synchronized static/runtime metadata and final visitor path.
+| ID | Priority | Requirement focus |
+|---|---|---|
+| T01 | P0 | Reproducible exact baseline, deployed identity and fresh Local/Public/BYOK surface. |
+| T02 | P0 | Selection, availability and run state remain separated; late status cannot override manual choice; draft/cancel/recovery stay safe. |
+| T03 | P0 | Preserve provider/endpoint/model discovery/manual entry/pools/custom endpoint/account lifecycle and no-secret boundaries. |
+| T04 | P0 | Qualify real Public AI streaming/usage, a real internal tool call, cancellation/recovery and hosted deployment. |
+| T05 | P0 | Immutable isolated A/B with same task/route/model/rubric, shared budget and no evidence crossing arms. |
+| T06 | P0 | Exact selected peer is pinned and invoked exactly once; denial/change/cycle/no-fallback behavior remains enforced. |
+| T07 | P0 | Successful declared peer reads produce bounded run-linked receipts; discovery/failure/no-read/raw arguments remain distinct. |
+| T08 | P0 | One frozen 28-day board reference scores both arms; date/year/duplicate/expired/ambiguous failures invalidate comparison where required. |
+| T09 | P0 | Accessible side-by-side result with attribution, unknowns, focus and 360/1280 no-overflow evidence. |
+| T10 | P0 | Metadata export, digest-pinned public fixture, earlier-record import and zero-network deterministic offline replay. |
+| T11 | P0 | Find deadlines / Use my key / Try locally / general composer remain usable with explicit consent before live external contact. |
+| T12 | P1 | Existing detached kit exposes the same deterministic checks and licensed synthetic fixture; no recruiting/human-testing work. |
+| T13 | P0 | Exact unit/build/browser matrix covers route, cancellation, evidence and pair-integrity guarantees with no skipped assertion relabelled success. |
+| T14 | P0 | Identifiable exact candidate, live preview/production evidence, synchronized metadata and rollback qualification. |
 
 Checkboxes remain intentionally open here: repository text is not the authority that marks itself passed. The immutable PR checks and final deployment evidence determine PASS/BLOCKED_EXTERNAL/NOT_VERIFIED.
 
