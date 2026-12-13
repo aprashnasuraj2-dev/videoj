@@ -123,7 +123,7 @@ try{
  // Only this isolated browser fixture supplies a scripted same-origin SSE endpoint.
  // No live provider, external contact, keys or public availability are claimed.
  const contract='a'.repeat(64);
- let modelCalls=0,plannerCalls=0,skipTool=false,admission=true;
+ let modelCalls=0,plannerCalls=0,skipTool=false,admission=true,directGrounded=false;
  await page.route(origin+'/api/status',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted',provider:'groq',model:'fixture-agent',inferenceContractId:contract,...(admission?{publicFree:{profile:'sutra-public-free/v1',provider:'groq',model:'fixture-agent',checkedAt:Date.now(),expiresAt:Date.now()+60000,capabilities:['chat','tools','sse','usage'],qualification:'operator-attested',evidenceDigest:'b'.repeat(64)}}:{})})}));
  const sse=(delta,finish)=>'data: '+JSON.stringify({choices:[{index:0,delta,finish_reason:finish}]})+'\n\ndata: [DONE]\n\n';
  const tool=(id,name,args)=>sse({tool_calls:[{index:0,id,type:'function',function:{name,arguments:JSON.stringify(args)}}]},'tool_calls');
@@ -147,11 +147,20 @@ try{
    assert.ok(message,'The browser runtime must forward the actual local tool result');
    const r=JSON.parse(message.content);
    assert.equal(r.planA,'38000.00');assert.equal(r.planB,'38400.00');assert.equal(r.graphDigest,revised.graphDigest,'Local and agent calculation must be bound to the same exact graph');
-   if(plannerCalls===2)reply=tool('delegate-1','analyst',{request:JSON.stringify(r)});
+   if(directGrounded)reply=sse({content:'Direct grounded review: Plan '+r.winner+' saves '+r.savings+'.'},'stop');
+   else if(plannerCalls===2)reply=tool('delegate-1','analyst',{request:JSON.stringify(r)});
    else{assert.ok(body.messages.some(m=>m.role==='tool'&&String(m.content).includes('Fixture specialist')));reply=sse({content:'Fixture review: Plan '+r.winner+' saves '+r.savings+'.'},'stop');}
   }
   await route.fulfill({status:200,contentType:'text/event-stream',body:reply});
  });
+ directGrounded=true;
+ await submit('Review my approved plan comparison.');
+ await status('Completed · agent review with exact local result; model interpretation is not independently verified.');
+ assert.equal(modelCalls,2,'A grounded decision may complete directly after the mandatory local read');
+ assert.equal(await page.locator('#agent-count').textContent(),'1');
+ assert.match(await page.locator('#answer').textContent(),/Direct grounded review: Plan A saves 400\.00/);
+ assert.match(await page.locator('#grounded-result').textContent(),/A 38000\.00 · B 38400\.00 · Plan A saves 400\.00/);
+ directGrounded=false;modelCalls=0;plannerCalls=0;
  await submit('Review my approved plan comparison.');
  await status('Completed · agent review with exact local result; model interpretation is not independently verified.');
  assert.equal(modelCalls,4);
