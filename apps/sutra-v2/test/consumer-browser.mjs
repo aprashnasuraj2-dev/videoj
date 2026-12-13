@@ -28,6 +28,7 @@ try{
  assert.match(await page.locator('#public-availability').textContent(),/disabled on this deployment/);
  await page.locator('#question').fill('Preserve this question');await page.locator('[data-public-alternative=local]').click();assert.equal(await page.locator('#question').inputValue(),'Preserve this question');assert.equal(await page.locator('input[name=mode][value=local]').isChecked(),true);assert.equal(await page.locator('#public-route-panel').isVisible(),false);
  await page.locator('input[name=mode][value=public]').check();await page.unroute(origin+'/api/status');
+ await page.locator('.proof-demos>summary').click();
  await page.locator('#demo-run').click();
  await page.waitForFunction(()=>document.getElementById('demo-status').textContent.startsWith('Completed · real runtime'));
  assert.match(await page.locator('#demo-verdict').textContent(),/24 months · Plan B saves 2000\.00/);
