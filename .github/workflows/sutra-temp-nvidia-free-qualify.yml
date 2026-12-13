@@ -1,0 +1,61 @@
+name: SUTRA one-use NVIDIA free endpoint qualification
+on:
+  push:
+    branches: [ops/sutra-nvidia-free-qualify]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: sutra-live-research
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: Execute one bounded free-endpoint tool-call probe
+        env:
+          NVIDIA_KEY: ${{ secrets.NVIDIA }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          const key=process.env.NVIDIA_KEY;
+          if(!key)throw new Error('NVIDIA_ALIAS_NOT_CONFIGURED');
+          const model='mistralai/mistral-large-4-1t-a52b';
+          const body={
+            model,
+            messages:[{role:'user',content:'Use the add_numbers tool exactly once to add 7 and 5. Do not answer directly.'}],
+            tools:[{type:'function',function:{name:'add_numbers',description:'Add two integers.',parameters:{type:'object',properties:{a:{type:'integer'},b:{type:'integer'}},required:['a','b'],additionalProperties:false}}}],
+            tool_choice:'auto',max_tokens:128,stream:true,stream_options:{include_usage:true}
+          };
+          const started=Date.now();
+          const r=await fetch('https://integrate.api.nvidia.com/v1/chat/completions',{
+            method:'POST',redirect:'error',
+            headers:{Authorization:'Bearer '+key,'Content-Type':'application/json',Accept:'text/event-stream'},
+            body:JSON.stringify(body),signal:AbortSignal.timeout(30000)
+          });
+          if(r.status!==200)throw new Error('NVIDIA_HTTP_'+r.status);
+          const reader=r.body.getReader(),decoder=new TextDecoder();
+          let buf='',events=0,done=false,usage=null,toolName=null,toolArgs='',finishReason=null;
+          for(;;){
+            const x=await reader.read();if(x.done)break;buf+=decoder.decode(x.value,{stream:true});
+            for(;;){
+              const cut=buf.indexOf('\n\n');if(cut<0)break;
+              const frame=buf.slice(0,cut);buf=buf.slice(cut+2);
+              for(const line of frame.split(/\r?\n/)){
+                if(!line.startsWith('data:'))continue;
+                const data=line.slice(5).trim();if(!data)continue;
+                if(data==='[DONE]'){done=true;continue;}
+                events++;const p=JSON.parse(data);
+                if(p.usage)usage=p.usage;
+                const choice=p.choices?.[0];if(choice?.finish_reason)finishReason=choice.finish_reason;
+                for(const tc of choice?.delta?.tool_calls??[]){if(tc.function?.name)toolName=tc.function.name;if(tc.function?.arguments)toolArgs+=tc.function.arguments;}
+              }
+            }
+          }
+          let args=null;try{args=toolArgs?JSON.parse(toolArgs):null;}catch{}
+          const report={profile:'sutra-nvidia-free-endpoint/v1',model,status:'passed',httpStatus:r.status,elapsedMs:Date.now()-started,providerRequests:1,sseEvents:events,done,toolName,toolArgs:args,finishReason,usage:usage?{prompt_tokens:usage.prompt_tokens??null,completion_tokens:usage.completion_tokens??null,total_tokens:usage.total_tokens??null}:null,endpointClass:'NVIDIA Build Free Endpoint (externally documented)'};
+          console.log(JSON.stringify(report,null,2));
+          if(!done||toolName!=='add_numbers'||args?.a!==7||args?.b!==5||!usage||!(usage.total_tokens>0))process.exitCode=1;
+          JS
