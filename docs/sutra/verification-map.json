@@ -435,7 +435,10 @@
         "packages/sutra-workspace/read-receipt.mjs",
         "packages/sutra-workspace/read-receipt.test.mjs",
         "packages/sutra-workspace/comparison-record.mjs",
-        "packages/sutra-workspace/comparison-record.test.mjs"
+        "packages/sutra-workspace/comparison-record.test.mjs",
+        "packages/sutra-workspace/comparison-evaluation.mjs",
+        "packages/sutra-workspace/offline-evaluation.mjs",
+        "packages/sutra-workspace/offline-evaluation.test.mjs"
       ],
       "requiredWorkflows": [
         "SUTRA consumer rebuild qualification",
