@@ -20,6 +20,7 @@ import {checkPublicAvailability} from './public-status.mjs';
 import {createRouteState,reduceRouteState} from './route-state.mjs';
 import {runDeadlineComparison} from './controlled-comparison.mjs';
 import {renderComparisonView} from './comparison-view.mjs';
+import {reevaluateFixturePack} from '../../../../packages/sutra-workspace/offline-evaluation.mjs';
 const $=id=>document.getElementById(id);let active=null,sequence=0,modeRevision=0;
 let executionRecord=null,completedTask=null,composerBrief=null,publicCheck=null;
 let routeState=createRouteState({selected:'local'}),comparisonIntent=null,comparisonArtifacts=null;
@@ -76,6 +77,14 @@ for(const button of document.querySelectorAll('[data-start-action]'))button.addE
   document.querySelector('input[name=mode][value=local]').checked=true;syncMode();showPublicPanel();
   $('question').value='Compare two internet plans';$('question').focus();
  }
+});
+$('comparison-replay-run').addEventListener('click',async()=>{
+ const target=$('comparison-replay-result'),file=$('comparison-replay-file').files?.[0];target.textContent='';
+ if(!file){target.textContent='Choose a fixture pack first.';return;}
+ $('comparison-replay-run').disabled=true;
+ try{if(file.size<2||file.size>262144)throw Error('FIXTURE_SIZE');const pack=JSON.parse(await file.text()),answerText=$('comparison-replay-answer').value;const result=await reevaluateFixturePack(pack,{answerText:answerText.trim()?answerText:null});target.textContent=JSON.stringify(result,null,2);}
+ catch(e){target.textContent='Offline replay stopped: '+(/^[A-Z_]{2,80}$/.test(e?.message??'')?e.message:'FIXTURE_INVALID');}
+ finally{$('comparison-replay-run').disabled=false;}
 });
 const approvals=mountApprovalDialog();
 mountGuidedDemo();
