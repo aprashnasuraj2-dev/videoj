@@ -431,7 +431,11 @@
         "packages/sutra-workspace/task-brief.mjs",
         "packages/sutra-workspace/living-outcome.mjs",
         "packages/sutra-workspace/execution-record.mjs",
-        "packages/sutra-workspace/package.json"
+        "packages/sutra-workspace/package.json",
+        "packages/sutra-workspace/read-receipt.mjs",
+        "packages/sutra-workspace/read-receipt.test.mjs",
+        "packages/sutra-workspace/comparison-record.mjs",
+        "packages/sutra-workspace/comparison-record.test.mjs"
       ],
       "requiredWorkflows": [
         "SUTRA consumer rebuild qualification",
