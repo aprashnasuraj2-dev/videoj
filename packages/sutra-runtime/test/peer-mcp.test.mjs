@@ -7,7 +7,7 @@ import {createConsentInspector} from '../../sutra-consent/index.js';
 const origin='https://peer.example';
 const endpoint=origin+'/api/mcp';
 const peerUrl=origin+'/agents/deadline_desk';
-const findSchema={type:'object',properties:{withinDays:{type:'integer',minimum:1,maximum:365}},additionalProperties:false};
+const findSchema={type:'object',properties:{withinDays:{type:'integer',minimum:1,maximum:366},deadlineFrom:{type:'string',pattern:'^\\d{4}-\\d{2}-\\d{2}$'},deadlineTo:{type:'string',pattern:'^\\d{4}-\\d{2}-\\d{2}$'}},additionalProperties:false};
 const planSchema={type:'object',properties:{ids:{type:'array',items:{type:'string'},maxItems:8}},required:['ids'],additionalProperties:false};
 const declared=['find_open_calls','plan_deadlines'];
 
@@ -33,6 +33,17 @@ function rpcTransport(log,{mutate=()=>{}}={}){
   return Response.json(payload);
  };
 }
+
+test('declared peer MCP normalizes canonical ISO date patterns without executing remote regex',async()=>{
+ const calls=[],client=createDeclaredPeerMcp({url:endpoint,toolNames:declared,expectedOrigin:origin,fetchImpl:rpcTransport(calls)});
+ const tools=await client.listTools(),find=tools.find(t=>t.name==='find_open_calls');
+ assert.equal(find.inputSchema.properties.deadlineFrom.pattern,undefined);
+ assert.equal(find.inputSchema.properties.deadlineFrom.format,'date');
+ assert.equal(find.inputSchema.properties.deadlineTo.format,'date');
+ const result=JSON.parse(await client.callTool('find_open_calls',{withinDays:30,deadlineFrom:'2026-12-13',deadlineTo:'2027-01-11'}));
+ assert.equal(result.tool,'find_open_calls');
+ await assert.rejects(client.callTool('find_open_calls',{deadlineFrom:'2026-99-99'}),e=>e.code==='MCP_ARGUMENTS');
+});
 
 test('declared peer MCP exposes only publisher-selected discovered read tools',async()=>{
  const calls=[],client=createDeclaredPeerMcp({url:endpoint,toolNames:declared,expectedOrigin:origin,fetchImpl:rpcTransport(calls)});
@@ -60,6 +71,14 @@ test('peer MCP descriptor is exact-origin, bounded, read-only and credentialless
   payload=>{payload.result.tools=payload.result.tools.filter(x=>x.name!=='plan_deadlines');}
  ]){
   const client=createDeclaredPeerMcp({url:endpoint,toolNames:declared,expectedOrigin:origin,fetchImpl:rpcTransport([],{mutate})});
+  await assert.rejects(client.listTools(),e=>e.code==='MCP_TOOLS');
+ }
+ for(const pattern of ['.*','^(a+)+$','^\\d+$']){
+  const client=createDeclaredPeerMcp({url:endpoint,toolNames:['find_open_calls'],expectedOrigin:origin,fetchImpl:async(url,opts)=>{
+   const body=JSON.parse(opts.body),rows=toolRows();
+   rows.find(x=>x.name==='find_open_calls').inputSchema.properties.deadlineFrom={type:'string',pattern};
+   return Response.json({jsonrpc:'2.0',id:body.id,result:{tools:rows,nextCursor:null}});
+  }});
   await assert.rejects(client.listTools(),e=>e.code==='MCP_TOOLS');
  }
  const sessionClient=createDeclaredPeerMcp({url:endpoint,toolNames:['find_open_calls'],expectedOrigin:origin,fetchImpl:async(url,opts)=>{
