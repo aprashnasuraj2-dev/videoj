@@ -25,7 +25,7 @@ jobs:
           import {createBrowserByokAdapter} from './packages/sutra-inference/browser-byok.js';
           const key=process.env.GROQ_KEY;if(!key)throw Error('GROQ_NOT_CONFIGURED');
           const modelId='openai/gpt-oss-120b';
-          const base=createBrowserByokAdapter({baseUrl:'https://api.groq.com/openai/v1',model:modelId,apiKey:key,providerLabel:'groq',maxCalls:24,maxOutputTokens:512,maxInputBytes:65536,timeoutMs:15000,stream:false});
+          const base=createBrowserByokAdapter({baseUrl:'https://api.groq.com/openai/v1',model:modelId,apiKey:key,providerLabel:'groq',maxCalls:20,maxOutputTokens:512,maxInputBytes:65536,timeoutMs:15000,stream:false});
           const calls=[];
           const model={mode:'provider',approvedModel:modelId,async chat(args){const t=Date.now(),r=await base.chat(args);calls.push({elapsedMs:Date.now()-t,finishReason:r.finishReason??null,toolCalls:r.toolCalls?.map(x=>x.function.name)??[],usage:r.usage??null});return r;}};
           const peers=[
