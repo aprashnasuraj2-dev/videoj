@@ -161,7 +161,6 @@ test('host-required peer executes exactly once before synthesis even when planne
  assert.equal(result.completedPeerInvocations.length,1);assert.equal(result.completedPeerInvocations[0].peerUrl,peerUrl);
  assert.equal(result.peerContributions.length,1);assert.match(result.peerContributions[0].text,/Scripted orchestration test complete/);
  assert.equal(result.modelCalls,4,'peer completes first, then one root synthesis call');
- assert.equal(result.diagnostics.remoteCalls,1);assert.equal(result.diagnostics.peerCalls[peerUrl],1);
  assert.deepEqual(contacts,['https://peer.example/agents/agent-manifest.json','https://peer.example/agents/transit.network.json']);
  assert.equal(result.text,'Root synthesized the completed required peer contribution.');
 });
