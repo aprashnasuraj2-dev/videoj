@@ -18,7 +18,7 @@ const HOSTED_PROFILES=Object.freeze({
 const WORKERS_AI_PROVIDER='cloudflare_workers_ai';
 export const PUBLISHER_POOL_MODEL='sutra/public-pool';
 const PUBLISHER_POOL_DEFAULTS=Object.freeze({groq:'openai/gpt-oss-120b',nvidia:'nvidia/nemotron-3.5-lightning-30b-a3b'});
-const PUBLISHER_POOL_ROUTING_POLICY='chat-groq-first-tools-nvidia-first/v1';
+export const PUBLISHER_POOL_ROUTING_POLICY='chat-groq-first-tools-nvidia-first/v1';
 const PUBLISHER_POOL_COMPARISON_PROVIDER='nvidia';
 export async function clientKeyForRequest(request,secretValue,day=new Date().toISOString().slice(0,10)){
  if(typeof secretValue!=='string'||secretValue.length<32)throw Error('CLIENT_KEY_CONFIG');
