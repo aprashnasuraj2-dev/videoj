@@ -86,5 +86,14 @@ jobs:
             }catch(e){row.status='unavailable';row.errorClass=e?.name||'Error';}
             report.aliases.push(row);
           }
+          const groq=report.aliases.find(x=>x.provider==='groq'&&x.name==='GROQ'&&x.status==='accepted');
+          if(groq){
+            const key=process.env.GROQ;
+            try{
+              const r=await fetch('https://api.groq.com/openai/v1/batches?limit=1',{method:'GET',headers:{Authorization:'Bearer '+key,Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(10000)});
+              report.groqTierEvidence={developerOnlyBatchListStatus:r.status,classification:r.status===200?'developer-or-higher':r.status===403?'free-tier-compatible-restriction':'inconclusive'};
+              await r.body?.cancel().catch(()=>{});
+            }catch(e){report.groqTierEvidence={developerOnlyBatchListStatus:null,classification:'unavailable',errorClass:e?.name||'Error'};}
+          }
           console.log(JSON.stringify(report,null,2));
           JS
