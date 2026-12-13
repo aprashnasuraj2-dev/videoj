@@ -142,3 +142,16 @@ test('ambiguous SSE chunk or fully assembled tool arguments cannot establish com
  a.accept(chunk({tool_calls:[{index:0,function:{arguments:'"qu\\u0065ry":"second"}'}}]},'tool_calls'));
  assert.throws(()=>a.finish(),/TOOL_SHAPE/);
 });
+
+
+test('clean SSE EOF is an explicit transport opt-in and never dispatches or accepts a pending event',async()=>{
+ const complete='data: '+JSON.stringify(chunk({content:'terminal'},'stop'))+'\n\n';
+ const strict=new Response(complete,{headers:{'Content-Type':'text/event-stream'}});
+ await assert.rejects(async()=>{for await(const x of readSse(strict))void x;},e=>e.code==='INCOMPLETE_STREAM');
+ const opted=new Response(complete,{headers:{'Content-Type':'text/event-stream'}}),frames=[];
+ for await(const x of readSse(opted,{allowCleanEof:true}))frames.push(x);
+ assert.equal(frames.length,1);assert.equal(frames[0].data.choices[0].finish_reason,'stop');
+ const pending=new Response('data: '+JSON.stringify(chunk({content:'unterminated'},'stop'))+'\n',{headers:{'Content-Type':'text/event-stream'}});
+ await assert.rejects(async()=>{for await(const x of readSse(pending,{allowCleanEof:true}))void x;},e=>e.code==='INCOMPLETE_STREAM');
+ await assert.rejects(async()=>{for await(const x of readSse(new Response(complete),{profile:'anthropic',allowCleanEof:true}))void x;},e=>e.code==='STREAM_FORMAT');
+});
