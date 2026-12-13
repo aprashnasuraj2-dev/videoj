@@ -17,8 +17,10 @@ import {describeTaskConfiguration} from './task-configuration.mjs';
 import {isLocalPlanComparison} from './workspace-entry.mjs';
 import {failureExplanation} from './failure-explanation.mjs';
 import {checkPublicAvailability} from './public-status.mjs';
+import {createRouteState,reduceRouteState} from './route-state.mjs';
 const $=id=>document.getElementById(id);let active=null,sequence=0,modeRevision=0;
 let executionRecord=null,completedTask=null,composerBrief=null,publicCheck=null;
+let routeState=createRouteState({selected:'local'});
 function clearExecutionRecord(){executionRecord=null;completedTask=null;$('outcome-capture').disabled=true;$('outcome-keep-question').checked=false;$('outcome-keep-answer').checked=false;$('execution-record').hidden=true;$('execution-record-summary').textContent='';$('export-execution').disabled=true;}
 function showExecutionRecord(record){executionRecord=record;$('execution-record-summary').textContent=(record.localComposition?record.localComposition.network+' · local '+record.localComposition.source+' graph SHA-256: '+record.localComposition.digests.definition:record.publication.network+' · publication SHA-256: '+record.publication.digests.definition)+' · '+record.completedSpecialists.length+' completed external specialist(s).'+(record.boundRootGraphDigest?'\nBound root graph JSON SHA-256: '+record.boundRootGraphDigest:'');$('execution-record').hidden=false;$('export-execution').disabled=false;}
 let decisionWorkspace=createDecisionWorkspace(),decisionEpoch=0,lastDecision=null,comparing=false,pendingReview=null;
@@ -49,16 +51,29 @@ const comparisonButton=()=>$('plans').querySelector('button[type=submit],button:
 function resetDecision(){decisionEpoch++;decisionWorkspace=createDecisionWorkspace();lastDecision=null;comparing=false;comparisonButton().disabled=false;$('export-decision').disabled=true;setReviewEnabled(false);$('comparison').textContent='';$('comparison-revision').textContent='';}
 const mode=()=>document.querySelector('input[name=mode]:checked').value;
 const status=t=>$('status').textContent=t,answer=t=>$('answer').textContent=t;
-function syncMode(){modeRevision++;publicCheck?.abort();active?.controller.abort();clearReview();clearGroundedResult();answer('');status(active?'Cancelling previous task…':'Ready to explore.');$('run-mode').textContent='No run yet';$('route-observation').textContent='';$('stream-progress').textContent='';$('elapsed').textContent='0.0s';for(const key of ['agent-count','model-count','tool-count'])$(key).textContent='0';$('events').replaceChildren();showHandoffs([]);showNodes(mode()==='local'?['local']:['planner','analyst','critic']);$('key').value='';resetDecision();$('compare').hidden=true;$('byok').hidden=mode()!=='byok';$('public-route-panel').hidden=mode()!=='public';$('mode-note').textContent=mode()==='local'?'No model inference. Inspect an explicitly approved public agent directory or graph, create a portable public starter, organize a task brief, or use optional local computation.':mode()==='byok'?'Your question goes directly to the selected provider.':'Your question goes to the configured publisher provider, if available. Avoid sensitive information.';}
+function syncMode(){modeRevision++;routeState=reduceRouteState(routeState,{type:'select',mode:mode()});publicCheck?.abort();active?.controller.abort();clearReview();clearGroundedResult();answer('');status(active?'Cancelling previous task…':'Ready to explore.');$('run-mode').textContent='No run yet';$('route-observation').textContent='';$('stream-progress').textContent='';$('elapsed').textContent='0.0s';for(const key of ['agent-count','model-count','tool-count'])$(key).textContent='0';$('events').replaceChildren();showHandoffs([]);showNodes(mode()==='local'?['local']:['planner','analyst','critic']);$('key').value='';resetDecision();$('compare').hidden=true;$('byok').hidden=mode()!=='byok';$('public-route-panel').hidden=mode()!=='public';$('mode-note').textContent=mode()==='local'?'No model inference. Inspect an explicitly approved public agent directory or graph, create a portable public starter, organize a task brief, or use optional local computation.':mode()==='byok'?'Your question goes directly to the selected provider.':'Your question goes to the configured publisher provider, if available. Avoid sensitive information.';}
 $('modes').addEventListener('change',syncMode);syncMode();
 const publicMessages={admitted:'Public AI route is currently admitted. Actual provider availability is checked during the task.',disabled:'Public AI is disabled on this deployment. Use your own account or No provider below.',unqualified:'Public AI is not currently qualified. Use your own account or No provider.',unreachable:'Public AI status could not be reached. Retry the check or choose another mode.'};
 function showPublicAvailability(state){$('public-availability').textContent=publicMessages[state];$('public-alternatives').hidden=state==='admitted';}
-async function refreshPublicAvailability(){if(active||mode()!=='public')return;publicCheck?.abort();const controller=new AbortController();publicCheck=controller;$('public-check').disabled=true;$('public-availability').textContent='Checking public AI availability…';try{const result=await checkPublicAvailability({origin:location.origin,signal:controller.signal});if(!controller.signal.aborted&&mode()==='public')showPublicAvailability(result);}finally{if(publicCheck===controller){publicCheck=null;$('public-check').disabled=false;}}}
+async function refreshPublicAvailability(){if(active||mode()!=='public')return;publicCheck?.abort();routeState=reduceRouteState(routeState,{type:'public_check_start'});const checkRevision=routeState.publicCheckRevision,controller=new AbortController();publicCheck=controller;$('public-check').disabled=true;$('public-availability').textContent='Checking public AI availability…';try{const result=await checkPublicAvailability({origin:location.origin,signal:controller.signal});if(controller.signal.aborted)return;routeState=reduceRouteState(routeState,{type:'public_check_result',revision:checkRevision,value:result});if(routeState.selected==='public'&&routeState.publicAvailability===result)showPublicAvailability(result);}finally{if(publicCheck===controller){publicCheck=null;$('public-check').disabled=false;}}}
 $('public-check').addEventListener('click',refreshPublicAvailability);
 function showPublicPanel(){const selected=mode();$('public-route-panel').hidden=selected!=='public';if(selected!=='public')publicCheck?.abort();}
 $('modes').addEventListener('change',showPublicPanel);
 for(const button of document.querySelectorAll('[data-public-alternative]'))button.addEventListener('click',()=>{if(active)return;document.querySelector('input[name=mode][value='+button.dataset.publicAlternative+']').checked=true;syncMode();showPublicPanel();$(button.dataset.publicAlternative==='byok'?'connect-otari':'question').focus();});
 showPublicPanel();void refreshPublicAvailability();
+for(const button of document.querySelectorAll('[data-start-action]'))button.addEventListener('click',()=>{
+ if(active)return;
+ const action=button.dataset.startAction;
+ if(action==='deadlines'){
+  document.querySelector('input[name=mode][value=public]').checked=true;syncMode();showPublicPanel();
+  $('question').value='Find relevant opportunities that close in the next 28 days. Include explicit deadline dates and public source links.';$('question').focus();void refreshPublicAvailability();
+ }else if(action==='byok'){
+  document.querySelector('input[name=mode][value=byok]').checked=true;syncMode();showPublicPanel();$('connect-otari').focus();
+ }else if(action==='local'){
+  document.querySelector('input[name=mode][value=local]').checked=true;syncMode();showPublicPanel();
+  $('question').value='Compare two internet plans';$('question').focus();
+ }
+});
 const approvals=mountApprovalDialog();
 mountGuidedDemo();
 mountDiscoveryDemo();
