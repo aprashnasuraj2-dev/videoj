@@ -9,7 +9,7 @@ function serviceRequest(request,url,env){
  if(url.origin!==preview)return {error:error('PREVIEW_ORIGIN',403)};
  const headers=new Headers(request.headers);
  const suppliedOrigin=headers.get('Origin');
- if(suppliedOrigin!==null&&suppliedOrigin!==preview)return {request,expectedUrl:url.href};
+ if(suppliedOrigin!==null&&suppliedOrigin!==preview)return {error:error('PREVIEW_ORIGIN',403)};
  if(suppliedOrigin===preview)headers.set('Origin',canonicalOrigin);
  const target=new URL(url.pathname,canonicalOrigin);
  const init={method:request.method,headers,signal:request.signal,redirect:'manual'};
