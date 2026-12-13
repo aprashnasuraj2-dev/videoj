@@ -1,0 +1,66 @@
+name: SUTRA one-use A-B Deadline baseline
+on:
+  push:
+    branches: [ops/sutra-ab-deadline-baseline-v1]
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    environment: sutra-live-research
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: Compare direct model and SUTRA without live Deadline Desk
+        env:
+          GROQ_KEY: ${{ secrets.GROQ }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {runNetwork} from './packages/sutra-runtime/index.js';
+          import {createBrowserByokAdapter} from './packages/sutra-inference/browser-byok.js';
+          import {createDeclaredPeerMcp} from './packages/sutra-runtime/external-mcp.js';
+          const key=process.env.GROQ_KEY;if(!key)throw Error('GROQ_NOT_CONFIGURED');
+          const modelId='openai/gpt-oss-120b';
+          const prompt='Which hackathons that allow generative AI close in the next four weeks?';
+          const make=()=>createBrowserByokAdapter({baseUrl:'https://api.groq.com/openai/v1',model:modelId,apiKey:key,providerLabel:'groq',maxCalls:4,maxOutputTokens:384,maxInputBytes:32768,timeoutMs:15000,stream:false});
+          const report={profile:'sutra-deadline-ab-baseline/v1',revision:process.env.GITHUB_SHA,input:prompt,model:modelId,provider:'groq-free-tier',arms:[]};
+          {
+            const base=make(),t=Date.now();
+            try{
+              const r=await base.chat({messages:[{role:'system',content:'Answer the question. If you do not have current verified listings, say so and do not invent events.'},{role:'user',content:prompt}],tools:[],model:modelId});
+              report.arms.push({arm:'A',label:'single-model',elapsedMs:Date.now()-t,answer:r.content??'',modelCalls:1,reportedTokens:r.usage?.totalTokens??null});
+            }catch(e){report.arms.push({arm:'A',status:'failed',code:e?.code??'RUN_FAILED'});}
+          }
+          {
+            const base=make(),calls=[],model={mode:'provider',approvedModel:modelId,async chat(args){const r=await base.chat(args);calls.push(r);return r;}};
+            const definition={metadata:{description:'SUTRA same-model baseline without external data.'},max_steps:2,tools:[{name:'assistant',function:{description:'Answer the request.',parameters:{type:'object',properties:{request:{type:'string'}},required:['request'],additionalProperties:false}},instructions:'Answer the request. If current verified listings are unavailable, say so. Do not invent events.',tools:[]}]};
+            const t=Date.now();
+            try{
+              const r=await runNetwork({definition,name:'sutra_local',frontMan:'assistant',request:prompt,model,limits:{maxDepth:2,maxAgents:2,maxModelCalls:3,maxSteps:2,concurrency:1,timeoutMs:20000,maxOutputChars:6000,maxToolCalls:2,maxContextBytes:32768}});
+              report.arms.push({arm:'B',label:'sutra-same-model-no-peer',elapsedMs:Date.now()-t,answer:r.text,modelCalls:r.modelCalls,agentCalls:r.agentCalls,reportedTokens:calls.reduce((n,x)=>n+(x.usage?.totalTokens??0),0)});
+            }catch(e){report.arms.push({arm:'B',status:'failed',code:e?.code??'RUN_FAILED',diagnostics:e?.diagnostics??null});}
+          }
+          // Grounding reference is read only after A and B have completed and is
+          // never supplied to either model arm.
+          const live=createDeclaredPeerMcp({url:'https://deadline-desk-agent.pages.dev/api/mcp',toolNames:['find_open_calls','plan_deadlines'],expectedOrigin:'https://deadline-desk-agent.pages.dev',protocolVersion:'2026-07-28'});
+          await live.listTools();
+          const board=JSON.parse(await live.callTool('find_open_calls',{withinDays:30,limit:10}));
+          const gold=JSON.stringify(board);
+          const expected=[
+            {title:'QNX Global Hackathon',url:'https://qnx.devpost.com/'},
+            {title:'Codegeist 2026',url:'https://codegeist2026.devpost.com/'}
+          ].filter(x=>gold.includes(x.title)&&gold.includes(x.url));
+          report.groundingReference={source:'Deadline Desk live same-origin MCP after A/B completion',truthStatus:'unverified public board data',expected};
+          for(const arm of report.arms){
+            if(typeof arm.answer!=='string')continue;
+            arm.groundingMatches=expected.map(x=>({title:x.title,titlePresent:arm.answer.includes(x.title),urlPresent:arm.answer.includes(x.url)}));
+            arm.groundingRecall=expected.length?arm.groundingMatches.filter(x=>x.titlePresent&&x.urlPresent).length/expected.length:null;
+            arm.abstained=/do not have|don't have|cannot verify|can't verify|current.*unavailable|no access/i.test(arm.answer);
+          }
+          console.log(JSON.stringify(report,null,2));
+          if(expected.length<2||report.arms.length!==2||report.arms.some(x=>x.status==='failed'))process.exitCode=1;
+          JS
