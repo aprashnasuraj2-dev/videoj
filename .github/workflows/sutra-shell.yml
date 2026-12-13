@@ -9,6 +9,27 @@ on:
 permissions:
   contents: read
 jobs:
+  shared-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Assert exact shared-package revision
+        env:
+          EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify pinned runtime and core shared regressions
+        run: |
+          node packages/sutra-runtime/verify-vendor.mjs
+          node --test packages/sutra-runtime/test/*.test.mjs packages/sutra-actions/test/*.test.mjs packages/sutra-inference/test/*.test.mjs packages/sutra-consent/test/*.test.mjs
+      - name: Verify source, content-profile and API regressions
+        run: node --test packages/sutra-source-tools/test/*.test.mjs packages/sutra-content-profile/test/*.test.mjs services/sutra-api/test/*.test.mjs
   shell:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -33,9 +54,6 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
-      - run: node --test ../../packages/sutra-actions/test/*.test.mjs ../../packages/sutra-inference/test/*.test.mjs ../../packages/sutra-source-tools/test/*.test.mjs ../../packages/sutra-consent/test/*.test.mjs ../../packages/sutra-content-profile/test/*.test.mjs ../../services/sutra-api/test/*.test.mjs
-      - run: node ../../packages/sutra-runtime/verify-vendor.mjs
-      - run: node --test ../../packages/sutra-runtime/test/*.test.mjs
       - name: Build and test independent SUTRA peer publication
         working-directory: apps/sutra-peer
         run: npm ci && npm run build && npm test
