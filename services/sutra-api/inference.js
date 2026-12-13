@@ -18,6 +18,7 @@ const HOSTED_PROFILES=Object.freeze({
 const WORKERS_AI_PROVIDER='cloudflare_workers_ai';
 export const PUBLISHER_POOL_MODEL='sutra/public-pool';
 const PUBLISHER_POOL_DEFAULTS=Object.freeze({groq:'openai/gpt-oss-120b',nvidia:'nvidia/nemotron-3.5-lightning-30b-a3b'});
+const PUBLISHER_POOL_ROUTING_POLICY='chat-groq-first-tools-nvidia-first/v1';
 export async function clientKeyForRequest(request,secretValue,day=new Date().toISOString().slice(0,10)){
  if(typeof secretValue!=='string'||secretValue.length<32)throw Error('CLIENT_KEY_CONFIG');
  const secret=await crypto.subtle.importKey('raw',new TextEncoder().encode(secretValue),{name:'HMAC',hash:'SHA-256'},false,['sign']);
@@ -178,7 +179,7 @@ export async function inferenceContractId(env={},snapshot={backend:inferenceBack
  const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(env.SUTRA_CLIENT_HASH_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  const credentialIdentity=backend.mode==='hosted'?await resolveHostedCredential(backend):backend.mode==='hosted_pool'?await Promise.all(backend.routes.map(async r=>[r.provider,r.model,await resolveCredentialReference(r.credentialRef)])):backend.mode==='self_hosted'?backend.credential:backend.bindingIdentity??null;
  const destinations=backend.mode==='hosted_pool'?backend.routes.map(r=>[r.provider,r.model,r.url,r.tokenField]):[backend.provider,backend.url??null,backend.tokenField];
- const message=JSON.stringify(['sutra-inference-contract-v5',env.SUTRA_PUBLIC_FREE_ONLY??null,env.SUTRA_FREE_ADMISSION??null,backend.mode,destinations,credentialIdentity,models,maxOutput,env.SUTRA_ALLOWED_ORIGIN,quotaLimits(env),sourceQuotaLimits(env),[env.SUTRA_CONTENT_MODE,env.SUTRA_CONTENT_VERSION,env.SUTRA_CATALOG_SHA256,env.SUTRA_TRANSCRIPT_SHA256]]);
+ const message=JSON.stringify(['sutra-inference-contract-v6',env.SUTRA_PUBLIC_FREE_ONLY??null,env.SUTRA_FREE_ADMISSION??null,backend.mode,backend.mode==='hosted_pool'?PUBLISHER_POOL_ROUTING_POLICY:null,destinations,credentialIdentity,models,maxOutput,env.SUTRA_ALLOWED_ORIGIN,quotaLimits(env),sourceQuotaLimits(env),[env.SUTRA_CONTENT_MODE,env.SUTRA_CONTENT_VERSION,env.SUTRA_CATALOG_SHA256,env.SUTRA_TRANSCRIPT_SHA256]]);
  const signature=await crypto.subtle.sign('HMAC',key,enc.encode(message));
  return Array.from(new Uint8Array(signature),b=>b.toString(16).padStart(2,'0')).join('');
 }
@@ -257,13 +258,19 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
    }
    if(backend.mode==='hosted_pool'){
     let last=null,lastRoute=null;
-    for(let i=0;i<backend.routes.length;i++){
-     const route=backend.routes[i],credential=poolCredentials[i];
+    // Groq remains the ordinary-chat primary. Tool-bearing turns prefer NVIDIA,
+    // whose current NIM contract supports OpenAI-compatible function calling
+    // and the required tool-result continuation. Fallback still happens only
+    // before streaming starts; there is never a mid-stream replay.
+    const routeIndexes=backend.routes.map((_,i)=>i);
+    if(body.tools.length)routeIndexes.sort((a,b)=>Number(backend.routes[b].provider==='nvidia')-Number(backend.routes[a].provider==='nvidia'));
+    for(let position=0;position<routeIndexes.length;position++){
+     const i=routeIndexes[position],route=backend.routes[i],credential=poolCredentials[i];
      controller.signal.throwIfAborted();
      const routePayload={...upstreamPayload,model:route.model,[route.tokenField]:maxOutput,...(route.provider==='nvidia'?{chat_template_kwargs:{enable_thinking:false}}:{})};
      let value;
      try{value=await fetchImpl(route.url,{method:'POST',redirect:'manual',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:`Bearer ${credential}`},body:JSON.stringify(routePayload),signal:controller.signal});}
-     catch(e){if(i===backend.routes.length-1)throw e;continue;}
+     catch(e){if(position===routeIndexes.length-1)throw e;continue;}
      const acceptable=!value?.redirected&&(!value?.url||value.url===route.url)&&value?.status===200&&!value.headers.has('content-range')&&/^text\/event-stream(?:\s*;|$)/i.test(value.headers.get('content-type')??'');
      if(acceptable){if(last?.body)dispose(last.body);selectedProvider=route.provider;selectedUrl=route.url;return value;}
      if(last?.body)dispose(last.body);last=value;lastRoute=route;
