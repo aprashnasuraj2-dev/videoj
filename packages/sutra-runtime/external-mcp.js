@@ -186,8 +186,8 @@ export function validateDeclaredPeerMcp({url,toolNames,expectedOrigin,fetchImpl,
  if(!['2025-06-18','2025-11-25','2026-07-28'].includes(protocolVersion))fail('MCP_PROTOCOL','Unsupported peer MCP protocol version.');
  return Object.freeze({url:parsed.href,origin:parsed.origin,toolNames:Object.freeze([...toolNames]),fetchImpl:fetchImpl??fetch,protocolVersion});
 }
-export function createDeclaredPeerMcp(options,{signal,onObservation}={}){
- if(onObservation!==undefined&&typeof onObservation!=='function')fail('MCP_CONFIG','Peer MCP observation hook must be callable.');
+export function createDeclaredPeerMcp(options,{signal,onObservation,onReadResult}={}){
+ if(onObservation!==undefined&&typeof onObservation!=='function'||onReadResult!==undefined&&typeof onReadResult!=='function')fail('MCP_CONFIG','Peer MCP observation hooks must be callable.');
  const config=validateDeclaredPeerMcp(options),{url,origin,toolNames,fetchImpl,protocolVersion}=config;
  const modern=protocolVersion==='2026-07-28';
  const fence=createRemoteOutcomeFence({maxAttempts:12});
@@ -281,7 +281,7 @@ export function createDeclaredPeerMcp(options,{signal,onObservation}={}){
    }
    if(!content.length&&structuredContent===undefined)fail('MCP_RESULT','Peer MCP read returned no bounded result.');
    const projected=JSON.stringify({sourceType:'peer_same_origin_mcp_unverified',truthStatus:'unverified',origin,tool:name,content,...(structuredContent===undefined?{}:{structuredContent})});
-   check(signal);const resultDigest=await sha256(projected);check(signal);observe({kind:'read',origin,endpoint:url,protocolVersion,tool:name,sequence:++readSequence,capturedAt:Date.now(),resultDigest,resultBytes:new TextEncoder().encode(projected).byteLength});
+   check(signal);const resultDigest=await sha256(projected);check(signal);const read={kind:'read',origin,endpoint:url,protocolVersion,tool:name,sequence:++readSequence,capturedAt:Date.now(),resultDigest,resultBytes:new TextEncoder().encode(projected).byteLength};observe(read);try{onReadResult?.(Object.freeze({...read,projected}));}catch{fail('MCP_OBSERVER','Peer MCP evaluation buffer failed.');}
    return projected;
   }
  });

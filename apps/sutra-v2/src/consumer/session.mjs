@@ -11,9 +11,9 @@ import {loadComposedStarter} from './studio.mjs';
 async function publicAdapter(origin,signal){const r=await readPublicStatus({origin,signal});
  if(!admitPublicStatus(r,Date.now()))throw Error('PUBLIC_ROUTE_UNAVAILABLE');
  const adapter=createProviderAdapter({origin,model:r.model,fetchImpl:(url,init)=>{if(url!==origin+'/api/v1/chat/completions')throw Error('ROUTE_MISMATCH');if(!admitPublicStatus(r,Date.now()))throw Error('PUBLIC_ROUTE_UNAVAILABLE');return fetch(url,{...init,headers:{...init.headers,'X-Sutra-Inference-Contract':r.inferenceContractId,'X-Sutra-Public-Free':'v1'}});}});
- return {...adapter,providerLabel:r.provider};
+ return {...adapter,providerLabel:r.provider,routeRef:'public:'+r.inferenceContractId};
 }
-export async function executeSession({origin,mode,question,byok,approvedInputs,peer,workspaceTool=false,mcp,includePeerContributions=false,includeLocalContributions=false,localSelection=null,signal,onEvent,onReady}){
+export async function executeSession({origin,mode,question,byok,approvedInputs,peer,workspaceTool=false,mcp,includePeerContributions=false,includePeerReadEvaluation=false,includeLocalContributions=false,localSelection=null,signal,onEvent,onReady}){
  if(!['public','byok'].includes(mode)||typeof question!=='string'||!question.trim()||question.length>1000)throw Error('SESSION_INPUT');
  if(localSelection&&(mode!=='byok'||approvedInputs!==undefined||workspaceTool||mcp))throw Error('STUDIO_RUN_COMBINATION');
  const controller=new AbortController(),cancel=()=>controller.abort();signal?.addEventListener('abort',cancel,{once:true});if(signal?.aborted)cancel();const deadline=setTimeout(cancel,65000);let adapter,mcpSession;
@@ -25,7 +25,7 @@ export async function executeSession({origin,mode,question,byok,approvedInputs,p
  if(graph.frontMan!=='planner')throw Error('NETWORK_FRONT');
  adapter=mode==='byok'?(byok?.createAdapter?await byok.createAdapter({signal:controller.signal,localComposition:graph.identity??null,composedPeer:localSelection?selectedPeers[0]??null:null}):createBrowserByokAdapter({...byok,maxCalls:8})):await publicAdapter(origin,controller.signal);
  if(controller.signal.aborted)throw Error('CANCELLED');
- onReady?.({model:adapter.approvedModel,provider:adapter.providerLabel,roles:graph.definition.tools.map(t=>t.name),localComposition:graph.identity??null});
+ onReady?.({model:adapter.approvedModel,provider:adapter.providerLabel,routeRef:adapter.routeRef??(mode+':'+adapter.providerLabel+':'+adapter.approvedModel),roles:graph.definition.tools.map(t=>t.name),localComposition:graph.identity??null});
  const connected=peer?linkPeer(graph.definition,selectedPeers,{name:graph.name,local:!!localSelection}):graph.definition;
  const workspace=workspaceTool&&!decision?createWorkspaceTools(graph,controller.signal):null;
  const withWorkspace=workspace?bindWorkspaceTool(connected):connected;
@@ -34,7 +34,7 @@ export async function executeSession({origin,mode,question,byok,approvedInputs,p
  const boundRootGraphDigest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(definition)))),b=>b.toString(16).padStart(2,'0')).join('');
  if(controller.signal.aborted)throw Error('CANCELLED');
  const peerRuntime=peer?peerInvocation(selectedPeers,peer.decide):undefined;
- const result=await runNetwork({definition,name:graph.name,frontMan:graph.frontMan,request:question,model:adapter,signal:controller.signal,onEvent,includePeerContributions:!!peer&&includePeerContributions===true,includeLocalContributions:!!localSelection&&includeLocalContributions===true,includeMcpObservations:!!mcp&&mcp.includeObservations===true,...(decision?{siteTools:decision.siteTools}:workspace?{siteTools:workspace.siteTools}:{}),...(peerRuntime?{peerRuntime,requiredPeerUrls:selectedPeers.map(s=>s.peerUrl)}:{}),...(mcpSession?{thirdPartyMcp:mcpSession.options}:{}),limits:{maxDepth:peer?3:2,maxAgents:peer?8:3,maxModelCalls:8,maxSteps:4,concurrency:selectedPeers.length>1||localSelection&&peer?1:2,timeoutMs:60000,maxToolCalls:6}});
+ const result=await runNetwork({definition,name:graph.name,frontMan:graph.frontMan,request:question,model:adapter,signal:controller.signal,onEvent,includePeerContributions:!!peer&&includePeerContributions===true,includePeerReadEvaluation:!!peer&&includePeerReadEvaluation===true,includeLocalContributions:!!localSelection&&includeLocalContributions===true,includeMcpObservations:!!mcp&&mcp.includeObservations===true,...(decision?{siteTools:decision.siteTools}:workspace?{siteTools:workspace.siteTools}:{}),...(peerRuntime?{peerRuntime,requiredPeerUrls:selectedPeers.map(s=>s.peerUrl)}:{}),...(mcpSession?{thirdPartyMcp:mcpSession.options}:{}),limits:{maxDepth:peer?3:2,maxAgents:peer?8:3,maxModelCalls:8,maxSteps:4,concurrency:selectedPeers.length>1||localSelection&&peer?1:2,timeoutMs:60000,maxToolCalls:6}});
  if(peer&&(result.completedPeerInvocations?.length!==selectedPeers.length||selectedPeers.some(s=>!result.completedPeerInvocations.some(r=>r.peerUrl===s.peerUrl&&r.digests.manifest===s.digests.manifest&&r.digests.definition===s.digests.definition))))throw Error('PEER_INVOCATION_REQUIRED');
  if(workspace&&!workspace.getResult())throw Error('WORKSPACE_TOOL_REQUIRED');
  const mcpRead=mcpSession?.completed();if(mcpSession&&!mcpRead)throw Error('MCP_INVOCATION_REQUIRED');
