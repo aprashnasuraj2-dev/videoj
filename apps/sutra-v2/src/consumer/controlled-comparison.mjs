@@ -10,7 +10,7 @@ const fail=code=>{const e=Error(code);e.code=code;throw e;};
 const exactDigest=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 const exactRevision=v=>typeof v==='string'&&/^[a-f0-9]{7,64}$/.test(v);
 const routeFromStatus=r=>{
- if(r.provider!=='publisher_pool')return Object.freeze({routeRef:'public:'+r.inferenceContractId+':'+r.provider+':'+r.model,provider:r.provider,model:r.model,publicRoutePin:null});
+ if(r.provider!=='publisher_pool')return Object.freeze({routeRef:'public:'+r.inferenceContractId,provider:r.provider,model:r.model,publicRoutePin:null});
  const c=r.publicIntegrated?.comparisonRoute;
  if(!c||c.fallback!==false||c.requestHeader!=='X-Sutra-Publisher-Route'||c.requestValue!==c.provider||c.provider!=='nvidia'||typeof c.model!=='string')fail('COMPARISON_ROUTE_NOT_FIXED');
  return Object.freeze({routeRef:'public:'+r.inferenceContractId+':'+c.provider+':'+c.model,provider:c.provider,model:c.model,publicRoutePin:Object.freeze({provider:c.provider,model:c.model,header:c.requestHeader,value:c.requestValue})});
