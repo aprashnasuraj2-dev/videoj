@@ -1,44 +1,72 @@
-# SUTRA — core engineering restructure
+# SUTRA V3 master engineering checklist — 2026-12-13 reconciliation
 
-**Authority:** SUTRA_Core_Engineering_Plan.pdf, 2026-12-13, pages 5–11, as amended by the owner. This is the only active engineering queue. Earlier checklists and progress registers are historical evidence. Reuse the active V3 application and shared packages; do not create a replacement frontend or parallel runtime.
+## Authority
 
-**Source baseline:** `main` at `4444a6be10182fadb9eeecaf6dbe3deb8344bb97`.  
-**Implementation candidate:** `173837d19bb3cd3233fd357c6d5d2950a681b8d6` on `feat/sutra-core-restructure`.  
-**Review:** draft PR #98. Production remains unchanged.
+The sole engineering authority for this release is `SUTRA_Core_Engineering_Plan.pdf` dated 13 December 2026, pages 5–12. This file is an execution index, not a competing plan.
 
-## Work orders
+Current release-reconciliation PR: **#103**.  
+Application/source-tree identity: `088cfdc879bc8d86d71a1fe788b91abc88f41939`.  
+Pre-reconciliation production: `b338bb9b811eedf211208a9767647b474c13999c`.
 
-| ID | Priority | Exit criterion | Engineering status |
-|---|---|---|---|
-| T01 | P0 | Reproducible source/test/deployment baseline with unavailable prerequisites recorded. | COMPLETE |
-| T02 | P0 | Selection, availability and run state separated; safe local first visit; draft survives changes; stale status cannot override manual choice. | IMPLEMENTED · CI PENDING |
-| T03 | P0 | Preserve provider, endpoint, model, credential/disconnect, catalog, pools, hosted sign-in, paid opt-in and limits. | IMPLEMENTED · CI PENDING |
-| T04 | P0 | Existing public route, admission, expiry, quota, usage, streaming and cancellation qualified; no visitor fallback. | IMPLEMENTED · LIVE DEFAULT BLOCKED |
-| T05 | P0 | Immutable isolated A/B plan with fixed route/model, independent state, shared budget and cancellation. | IMPLEMENTED · CI PENDING |
-| T06 | P0 | Exact selected peer is pinned and invoked once before synthesis; denial/change/limits preserved. | IMPLEMENTED · CI PENDING |
-| T07 | P0 | Successful declared peer reads produce bounded run-linked receipts; discovery/failure/raw rows stay distinct. | IMPLEMENTED · CI PENDING |
-| T08 | P0 | One frozen 28-day board reference scores both answers; duplicate/expired/ambiguous handling; fixed date check. | IMPLEMENTED · CI PENDING |
-| T09 | P0 | Accessible side-by-side result with neutral delta, source/read, route, usage and 360/1280 reflow evidence. | IMPLEMENTED · CI PENDING |
-| T10 | P0 | Redacted versioned metadata export plus digest-pinned public fixture and zero-network offline replay. | IMPLEMENTED · CI PENDING |
-| T11 | P0 | Find deadlines / Use my key / Try locally + general composer; controlled comparison uses existing runtime. | IMPLEMENTED · LIVE PUBLIC EVIDENCE BLOCKED |
-| T12 | P1 | Existing detached kit exposes the same deterministic checks and a licensed synthetic fixture. | IMPLEMENTED · CI PENDING |
-| T13 | P0 | Unit/build/Chromium regression coverage makes comparison guarantees mandatory and retains evidence. | IMPLEMENTED · CI PENDING |
-| T14 | P0 | Identifiable candidate, exact checks, live-vs-fixture record and rollback; no promotion without authority. | CANDIDATE ASSEMBLED · CI/LIVE BLOCKED |
+PR #80 remains isolated and must not be merged into this release.
 
-## Invariants
+## Evidence discipline
 
-- Keep `apps/sutra-v2/`, `executeSession`, `runNetwork`, the current consumer shell and the shared runtime, inference, consent, workspace and knowledge packages. Extend rather than duplicate them.
-- Preserve Local Core, Public AI, every registered BYOK integration and both published networks.
-- Comparison uses one explicitly selected peer and two sequential isolated arms. The task, rubric, provider/model route and root graph are frozen. The pair has a **shared 12 model+tool call ceiling**; the stricter per-arm limits of eight model and six tool calls still apply. No whole-pair auto retry.
-- The model provider can receive the task/instructions. The independent publisher receives only explicitly approved contacts. Peer graph loading never chooses the caller provider.
-- Discovery is not a read; a manifest is not participation; a peer answer without a validated board call is not a source read.
-- Raw board rows exist only in the opt-in run-local evaluation buffer. Metadata export carries bounded read receipts/digests, not the prompt, model answer, credential, tool arguments or raw rows.
-- Missing usage is `Unavailable`, not zero. A changed route/model, missing arm or failed source reference makes the pair incomplete rather than comparable.
-- Engineering verification is automated. Hiring, recruitment, outreach, participant acquisition and human-testing deliverables are outside this engineering queue.
-- No paid fallback, production/DNS mutation, secret exposure, merge, deployment or submission is authorized by this checklist.
+For each requirement, accept only current **AUTOMATED**, **LIVE PREVIEW**, **LIVE PRODUCTION**, or a precise **BLOCKED EXTERNAL** result. Controlled fixtures are valid only for the behavior they actually exercise. Historical runs remain historical.
 
-## Release boundary
+The final release matrix and deployment evidence are attached to PR #103 so documentation does not create a self-referential SHA loop.
 
-A passing local/fixture path proves only that the product implementation works under the tested conditions. It does not prove live public inference, publisher truth, provider entitlement, judging-period capacity or formal competition acceptance.
+## Required matrix
 
-T04 and the live-public portion of T11/T14 remain blocked until an authorized hosted candidate demonstrates a real default completion and tool/peer path without a visitor key under current admission/capacity evidence. Do not substitute Local, BYOK or a scripted fixture for that evidence.
+- [ ] **T01 Baseline** — exact build identity; Local/Public/BYOK surface; deterministic demos/network/studio/brief/outcomes/export.
+- [ ] **T02 Routes** — disabled, pending, admitted, expired, unreachable, slow status; no unexpected dispatch; late status cannot override manual mode; draft survives; no auto-submit; useful recovery.
+- [ ] **T03 BYOK** — every supported provider synthetic path; endpoint/model discovery/manual model/pools/preview/cancel/stale clearing/custom endpoint/synthetic disconnect/no-secret; one existing live connected account only if already accessible.
+- [ ] **T04 Public AI** — real public run, streaming/usage, **real internal tool**, cancellation/recovery, hosted environment. Plain text alone is insufficient.
+- [ ] **T05 A/B isolation** — fixed same route/model/rubric, shared budget, no evidence crossing arms, no late cancelled success.
+- [ ] **T06 Exact peer** — explicitly selected peer runs exactly once; denial/missing name/digest change/cycle/no fallback; identity pinned before and after.
+- [ ] **T07 Read evidence** — distinguish discovery/empty/records/no-read/failure/linked-read; export excludes raw tool arguments.
+- [ ] **T08 Pair integrity** — route/model change, missing usage/arm, wrong 2024 date, conflicting year and omission become incomplete/incomparable where required.
+- [ ] **T09 Comparison UI** — 360px and 1280px, attribution, unknown fields, focus and no horizontal overflow.
+- [ ] **T10 Export/replay** — metadata-only export, public fixture pack, offline deterministic replay, changed digest failure, earlier execution-record import, zero network/model during offline replay.
+- [ ] **T11 Visitor actions** — Find deadlines / Try locally / Use my key / advanced tools; consent before live external contact.
+- [ ] **T12 Reusable evaluation** — engineering tests only; no hiring/recruiting/outreach/human-testing work.
+- [ ] **T13 Deterministic verification** — unit/browser/build matrix, cancellation at approval/read/model phases, quota and slow status, no skipped assertion relabelled successful.
+- [ ] **T14 Release** — identifiable build, preview/prod evidence, rollback record, synchronized static/runtime metadata and final visitor path.
+
+Checkboxes remain intentionally open here: repository text is not the authority that marks itself passed. The immutable PR checks and final deployment evidence determine PASS/BLOCKED_EXTERNAL/NOT_VERIFIED.
+
+## Known current facts
+
+- Production Public AI is configured through `sutra/public-pool`; runtime admission is reported by `/api/status`.
+- Current configured pool order is Groq `openai/gpt-oss-120b` then NVIDIA `nvidia/nemotron-3.5-lightning-30b-a3b`.
+- A fresh production plain Public AI call on `b338bb9...` completed with `SUTRA_OK`.
+- A fresh production decision review on the same revision completed the exact local workspace read but then failed during delegated execution. The reconciliation candidate therefore keeps the read mandatory while making analyst/critic delegation optional.
+- No already-connected SUTRA BYOK account is available in the accessible browser state. Do not reconnect a real account just to fill this row.
+- Earlier Deadline Desk live execution/read evidence is retained as HISTORICAL until repeated on the final revision.
+- Static manifest capability and runtime provider availability are now separate concepts: the manifest declares configured capability; `/api/status` controls current admission.
+
+## Release commands / exact-head gates
+
+From repository root, exact candidate CI must exercise the plan-equivalent commands and current superseding browser suites, including:
+
+```text
+node --version
+python3 --version
+rustup --version
+npm run build:pages
+npm run test:knowledge
+npm run test:investigation-browser
+```
+
+The current comparison/browser suites may supersede an obsolete proposed filename; do not add a redundant test solely to match a historical name.
+
+## Promotion / rollback
+
+Before promotion retain:
+- Pages: `686d2b44-a305-476f-b246-d6d51acb0dab`
+- Worker deployment: `3bf7aef8-3639-4408-a589-76bdd3463d72`
+- Worker version: `32831603-3bbf-4da1-b558-a3ae4e9f4d4f`
+
+If Worker source is unchanged, do not redeploy it. Promote Pages only after exact-head checks. Verify `/build-info.json`, `/agents/agent-manifest.json`, `/api/status` and the key production visitor path after deployment.
+
+After engineering-testable T01–T14 are closed or precisely externally blocked, stop adding unrelated engineering surface and move to demo/product presentation.
