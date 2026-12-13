@@ -16,6 +16,8 @@ const HOSTED_PROFILES=Object.freeze({
  nvidia:Object.freeze({url:'https://integrate.api.nvidia.com/v1/chat/completions',tokenField:'max_tokens'})
 });
 const WORKERS_AI_PROVIDER='cloudflare_workers_ai';
+export const PUBLISHER_POOL_MODEL='sutra/public-pool';
+const PUBLISHER_POOL_DEFAULTS=Object.freeze({groq:'openai/gpt-oss-120b',nvidia:'nvidia/nemotron-3.5-lightning-30b-a3b'});
 export async function clientKeyForRequest(request,secretValue,day=new Date().toISOString().slice(0,10)){
  if(typeof secretValue!=='string'||secretValue.length<32)throw Error('CLIENT_KEY_CONFIG');
  const secret=await crypto.subtle.importKey('raw',new TextEncoder().encode(secretValue),{name:'HMAC',hash:'SHA-256'},false,['sign']);
@@ -42,6 +44,18 @@ export async function resolveHostedCredential(backend){
 // private authenticated HTTPS gateway; never forward to caller-supplied URLs.
 export function inferenceBackend(env={}){
  const mode=env.SUTRA_INFERENCE_BACKEND;
+ if(mode==='hosted_pool'){
+  if(env.SUTRA_SELF_HOSTED_UPSTREAM_URL!==undefined||env.SUTRA_SELF_HOSTED_TOKEN!==undefined)return null;
+  const models=configuredModels(env);
+  if(models.length!==1||models[0]!==PUBLISHER_POOL_MODEL)return null;
+  const routeModel=(value,fallback)=>typeof value==='string'&&/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$/.test(value)?value:fallback;
+  const routes=[
+   {provider:'groq',model:routeModel(env.SUTRA_GROQ_MODEL,PUBLISHER_POOL_DEFAULTS.groq),credential:env.SUTRA_PROVIDER_KEY_GROQ,...HOSTED_PROFILES.groq},
+   {provider:'nvidia',model:routeModel(env.SUTRA_NVIDIA_MODEL,PUBLISHER_POOL_DEFAULTS.nvidia),credential:env.SUTRA_PROVIDER_KEY_NVIDIA,...HOSTED_PROFILES.nvidia}
+  ];
+  if(routes.some(r=>typeof r.credential!=='string'||r.credential.length<8))return null;
+  return Object.freeze({mode,provider:'publisher_pool',tokenField:'max_tokens',routes:Object.freeze(routes.map(Object.freeze))});
+ }
  if(mode==='workers_ai'){
   if(env.SUTRA_SELF_HOSTED_UPSTREAM_URL!==undefined||env.SUTRA_SELF_HOSTED_TOKEN!==undefined||env.SUTRA_HOSTED_PROVIDER!==undefined)return null;
   const models=configuredModels(env);
@@ -153,8 +167,9 @@ export async function inferenceContractId(env={},snapshot={backend:inferenceBack
  const {backend,models,maxOutput}=snapshot;
  if(!backend||typeof env.SUTRA_CLIENT_HASH_SECRET!=='string'||env.SUTRA_CLIENT_HASH_SECRET.length<32)throw Error('CONTRACT_CONFIG');
  const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(env.SUTRA_CLIENT_HASH_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
- const credentialIdentity=backend.mode==='hosted'?await resolveHostedCredential(backend):backend.mode==='self_hosted'?backend.credential:backend.bindingIdentity??null;
- const message=JSON.stringify(['sutra-inference-contract-v4',env.SUTRA_PUBLIC_FREE_ONLY??null,env.SUTRA_FREE_ADMISSION??null,backend.mode,backend.provider,backend.tokenField,backend.url??null,credentialIdentity,models,maxOutput,env.SUTRA_ALLOWED_ORIGIN,quotaLimits(env),sourceQuotaLimits(env),[env.SUTRA_CONTENT_MODE,env.SUTRA_CONTENT_VERSION,env.SUTRA_CATALOG_SHA256,env.SUTRA_TRANSCRIPT_SHA256]]);
+ const credentialIdentity=backend.mode==='hosted'?await resolveHostedCredential(backend):backend.mode==='hosted_pool'?backend.routes.map(r=>[r.provider,r.model,r.credential]):backend.mode==='self_hosted'?backend.credential:backend.bindingIdentity??null;
+ const destinations=backend.mode==='hosted_pool'?backend.routes.map(r=>[r.provider,r.model,r.url,r.tokenField]):[backend.provider,backend.url??null,backend.tokenField];
+ const message=JSON.stringify(['sutra-inference-contract-v5',env.SUTRA_PUBLIC_FREE_ONLY??null,env.SUTRA_FREE_ADMISSION??null,backend.mode,destinations,credentialIdentity,models,maxOutput,env.SUTRA_ALLOWED_ORIGIN,quotaLimits(env),sourceQuotaLimits(env),[env.SUTRA_CONTENT_MODE,env.SUTRA_CONTENT_VERSION,env.SUTRA_CATALOG_SHA256,env.SUTRA_TRANSCRIPT_SHA256]]);
  const signature=await crypto.subtle.sign('HMAC',key,enc.encode(message));
  return Array.from(new Uint8Array(signature),b=>b.toString(16).padStart(2,'0')).join('');
 }
@@ -186,7 +201,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   [backend.tokenField]:maxOutput,
   stream_options:{include_usage:true},
   ...(backend.mode==='hosted'&&backend.provider==='nvidia'?{chat_template_kwargs:{enable_thinking:false}}:{}),
-  ...((backend.mode==='hosted'||backend.mode==='workers_ai')&&body.tools.length?{tool_choice:'auto'}:{})
+  ...((backend.mode==='hosted'||backend.mode==='hosted_pool'||backend.mode==='workers_ai')&&body.tools.length?{tool_choice:'auto'}:{})
  };
  const upstreamBody=JSON.stringify(upstreamPayload);
  const inputBytes=new TextEncoder().encode(upstreamBody).byteLength;
@@ -212,13 +227,13 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  if(freeExpired()){await releaseQuota();return error('FREE_ADMISSION_EXPIRED',503);}
  const controller=new AbortController(),cancel=()=>controller.abort();request.signal.addEventListener('abort',cancel,{once:true});const timer=setTimeout(cancel,30000);
  const cleanup=()=>{clearTimeout(timer);request.signal.removeEventListener('abort',cancel);};
- let upstream,received,finished=false;
+ let upstream,received,finished=false,selectedProvider=backend.provider,selectedUrl=backend.url??null;
  const dispose=body=>{try{void Promise.resolve(body?.cancel()).catch(()=>{});}catch{}};
  try{
   // An injected or upstream transport may ignore AbortSignal and return a
   // response after the public request has timed out. Such late bodies must
   // never be streamed, retained or represented as a successful provider call.
-  const incoming=Promise.resolve().then(()=>{
+  const incoming=Promise.resolve().then(async()=>{
    controller.signal.throwIfAborted();
    if(freeExpired())throw Error('FREE_ADMISSION_EXPIRED');
    if(backend.mode==='workers_ai'){
@@ -229,6 +244,22 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
      if(!value||typeof value.getReader!=='function')throw Error('WORKERS_AI_STREAM');
      return new Response(value,{status:200,headers:{'Content-Type':'text/event-stream'}});
     });
+   }
+   if(backend.mode==='hosted_pool'){
+    let last=null,lastRoute=null;
+    for(let i=0;i<backend.routes.length;i++){
+     const route=backend.routes[i];
+     controller.signal.throwIfAborted();
+     const routePayload={...upstreamPayload,model:route.model,[route.tokenField]:maxOutput,...(route.provider==='nvidia'?{chat_template_kwargs:{enable_thinking:false}}:{})};
+     let value;
+     try{value=await fetchImpl(route.url,{method:'POST',redirect:'manual',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:`Bearer ${route.credential}`},body:JSON.stringify(routePayload),signal:controller.signal});}
+     catch(e){if(i===backend.routes.length-1)throw e;continue;}
+     const acceptable=!value?.redirected&&(!value?.url||value.url===route.url)&&value?.status===200&&!value.headers.has('content-range')&&/^text\/event-stream(?:\s*;|$)/i.test(value.headers.get('content-type')??'');
+     if(acceptable){if(last?.body)dispose(last.body);selectedProvider=route.provider;selectedUrl=route.url;return value;}
+     if(last?.body)dispose(last.body);last=value;lastRoute=route;
+    }
+    if(lastRoute){selectedProvider=lastRoute.provider;selectedUrl=lastRoute.url;}
+    return last??new Response(null,{status:503});
    }
    // Cloudflare Workers supports manual, not redirect:'error'. Never follow
    // a redirect carrying a server credential; require exact full SSE 200.
@@ -241,11 +272,11 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   controller.signal.throwIfAborted();
  }catch{finished=true;dispose((upstream??received)?.body);controller.abort();cleanup();await releaseQuota();return error('UPSTREAM_UNAVAILABLE',502);}
  finally{finished=true;}
- if(upstream?.redirected||upstream?.url&&upstream.url!==backend.url||upstream?.status!==200||upstream.headers.has('content-range')||
+ if(upstream?.redirected||upstream?.url&&selectedUrl&&upstream.url!==selectedUrl||upstream?.status!==200||upstream.headers.has('content-range')||
     !/^text\/event-stream(?:\s*;|$)/i.test(upstream.headers.get('content-type')??'')){
   // New free-only caller gets a narrow structured category, never the upstream
   // body or headers other than a validated Retry-After interval. No retry here.
-  const sameDestination=backend.mode==='workers_ai'?!!upstream:upstream&&!upstream.redirected&&(!upstream.url||upstream.url===backend.url);
+  const sameDestination=backend.mode==='workers_ai'?!!upstream:upstream&&!upstream.redirected&&(!upstream.url||!selectedUrl||upstream.url===selectedUrl);
   const category=sameDestination&&Number.isInteger(upstream.status)&&upstream.status!==200?classifyProviderStatus(upstream.status):null;
   const retry=sameDestination&&category==='QUOTA'?retryAfterMillis(upstream.headers.get('Retry-After'),Date.now()):null;
   dispose(upstream?.body);controller.abort();cleanup();await releaseQuota();
@@ -310,7 +341,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
      try{out.enqueue(doneBytes);out.close();}catch{try{out.error(new InferenceError('INCOMPLETE_STREAM'));}catch{}}
      return;
     }
-    const clean=accumulator.accept(backend.provider==='groq'?groqUsageChunk(frame.value.data):frame.value.data);
+    const clean=accumulator.accept(selectedProvider==='groq'?groqUsageChunk(frame.value.data):frame.value.data);
     send(out,`data: ${JSON.stringify(clean)}\n\n`);
    }catch{
     if(terminal)return;
@@ -325,5 +356,5 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   },
   cancel(){consumerCancelled=true;return finish();},
  });
- return new Response(stream,{headers:{'Content-Type':'text/event-stream','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+ return new Response(stream,{headers:{'Content-Type':'text/event-stream','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Sutra-Provider':selectedProvider}});
 }
