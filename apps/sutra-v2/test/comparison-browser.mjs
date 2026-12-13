@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import {preview} from 'vite';
 import {chromium} from 'playwright';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),origin='http://127.0.0.1:4180';
 const peerOrigin='https://deadline-desk-agent.pages.dev',endpoint=peerOrigin+'/api/mcp',peerUrl=peerOrigin+'/agents/deadline_desk';
@@ -84,15 +85,17 @@ try{
  assert.deepEqual(mcpMethods,['tools/list','tools/call']);
  assert.ok(modelCalls<=12);
  assert.ok(approvals>=4);
+ await mkdir(root+'test-output',{recursive:true});await page.screenshot({path:root+'test-output/comparison-360.png',fullPage:true});
  const at360=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,document:document.documentElement.scrollWidth,grid:getComputedStyle(document.querySelector('.comparison-grid')).gridTemplateColumns}));
  assert.ok(at360.document<=at360.viewport+1,JSON.stringify(at360));assert.equal(at360.grid.split(' ').length,1);
  await page.setViewportSize({width:1280,height:900});
+ await page.screenshot({path:root+'test-output/comparison-1280.png',fullPage:true});
  const at1280=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,document:document.documentElement.scrollWidth,grid:getComputedStyle(document.querySelector('.comparison-grid')).gridTemplateColumns}));
  assert.ok(at1280.document<=at1280.viewport+1,JSON.stringify(at1280));assert.ok(at1280.grid.split(' ').length>=2);
- const meta=page.waitForEvent('download');await page.getByRole('button',{name:'Download comparison metadata'}).click();const metadata=JSON.parse(await (await import('node:fs/promises')).readFile(await (await meta).path(),'utf8'));
+ const meta=page.waitForEvent('download');await page.getByRole('button',{name:'Download comparison metadata'}).click();const metadata=JSON.parse(await readFile(await (await meta).path(),'utf8'));
  assert.equal(metadata.profile,'sutra-comparison-record/v1');assert.equal(metadata.comparable,true);assert.doesNotMatch(JSON.stringify(metadata),/QNX Global Hackathon|qnx\.devpost\.com|SYNTHETIC/);
- const fixture=page.waitForEvent('download');await page.getByRole('button',{name:'Download public fixture pack'}).click();const pack=JSON.parse(await (await import('node:fs/promises')).readFile(await (await fixture).path(),'utf8'));
+ const fixture=page.waitForEvent('download');await page.getByRole('button',{name:'Download public fixture pack'}).click();const pack=JSON.parse(await readFile(await (await fixture).path(),'utf8'));
  assert.equal(pack.profile,'sutra-comparison-fixture-pack/v1');assert.match(pack.digest,/^[a-f0-9]{64}$/);assert.equal(pack.fixture.referenceRecords[0].id,'qnx-2026');
  assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);
- console.log(JSON.stringify({fixture:'controlled-comparison-browser',viewport360:true,viewport1280:true,modelCalls,peerContacts:peerContacts.length,mcpReads:1,approvals,comparable:true,metadataRedacted:true,fixtureExport:true,unexpectedRequests:unexpected.length,pageErrors:errors.length}));
+ const evidence={fixture:'controlled-comparison-browser',viewport360:true,viewport1280:true,modelCalls,peerContacts:peerContacts.length,mcpReads:1,approvals,comparable:true,metadataRedacted:true,fixtureExport:true,unexpectedRequests:unexpected.length,pageErrors:errors.length};await writeFile(root+'test-output/controlled-comparison-browser.json',JSON.stringify(evidence,null,2)+'\n');console.log(JSON.stringify(evidence));
 }finally{try{await browser?.close();}finally{await new Promise((resolve,reject)=>server.httpServer.close(err=>err?reject(err):resolve()));}}

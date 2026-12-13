@@ -53,6 +53,7 @@ jobs:
       - run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
       - run: node apps/sutra-v2/test/consumer-browser.mjs
       - run: node apps/sutra-v2/test/two-peer-browser.mjs
+      - run: node apps/sutra-v2/test/comparison-browser.mjs
       - run: node apps/sutra-v2/test/consumer-accessibility.mjs
       - run: node apps/sutra-v2/test/action-bridge-browser.cjs
       - run: node tools/sutra-neutral-consumer/browser.cjs --v2-dist
