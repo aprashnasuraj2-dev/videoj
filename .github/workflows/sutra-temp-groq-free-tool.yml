@@ -1,0 +1,38 @@
+name: SUTRA one-use Groq free-tier tool qualification
+on:
+  push:
+    branches: [ops/sutra-groq-free-tool-qualify]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: sutra-live-research
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: Execute one bounded local-tool probe on verified free-tier account
+        env:
+          GROQ_KEY: ${{ secrets.GROQ }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          const key=process.env.GROQ_KEY;if(!key)throw Error('GROQ_NOT_CONFIGURED');
+          const model='openai/gpt-oss-120b';
+          const body={
+            model,
+            messages:[{role:'user',content:'Use add_numbers exactly once to add 7 and 5. Do not calculate directly.'}],
+            tools:[{type:'function',function:{name:'add_numbers',description:'Add two integers.',parameters:{type:'object',properties:{a:{type:'integer'},b:{type:'integer'}},required:['a','b'],additionalProperties:false}}}],
+            tool_choice:'auto',max_completion_tokens:128,stream:false
+          };
+          const started=Date.now();
+          const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
+          const p=await r.json().catch(()=>null);
+          const m=p?.choices?.[0]?.message,call=m?.tool_calls?.[0],args=call?.function?.arguments?JSON.parse(call.function.arguments):null,u=p?.usage;
+          const report={profile:'sutra-groq-free-tier-tool/v1',model,httpStatus:r.status,elapsedMs:Date.now()-started,providerRequests:1,finishReason:p?.choices?.[0]?.finish_reason??null,toolName:call?.function?.name??null,toolArgs:args,usage:u?{prompt_tokens:u.prompt_tokens??null,completion_tokens:u.completion_tokens??null,total_tokens:u.total_tokens??null}:null,freeTierEvidence:'accepted-key plus Developer-only Batch API denied'};
+          console.log(JSON.stringify(report,null,2));
+          if(r.status!==200||report.toolName!=='add_numbers'||args?.a!==7||args?.b!==5||!(u?.total_tokens>0))process.exitCode=1;
+          JS
