@@ -1,0 +1,58 @@
+name: SUTRA one-use Groq peer request diagnosis
+on:
+  push:
+    branches: [ops/sutra-groq-peer-request-debug]
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    environment: sutra-live-research
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: Diagnose rejected peer model request without exposing credentials
+        env:
+          GROQ_KEY: ${{ secrets.GROQ }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {runNetwork} from './packages/sutra-runtime/index.js';
+          import {createConsentInspector} from './packages/sutra-consent/index.js';
+          import {createBrowserByokAdapter} from './packages/sutra-inference/browser-byok.js';
+          const key=process.env.GROQ_KEY;if(!key)throw Error('GROQ_NOT_CONFIGURED');
+          const providerErrors=[],requestShapes=[];
+          const fetchImpl=async(url,opts)=>{
+            const r=await fetch(url,opts);
+            if(!r.ok){
+              let body='';try{body=await r.clone().text();}catch{}
+              let safe=null;try{const p=JSON.parse(body);safe={type:p?.error?.type??null,code:p?.error?.code??null,message:String(p?.error?.message??'').slice(0,500)};}catch{safe={message:'non-json provider error'};}
+              providerErrors.push({status:r.status,safe});
+            }
+            return r;
+          };
+          const base=createBrowserByokAdapter({baseUrl:'https://api.groq.com/openai/v1',model:'openai/gpt-oss-120b',apiKey:key,providerLabel:'groq',fetchImpl,maxCalls:12,maxOutputTokens:512,maxInputBytes:65536,timeoutMs:15000,stream:false});
+          const model={mode:'provider',approvedModel:'openai/gpt-oss-120b',async chat(args){
+            requestShapes.push({origin:args.origin??null,messageRoles:args.messages?.map(x=>x.role),systemChars:String(args.messages?.[0]?.content??'').length,tools:(args.tools??[]).map(t=>({name:t?.function?.name,parameters:t?.function?.parameters}))});
+            return base.chat(args);
+          }};
+          const targets=[
+            ['Plainly','https://sainath998.github.io/plainly-agent/plainly_document_helper','Explain this synthetic bank notice: verification expires 31 December 2026; submit ID before then.'],
+            ['DeadlineDesk','https://deadline-desk-agent.pages.dev/deadline_desk','Which hackathons that allow generative AI close in the next four weeks?']
+          ];
+          const out={profile:'sutra-groq-peer-request-diagnosis/v1',targets:[]};
+          for(const [label,peer,request] of targets){
+            const shapeStart=requestShapes.length,errorStart=providerErrors.length;
+            const definition={metadata:{description:'Diagnostic caller.'},max_steps:4,tools:[{name:'caller',function:{description:'Delegate.',parameters:{type:'object',properties:{request:{type:'string'}},required:['request'],additionalProperties:false}},instructions:'Delegate the complete request to the only external specialist, then summarize.',tools:[peer]}]};
+            try{
+              await runNetwork({definition,name:'diag',frontMan:'caller',request,model,limits:{maxDepth:4,maxAgents:8,maxModelCalls:8,maxSteps:4,concurrency:1,timeoutMs:30000,maxOutputChars:10000,maxToolCalls:12,maxContextBytes:65536},peerRuntime:{inspector:createConsentInspector({decide:()=> 'allow'}),fetchImpl:fetch}});
+              out.targets.push({label,status:'completed',requestShapes:requestShapes.slice(shapeStart),providerErrors:providerErrors.slice(errorStart)});
+            }catch(e){
+              out.targets.push({label,status:'failed',code:e?.code??'RUN_FAILED',diagnostics:e?.diagnostics??null,requestShapes:requestShapes.slice(shapeStart),providerErrors:providerErrors.slice(errorStart)});
+            }
+          }
+          console.log(JSON.stringify(out,null,2));
+          JS
