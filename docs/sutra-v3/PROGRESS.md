@@ -1,3 +1,7 @@
+# HISTORICAL — superseded SUTRA V3 consumer rebuild register
+
+This file is retained only as historical evidence. It is **not an active engineering queue**. The Dec 13 core restructure plan and `docs/sutra-v3/MASTER-CHECKLIST.md` supersede every task/status below. Do not revive recruitment, outreach or human-testing items from this history.
+
 # SUTRA V3 consumer rebuild — progress register
 Date: 2026-12-11. Source baseline videoj 85b8c56b9651db81eeff620e7f482762a043fbd4; llmwork 4df5a26ecdaa7bd598f733a9cc8458f131b6ef33. Branch feat/sutra-consumer-rebuild.
 Authority: MASTER-CHECKLIST.md. All unlisted IDs NOT_STARTED. No release or conformance qualification yet.

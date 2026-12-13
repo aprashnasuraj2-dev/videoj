@@ -1,21 +1,34 @@
-# T01 — initial source baseline (2026-12-13)
-Status: IN_PROGRESS. Source inventory completed; executable baseline not yet qualified.
- 
-- Main: `4444a6be10182fadb9eeecaf6dbe3deb8344bb97`.
-- Active application: `apps/sutra-v2/`; consumer entry, current shared packages and existing release scripts remain the implementation base.
-- Open PR #91: head `87fdd50bd3c54db0def3dbe372dcc1122550cd05`; modifies public admission, inference, associated tests and historical NVIDIA evidence. Candidate reference for T04, not automatically integrated.
-- Open PR #92: head `15352444f739128c2082c5a846a68ffd0503f9e8`; modifies consumer peer/session, runtime, and related tests. Candidate reference for T06, not automatically integrated.
-- Both PRs have base `c897ba138da205a11189527c33b2965e3fe283ab`; reconcile against pinned main rather than assuming they are current. PR #80 remains open as historical/contextual work, not an active checklist.
- 
-## T02 source observations
-`apps/sutra-v2/index.html` line 6 initially checks Public AI. `src/consumer/main.mjs` lines 50–61 initialize the UI and check public status only while Public AI is selected. The mode-change handlers do not initiate another status check on selecting Public AI. Ordinary example buttons leave the selected route unchanged; only arithmetic and plan-comparison examples switch to local. These are source findings, not a browser reproduction.
- 
-## Execution environment
-- `git ls-remote https://github.com/aprashnasuraj2-dev/videoj.git refs/heads/main`: failed with DNS resolution error in the local execution environment. GitHub connector reads/writes succeeded; a complete local checkout was not available.
-- `node --version`: v22.16.0, not the runbook pin 22.23.5.
-- `rustup --version`: command not found.
-- Production `/build-info.json`: retrieval unavailable in the web client; current deployed revision not verified.
-- `npm run build:pages`, `npm run test:knowledge`, `npm run test:investigation-browser`: NOT_RUN; missing checkout/toolchain. Automated browser journeys and live credential-dependent runs: NOT_RUN. No product failures or passes inferred from these infrastructure limitations.
- 
-## Next engineering action
-Reproduce the initial mode/status defect using the existing browser harness on the pinned baseline, then implement T02 against the same shell and tests. Compare the two PR patches against the current main before reusing them. Do not change production or mark earlier evidence current. No recruitment or human testing is part of this work.
+# T01 — reproducible restructure baseline
+
+Date: 2026-12-13  
+Status: COMPLETE as a source and evidence baseline. Live production/default-inference qualification remains a separate T04/T14 dependency.
+
+## Pinned starting state
+
+- Repository: `aprashnasuraj2-dev/videoj`.
+- `main`: `4444a6be10182fadb9eeecaf6dbe3deb8344bb97`.
+- Working branch was created from that main state and is not behind main.
+- Active application remains `apps/sutra-v2/`; existing runtime, inference, consent, workspace and knowledge packages remain authoritative.
+- PR #91 remains open at `87fdd50bd3c54db0def3dbe372dcc1122550cd05`. Its NVIDIA/public-route changes were reviewed and ported selectively rather than merging the branch.
+- PR #92 remains open at `15352444f739128c2082c5a846a68ffd0503f9e8`. Its required-peer work was reviewed and merged manually with newer MCP safety fixes on current main.
+- Merged PRs #94–#97 already existed in main and were treated as current behavior, not reimplemented.
+
+## Starting defects and constraints recorded before runtime edits
+
+1. The V3 entry selected Public AI on first visit even when admission could be unavailable.
+2. Selecting Public later did not itself initiate a fresh status request.
+3. Required-peer logic in the reviewed branch needed reconciliation with newer MCP security changes.
+4. Existing BYOK already contained the broad provider/account feature set and therefore had to be preserved rather than replaced.
+5. The local execution environment had Node v22.16.0, could not resolve github.com for a normal checkout and did not have rustup. The runbook build/browser commands were therefore not claimed locally.
+6. The connector returned no workflow runs directly attached to exact main `4444a6be...`; historical run evidence was retained as historical rather than promoted to a fresh baseline pass.
+7. A fresh deployed `/build-info.json` identity was unavailable in the local/web execution context. Production was not changed to obtain one.
+
+## Historical live observations retained, not relabeled as current candidate evidence
+
+The repository's Dec 13 independent qualification report records a release-bound Deadline Desk run at `ac4062361e4ae1be4a2bdf6e090d3d6411194cee`: 6 model calls, 3 agent calls, 8,032 reported tokens and a real public board read. It also records a BacaJelas counterexample where collaboration was about 2.08× slower, used 5× model calls and 13.8× reported tokens while changing 2026 to 2024. A later run preserved 2026. Those observations motivate the controlled A/B design but are not evidence for the new candidate.
+
+## Current implementation candidate
+
+Application/runtime implementation through `173837d19bb3cd3233fd357c6d5d2950a681b8d6` is 25 commits ahead and 0 behind main before this documentation-only qualification update. Draft PR #98 contains the complete restructure implementation and remains unmerged.
+
+The candidate's normal CI contains no production provider calls. The new built-browser comparison fixture intercepts the Public route and Deadline Desk publication locally and labels itself synthetic. Live provider/public-route evidence is kept separate.
