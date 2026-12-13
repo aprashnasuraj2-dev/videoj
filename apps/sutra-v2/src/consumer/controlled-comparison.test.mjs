@@ -13,6 +13,21 @@ test('controlled comparison runs baseline first, peer second and scores both aga
  assert.deepEqual(calls.map(x=>x.peer),[false,true]);assert.equal(calls[0].limits.maxTotalCalls,12);assert.equal(calls[1].limits.maxTotalCalls,10);
  assert.equal(r.comparison.comparable,true);assert.deepEqual(r.evaluations.a.matched,[]);assert.deepEqual(r.evaluations.b.matched,['qnx']);assert.ok(r.fixturePack?.digest);assert.equal(JSON.stringify(r.record).includes('QNX Global Hackathon'),false);
 });
+test('Public comparison pins the physical NVIDIA route in both arms',async()=>{
+ const providers=[{provider:'groq',model:'openai/gpt-oss-120b'},{provider:'nvidia',model:'nvidia/nemotron-3.5-lightning-30b-a3b'}],comparisonRoute={provider:'nvidia',model:'nvidia/nemotron-3.5-lightning-30b-a3b',requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:false};
+ const status={inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted_pool',provider:'publisher_pool',model:'sutra/public-pool',inferenceContractId:'e'.repeat(64),providers,publicIntegrated:{profile:'sutra-public-integrated/v1',qualification:'publisher-configured',providers,comparisonRoute}};
+ const calls=[];
+ const executeSession=async args=>{calls.push(args);args.onReady({routeRef:'public:'+status.inferenceContractId+':nvidia:'+comparisonRoute.model,provider:'nvidia',model:comparisonRoute.model,roles:['planner']});return execution({...args,onReady:()=>{}});};
+ await runDeadlineComparison({origin:'https://sutra.test',mode:'public',question:'Find deadlines',peer,appRevision:'a'.repeat(40),dependencies:{nowIso:()=> '2026-12-13T00:00:00.000Z',loadLocalNetwork:async()=>root,readPublicStatus:async()=>status,executeSession}});
+ assert.equal(calls.length,2);for(const call of calls)assert.deepEqual(call.publicRoutePin,{provider:'nvidia',model:comparisonRoute.model,header:'X-Sutra-Publisher-Route',value:'nvidia'});
+});
+
+test('Public comparison refuses a logical pool without a no-fallback physical pin',async()=>{
+ const providers=[{provider:'groq',model:'openai/gpt-oss-120b'},{provider:'nvidia',model:'nvidia/nemotron-3.5-lightning-30b-a3b'}];
+ const status={inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted_pool',provider:'publisher_pool',model:'sutra/public-pool',inferenceContractId:'e'.repeat(64),providers,publicIntegrated:{profile:'sutra-public-integrated/v1',qualification:'publisher-configured',providers,comparisonRoute:{provider:'nvidia',model:providers[1].model,requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:true}}};
+ await assert.rejects(runDeadlineComparison({origin:'https://sutra.test',mode:'public',question:'Find deadlines',peer,appRevision:'a'.repeat(40),dependencies:{loadLocalNetwork:async()=>root,readPublicStatus:async()=>status,executeSession:execution}}),/PUBLIC_ROUTE_UNAVAILABLE|COMPARISON_ROUTE_NOT_FIXED/);
+});
+
 test('BYOK comparison refuses automatic or fallback route policy before dispatch',async()=>{
  const bad={comparisonRoute:()=>{throw Error('COMPARISON_ROUTE_NOT_FIXED');},adapterForRun:async()=>({})};
  await assert.rejects(runDeadlineComparison({origin:'https://sutra.test',mode:'byok',question:'Find deadlines',connections:bad,peer,appRevision:'a'.repeat(40),dependencies:{nowIso:()=> '2026-12-13T00:00:00.000Z',loadLocalNetwork:async()=>root,executeSession:execution}}),/COMPARISON_ROUTE_NOT_FIXED/);
