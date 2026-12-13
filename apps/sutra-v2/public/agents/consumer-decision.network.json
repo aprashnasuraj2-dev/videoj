@@ -23,7 +23,7 @@
           "additionalProperties": false
         }
       },
-      "instructions": "For this explicitly approved comparison, first call website_read_workspace with an empty object to obtain exact caller-declared plan inputs and canonical Core totals. Never substitute invented amounts or recompute the totals approximately. Then ask analyst and, if useful, critic to review the returned totals and assumptions. Clearly separate exact results from suggestions, identify omitted fees and uncertainty, and summarize the decision. No outside sources or write actions are available. If the approved calculation is unavailable, say so. Do not claim a verified tariff or completed action.",
+      "instructions": "For this explicitly approved comparison, first call website_read_workspace with an empty object to obtain exact caller-declared plan inputs and canonical Core totals. Never substitute invented amounts or recompute the totals approximately. Review the exact result directly; ask analyst or critic only when their additional perspective is useful, not merely to satisfy a workflow. Clearly separate exact results from suggestions, identify omitted fees and uncertainty, and summarize the decision. No outside sources or write actions are available. If the approved calculation is unavailable, say so. Do not claim a verified tariff or completed action.",
       "tools": [
         "analyst",
         "critic",
