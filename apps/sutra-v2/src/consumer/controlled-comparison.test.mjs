@@ -22,6 +22,12 @@ test('Public comparison pins the physical NVIDIA route in both arms',async()=>{
  assert.equal(calls.length,2);for(const call of calls)assert.deepEqual(call.publicRoutePin,{provider:'nvidia',model:comparisonRoute.model,header:'X-Sutra-Publisher-Route',value:'nvidia'});
 });
 
+test('Public comparison stays fail-closed during rollout when ordinary pool status has no physical pin yet',async()=>{
+ const providers=[{provider:'groq',model:'openai/gpt-oss-120b'},{provider:'nvidia',model:'nvidia/nemotron-3.5-lightning-30b-a3b'}];
+ const status={inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted_pool',provider:'publisher_pool',model:'sutra/public-pool',inferenceContractId:'e'.repeat(64),providers,publicIntegrated:{profile:'sutra-public-integrated/v1',qualification:'publisher-configured',providers}};
+ await assert.rejects(runDeadlineComparison({origin:'https://sutra.test',mode:'public',question:'Find deadlines',peer,appRevision:'a'.repeat(40),dependencies:{loadLocalNetwork:async()=>root,readPublicStatus:async()=>status,executeSession:execution}}),e=>e?.code==='COMPARISON_ROUTE_NOT_FIXED');
+});
+
 test('Public comparison refuses a logical pool without a no-fallback physical pin',async()=>{
  const providers=[{provider:'groq',model:'openai/gpt-oss-120b'},{provider:'nvidia',model:'nvidia/nemotron-3.5-lightning-30b-a3b'}];
  const status={inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted_pool',provider:'publisher_pool',model:'sutra/public-pool',inferenceContractId:'e'.repeat(64),providers,publicIntegrated:{profile:'sutra-public-integrated/v1',qualification:'publisher-configured',providers,comparisonRoute:{provider:'nvidia',model:providers[1].model,requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:true}}};
