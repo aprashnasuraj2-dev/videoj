@@ -160,6 +160,21 @@ export function createExternalReadMcp(options,{signal}={}){
 // verifies the server's discovered tools are read-only and schema-bounded.
 // No credentials, cookies, sessions, redirects, writes, or undeclared tools.
 const declaredToolName=/^[A-Za-z0-9_.-]{1,128}$/;
+function projectDeclaredPeerSchema(input,depth=0){
+ if(!input||typeof input!=='object'||Array.isArray(input)||depth>8)fail('MCP_TOOLS','Declared peer MCP input schema is unsupported.');
+ const schema=structuredClone(input);
+ if(Object.hasOwn(schema,'pattern')){
+  // Never execute a publisher-supplied regular expression. The compatibility
+  // profile recognizes only the canonical anchored ISO calendar-date shape and
+  // maps it onto the host's already-bounded date validator.
+  if(schema.type!=='string'||schema.pattern!=='^\\d{4}-\\d{2}-\\d{2}$'||schema.format!==undefined)fail('MCP_TOOLS','Declared peer MCP pattern is outside the bounded compatibility profile.');
+  delete schema.pattern;schema.format='date';
+ }
+ if(schema.type==='object'&&schema.properties&&typeof schema.properties==='object'&&!Array.isArray(schema.properties)){
+  for(const [key,value] of Object.entries(schema.properties))schema.properties[key]=projectDeclaredPeerSchema(value,depth+1);
+ }else if(schema.type==='array'&&schema.items!==undefined)schema.items=projectDeclaredPeerSchema(schema.items,depth+1);
+ return schema;
+}
 export function validateDeclaredPeerMcp({url,toolNames,expectedOrigin,fetchImpl,protocolVersion='2026-07-28'}={}){
  if(typeof url!=='string'||url.length>2048||/[\u0000-\u0020\u007f]/.test(url))fail('MCP_URL','Peer MCP requires a fixed endpoint URL.');
  let parsed,origin;
@@ -228,9 +243,11 @@ export function createDeclaredPeerMcp(options,{signal}={}){
      if(!entry||typeof entry!=='object'||Array.isArray(entry)||typeof entry.name!=='string'||!declaredToolName.test(entry.name)||seen.has(entry.name)||seen.size>=64)fail('MCP_TOOLS','Invalid or duplicate peer MCP catalog tool.');
      seen.add(entry.name);if(!wanted.has(entry.name))continue;
      if(typeof entry.description!=='string'||!entry.description.trim()||entry.description.length>2000||!entry.inputSchema||typeof entry.inputSchema!=='object'||Array.isArray(entry.inputSchema))fail('MCP_TOOLS','Declared peer MCP tool metadata is incomplete.');
-     try{checkSchema(entry.inputSchema);}catch{fail('MCP_TOOLS','Declared peer MCP input schema is unsupported.');}
-     if(entry.inputSchema.type!=='object'||entry.inputSchema.additionalProperties!==false||entry.annotations?.readOnlyHint!==true||entry.annotations?.destructiveHint===true)fail('MCP_TOOLS','Declared peer MCP tool is not an explicit bounded read-only capability.');
-     selected.set(entry.name,Object.freeze({name:entry.name,description:entry.description,inputSchema:structuredClone(entry.inputSchema)}));
+     let inputSchema;
+     try{inputSchema=projectDeclaredPeerSchema(entry.inputSchema);checkSchema(inputSchema);}
+     catch(error){if(error?.code==='MCP_TOOLS')throw error;fail('MCP_TOOLS','Declared peer MCP input schema is unsupported.');}
+     if(inputSchema.type!=='object'||inputSchema.additionalProperties!==false||entry.annotations?.readOnlyHint!==true||entry.annotations?.destructiveHint===true)fail('MCP_TOOLS','Declared peer MCP tool is not an explicit bounded read-only capability.');
+     selected.set(entry.name,Object.freeze({name:entry.name,description:entry.description,inputSchema}));
     }
     if(!Object.hasOwn(catalog,'nextCursor')||catalog.nextCursor===null){cursor=undefined;break;}
     cursor=catalog.nextCursor;if(typeof cursor!=='string'||!cursor||cursor.length>256||/[\x00-\x1f\x7f]/.test(cursor)||cursors.has(cursor))fail('MCP_TOOLS','Invalid peer MCP catalog cursor.');cursors.add(cursor);
