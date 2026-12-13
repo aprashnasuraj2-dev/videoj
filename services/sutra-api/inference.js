@@ -293,7 +293,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   if(freeRequired&&category){const response=error('UPSTREAM_'+category,category==='QUOTA'?429:category==='REQUEST_REJECTED'?502:503);response.headers.set('X-Sutra-Provider-Error',category);if(retry!==null)response.headers.set('Retry-After',String(Math.ceil(retry/1000)));return response;}
   return error('UPSTREAM_REJECTED',502);
  }
- const encoder=new TextEncoder(),accumulator=makeAccumulator();
+ const encoder=new TextEncoder(),accumulator=makeAccumulator();let groqUsage=null;
  const iterator=readSse(upstream,{signal:controller.signal,allowCleanEof:selectedProvider==='groq'})[Symbol.asyncIterator]();
  let terminal=false,finalized,sink,emitted=0,consumerCancelled=false;
  // Finalize exactly once on EOF, parser rejection, client cancellation or
@@ -357,7 +357,12 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
      await closeCompleted(out,accumulator.finish(),{cleanEof:true});return;
     }
     if(frame.value.done){await closeCompleted(out,accumulator.finish());return;}
-    const clean=accumulator.accept(selectedProvider==='groq'?groqUsageChunk(frame.value.data):frame.value.data);
+    let providerChunk=frame.value.data;
+    if(selectedProvider==='groq'){
+     providerChunk=groqUsageChunk(providerChunk,groqUsage);
+     if(providerChunk.usage)groqUsage=providerChunk.usage;
+    }
+    const clean=accumulator.accept(providerChunk);
     send(out,`data: ${JSON.stringify(clean)}\n\n`);
    }catch{
     if(terminal)return;
