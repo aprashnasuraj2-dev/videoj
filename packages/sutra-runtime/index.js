@@ -420,8 +420,10 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
     // Check the runner's ordinary history before adding the sole approved
     // host-context block. A child cannot smuggle private values back via text.
     try{assertPublicText(args.messages);}catch(error){return stopRun(error);}
+    const toolNames=(Array.isArray(args.tools)?args.tools:[]).map(tool=>tool?.function?.name).filter(name=>typeof name==='string'&&name.length<=128);
+    const availability='\nAVAILABLE TOOL NAMES FOR THIS CALL: '+(toolNames.length?toolNames.join(', '):'(none)')+'. Any other tool name is unavailable.';
     const messages=args.messages.map((message,index)=>index===0&&message.role==='system'?
-     {...message,content:String(message.content??'')+hostPrompt}:message);
+     {...message,content:String(message.content??'')+hostPrompt+availability}:message);
     return ctx.llm.chat({...args,messages});
    }};
    const peerCtx={...ctx,network:peer.network,llm:peerLlm,frontMan:peer.frontMan,baseOrigin:loaded.origin,displayOrigin:loaded.origin,isTop:false,slyData:{...approvedContext},composition:sharedBudget??composition,resolveMcp:resolvePeerMcp,requestConsent:async info=>info?.kind==='network'&&!!admittedPeer?'proceed':'decline'};
