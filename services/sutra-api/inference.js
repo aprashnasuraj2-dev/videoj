@@ -30,6 +30,14 @@ const sealedCipherPattern=/^[A-Za-z0-9+/]{160,1024}={0,2}$/;
 const decodeBase64=value=>{
  try{const raw=atob(value),out=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out;}catch{throw Error('SEALED_CREDENTIAL');}
 };
+export async function resolveCredentialReference(reference){
+ let credential;
+ if(typeof reference==='string')credential=reference;
+ else if(reference&&typeof reference==='object'&&typeof reference.get==='function')credential=await reference.get();
+ else throw Error('CREDENTIAL_CONFIG');
+ if(typeof credential!=='string'||credential.length<8||credential.length>4096||/[\x00-\x20\x7f]/.test(credential))throw Error('CREDENTIAL_CONFIG');
+ return credential;
+}
 export async function resolveHostedCredential(backend){
  if(backend?.mode!=='hosted')return null;
  if(typeof backend.credential==='string'&&backend.credential.length>=8)return backend.credential;
@@ -50,10 +58,11 @@ export function inferenceBackend(env={}){
   if(models.length!==1||models[0]!==PUBLISHER_POOL_MODEL)return null;
   const routeModel=(value,fallback)=>typeof value==='string'&&/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$/.test(value)?value:fallback;
   const routes=[
-   {provider:'groq',model:routeModel(env.SUTRA_GROQ_MODEL,PUBLISHER_POOL_DEFAULTS.groq),credential:env.SUTRA_PROVIDER_KEY_GROQ,...HOSTED_PROFILES.groq},
-   {provider:'nvidia',model:routeModel(env.SUTRA_NVIDIA_MODEL,PUBLISHER_POOL_DEFAULTS.nvidia),credential:env.SUTRA_PROVIDER_KEY_NVIDIA,...HOSTED_PROFILES.nvidia}
+   {provider:'groq',model:routeModel(env.SUTRA_GROQ_MODEL,PUBLISHER_POOL_DEFAULTS.groq),credentialRef:env.SUTRA_PROVIDER_KEY_GROQ,...HOSTED_PROFILES.groq},
+   {provider:'nvidia',model:routeModel(env.SUTRA_NVIDIA_MODEL,PUBLISHER_POOL_DEFAULTS.nvidia),credentialRef:env.SUTRA_PROVIDER_KEY_NVIDIA,...HOSTED_PROFILES.nvidia}
   ];
-  if(routes.some(r=>typeof r.credential!=='string'||r.credential.length<8))return null;
+  const referenceConfigured=ref=>typeof ref==='string'&&ref.length>=8||!!ref&&typeof ref==='object'&&typeof ref.get==='function';
+  if(routes.some(r=>!referenceConfigured(r.credentialRef)))return null;
   return Object.freeze({mode,provider:'publisher_pool',tokenField:'max_tokens',routes:Object.freeze(routes.map(Object.freeze))});
  }
  if(mode==='workers_ai'){
@@ -167,7 +176,7 @@ export async function inferenceContractId(env={},snapshot={backend:inferenceBack
  const {backend,models,maxOutput}=snapshot;
  if(!backend||typeof env.SUTRA_CLIENT_HASH_SECRET!=='string'||env.SUTRA_CLIENT_HASH_SECRET.length<32)throw Error('CONTRACT_CONFIG');
  const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(env.SUTRA_CLIENT_HASH_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
- const credentialIdentity=backend.mode==='hosted'?await resolveHostedCredential(backend):backend.mode==='hosted_pool'?backend.routes.map(r=>[r.provider,r.model,r.credential]):backend.mode==='self_hosted'?backend.credential:backend.bindingIdentity??null;
+ const credentialIdentity=backend.mode==='hosted'?await resolveHostedCredential(backend):backend.mode==='hosted_pool'?await Promise.all(backend.routes.map(async r=>[r.provider,r.model,await resolveCredentialReference(r.credentialRef)])):backend.mode==='self_hosted'?backend.credential:backend.bindingIdentity??null;
  const destinations=backend.mode==='hosted_pool'?backend.routes.map(r=>[r.provider,r.model,r.url,r.tokenField]):[backend.provider,backend.url??null,backend.tokenField];
  const message=JSON.stringify(['sutra-inference-contract-v5',env.SUTRA_PUBLIC_FREE_ONLY??null,env.SUTRA_FREE_ADMISSION??null,backend.mode,destinations,credentialIdentity,models,maxOutput,env.SUTRA_ALLOWED_ORIGIN,quotaLimits(env),sourceQuotaLimits(env),[env.SUTRA_CONTENT_MODE,env.SUTRA_CONTENT_VERSION,env.SUTRA_CATALOG_SHA256,env.SUTRA_TRANSCRIPT_SHA256]]);
  const signature=await crypto.subtle.sign('HMAC',key,enc.encode(message));
@@ -193,8 +202,9 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   if(!matches)return Response.json({error:{code:'INFERENCE_CONTRACT_MISMATCH'}},{status:409,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Sutra-Precondition':'inference'}});
  }
  if(request.signal.aborted)return error('CANCELLED',499);
- let hostedCredential=backend.mode==='self_hosted'?backend.credential:null;
+ let hostedCredential=backend.mode==='self_hosted'?backend.credential:null,poolCredentials=null;
  if(backend.mode==='hosted'){try{hostedCredential=await resolveHostedCredential(backend);}catch{return error('CONFIG',503);}}
+ if(backend.mode==='hosted_pool'){try{poolCredentials=await Promise.all(backend.routes.map(r=>resolveCredentialReference(r.credentialRef)));}catch{return error('CONFIG',503);}}
  let body;try{body=validPayload(await readJson(request),models);}catch{return error(request.signal.aborted?'CANCELLED':'PAYLOAD',request.signal.aborted?499:400);}
  if(request.signal.aborted)return error('CANCELLED',499);
  const upstreamPayload={...body,
@@ -248,11 +258,11 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
    if(backend.mode==='hosted_pool'){
     let last=null,lastRoute=null;
     for(let i=0;i<backend.routes.length;i++){
-     const route=backend.routes[i];
+     const route=backend.routes[i],credential=poolCredentials[i];
      controller.signal.throwIfAborted();
      const routePayload={...upstreamPayload,model:route.model,[route.tokenField]:maxOutput,...(route.provider==='nvidia'?{chat_template_kwargs:{enable_thinking:false}}:{})};
      let value;
-     try{value=await fetchImpl(route.url,{method:'POST',redirect:'manual',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:`Bearer ${route.credential}`},body:JSON.stringify(routePayload),signal:controller.signal});}
+     try{value=await fetchImpl(route.url,{method:'POST',redirect:'manual',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:`Bearer ${credential}`},body:JSON.stringify(routePayload),signal:controller.signal});}
      catch(e){if(i===backend.routes.length-1)throw e;continue;}
      const acceptable=!value?.redirected&&(!value?.url||value.url===route.url)&&value?.status===200&&!value.headers.has('content-range')&&/^text\/event-stream(?:\s*;|$)/i.test(value.headers.get('content-type')??'');
      if(acceptable){if(last?.body)dispose(last.body);selectedProvider=route.provider;selectedUrl=route.url;return value;}

@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {handleInference,UPSTREAM,inferenceStatus,readJson} from '../inference.js';import {InferenceQuota,admissionWindow,ADMISSION_MS,LEASE_MS} from '../quota.js';import worker,{handleSourceTools,securityHeaders,allowedPeerOrigins,withCachePolicy,contentBindingMatches} from '../worker.js';import {createProviderAdapter} from '../../../packages/sutra-inference/client.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {handleInference,UPSTREAM,inferenceStatus,inferenceBackend,inferenceContractId,readJson} from '../inference.js';import {InferenceQuota,admissionWindow,ADMISSION_MS,LEASE_MS} from '../quota.js';import worker,{handleSourceTools,securityHeaders,allowedPeerOrigins,withCachePolicy,contentBindingMatches} from '../worker.js';import {createProviderAdapter} from '../../../packages/sutra-inference/client.js';
 const payload=()=>({model:'operator-approved',stream:true,messages:[{role:'user',content:'hello'}],tools:[]});
 const request=(body=payload(),extra={},path='/api/infer')=>new Request('https://sutra.test'+path,{method:'POST',headers:{Origin:'https://sutra.test','Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1',...extra},body:JSON.stringify(body)});
 let leaseSequence=0;
@@ -658,8 +658,15 @@ test('legacy generic relay still allows missing usage; Groq terminal usage is pr
 });
 
 
-test('publisher pool uses Groq first and fails over to NVIDIA only before streaming starts',async()=>{
- const env={...environment(),SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:'GROQ_SECRET_MARKER',SUTRA_PROVIDER_KEY_NVIDIA:'NVIDIA_SECRET_MARKER'};
+test('publisher pool resolves Secrets Store handles and fails over from Groq to NVIDIA only before streaming starts',async()=>{
+ const reads={groq:0,nvidia:0},secret=(name,value)=>({get:async()=>{reads[name]++;return value;}});
+ const env={...environment(),SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:secret('groq','GROQ_SECRET_MARKER'),SUTRA_PROVIDER_KEY_NVIDIA:secret('nvidia','NVIDIA_SECRET_MARKER')};
+ assert.equal(inferenceStatus(env),true,'opaque Secrets Store handles count as configured without reading values');
+ assert.deepEqual(reads,{groq:0,nvidia:0});
+ const backend=inferenceBackend(env);assert.equal(backend.mode,'hosted_pool');assert.equal(backend.routes[0].credential,undefined);
+ const firstContract=await inferenceContractId(env);assert.match(firstContract,/^[a-f0-9]{64}$/);assert.deepEqual(reads,{groq:1,nvidia:1});
+ const rotated={...env,SUTRA_PROVIDER_KEY_GROQ:secret('groq','GROQ_SECRET_ROTATED')};
+ assert.notEqual(await inferenceContractId(rotated),firstContract,'credential rotation changes the opaque inference contract');
  const calls=[];
  const response=await handleInference(request({...payload(),model:'sutra/public-pool'}),env,{fetchImpl:async(url,opts)=>{
   calls.push({url,authorization:opts.headers.Authorization,body:JSON.parse(opts.body)});
@@ -679,4 +686,15 @@ test('publisher pool uses Groq first and fails over to NVIDIA only before stream
  assert.equal(calls[1].authorization,'Bearer NVIDIA_SECRET_MARKER');
  assert.equal(calls[1].body.model,'nvidia/nemotron-3.5-lightning-30b-a3b');
  assert.equal(calls[1].body.chat_template_kwargs.enable_thinking,false);
+ assert.ok(reads.groq>=2&&reads.nvidia>=2);
+});
+
+test('worker status admits publisher pool backed by Secrets Store handles without exposing credentials',async()=>{
+ const secret=value=>({get:async()=>value});
+ const env={...environment(),SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:secret('GROQ_STATUS_SECRET'),SUTRA_PROVIDER_KEY_NVIDIA:secret('NVIDIA_STATUS_SECRET')};
+ const response=await worker.fetch(new Request('https://sutra.test/api/status'),env);
+ assert.equal(response.status,200);const body=await response.json();
+ assert.equal(body.inference,'configured');assert.equal(body.provider,'publisher_pool');assert.equal(body.backend,'hosted_pool');assert.equal(body.model,'sutra/public-pool');
+ assert.deepEqual(body.providers.map(x=>x.provider),['groq','nvidia']);assert.equal(body.publicIntegrated.qualification,'publisher-configured');
+ assert.equal(JSON.stringify(body).includes('GROQ_STATUS_SECRET'),false);assert.equal(JSON.stringify(body).includes('NVIDIA_STATUS_SECRET'),false);
 });
