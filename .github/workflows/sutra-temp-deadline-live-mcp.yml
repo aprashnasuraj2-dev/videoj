@@ -1,0 +1,48 @@
+name: SUTRA one-use Deadline Desk live MCP
+on:
+  push:
+    branches: [ops/sutra-deadline-live-mcp]
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: Read live Deadline Desk through bounded same-origin MCP
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {createDeclaredPeerMcp} from './packages/sutra-runtime/external-mcp.js';
+          const origin='https://deadline-desk-agent.pages.dev';
+          const endpoint=origin+'/api/mcp';
+          const client=createDeclaredPeerMcp({
+            url:endpoint,
+            toolNames:['find_open_calls','plan_deadlines'],
+            expectedOrigin:origin,
+            protocolVersion:'2026-07-28'
+          });
+          const started=Date.now();
+          const tools=await client.listTools();
+          const read=JSON.parse(await client.callTool('find_open_calls',{withinDays:30}));
+          const report={
+            profile:'sutra-live-deadline-mcp/v1',
+            revision:process.env.GITHUB_SHA,
+            elapsedMs:Date.now()-started,
+            inferenceRequests:0,
+            origin,
+            toolNames:tools.map(t=>t.name),
+            sourceType:read.sourceType,
+            truthStatus:read.truthStatus,
+            selectedTool:read.tool,
+            content:read.content,
+            structuredContent:read.structuredContent??null,
+            outcome:client.outcome()
+          };
+          console.log(JSON.stringify(report,null,2));
+          if(report.sourceType!=='peer_same_origin_mcp_unverified'||report.truthStatus!=='unverified'||!report.toolNames.includes('find_open_calls')||!report.content?.length)process.exitCode=1;
+          JS
