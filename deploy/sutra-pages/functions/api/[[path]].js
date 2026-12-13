@@ -13,7 +13,7 @@ function serviceRequest(request,url,env){
  if(suppliedOrigin===preview)headers.set('Origin',canonicalOrigin);
  const target=new URL(url.pathname,canonicalOrigin);
  const init={method:request.method,headers,signal:request.signal,redirect:'manual'};
- if(request.method!=='GET'&&request.method!=='HEAD')init.body=request.body;
+ if(request.method!=='GET'&&request.method!=='HEAD'){init.body=request.body;init.duplex='half';}
  return {request:new Request(target,init),expectedUrl:target.href};
 }
 export async function onRequest({request,env}){
