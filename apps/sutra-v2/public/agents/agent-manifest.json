@@ -33,8 +33,10 @@
   "llm_router": {
     "base_url": "/api/v1",
     "mock": false,
-    "available": false,
-    "reason": "Candidate same-origin route; no authorized live default model has been qualified. Inspect /api/status; BYOK is separately caller-configured."
+    "configured": true,
+    "availability": "runtime",
+    "status_url": "/api/status",
+    "reason": "A publisher route is configured. Current admission, quota and provider capacity are determined by /api/status at dispatch; BYOK is separately caller-configured."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
