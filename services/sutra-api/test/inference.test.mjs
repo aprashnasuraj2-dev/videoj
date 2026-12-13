@@ -656,3 +656,27 @@ test('legacy generic relay still allows missing usage; Groq terminal usage is pr
  const text=await r.text();assert.match(text,/"total_tokens":5/);assert.match(text,/\[DONE\]/);assert.doesNotMatch(text,/x_groq/);
  const missing=await handleInference(request(),env,{fetchImpl:async()=>sse()});assert.match(await missing.text(),/\[DONE\]/);
 });
+
+
+test('publisher pool uses Groq first and fails over to NVIDIA only before streaming starts',async()=>{
+ const env={...environment(),SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:'GROQ_SECRET_MARKER',SUTRA_PROVIDER_KEY_NVIDIA:'NVIDIA_SECRET_MARKER'};
+ const calls=[];
+ const response=await handleInference(request({...payload(),model:'sutra/public-pool'}),env,{fetchImpl:async(url,opts)=>{
+  calls.push({url,authorization:opts.headers.Authorization,body:JSON.parse(opts.body)});
+  if(url==='https://api.groq.com/openai/v1/chat/completions')return new Response('quota',{status:429});
+  if(url==='https://integrate.api.nvidia.com/v1/chat/completions')return sse();
+  throw Error('unexpected');
+ }});
+ assert.equal(response.status,200);
+ assert.equal(response.headers.get('X-Sutra-Provider'),'nvidia');
+ const text=await response.text();
+ assert.match(text,/\[DONE\]/);
+ assert.equal(text.includes('GROQ_SECRET_MARKER'),false);
+ assert.equal(text.includes('NVIDIA_SECRET_MARKER'),false);
+ assert.deepEqual(calls.map(x=>x.url),['https://api.groq.com/openai/v1/chat/completions','https://integrate.api.nvidia.com/v1/chat/completions']);
+ assert.equal(calls[0].authorization,'Bearer GROQ_SECRET_MARKER');
+ assert.equal(calls[0].body.model,'openai/gpt-oss-120b');
+ assert.equal(calls[1].authorization,'Bearer NVIDIA_SECRET_MARKER');
+ assert.equal(calls[1].body.model,'nvidia/nemotron-3.5-lightning-30b-a3b');
+ assert.equal(calls[1].body.chat_template_kwargs.enable_thinking,false);
+});
