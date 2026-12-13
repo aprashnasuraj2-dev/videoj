@@ -10,8 +10,9 @@ import {bindMcp,createMcpSession} from './mcp.mjs';
 import {loadComposedStarter} from './studio.mjs';
 async function publicAdapter(origin,signal){const r=await readPublicStatus({origin,signal});
  if(!admitPublicStatus(r,Date.now()))throw Error('PUBLIC_ROUTE_UNAVAILABLE');
- const adapter=createProviderAdapter({origin,model:r.model,fetchImpl:(url,init)=>{if(url!==origin+'/api/v1/chat/completions')throw Error('ROUTE_MISMATCH');if(!admitPublicStatus(r,Date.now()))throw Error('PUBLIC_ROUTE_UNAVAILABLE');return fetch(url,{...init,headers:{...init.headers,'X-Sutra-Inference-Contract':r.inferenceContractId,'X-Sutra-Public-Free':'v1'}});}});
- return {...adapter,providerLabel:r.provider,routeRef:'public:'+r.inferenceContractId};
+ const adapter=createProviderAdapter({origin,model:r.model,fetchImpl:(url,init)=>{if(url!==origin+'/api/v1/chat/completions')throw Error('ROUTE_MISMATCH');if(!admitPublicStatus(r,Date.now()))throw Error('PUBLIC_ROUTE_UNAVAILABLE');const headers={...init.headers,'X-Sutra-Inference-Contract':r.inferenceContractId};if(r.publicFree)headers['X-Sutra-Public-Free']='v1';return fetch(url,{...init,headers});}});
+ const providerLabel=r.provider==='publisher_pool'?r.providers.map(x=>x.provider+' / '+x.model).join(' → '):r.provider;
+ return {...adapter,providerLabel,routeRef:'public:'+r.inferenceContractId};
 }
 export async function executeSession({origin,mode,question,byok,approvedInputs,peer,workspaceTool=false,mcp,includePeerContributions=false,includePeerReadEvaluation=false,includeLocalContributions=false,localSelection=null,limits=null,signal,onEvent,onReady}){
  if(!['public','byok'].includes(mode)||typeof question!=='string'||!question.trim()||question.length>1000)throw Error('SESSION_INPUT');
