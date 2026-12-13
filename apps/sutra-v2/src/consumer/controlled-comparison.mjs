@@ -1,0 +1,83 @@
+import {loadLocalNetwork} from '../../../../packages/sutra-runtime/index.js';
+import {createComparisonRecord,sealFixturePack} from '../../../../packages/sutra-workspace/comparison-record.mjs';
+import {executeSession} from './session.mjs';
+import {readPublicStatus,admitPublicStatus} from './public-status.mjs';
+import {createRunPlan,createComparisonCoordinator} from './run-coordinator.mjs';
+import {createDeadlinePreset} from './task-presets.mjs';
+import {deadlineDeskReferenceFromRead,compareAnswerTextToReference,evaluateDeadlineRecords} from './task-checks.mjs';
+
+const fail=code=>{const e=Error(code);e.code=code;throw e;};
+const exactDigest=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+const exactRevision=v=>typeof v==='string'&&/^[a-f0-9]{7,64}$/.test(v);
+const routeFromStatus=r=>Object.freeze({routeRef:'public:'+r.inferenceContractId,provider:r.provider,model:r.model});
+
+export async function resolveComparisonRoute({origin,mode,connections,signal,readStatus=readPublicStatus,now=Date.now}={}){
+ if(mode==='public'){
+  const r=await readStatus({origin,signal});
+  if(!admitPublicStatus(r,now()))fail('PUBLIC_ROUTE_UNAVAILABLE');
+  return routeFromStatus(r);
+ }
+ if(mode==='byok'){
+  if(!connections||typeof connections.comparisonRoute!=='function')fail('COMPARISON_ROUTE_NOT_FIXED');
+  return connections.comparisonRoute();
+ }
+ fail('COMPARISON_MODE');
+}
+async function readAppRevision(origin,signal,fetchImpl=fetch){
+ const r=await fetchImpl(origin+'/build-info.json',{method:'GET',headers:{Accept:'application/json'},cache:'no-store',signal});
+ if(!r.ok||String(r.headers.get('content-type')??'').split(';',1)[0].trim().toLowerCase()!=='application/json')fail('BUILD_ID_UNAVAILABLE');
+ const data=await r.json();if(!exactRevision(data?.sourceCommit))fail('BUILD_ID_UNAVAILABLE');return data.sourceCommit;
+}
+const selectedPeer=peer=>{
+ const rows=peer?.selection;
+ if(!Array.isArray(rows)||rows.length!==1)fail('PEER_REQUIRED');
+ const p=rows[0];
+ if(typeof p.peerUrl!=='string'||typeof p.name!=='string'||!p.digests||!exactDigest(p.digests.manifest)||!exactDigest(p.digests.definition))fail('PEER_REQUIRED');
+ return p;
+};
+const usage=row=>Math.max(0,(Number.isSafeInteger(row?.modelCalls)?row.modelCalls:0)+(Number.isSafeInteger(row?.toolCalls)?row.toolCalls:0));
+const armCheck=evaluation=>evaluation?.state!=='known'?Object.freeze([{id:'record-match',state:'unknown'}]):evaluation.matched.length?Object.freeze([{id:'record-match',state:'pass',count:evaluation.matched.length}]):evaluation.partial.length?Object.freeze([{id:'record-match',state:'fail',count:0}]):Object.freeze([{id:'record-match',state:'unknown',count:0}]);
+
+export async function runDeadlineComparison({origin,mode,question,connections,peer,appRevision=null,signal,onArmReady,onEvent,dependencies={}}={}){
+ if(typeof origin!=='string'||!/^https?:\/\//.test(origin)||typeof question!=='string'||!question.trim()||question.length>1000)fail('COMPARISON_INPUT');
+ const load=dependencies.loadLocalNetwork??loadLocalNetwork,execute=dependencies.executeSession??executeSession,readStatus=dependencies.readPublicStatus??readPublicStatus;
+ const preset=createDeadlinePreset({startIso:new Date().toISOString()}),chosen=selectedPeer(peer);
+ const [root,route,revision]=await Promise.all([
+  load({baseUrl:origin+'/agents/',networkName:'consumer',expectedOrigin:origin,signal}),
+  resolveComparisonRoute({origin,mode,connections,signal,readStatus}),
+  appRevision?Promise.resolve(appRevision):readAppRevision(origin,signal,dependencies.fetchImpl??fetch)
+ ]);
+ if(root.name!=='consumer'||!exactDigest(root.artifactDigests?.definition)||!exactRevision(revision))fail('COMPARISON_BASELINE');
+ const plan=createRunPlan({taskId:preset.id,rubricVersion:preset.rubricVersion,mode,routeRef:route.routeRef,model:route.model,rootNetwork:{name:root.name,definitionDigest:root.artifactDigests.definition},limits:{maxModelCalls:8,maxToolCalls:6,maxTotalCalls:12},peerPin:{url:chosen.peerUrl,manifestDigest:chosen.digests.manifest,definitionDigest:chosen.digests.definition}});
+ const byok=mode==='byok'?{createAdapter:args=>connections.adapterForRun(args)}:undefined;
+ const coordinator=createComparisonCoordinator({executeArm:async({name,peerPin,signal:armSignal,budget})=>{
+  if(signal?.aborted)fail('CANCELLED');if(!Number.isSafeInteger(budget.remaining)||budget.remaining<1)fail('SHARED_CALL_LIMIT');
+  const total=Math.min(plan.limits.maxTotalCalls,budget.remaining),limits={maxModelCalls:Math.min(plan.limits.maxModelCalls,total),maxToolCalls:Math.min(plan.limits.maxToolCalls,total),maxTotalCalls:total};
+  let ready=null;
+  try{
+   const result=await execute({origin,mode,question,byok,peer:peerPin?peer:null,includePeerContributions:!!peerPin,includePeerReadEvaluation:!!peerPin,limits,signal:armSignal,onReady:r=>{ready=r;onArmReady?.(name,r);},onEvent:e=>onEvent?.(name,e)});
+   const used=usage(result);budget.remaining=Math.max(0,budget.remaining-used);
+   if(!ready||ready.routeRef!==plan.routeRef||ready.model!==plan.model)fail('ROUTE_CHANGED');
+   const completedPeer=result.completedPeerInvocations?.[0]??null;
+   return Object.freeze({routeRef:ready.routeRef,provider:ready.provider??route.provider,model:ready.model,answer:result.text,events:result.events??[],counts:Object.freeze({logicalModelCalls:result.modelCalls??0,observedToolCalls:result.toolCalls??0,reportedTokens:Number.isSafeInteger(result.reportedTokens)?result.reportedTokens:null}),publication:result.publication?Object.freeze({network:result.publication.name,digests:result.publication.digests}):null,...(completedPeer?{peer:Object.freeze({network:completedPeer.name,origin:completedPeer.origin,digests:completedPeer.digests})}:{}),peerReadReceipts:result.peerReadReceipts??[],peerReadEvaluation:result.peerReadEvaluation??[]});
+  }catch(error){
+   const used=Number.isSafeInteger(error?.diagnostics?.totalCalls)?error.diagnostics.totalCalls:0;
+   budget.remaining=Math.max(0,budget.remaining-used);throw error;
+  }
+ }});
+ const abort=()=>coordinator.stop();signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();
+ let comparison;try{comparison=await coordinator.run({plan,task:question,rubric:{id:preset.rubricVersion,window:preset.window,requiredFields:preset.requiredFields}});}finally{signal?.removeEventListener('abort',abort);}
+ const read=comparison.arms.b?.result?.peerReadEvaluation?.find(row=>row.tool==='find_open_calls');
+ const reference=read?deadlineDeskReferenceFromRead(read.projected):Object.freeze({state:'unknown',records:[]});
+ const evaluations=reference.state==='known'?Object.freeze({
+  a:compareAnswerTextToReference(comparison.arms.a?.result?.answer??'',reference.records,preset.window),
+  b:compareAnswerTextToReference(comparison.arms.b?.result?.answer??'',reference.records,preset.window)
+ }):Object.freeze({a:Object.freeze({state:'unknown',matched:[],partial:[],referenceCount:0}),b:Object.freeze({state:'unknown',matched:[],partial:[],referenceCount:0})});
+ const record=createComparisonRecord({appRevision:revision,taskId:preset.id,rubricVersion:preset.rubricVersion,comparison,checksByArm:{a:armCheck(evaluations.a),b:armCheck(evaluations.b)}});
+ let fixturePack=null;
+ if(reference.state==='known'){
+  const normalized=evaluateDeadlineRecords(reference.records,preset.window).matched.map(row=>({id:row.id,deadline:row.deadline,url:row.url}));
+  fixturePack=await sealFixturePack({taskId:preset.id,rubricVersion:preset.rubricVersion,startIso:preset.window.startIso,endExclusiveIso:preset.window.endExclusiveIso,referenceRecords:normalized,sourceLabel:'Deadline Desk browser-observed public read'});
+ }
+ return Object.freeze({preset,route,comparison,evaluations,record,fixturePack,referenceState:reference.state});
+}
