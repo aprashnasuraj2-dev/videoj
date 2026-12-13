@@ -33,3 +33,14 @@ test('verified Workers AI public status admits only the exact @cf route',()=>{
  assert.equal(!!admitPublicStatus({...r,model:'@cf/zai-org/glm-5.3',publicFree:{...p,model:'@cf/zai-org/glm-5.3'}},now),true,'plan/model eligibility is server admission evidence, not browser guesswork');
  assert.equal(!!admitPublicStatus({...r,model:'@evil/model',publicFree:{...p,model:'@evil/model'}},now),false);
 });
+
+
+test('public status admits durable NVIDIA hosted free endpoint evidence',()=>{
+ const checkedAt=Date.UTC(2026,11,13),now=checkedAt+10*86400000,expiresAt=checkedAt+30*86400000,model='nvidia/nemotron-3.5-lightning-30b-a3b';
+ const p={profile:'sutra-public-free/v1',provider:'nvidia',model,checkedAt,expiresAt,capabilities:['chat','tools','sse','usage'],qualification:'operator-attested',evidenceDigest:'f'.repeat(64)};
+ const r={inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted',provider:'nvidia',model,inferenceContractId:'f'.repeat(64),publicFree:p};
+ assert.equal(admitPublicStatus(r,now),true);
+ const groq={...p,provider:'groq',model:'fixture'};
+ assert.equal(!!admitPublicStatus({...r,provider:'groq',model:'fixture',publicFree:groq},now),false);
+ assert.equal(!!admitPublicStatus({...r,backend:'workers_ai'},now),false);
+});
