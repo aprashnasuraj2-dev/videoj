@@ -1,0 +1,51 @@
+name: SUTRA one-use three-peer live Groq qualification v2
+on:
+  push:
+    branches: [ops/sutra-three-peer-live-groq-v2]
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    environment: sutra-live-research
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: Execute three independent peer tasks with verified free-tier Groq account
+        env:
+          GROQ_KEY: ${{ secrets.GROQ }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {runNetwork} from './packages/sutra-runtime/index.js';
+          import {createConsentInspector} from './packages/sutra-consent/index.js';
+          import {createBrowserByokAdapter} from './packages/sutra-inference/browser-byok.js';
+          const key=process.env.GROQ_KEY;if(!key)throw Error('GROQ_NOT_CONFIGURED');
+          const modelId='openai/gpt-oss-120b';
+          const base=createBrowserByokAdapter({baseUrl:'https://api.groq.com/openai/v1',model:modelId,apiKey:key,providerLabel:'groq',maxCalls:24,maxOutputTokens:512,maxInputBytes:65536,timeoutMs:15000,stream:false});
+          const calls=[];
+          const model={mode:'provider',approvedModel:modelId,async chat(args){const t=Date.now(),r=await base.chat(args);calls.push({elapsedMs:Date.now()-t,finishReason:r.finishReason??null,toolCalls:r.toolCalls?.map(x=>x.function.name)??[],usage:r.usage??null});return r;}};
+          const peers=[
+            {label:'BacaJelas',url:'https://bacajelas-agentic.web.app/bacajelas',request:'Translate this Indonesian sentence into friendly natural English: Batas waktu pengumpulan adalah 20 Desember 2026. Mohon kirim dokumen sebelum tanggal tersebut.'},
+            {label:'VoiceLoom',url:'https://linhnguyen-gt.github.io/voiceloom/voiceloom',request:'Format this technical alert into short speech-friendly sentences: CORS blocked https://example.com/agent-manifest.json because MCP headers are missing.'},
+            {label:'DeadlineDesk',url:'https://deadline-desk-agent.pages.dev/deadline_desk',request:'Which hackathons that allow generative AI close in the next four weeks?'}
+          ];
+          const report={profile:'sutra-three-independent-peer-live/v3',revision:process.env.GITHUB_SHA,provider:'groq-free-tier',freeTierEvidence:'valid key plus Developer-only Batch API HTTP 403',model:modelId,tasks:[]};
+          for(const peer of peers){
+            const start=calls.length,started=Date.now();
+            const definition={metadata:{description:'SUTRA delegates one public test request to one independently published specialist.'},max_steps:4,tools:[{name:'caller',function:{description:'Delegate the complete request to the independent specialist.',parameters:{type:'object',properties:{request:{type:'string'}},required:['request'],additionalProperties:false}},instructions:'Delegate the complete user request to the only external specialist. Do not solve it yourself. After the external result returns, give one concise faithful answer and name the specialist.',tools:[peer.url]}]};
+            try{
+              const result=await runNetwork({definition,name:'sutra_qualification',frontMan:'caller',request:peer.request,model,limits:{maxDepth:4,maxAgents:8,maxModelCalls:10,maxSteps:4,concurrency:1,timeoutMs:45000,maxOutputChars:14000,maxToolCalls:16,maxContextBytes:65536},peerRuntime:{inspector:createConsentInspector({decide:()=> 'allow'}),fetchImpl:fetch},includePeerContributions:true});
+              const inf=calls.slice(start);
+              report.tasks.push({label:peer.label,status:'completed',elapsedMs:Date.now()-started,answer:result.text,modelCalls:result.modelCalls,agentCalls:result.agentCalls,peerArtifacts:result.peerArtifacts??[],completedPeerInvocations:result.completedPeerInvocations??[],peerContributions:result.peerContributions??[],inference:inf,reportedTokens:inf.reduce((n,x)=>n+(x.usage?.totalTokens??0),0)});
+            }catch(e){report.tasks.push({label:peer.label,status:'failed',elapsedMs:Date.now()-started,code:e?.code??'RUN_FAILED',diagnostics:e?.diagnostics??null,inference:calls.slice(start)});}
+          }
+          report.completed=report.tasks.filter(x=>x.status==='completed').length;
+          report.providerRequests=calls.length;
+          report.reportedTokens=calls.reduce((n,x)=>n+(x.usage?.totalTokens??0),0);
+          console.log(JSON.stringify(report,null,2));
+          if(report.completed!==3||report.tasks.some(t=>!t.completedPeerInvocations?.length||!t.peerContributions?.length)||report.reportedTokens<1)process.exitCode=1;
+          JS
