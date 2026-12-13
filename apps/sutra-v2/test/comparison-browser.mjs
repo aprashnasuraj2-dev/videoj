@@ -67,13 +67,13 @@ try{
  await page.goto(origin,{waitUntil:'networkidle'});
  assert.equal(await page.locator('input[name=mode][value=local]').isChecked(),true);
  await page.locator('[data-start-action=deadlines]').click();
- await page.waitForFunction(()=>document.getElementById('public-availability').textContent.includes('currently admitted'));
+ await page.waitForFunction(()=>document.getElementById('public-availability').textContent.includes('ready to try'));
  assert.equal(await page.locator('#peer-url').inputValue(),peerUrl);
  await page.locator('#peer-inspect').click();
  await page.waitForFunction(()=>document.getElementById('peer-status').textContent.includes('Inspected public graph'));
  await page.locator('#peer-use').check();
  await page.locator('#submit').click();
- await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Controlled comparison completed'));
+ await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Comparison complete'));
  assert.equal(await page.locator('#controlled-comparison').isVisible(),true);
  assert.match(await page.locator('#controlled-comparison').textContent(),/1 additional record matched/);
  assert.match(await page.locator('#controlled-comparison').textContent(),/SUTRA alone/);
@@ -94,7 +94,7 @@ try{
  assert.ok(at1280.document<=at1280.viewport+1,JSON.stringify(at1280));assert.ok(at1280.grid.split(' ').length>=2);
  const meta=page.waitForEvent('download');await page.getByRole('button',{name:'Download comparison metadata'}).click();const metadata=JSON.parse(await readFile(await (await meta).path(),'utf8'));
  assert.equal(metadata.profile,'sutra-comparison-record/v1');assert.equal(metadata.comparable,true);assert.equal(metadata.arms.baseline.route.provider,'nvidia');assert.equal(metadata.arms.peer.route.provider,'nvidia');assert.equal(metadata.arms.baseline.route.model,physicalModel);assert.equal(metadata.arms.peer.route.model,physicalModel);assert.doesNotMatch(JSON.stringify(metadata),/QNX Global Hackathon|qnx\.devpost\.com|SYNTHETIC/);
- const fixture=page.waitForEvent('download');await page.getByRole('button',{name:'Download public fixture pack'}).click();const pack=JSON.parse(await readFile(await (await fixture).path(),'utf8'));
+ const fixture=page.waitForEvent('download');await page.getByRole('button',{name:'Download reference data'}).click();const pack=JSON.parse(await readFile(await (await fixture).path(),'utf8'));
  assert.equal(pack.profile,'sutra-comparison-fixture-pack/v1');assert.match(pack.digest,/^[a-f0-9]{64}$/);assert.equal(pack.fixture.referenceRecords[0].id,'qnx-2026');
  assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);
  const evidence={fixture:'controlled-comparison-browser',viewport360:true,viewport1280:true,modelCalls,peerContacts:peerContacts.length,mcpReads:1,approvals,comparable:true,metadataRedacted:true,fixtureExport:true,unexpectedRequests:unexpected.length,pageErrors:errors.length};await writeFile(root+'test-output/controlled-comparison-browser.json',JSON.stringify(evidence,null,2)+'\n');console.log(JSON.stringify(evidence));

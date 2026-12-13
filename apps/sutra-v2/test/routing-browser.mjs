@@ -39,7 +39,7 @@ try{
  async function add(provider,model){await page.locator('#provider').selectOption(provider);await page.locator('#model').fill(model);await page.locator('#key').fill(keys[provider]);await page.locator('#add-account').click();await page.waitForFunction(()=>document.getElementById('account-status').textContent.includes('Account added locally'));}
  await add('openai','primary-model');await add('groq','specialist-model');
  await page.locator('#account-select').selectOption('account-1');
- await page.locator('#analyst-route').selectOption(JSON.stringify({id:'account-2',model:'specialist-model'}));
+ await page.locator('#model-settings>summary').click();await page.locator('#analyst-route').selectOption(JSON.stringify({id:'account-2',model:'specialist-model'}));
  await page.locator('#question').fill('How should I learn a language? Ask an analyst to review.');await page.locator('#submit').click();await approveRoute();
  await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Completed'));
  assert.deepEqual(calls.map(c=>c.provider),['openai','groq','openai']);assert.equal(await page.locator('#agent-count').textContent(),'2');assert.equal(await page.locator('#model-count').textContent(),'3');
