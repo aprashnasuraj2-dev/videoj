@@ -53,7 +53,7 @@ export async function runDeadlineComparison({origin,mode,question,connections,pe
   appRevision?Promise.resolve(appRevision):readAppRevision(origin,signal,dependencies.fetchImpl??fetch)
  ]);
  if(root.name!=='consumer'||!exactDigest(root.artifactDigests?.definition)||!exactRevision(revision))fail('COMPARISON_BASELINE');
- const plan=createRunPlan({taskId:preset.id,rubricVersion:preset.rubricVersion,mode,routeRef:route.routeRef,model:route.model,rootNetwork:{name:root.name,definitionDigest:root.artifactDigests.definition},limits:{maxModelCalls:8,maxToolCalls:6,maxTotalCalls:12},peerPin:{url:chosen.peerUrl,manifestDigest:chosen.digests.manifest,definitionDigest:chosen.digests.definition}});
+ const plan=createRunPlan({taskId:preset.id,rubricVersion:preset.rubricVersion,mode,routeRef:route.routeRef,provider:route.provider,model:route.model,rootNetwork:{name:root.name,definitionDigest:root.artifactDigests.definition},limits:{maxModelCalls:8,maxToolCalls:6,maxTotalCalls:12},peerPin:{url:chosen.peerUrl,manifestDigest:chosen.digests.manifest,definitionDigest:chosen.digests.definition}});
  const byok=mode==='byok'?{createAdapter:args=>connections.adapterForRun(args)}:undefined;
  const coordinator=createComparisonCoordinator({executeArm:async({name,peerPin,signal:armSignal,budget})=>{
   if(signal?.aborted)fail('CANCELLED');if(!Number.isSafeInteger(budget.remaining)||budget.remaining<1)fail('SHARED_CALL_LIMIT');
