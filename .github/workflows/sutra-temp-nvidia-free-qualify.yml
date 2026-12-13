@@ -22,7 +22,7 @@ jobs:
           node --input-type=module <<'JS'
           const key=process.env.NVIDIA_KEY;
           if(!key)throw new Error('NVIDIA_ALIAS_NOT_CONFIGURED');
-          const model='mistralai/mistral-large-4-1t-a52b';
+          const model='nvidia/nemotron-3.5-lightning-30b-a3b';
           const body={
             model,
             messages:[{role:'user',content:'Use the add_numbers tool exactly once to add 7 and 5. Do not answer directly.'}],
