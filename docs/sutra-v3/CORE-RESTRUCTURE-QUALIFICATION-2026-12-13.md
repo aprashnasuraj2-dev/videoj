@@ -65,6 +65,12 @@ This table states what the source tree and already-observed evidence support. Fi
 | T13 | Deterministic unit/browser route, cancellation, evidence and pair checks | AUTOMATED suites retained; exact final head must be green |
 | T14 | Identifiable build, preview/production, rollback | Current production identity and rollback targets are known; final Pages deployment and any preview limitation must be recorded after promotion |
 
+## Authorized preview ingress
+
+The private inference Worker remains production-origin restricted. PR #103 adds a fail-closed Pages preview bridge used only when the Pages **preview** environment explicitly names the release branch alias in `SUTRA_PREVIEW_SOURCE_ORIGIN`. Production has no such variable. The bridge accepts only that exact source origin and rewrites it to the canonical Worker origin; another hostname or browser `Origin` cannot use the translation. Automatic previews are enabled only for the release branch during qualification and must be disabled again after production promotion.
+
+This mechanism exists to satisfy live-preview qualification without widening the Worker's production origin allowlist, copying credentials, or reconnecting an account.
+
 ## Static capability versus runtime availability
 
 The public manifest now states that a publisher route is **configured** and points callers to `/api/status` for current admission/capacity. It no longer hard-codes an availability claim. Runtime status remains authoritative for provider admission, quota and current capacity.
