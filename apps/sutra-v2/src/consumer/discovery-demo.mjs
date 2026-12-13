@@ -87,7 +87,7 @@ export function mountDiscoveryDemo(){
   if(active)return;active=true;record=null;run.disabled=true;download.disabled=true;$('discovery-results').hidden=true;
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),40000);
   try{
-   const result=await executeDiscoveryDemo({approved:true,signal:controller.signal,onContact:(n)=>{$('discovery-status').textContent='Approved public read '+n+' of 7…';}});
+   const result=await executeDiscoveryDemo({approved:true,signal:controller.signal,onContact:(n)=>{$('discovery-status').textContent='Reading from SUTRA Guide · '+n+' of 7…';}});
    const v=result.values,improved=BigInt(v.aggregate_change.split('/')[0])>0n,worse=BigInt(v.adjusted_change.split('/')[0])<0n;
    $('discovery-aggregate').textContent=percentage(v.aggregate_change,{signed:true})+' pp';
    $('discovery-adjusted').textContent=percentage(v.adjusted_change,{signed:true})+' pp';
@@ -95,13 +95,13 @@ export function mountDiscoveryDemo(){
    $('discovery-adjusted-rates').textContent=rates(v.before_adjusted,v.after_adjusted);
    $('discovery-urban').textContent=rates(v.bu_rate,v.au_rate);
    $('discovery-rural').textContent=rates(v.br_rate,v.ar_rate);
-   $('discovery-verdict').textContent=improved&&worse?'The conclusion reverses when the mix is held constant.':'The published breakdown does not produce a reversal at this common mix.';
+   $('discovery-verdict').textContent=improved&&worse?'The overall rate rose, but both groups did worse. Giving the groups equal weight reveals the decline.':'The published breakdown does not produce a reversal at this common mix.';
    $('discovery-evidence').textContent=result.contacts+' approved public reads · '+result.review.agentCalls+' agent invocations · '+result.review.scriptedCalls+' scripted adapter calls · 0 inference requests · exact receipt replay passed · source '+result.record.source.resourceDigest+' · calculation '+result.record.graphDigest;
    $('discovery-review').textContent=result.review.contribution;
    const handoffs=$('discovery-handoffs');handoffs.replaceChildren();for(const edge of result.review.handoffs){const li=document.createElement('li');li.textContent=edge.from+' → '+edge.to;li.dataset.state='ok';handoffs.append(li);}
    $('discovery-peer-pin').textContent='Published external graph SHA-256: '+result.review.peer.digests.definition;
-   record=result.record;$('discovery-results').hidden=false;download.disabled=false;$('discovery-status').textContent='Completed · public data recomputed locally and external specialist executed with scripted policy.';
-  }catch{$('discovery-status').textContent='Public data could not be admitted or replayed. No result was substituted. The local guided demo is still available.';}
+   record=result.record;$('discovery-results').hidden=false;download.disabled=false;$('discovery-status').textContent='Comparison complete. SUTRA Guide checked the sample and your browser calculated the rates.';
+  }catch{$('discovery-status').textContent='SUTRA could not check the public data. Try again, or compare internet plans on this device.';}
   finally{clearTimeout(timer);active=false;run.disabled=false;}
  });
  download.addEventListener('click',()=>{if(active||!record)return;const url=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)+'\n'],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='sutra-public-discovery.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});

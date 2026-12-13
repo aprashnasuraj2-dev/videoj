@@ -1,16 +1,16 @@
 // Fixed visitor-facing guidance. Never render provider prose, URLs, credentials,
 // response bodies or arbitrary exception messages as instructions.
 const messages=Object.freeze({
- PUBLIC_ROUTE_UNAVAILABLE:'Public AI has no currently admitted route. Choose BYOK or No provider explicitly.',
- COMPARISON_ROUTE_NOT_FIXED:'Public AI is available for ordinary tasks, but this controlled comparison has no fixed physical provider/model yet. Retry after the comparison route is qualified, or use a manually fixed BYOK route.',
- PUBLIC_ROUTE_PIN_MISMATCH:'The controlled Public AI route changed after review. Refresh route status and start a new comparison; no fallback route will be used.',
- PUBLISHER_ROUTE_MISMATCH:'The publisher rejected the fixed comparison route. Refresh Public AI status and retry only after the exact physical route is available.',
+ PUBLIC_ROUTE_UNAVAILABLE:'Public AI is unavailable. Choose Your account or Local tools.',
+ COMPARISON_ROUTE_NOT_FIXED:'Both searches need the same provider and model. Try a regular Public AI task, or choose one model in your own account.',
+ PUBLIC_ROUTE_PIN_MISMATCH:'The provider or model changed after your review. Check availability and start the comparison again.',
+ PUBLISHER_ROUTE_MISMATCH:'Public AI could not use the same provider and model for both searches. Check availability and try again.',
  CATALOG_REFRESH_REQUIRED:'Discover models again before suggesting or approving a fresh routing pool.',
  NO_ELIGIBLE_MODEL:'No approved model fits the current price, availability and local limits. Review the model pool or reconnect a refused account.',
  MODEL_POOL_CONFIG:'Choose one to eight compatible models from a current catalog. Conflicting, unsupported and automatic aliases are excluded.',
  MODEL_POOL_LIMIT:'The approved pool already contains eight models. Review and replace the pool before adding another model.',
  MODEL_OUTPUT_LIMIT:'The selected model advertises a smaller output limit. Reduce the requested output tokens or select another model.',
- KEY_REQUIRED:'Connect your own provider account before starting a BYOK task.',
+ KEY_REQUIRED:'Connect your own provider account before using Your account.',
  AUTHENTICATION:'The provider rejected authentication. Check the selected account at the provider before reconnecting.',
  FORBIDDEN:'The provider refused access. Check account permissions and the selected model.',
  PAYMENT_REQUIRED:'The provider requires payment or credits. Review account billing before approving another request.',
@@ -28,7 +28,7 @@ const messages=Object.freeze({
  STUDIO_RUN_COMBINATION:'Local composed execution requires Your keys and supports at most one inspected external leaf and cannot combine with site tools, MCP or comparison review. Remove those selections or restore the published default.',
  STUDIO_PEER_PROFILE:'Select exactly one inspected external leaf agent with no declared tools or remove external specialists for this local team.',
  STUDIO_ROUTE_COMBINATION:'Use Manual routing with no role overrides or fallback for the selected local team. All roles use the approved default model.',
- STUDIO_CONTRIBUTION_REQUIRED:'The selected local team did not complete every configured role. No completed collaborative answer is claimed.',
+ STUDIO_CONTRIBUTION_REQUIRED:'The selected local team did not complete every configured role. Try again or choose a smaller team.',
  CANCELLED:'The task was cancelled.'
 });
 export function failureExplanation(error,mode){
@@ -36,6 +36,6 @@ export function failureExplanation(error,mode){
  const providerCode=candidate.startsWith('PROVIDER_')?candidate.slice(9):'';
  const knownProviderCodes=['AUTHENTICATION','FORBIDDEN','PAYMENT_REQUIRED','QUOTA','MODEL_OR_ENDPOINT_NOT_FOUND','UNAVAILABLE','TRANSPORT','REQUEST_REJECTED','CANCELLED'];
  const code=Object.hasOwn(messages,candidate)||knownProviderCodes.includes(providerCode)?candidate:'RUN_FAILED';
- const message=(knownProviderCodes.includes(providerCode)?messages[providerCode]:messages[code])??(mode==='public'?'The public route did not complete. Choose BYOK or No provider explicitly.':'The selected route did not complete. Check the connection or explicitly choose No provider.');
+ const message=(knownProviderCodes.includes(providerCode)?messages[providerCode]:messages[code])??(mode==='public'?'Public AI could not finish. Try your own account or use local tools.':'Check your connection and try again, or switch to Local tools.');
  return Object.freeze({code,message});
 }

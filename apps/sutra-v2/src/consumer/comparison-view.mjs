@@ -23,14 +23,15 @@ const metric=(name,value)=>{const p=el('p','comparison-metric');p.append(el('b',
 function panel(model){
  const article=el('article','comparison-arm'),h=el('h3','',model.label),facts=el('div','comparison-facts');
  facts.append(metric('Matched facts',model.matched===null?'Unknown':String(model.matched)),metric('Partial facts',model.partial===null?'Unknown':String(model.partial)),metric('Reference records',model.referenceCount===null?'Unknown':String(model.referenceCount)));
- const answer=el('pre','comparison-answer',model.answer||('Run '+model.status+'. No completed answer claimed.'));
+ const answer=el('pre','comparison-answer',model.answer||('Run '+model.status+'. No answer is available.'));
  const meta=el('div','comparison-meta');
- meta.append(metric('Source read',model.reads?model.reads+' observed':model.label==='SUTRA alone'?'None expected':'No source read observed'),metric('Source',model.source??'Unavailable'),metric('Provider',model.provider),metric('Model',model.model),metric('Elapsed',model.elapsed===null?'Unavailable':model.elapsed+' ms'),metric('Reported tokens',model.tokens===null?'Unavailable':String(model.tokens)),metric('Logical model calls',model.modelCalls===null?'Unavailable':String(model.modelCalls)),metric('Observed tool calls',model.toolCalls===null?'Unavailable':String(model.toolCalls)));
+ meta.append(metric('Source read',model.reads?model.reads+' observed':model.label==='SUTRA alone'?'None expected':'No source read observed'),metric('Source',model.source??'Unavailable'),metric('Provider',model.provider),metric('Model',model.model),metric('Elapsed',model.elapsed===null?'Unavailable':model.elapsed+' ms'),metric('Reported tokens',model.tokens===null?'Unavailable':String(model.tokens)),metric('Model requests',model.modelCalls===null?'Unavailable':String(model.modelCalls)),metric('Tool uses',model.toolCalls===null?'Unavailable':String(model.toolCalls)));
  const details=el('details','comparison-events'),summary=el('summary','', 'Technical events');details.append(summary,el('pre','',model.events.length?JSON.stringify(model.events,null,2):'No event log available.'));
- article.append(h,facts,answer,meta,details);return article;
+ const usage=el('details','comparison-usage');usage.append(el('summary','','Sources and usage'),meta,details);
+ article.append(h,facts,answer,usage);return article;
 }
 export function renderComparisonView(target,input){
  if(!(target instanceof HTMLElement))throw Error('COMPARISON_VIEW_TARGET');const model=comparisonViewModel(input);target.replaceChildren();
- const head=el('div','comparison-head'),label=el('p','section-label','CONTROLLED COMPARISON'),title=el('h2','',model.outcome),note=el('p','muted',model.comparable?'Same task and recorded route/model completed in both arms.':'The pair is incomplete or the effective route/model changed; do not compare quality.');
+ const head=el('div','comparison-head'),label=el('p','section-label','DEADLINE SEARCH'),title=el('h2','',model.outcome),note=el('p','muted',model.comparable?'Both searches used the same question, AI provider and model.':'A search stopped early or used a different model or provider. The answers can’t be fairly compared.');
  head.append(label,title,note);const grid=el('div','comparison-grid');grid.append(panel(model.baseline),panel(model.peer));target.append(head,grid);target.hidden=false;return model;
 }

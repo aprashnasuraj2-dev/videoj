@@ -118,24 +118,24 @@ try{
   await page.waitForFunction(()=>document.getElementById('peer-status').textContent.includes('Inspected public graph'));
   assert.equal(approvals,3);assert.equal(modelCalls,0);assert.match(await page.locator('#peer-identity').textContent(),/specialist · leaf/);
   await page.locator('input[name=mode][value=byok]').check();
-  await page.locator('#peer-use').check();await page.locator('#workspace-tool').check();
+  await page.locator('#peer-use').check();await page.locator('#team-settings>summary').click();await page.locator('#workspace-tool').check();
   await page.locator('#question').fill('How can I learn a new language using this agent workspace?');await page.locator('#submit').click();
-  await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Completed · external agent participated'));
+  await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('An external specialist helped'));
   assert.equal(approvals,5);assert.equal(modelCalls,3);assert.deepEqual(peerContacts,['/agents/agent-manifest.json','/agents/agent-manifest.json','/agents/specialist.network.json','/agents/agent-manifest.json','/agents/specialist.network.json']);
-  assert.match(await page.locator('#grounded-result').textContent(),/Observed public workspace action/);assert.match(await page.locator('#grounded-result').textContent(),/specialist @ https:\/\/study-peer.example/);
+  assert.match(await page.locator('#grounded-result').textContent(),/Workspace consulted/);assert.match(await page.locator('#grounded-result').textContent(),/specialist @ https:\/\/study-peer.example/);
   assert.match(await page.locator('#answer').textContent(),/spaced retrieval/);assert.equal(await page.locator('#agent-count').textContent(),'2');assert.match(await page.locator('#stream-progress').textContent(),/Received 3 SSE data events/);
   // A second general task uses an actual external MCP protocol sequence, not a local stand-in.
   mcpRun=true;await page.locator('#peer-use').uncheck();await page.locator('#workspace-tool').uncheck();
   await page.locator('#mcp-panel summary').click();await page.locator('#mcp-url').fill('https://public-records.example/mcp');if(modern)await page.locator('#mcp-protocol').selectOption('2026-07-28');await page.locator('#mcp-use').check();await page.locator('#show-mcp-observations').check();
   await page.locator('#question').fill('What public study methods are listed?');await page.locator('#submit').click();
-  await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Completed · public MCP read observed'));
+  await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('The answer includes public records'));
   assert.deepEqual(mcpContacts,[...discovery,'tools/call']);assert.equal(approvals,7);assert.equal(modelCalls,5);
   assert.match(await page.locator('#grounded-result').textContent(),/https:\/\/public-records.example\/mcp · completed reads 1/);assert.match(await page.locator('#answer').textContent(),/spaced recall/);assert.match(await page.locator('#mcp-observation-list').textContent(),/Practice recall in spaced sessions/);assert.equal(await page.locator('#mcp-observations').isVisible(),true);
-  mcpSkip=true;await page.locator('#submit').click();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('MCP_INVOCATION_REQUIRED'));
+  mcpSkip=true;await page.locator('#submit').click();await page.waitForFunction(()=>document.getElementById('error-code').textContent==='MCP_INVOCATION_REQUIRED');
   assert.equal(mcpContacts.filter(x=>x==='tools/call').length,1);assert.equal(approvals,8);assert.equal(modelCalls,6);assert.equal(await page.locator('#mcp-observations').isVisible(),false);assert.equal(await page.locator('#mcp-observation-list').textContent(),'');
-  mcpSkip=false;denyRead=true;await page.locator('#submit').click();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('EXTERNAL_CONSENT_DENIED'));
+  mcpSkip=false;denyRead=true;await page.locator('#submit').click();await page.waitForFunction(()=>document.getElementById('error-code').textContent==='EXTERNAL_CONSENT_DENIED');
   assert.equal(mcpContacts.filter(x=>x==='tools/call').length,1);assert.equal(approvals,10);assert.equal(modelCalls,7);assert.equal(await page.locator('#mcp-observations').isVisible(),false);
-  if(modern){denyRead=false;searchRun=true;const prior=mcpContacts.length;await page.locator('#mcp-profile').selectOption('public_search');assert.equal(await page.locator('#mcp-use').isChecked(),false);await page.locator('#mcp-use').check();await page.locator('#submit').click();await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Completed · public MCP read observed'));assert.deepEqual(mcpContacts.slice(prior),['tools/list','tools/list','tools/call']);assert.match(await page.locator('#answer').textContent(),/spaced recall/);assert.equal(modelCalls,9);}
+  if(modern){denyRead=false;searchRun=true;const prior=mcpContacts.length;await page.locator('#mcp-profile').selectOption('public_search');assert.equal(await page.locator('#mcp-use').isChecked(),false);await page.locator('#mcp-use').check();await page.locator('#submit').click();await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('The answer includes public records'));assert.deepEqual(mcpContacts.slice(prior),['tools/list','tools/list','tools/call']);assert.match(await page.locator('#answer').textContent(),/spaced recall/);assert.equal(modelCalls,9);}
   if(provider==='otari'){await page.locator('#revoke-hosted').click();await page.waitForFunction(()=>document.getElementById('account-status').textContent.includes('Otari acknowledged revocation'));assert.equal(revocations,1);}else{assert.equal(await page.locator('#revoke-hosted').isVisible(),false);await page.locator('#disconnect-account').click();}
   assert.equal(await page.locator('#account-select').inputValue(),'');
   assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);

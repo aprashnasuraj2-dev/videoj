@@ -33,19 +33,19 @@ export async function executeGuidedDemo({origin,months,onEvent,signal}={}){
 export function mountGuidedDemo(){
  const $=id=>document.getElementById(id),run=$('demo-run'),revise=$('demo-revise'),exportButton=$('demo-export');let active=false,last=null,initial=null;
  async function start(months){
-  if(active)return;active=true;run.disabled=true;revise.disabled=true;exportButton.disabled=true;$('demo-results').hidden=true;$('demo-status').textContent='Loading the published network and executing the local action…';
+  if(active)return;active=true;run.disabled=true;revise.disabled=true;exportButton.disabled=true;$('demo-results').hidden=true;$('demo-status').textContent='Comparing both plans on this device…';
   const activity=createActivity(),controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
   try{
    const result=await executeGuidedDemo({origin:location.origin,months,signal:controller.signal,onEvent:e=>activity.accept(e)});
    const v=result.observed,s=activity.snapshot();last=result;if(months===24)initial=result;
    $('demo-a').textContent=v.planA;$('demo-b').textContent=v.planB;$('demo-verdict').textContent=months+' months · Plan '+v.winner+' saves '+v.savings;
-   $('demo-change').textContent=months===36&&initial?'Changed only the duration: '+initial.observed.inputs.months+' → '+months+' months. Plan '+initial.observed.winner+' → Plan '+v.winner+'. The first receipt remains unchanged.':'Try changing only the commitment length. No rates or fees will change.';
+   $('demo-change').textContent=months===36&&initial?'Changed only the duration: '+initial.observed.inputs.months+' → '+months+' months. Plan '+initial.observed.winner+' → Plan '+v.winner+'. Both comparisons use the same rates.':'Try changing only the commitment length. No rates or fees will change.';
    const list=$('demo-handoffs');list.replaceChildren();
    for(const edge of s.edges){const li=document.createElement('li');li.textContent=edge.from+' → '+edge.to+' · '+edge.invocations+' invocation';li.dataset.state='ok';list.append(li);}
-   $('demo-contribution').textContent='Scripted analyst: '+result.analystText;
+   $('demo-contribution').textContent='Analyst’s check: '+result.analystText;
    $('demo-proof').textContent='Exact Core receipt replay passed · '+result.agentCalls+' agent invocations · '+result.scriptedCalls+' scripted adapter calls · 0 provider calls · publication SHA-256: '+result.publication.definition+' · calculation digest: '+v.graphDigest;
-   $('demo-results').hidden=false;$('demo-status').textContent='Completed · real runtime and verified local arithmetic, deterministic policy (not live AI).';exportButton.disabled=false;
-  }catch{$('demo-status').textContent='Demo could not complete. No result was invented. Try again.';last=null;}
+   $('demo-results').hidden=false;$('demo-status').textContent='Comparison complete. Both totals were checked on this device.';exportButton.disabled=false;
+  }catch{$('demo-status').textContent='The comparison could not finish. Try again.';last=null;}
   finally{clearTimeout(timer);active=false;run.disabled=false;revise.disabled=!initial;}
  }
  run.addEventListener('click',()=>{initial=null;void start(24);});revise.addEventListener('click',()=>void start(36));
