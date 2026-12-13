@@ -739,7 +739,7 @@ test('worker status admits publisher pool backed by Secrets Store handles withou
  const response=await worker.fetch(new Request('https://sutra.test/api/status'),env);
  assert.equal(response.status,200);const body=await response.json();
  assert.equal(body.inference,'configured');assert.equal(body.provider,'publisher_pool');assert.equal(body.backend,'hosted_pool');assert.equal(body.model,'sutra/public-pool');
- assert.deepEqual(body.providers.map(x=>x.provider),['groq','nvidia']);assert.equal(body.publicIntegrated.qualification,'publisher-configured');assert.deepEqual(body.publicIntegrated.comparisonRoute,{provider:'nvidia',model:'nvidia/nemotron-3.5-lightning-30b-a3b',requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:false});
+ assert.deepEqual(body.providers.map(x=>x.provider),['groq','nvidia']);assert.equal(body.publicIntegrated.qualification,'publisher-configured');assert.equal(body.publicIntegrated.routingPolicy,'chat-groq-first-tools-nvidia-first/v1');assert.deepEqual(body.publicIntegrated.comparisonRoute,{provider:'nvidia',model:'nvidia/nemotron-3.5-lightning-30b-a3b',requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:false});
  assert.equal(JSON.stringify(body).includes('GROQ_STATUS_SECRET'),false);assert.equal(JSON.stringify(body).includes('NVIDIA_STATUS_SECRET'),false);
 });
 
