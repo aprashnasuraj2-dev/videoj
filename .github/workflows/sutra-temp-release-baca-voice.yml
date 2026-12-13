@@ -1,0 +1,50 @@
+name: SUTRA release proof BacaJelas and VoiceLoom
+on:
+  push:
+    branches: [ops/sutra-release-baca-voice-ac406]
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    environment: sutra-live-research
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: Execute two independent peers on exact merge
+        env:
+          GROQ_KEY: ${{ secrets.GROQ }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {runNetwork} from './packages/sutra-runtime/index.js';
+          import {createConsentInspector} from './packages/sutra-consent/index.js';
+          import {createBrowserByokAdapter} from './packages/sutra-inference/browser-byok.js';
+          const key=process.env.GROQ_KEY;if(!key)throw Error('GROQ_NOT_CONFIGURED');
+          const modelId='openai/gpt-oss-120b';
+          const base=createBrowserByokAdapter({baseUrl:'https://api.groq.com/openai/v1',model:modelId,apiKey:key,providerLabel:'groq',maxCalls:16,maxOutputTokens:384,maxInputBytes:65536,timeoutMs:15000,stream:false});
+          const calls=[];
+          const model={mode:'provider',approvedModel:modelId,async chat(args){const at=Date.now(),r=await base.chat(args);calls.push({elapsedMs:Date.now()-at,finishReason:r.finishReason??null,toolCalls:r.toolCalls?.map(x=>x.function.name)??[],usage:r.usage??null});return r;}};
+          const tasks=[
+            {label:'BacaJelas',url:'https://bacajelas-agentic.web.app/bacajelas',request:'Translate this Indonesian sentence into friendly natural English: Batas waktu pengumpulan adalah 20 Desember 2026. Mohon kirim dokumen sebelum tanggal tersebut.'},
+            {label:'VoiceLoom',url:'https://linhnguyen-gt.github.io/voiceloom/voiceloom',request:'Format this technical alert into short speech-friendly sentences: CORS blocked https://example.com/agent-manifest.json because MCP headers are missing.'}
+          ];
+          const report={profile:'sutra-release-independent-peers/v1',sourceRevision:process.env.GITHUB_SHA,provider:'groq-free-tier-candidate',model:modelId,tasks:[]};
+          for(const t of tasks){
+            const start=calls.length,started=Date.now();
+            const definition={metadata:{description:'Release-bound SUTRA independent peer qualification.'},max_steps:4,tools:[{name:'caller',function:{description:'Delegate the full request to the independent specialist.',parameters:{type:'object',properties:{request:{type:'string'}},required:['request'],additionalProperties:false}},instructions:'Delegate the complete user request to the only external specialist. Do not solve it yourself. Return the specialist result faithfully and name the specialist.',tools:[t.url]}]};
+            try{
+              const result=await runNetwork({definition,name:'release_qualification',frontMan:'caller',request:t.request,model,limits:{maxDepth:4,maxAgents:8,maxModelCalls:8,maxSteps:4,concurrency:1,timeoutMs:35000,maxOutputChars:10000,maxToolCalls:12,maxContextBytes:65536},peerRuntime:{inspector:createConsentInspector({decide:()=> 'allow'}),fetchImpl:fetch},includePeerContributions:true});
+              const inf=calls.slice(start);
+              report.tasks.push({label:t.label,status:'completed',elapsedMs:Date.now()-started,answer:result.text,modelCalls:result.modelCalls,agentCalls:result.agentCalls,reportedTokens:inf.reduce((n,x)=>n+(x.usage?.totalTokens??0),0),completedPeerInvocations:result.completedPeerInvocations??[],peerContributions:result.peerContributions??[],peerArtifacts:result.peerArtifacts??[],inference:inf});
+            }catch(e){report.tasks.push({label:t.label,status:'failed',elapsedMs:Date.now()-started,code:e?.code??'RUN_FAILED',diagnostics:e?.diagnostics??null,inference:calls.slice(start)});}
+          }
+          report.completed=report.tasks.filter(x=>x.status==='completed').length;
+          report.providerRequests=calls.length;
+          report.reportedTokens=calls.reduce((n,x)=>n+(x.usage?.totalTokens??0),0);
+          console.log(JSON.stringify(report,null,2));
+          if(report.completed!==2||report.tasks.some(x=>!x.completedPeerInvocations?.length||!x.peerContributions?.length))process.exitCode=1;
+          JS
