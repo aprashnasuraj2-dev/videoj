@@ -11,7 +11,7 @@ test('exact detached shared SDK is deterministic, usable without checkout, and t
  const a=join(root,'a'),b=join(root,'b'),m=await buildWorkspaceKit(a),n=await buildWorkspaceKit(b);
  assert.deepEqual(m,n);assert.deepEqual(await verify(a),m);
  const output=execFileSync(process.execPath,[join(a,'example.mjs')],{cwd:a,env:{},encoding:'utf8',timeout:30000});
- assert.match(output,/"scriptedModelCalls":3/);assert.match(output,/"actualProviderRequests":0/);
+ assert.match(output,/"scriptedModelCalls":3/);assert.match(output,/"actualProviderRequests":0/);assert.match(output,/"offlineModelCalls":0/);assert.match(output,/"fixtureMatched":1/);
  const p=join(a,'packages/sutra-workspace/index.mjs');await writeFile(p,Buffer.concat([await readFile(p),Buffer.from('\n// tamper\n')]));await assert.rejects(verify(a));
  await assert.rejects(buildWorkspaceKit(b));assert.deepEqual(await verify(b),n);
 });
