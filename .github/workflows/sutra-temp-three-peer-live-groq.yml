@@ -1,0 +1,70 @@
+name: SUTRA one-use three-peer live Groq qualification
+on:
+  push:
+    branches: [ops/sutra-three-peer-live-groq-v1]
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    environment: sutra-live-research
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: Execute three independent peer tasks with verified free-tier Groq account
+        env:
+          GROQ_KEY: ${{ secrets.GROQ }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {runNetwork} from './packages/sutra-runtime/index.js';
+          import {createConsentInspector} from './packages/sutra-consent/index.js';
+          import {createBrowserByokAdapter} from './packages/sutra-inference/browser-byok.js';
+
+          const key=process.env.GROQ_KEY;if(!key)throw Error('GROQ_NOT_CONFIGURED');
+          const modelId='openai/gpt-oss-120b';
+          const base=createBrowserByokAdapter({
+            baseUrl:'https://api.groq.com/openai/v1',
+            model:modelId,apiKey:key,providerLabel:'groq',
+            maxCalls:20,maxOutputTokens:512,maxInputBytes:65536,timeoutMs:15000,stream:false
+          });
+          const callEvidence=[];
+          const model=Object.freeze({
+            mode:'provider',approvedModel:modelId,providerLabel:'groq-free-tier-qualification',
+            async chat(args){
+              const started=Date.now(),r=await base.chat(args);
+              callEvidence.push({elapsedMs:Date.now()-started,finishReason:r.finishReason??null,toolCalls:r.toolCalls?.map(x=>x.function.name)??[],usage:r.usage??null,reportedModel:r.reportedModel??null});
+              return r;
+            }
+          });
+          const peers=[
+            {label:'Plainly',url:'https://sainath998.github.io/plainly-agent/plainly_document_helper',request:"Explain this synthetic public bank notice in plain words and state the action and deadline: Your account verification expires on 31 December 2026. Submit ID before that date to avoid restrictions."},
+            {label:'BacaJelas',url:'https://bacajelas-agentic.web.app/bacajelas',request:"Translate this Indonesian sentence into friendly natural English: Batas waktu pengumpulan adalah 20 Desember 2026. Mohon kirim dokumen sebelum tanggal tersebut."},
+            {label:'VoiceLoom',url:'https://linhnguyen-gt.github.io/voiceloom/voiceloom',request:"Format this technical alert into short speech-friendly sentences: CORS blocked https://example.com/agent-manifest.json because MCP headers are missing."}
+          ];
+          const report={profile:'sutra-three-independent-peer-live/v2',revision:process.env.GITHUB_SHA,provider:'groq-free-tier',freeTierEvidence:'valid key plus Developer-only Batch API HTTP 403',model:modelId,tasks:[]};
+          for(const peer of peers){
+            const startCall=callEvidence.length,started=Date.now();
+            const definition={metadata:{description:'SUTRA qualification caller delegates one public test request to one independently published specialist.'},max_steps:4,tools:[{name:'caller',function:{description:'Delegate the complete request to the independent specialist.',parameters:{type:'object',properties:{request:{type:'string'}},required:['request'],additionalProperties:false}},instructions:'You are the SUTRA caller. Delegate the complete user request to the one external specialist tool. Do not solve it yourself. After the external result returns, give one concise faithful answer and name the specialist.',tools:[peer.url]}]};
+            const inspector=createConsentInspector({decide:async()=>({decision:'allow',scope:'once'})});
+            try{
+              const result=await runNetwork({
+                definition,name:'sutra_qualification',frontMan:'caller',request:peer.request,model,
+                limits:{maxDepth:4,maxAgents:8,maxModelCalls:8,maxSteps:4,concurrency:1,timeoutMs:45000,maxOutputChars:12000,maxToolCalls:12,maxContextBytes:65536},
+                peerRuntime:{inspector,fetchImpl:fetch},includePeerContributions:true
+              });
+              const calls=callEvidence.slice(startCall);
+              report.tasks.push({label:peer.label,status:'completed',elapsedMs:Date.now()-started,answer:result.text,modelCalls:result.modelCalls,agentCalls:result.agentCalls,peerArtifacts:result.peerArtifacts??[],completedPeerInvocations:result.completedPeerInvocations??[],peerContributions:result.peerContributions??[],inference:calls,reportedTokens:calls.reduce((n,x)=>n+(x.usage?.totalTokens??0),0)});
+            }catch(e){
+              report.tasks.push({label:peer.label,status:'failed',elapsedMs:Date.now()-started,code:typeof e?.code==='string'?e.code:'RUN_FAILED',diagnostics:e?.diagnostics??null,inference:callEvidence.slice(startCall)});
+            }
+          }
+          report.completed=report.tasks.filter(x=>x.status==='completed').length;
+          report.providerRequests=callEvidence.length;
+          report.reportedTokens=callEvidence.reduce((n,x)=>n+(x.usage?.totalTokens??0),0);
+          console.log(JSON.stringify(report,null,2));
+          if(report.completed!==3||report.tasks.some(t=>!t.completedPeerInvocations?.length||!t.peerContributions?.length)||report.providerRequests<3||report.reportedTokens<1)process.exitCode=1;
+          JS
