@@ -13,7 +13,7 @@ test('Pages build derives preview authorization only from an immutable non-main 
  assert.equal(derivePreviewOrigin({CF_PAGES_BRANCH:'release/x',CF_PAGES_URL:'https://deadbeef.other.pages.dev',CF_PAGES_COMMIT_SHA:revision}),null);
  assert.equal(derivePreviewOrigin({CF_PAGES_BRANCH:'release/x',CF_PAGES_URL:preview+'?x=1',CF_PAGES_COMMIT_SHA:revision}),null);
  assert.equal(derivePreviewOrigin({CF_PAGES_BRANCH:'release/x',CF_PAGES_URL:preview,CF_PAGES_COMMIT_SHA:'short'}),null);
- assert.match(renderPreviewOrigin({CF_PAGES_BRANCH:'release/x',CF_PAGES_URL:preview,CF_PAGES_COMMIT_SHA:revision}),/deadbeef\\.sutra-c70\\.pages\\.dev/);
+ assert.ok(renderPreviewOrigin({CF_PAGES_BRANCH:'release/x',CF_PAGES_URL:preview,CF_PAGES_COMMIT_SHA:revision}).includes(preview));
 });
 
 test('private Worker config does not expose workers.dev or activate inference',async()=>{
