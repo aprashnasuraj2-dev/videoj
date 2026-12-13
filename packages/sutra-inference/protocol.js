@@ -7,8 +7,8 @@ const MAX_SSE_LINE_CHARS=32768;
 // Restricted chat-completion SSE profile. Decode actual events, not individual
 // data lines: an unterminated event (including DONE) cannot certify success.
 // Named non-message events are not part of this response contract.
-export async function* readSse(response,{signal,maxBytes=MAX_SSE_BYTES,profile='openai'}={}){
- if(!['openai','anthropic'].includes(profile))stop('STREAM_FORMAT');
+export async function* readSse(response,{signal,maxBytes=MAX_SSE_BYTES,profile='openai',allowCleanEof=false}={}){
+ if(!['openai','anthropic'].includes(profile)||typeof allowCleanEof!=='boolean'||allowCleanEof&&profile!=='openai')stop('STREAM_FORMAT');
  if(!Number.isSafeInteger(maxBytes)||maxBytes<1||maxBytes>MAX_SSE_BYTES)stop('STREAM_SIZE');
  const reader=response.body?.getReader();if(!reader)stop('MISSING_STREAM');
  const decoder=new TextDecoder('utf-8',{fatal:true});let buffer='',total=0,empty=0,chunks=0,lines=0,skipLf=false,data='',hasData=false,eventType='';
@@ -54,8 +54,10 @@ export async function* readSse(response,{signal,maxBytes=MAX_SSE_BYTES,profile='
     data+=(hasData?'\n':'')+part;hasData=true;
    }
    if(buffer.length>MAX_SSE_LINE_CHARS)stop('STREAM_SIZE');
-   // EOF never dispatches a pending unterminated event.
-   if(done)stop('INCOMPLETE_STREAM');
+   // EOF never dispatches a pending unterminated event. A caller may opt in
+   // to transport-level clean EOF only when no event is pending; semantic
+   // completion must still be proven by its accumulator at the call site.
+   if(done){if(allowCleanEof&&!buffer&&!hasData&&!eventType)return;stop('INCOMPLETE_STREAM');}
   }
  }finally{try{void Promise.resolve(reader.cancel()).catch(()=>{});}catch{}try{reader.releaseLock();}catch{}}
 }
