@@ -13,8 +13,8 @@ const declared=['find_open_calls','plan_deadlines'];
 
 function toolRows(){
  return [
-  {name:'find_open_calls',description:'Read open calls from the public board.',inputSchema:findSchema,annotations:{readOnlyHint:true,openWorldHint:false}},
-  {name:'plan_deadlines',description:'Read back-planned dates for selected public calls.',inputSchema:planSchema,annotations:{readOnlyHint:true,openWorldHint:false}},
+  {name:'find_open_calls',description:'Read open calls from the public board.',inputSchema:structuredClone(findSchema),annotations:{readOnlyHint:true,openWorldHint:false}},
+  {name:'plan_deadlines',description:'Read back-planned dates for selected public calls.',inputSchema:structuredClone(planSchema),annotations:{readOnlyHint:true,openWorldHint:false}},
   {name:'write_shortlist',description:'Write private state.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:true}}
  ];
 }
