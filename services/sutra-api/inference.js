@@ -294,7 +294,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   return error('UPSTREAM_REJECTED',502);
  }
  const encoder=new TextEncoder(),accumulator=makeAccumulator();
- const iterator=readSse(upstream,{signal:controller.signal})[Symbol.asyncIterator]();
+ const iterator=readSse(upstream,{signal:controller.signal,allowCleanEof:selectedProvider==='groq'})[Symbol.asyncIterator]();
  let terminal=false,finalized,sink,emitted=0,consumerCancelled=false;
  // Finalize exactly once on EOF, parser rejection, client cancellation or
  // deadline, including while a backpressured consumer issues no more reads.
@@ -321,6 +321,25 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   if(bytes.byteLength>MAX_SSE_BYTES-emitted)throw new InferenceError('STREAM_SIZE');
   emitted+=bytes.byteLength;out.enqueue(bytes);
  };
+ const closeCompleted=async(out,completed,{cleanEof=false}={})=>{
+  controller.signal.throwIfAborted();
+  // Groq's observed OpenAI-compatible stream can end cleanly after a terminal
+  // finish+usage event without a [DONE] sentinel. Only that exact provider and
+  // only a fully validated result with usage may use the transport exception.
+  if(cleanEof&&(!completed.usage||selectedProvider!=='groq'))throw new InferenceError('INCOMPLETE_STREAM');
+  // The publisher admission promises usage capability. Missing or over-cap
+  // reported output cannot be certified as a successful free-route result.
+  if(freeRequired&&(!completed.usage||completed.usage.completion_tokens>maxOutput))throw new InferenceError('FREE_USAGE_UNQUALIFIED');
+  const doneBytes=encoder.encode('data: [DONE]\n\n');
+  if(doneBytes.byteLength>MAX_SSE_BYTES-emitted)throw new InferenceError('STREAM_SIZE');
+  // Do not expose successful terminal completion before the bounded lease
+  // release attempt settles. The next explicit run should not race our
+  // own successful teardown. Failed release still falls back to lease TTL.
+  await finish();
+  if(consumerCancelled)return;
+  if(request.signal.aborted){try{out.error(new InferenceError('CANCELLED'));}catch{}return;}
+  try{out.enqueue(doneBytes);out.close();}catch{try{out.error(new InferenceError('INCOMPLETE_STREAM'));}catch{}}
+ };
  const stream=new ReadableStream({
   start(out){
    sink=out;controller.signal.addEventListener('abort',onAbort,{once:true});
@@ -333,24 +352,11 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
     const frame=await iterator.next();
     if(terminal)return;
     controller.signal.throwIfAborted();
-    if(frame.done)throw new InferenceError('INCOMPLETE_STREAM');
-    if(frame.value.done){
-     const completed=accumulator.finish();controller.signal.throwIfAborted();
-     // The publisher admission promises usage capability. Missing or over-cap
-     // reported output cannot be certified as a successful free-route result.
-     // Legacy generic relay behavior remains unchanged.
-     if(freeRequired&&(!completed.usage||completed.usage.completion_tokens>maxOutput))throw new InferenceError('FREE_USAGE_UNQUALIFIED');
-     const doneBytes=encoder.encode('data: [DONE]\n\n');
-     if(doneBytes.byteLength>MAX_SSE_BYTES-emitted)throw new InferenceError('STREAM_SIZE');
-     // Do not expose successful terminal completion before the bounded lease
-     // release attempt settles. The next explicit run should not race our
-     // own successful teardown. Failed release still falls back to lease TTL.
-     await finish();
-     if(consumerCancelled)return;
-     if(request.signal.aborted){try{out.error(new InferenceError('CANCELLED'));}catch{}return;}
-     try{out.enqueue(doneBytes);out.close();}catch{try{out.error(new InferenceError('INCOMPLETE_STREAM'));}catch{}}
-     return;
+    if(frame.done){
+     if(selectedProvider!=='groq')throw new InferenceError('INCOMPLETE_STREAM');
+     await closeCompleted(out,accumulator.finish(),{cleanEof:true});return;
     }
+    if(frame.value.done){await closeCompleted(out,accumulator.finish());return;}
     const clean=accumulator.accept(selectedProvider==='groq'?groqUsageChunk(frame.value.data):frame.value.data);
     send(out,`data: ${JSON.stringify(clean)}\n\n`);
    }catch{
