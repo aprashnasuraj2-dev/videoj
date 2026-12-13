@@ -48,3 +48,14 @@ summary{display:list-item;align-content:center}
 .peer-examples button{text-align:left;min-width:0}
 .peer-examples b,.peer-examples small{display:block;overflow-wrap:anywhere}
 .peer-examples small{font-weight:400;color:var(--muted);margin-top:.25rem;line-height:1.35}
+
+
+/* Judge-first document order: working product first; deterministic proof is secondary. */
+#consumer-workspace>.proof-demos{order:4;margin-top:.5rem}
+.proof-demos>summary{display:flex;align-items:center;justify-content:space-between;gap:1rem;cursor:pointer;padding:1rem 1.1rem;border:1px solid var(--line);border-radius:18px;background:var(--panel);list-style:none}
+.proof-demos>summary::-webkit-details-marker{display:none}
+.proof-demos>summary span:first-child{display:grid;gap:.2rem}
+.proof-demos>summary small{color:var(--muted);font-weight:400}
+.proof-demos[open]>summary{margin-bottom:.75rem}
+.proof-demos>.guided-demo{margin:0}
+@media(max-width:640px){.proof-demos>summary{padding:.9rem}.proof-demos>summary span:last-child{display:none}}
