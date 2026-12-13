@@ -694,9 +694,10 @@ test('publisher pool keeps ordinary chat Groq-first but uses NVIDIA first for to
  const schema={type:'object',properties:{},additionalProperties:false};
  const tool={type:'function',function:{name:'website_read_workspace',description:'Read exact local workspace state.',parameters:schema}};
  const selected=[];
+ const terminal=text=>new Response('data: '+JSON.stringify({choices:[{index:0,delta:{content:text},finish_reason:null}]})+'\n\ndata: '+JSON.stringify({choices:[{index:0,delta:{},finish_reason:'stop'}],usage:{prompt_tokens:3,completion_tokens:2,total_tokens:5}})+'\n\ndata: [DONE]\n\n',{headers:{'Content-Type':'text/event-stream'}});
  const first=await handleInference(request({...payload(),model:'sutra/public-pool',tools:[tool],tool_choice:'auto'}),env,{fetchImpl:async(url,opts)=>{
   selected.push({url,body:JSON.parse(opts.body)});
-  return sse('data: '+JSON.stringify({choices:[{index:0,delta:{content:'grounded'},finish_reason:'stop'}],usage:{prompt_tokens:3,completion_tokens:2,total_tokens:5}})+'\n\ndata: [DONE]\n\n');
+  return terminal('grounded');
  }});
  assert.equal(first.status,200);assert.equal(first.headers.get('X-Sutra-Provider'),'nvidia');assert.match(await first.text(),/grounded/);
  assert.equal(selected[0].url,'https://integrate.api.nvidia.com/v1/chat/completions');assert.equal(selected[0].body.model,'nvidia/nemotron-3.5-lightning-30b-a3b');assert.equal(selected[0].body.tool_choice,'auto');assert.equal(selected[0].body.chat_template_kwargs.enable_thinking,false);
@@ -710,7 +711,7 @@ test('publisher pool keeps ordinary chat Groq-first but uses NVIDIA first for to
  ]};
  const second=await handleInference(request(continued),env,{fetchImpl:async(url,opts)=>{
   selected.push({url,body:JSON.parse(opts.body)});
-  return sse('data: '+JSON.stringify({choices:[{index:0,delta:{content:'Plan A saves 400.'},finish_reason:'stop'}],usage:{prompt_tokens:8,completion_tokens:5,total_tokens:13}})+'\n\ndata: [DONE]\n\n');
+  return terminal('Plan A saves 400.');
  }});
  assert.equal(second.status,200);assert.equal(second.headers.get('X-Sutra-Provider'),'nvidia');assert.match(await second.text(),/Plan A saves 400/);assert.equal(selected.length,1);assert.equal(selected[0].url,'https://integrate.api.nvidia.com/v1/chat/completions');
 
