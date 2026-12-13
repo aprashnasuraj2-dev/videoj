@@ -19,3 +19,7 @@ The project still requires owner-authorized catalog/preview/live qualification, 
 
 ## Completed collaboration excerpts
 Separate opt-in controls display bounded completed local role and external specialist outputs only after the whole task succeeds. Local excerpts come from actual parsed agent-result events, not intermediate trace previews or private reasoning; the local opt-in is refused in runs supplying a private-context channel. Neither excerpt type is automatically copied to metadata or living outcomes. The final model answer may still contain their content if the visitor chooses to retain it. No actual provider or public service is implied by fixture results.
+
+
+## 2026-12-13 live interoperability update
+The earlier statement that actual independent interoperability remains unproven is superseded for the scoped live release evidence: product revision `ac4062361e4ae1be4a2bdf6e090d3d6411194cee` completed real model-mediated tasks through BacaJelas, VoiceLoom and Deadline Desk, with Deadline Desk also traversing its live same-origin read-only MCP capability. Public publisher-funded inference, human usability/adoption and factual validation remain open. Exact metrics and limitations: [LIVE-INDEPENDENT-QUALIFICATION-2026-12-13.md](./LIVE-INDEPENDENT-QUALIFICATION-2026-12-13.md).
