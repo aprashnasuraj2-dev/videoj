@@ -698,3 +698,23 @@ test('worker status admits publisher pool backed by Secrets Store handles withou
  assert.deepEqual(body.providers.map(x=>x.provider),['groq','nvidia']);assert.equal(body.publicIntegrated.qualification,'publisher-configured');
  assert.equal(JSON.stringify(body).includes('GROQ_STATUS_SECRET'),false);assert.equal(JSON.stringify(body).includes('NVIDIA_STATUS_SECRET'),false);
 });
+
+
+test('Groq terminal finish plus usage may close cleanly without upstream DONE, but incomplete EOF still fails',async()=>{
+ const pool=()=>({...environment(),SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:'GROQ_EOF_SECRET',SUTRA_PROVIDER_KEY_NVIDIA:'NVIDIA_EOF_SECRET'});
+ const groqEvent=usage=>'data: '+JSON.stringify({choices:[{index:0,delta:{content:'SUTRA_OK'},finish_reason:null}]})+'\n\n'+'data: '+JSON.stringify({choices:[{index:0,delta:{},finish_reason:'stop'}],...(usage?{x_groq:{usage}}:{})})+'\n\n';
+ const calls=[];
+ const complete=await handleInference(request({...payload(),model:'sutra/public-pool'}),pool(),{fetchImpl:async(url)=>{
+  calls.push(url);return new Response(groqEvent({prompt_tokens:3,completion_tokens:2,total_tokens:5}),{headers:{'Content-Type':'text/event-stream'}});
+ }});
+ const text=await complete.text();assert.equal(complete.status,200);assert.equal(complete.headers.get('X-Sutra-Provider'),'groq');assert.match(text,/SUTRA_OK/);assert.match(text,/data: \[DONE\]/);assert.doesNotMatch(text,/INCOMPLETE_STREAM/);
+ assert.deepEqual(calls,['https://api.groq.com/openai/v1/chat/completions']);
+ const incomplete=await handleInference(request({...payload(),model:'sutra/public-pool'}),pool(),{fetchImpl:async()=>new Response(groqEvent(null),{headers:{'Content-Type':'text/event-stream'}})});
+ const incompleteText=await incomplete.text();assert.match(incompleteText,/INCOMPLETE_STREAM/);assert.doesNotMatch(incompleteText,/data: \[DONE\]/);
+});
+
+test('clean EOF exception never widens non-Groq hosted completion semantics',async()=>{
+ const env=environment(),terminal='data: '+JSON.stringify({choices:[{index:0,delta:{content:'partial'},finish_reason:'stop'}],usage:{prompt_tokens:1,completion_tokens:1,total_tokens:2}})+'\n\n';
+ const response=await handleInference(request(),env,{fetchImpl:async()=>new Response(terminal,{headers:{'Content-Type':'text/event-stream'}})});
+ const text=await response.text();assert.match(text,/INCOMPLETE_STREAM/);assert.doesNotMatch(text,/data: \[DONE\]/);
+});
