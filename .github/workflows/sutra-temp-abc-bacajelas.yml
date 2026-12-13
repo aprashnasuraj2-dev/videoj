@@ -1,0 +1,65 @@
+name: SUTRA one-use A-B-C BacaJelas evaluation
+on:
+  push:
+    branches: [ops/sutra-abc-bacajelas-v1]
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    environment: sutra-live-research
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: Compare direct model, SUTRA alone, and SUTRA plus BacaJelas
+        env:
+          GROQ_KEY: ${{ secrets.GROQ }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {runNetwork} from './packages/sutra-runtime/index.js';
+          import {createConsentInspector} from './packages/sutra-consent/index.js';
+          import {createBrowserByokAdapter} from './packages/sutra-inference/browser-byok.js';
+          const key=process.env.GROQ_KEY;if(!key)throw Error('GROQ_NOT_CONFIGURED');
+          const modelId='openai/gpt-oss-120b';
+          const prompt='Translate this Indonesian sentence into friendly natural English: Batas waktu pengumpulan adalah 20 Desember 2026. Mohon kirim dokumen sebelum tanggal tersebut.';
+          const peer='https://bacajelas-agentic.web.app/bacajelas';
+          const criteria=answer=>({
+            mentionsDecember20:/December\s*(?:20|20th)[,\s]*2026/i.test(answer)||/20\s+December\s+2026/i.test(answer),
+            mentionsDeadline:/deadline|due|submission/i.test(answer),
+            asksBeforeDate:/before (?:that|the) date|before December/i.test(answer),
+            noIndonesianInstruction:!/Mohon kirim|Batas waktu pengumpulan/i.test(answer)
+          });
+          const allCriteria=x=>Object.values(x).every(Boolean);
+          const adapter=()=>createBrowserByokAdapter({baseUrl:'https://api.groq.com/openai/v1',model:modelId,apiKey:key,providerLabel:'groq',maxCalls:12,maxOutputTokens:384,maxInputBytes:65536,timeoutMs:15000,stream:false});
+          async function armA(){
+            const base=adapter(),started=Date.now();
+            const r=await base.chat({messages:[{role:'system',content:'Translate faithfully and naturally. Preserve every date and instruction.'},{role:'user',content:prompt}],tools:[],model:modelId});
+            const answer=r.content??'';return {arm:'A',label:'single-model',elapsedMs:Date.now()-started,answer,modelCalls:1,agentCalls:0,reportedTokens:r.usage?.totalTokens??null,constraints:criteria(answer),complete:!!answer.trim()};
+          }
+          async function armB(){
+            const base=adapter(),calls=[];const model={mode:'provider',approvedModel:modelId,async chat(args){const r=await base.chat(args);calls.push(r);return r;}};
+            const definition={metadata:{description:'SUTRA same-model local-only comparison arm.'},max_steps:2,tools:[{name:'assistant',function:{description:'Answer the request.',parameters:{type:'object',properties:{request:{type:'string'}},required:['request'],additionalProperties:false}},instructions:'Answer the user request directly and faithfully. Preserve every date and instruction.',tools:[]}]};
+            const started=Date.now();const r=await runNetwork({definition,name:'sutra_local',frontMan:'assistant',request:prompt,model,limits:{maxDepth:2,maxAgents:2,maxModelCalls:3,maxSteps:2,concurrency:1,timeoutMs:20000,maxOutputChars:6000,maxToolCalls:2,maxContextBytes:32768}});
+            return {arm:'B',label:'sutra-same-model-no-peer',elapsedMs:Date.now()-started,answer:r.text,modelCalls:r.modelCalls,agentCalls:r.agentCalls,reportedTokens:calls.reduce((n,x)=>n+(x.usage?.totalTokens??0),0),constraints:criteria(r.text),complete:!!r.text.trim()};
+          }
+          async function armC(){
+            const base=adapter(),calls=[];const model={mode:'provider',approvedModel:modelId,async chat(args){const r=await base.chat(args);calls.push(r);return r;}};
+            const definition={metadata:{description:'SUTRA external-collaboration comparison arm.'},max_steps:4,tools:[{name:'caller',function:{description:'Delegate the complete request to BacaJelas.',parameters:{type:'object',properties:{request:{type:'string'}},required:['request'],additionalProperties:false}},instructions:'Delegate the entire translation request to BacaJelas. Do not translate it yourself. Return the peer result faithfully.',tools:[peer]}]};
+            const started=Date.now();const r=await runNetwork({definition,name:'sutra_peer',frontMan:'caller',request:prompt,model,limits:{maxDepth:4,maxAgents:8,maxModelCalls:8,maxSteps:4,concurrency:1,timeoutMs:30000,maxOutputChars:8000,maxToolCalls:12,maxContextBytes:65536},peerRuntime:{inspector:createConsentInspector({decide:()=> 'allow'}),fetchImpl:fetch},includePeerContributions:true});
+            return {arm:'C',label:'sutra-plus-bacajelas',elapsedMs:Date.now()-started,answer:r.text,modelCalls:r.modelCalls,agentCalls:r.agentCalls,reportedTokens:calls.reduce((n,x)=>n+(x.usage?.totalTokens??0),0),constraints:criteria(r.text),complete:!!r.text.trim(),completedPeerInvocations:r.completedPeerInvocations??[],peerContributions:r.peerContributions??[]};
+          }
+          const report={profile:'sutra-abc-evaluation/v1',revision:process.env.GITHUB_SHA,task:'faithful Indonesian-to-English deadline translation',input:prompt,model:modelId,provider:'groq-free-tier',scoring:'Four deterministic constraint checks only; not a human translation-quality score.',arms:[]};
+          for(const fn of [armA,armB,armC]){
+            try{report.arms.push(await fn());}
+            catch(e){report.arms.push({arm:report.arms.length===0?'A':report.arms.length===1?'B':'C',status:'failed',code:e?.code??'RUN_FAILED',diagnostics:e?.diagnostics??null});}
+          }
+          for(const x of report.arms)if(x.constraints)x.constraintPass=allCriteria(x.constraints);
+          const [A,B,C]=report.arms;
+          if(A?.elapsedMs&&C?.elapsedMs)report.collaborationOverhead={latencyRatio:C.elapsedMs/A.elapsedMs,tokenRatio:A.reportedTokens&&C.reportedTokens?C.reportedTokens/A.reportedTokens:null,modelCallRatio:C.modelCalls/A.modelCalls};
+          console.log(JSON.stringify(report,null,2));
+          if(report.arms.length!==3||report.arms.some(x=>x.status==='failed'||!x.complete||!x.constraintPass)||!C.completedPeerInvocations?.length)process.exitCode=1;
+          JS
