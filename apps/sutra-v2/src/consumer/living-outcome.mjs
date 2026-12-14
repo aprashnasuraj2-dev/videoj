@@ -1,5 +1,5 @@
 // Browser UI adapter for the shared V3 workspace SDK.
-import {createLivingOutcome,parseLivingOutcome,reviseLivingOutcome,compareOutcomeRevisions,compareOutcomeDependencies} from '../../../../packages/sutra-workspace/living-outcome.mjs';
+import {createLivingOutcome,parseLivingOutcome,reviseLivingOutcome,compareOutcomeRevisions,compareOutcomeDependencies,planOutcomeRefresh} from '../../../../packages/sutra-workspace/living-outcome.mjs';
 export {createLivingOutcome,parseLivingOutcome,reviseLivingOutcome,compareOutcomeRevisions,createOutcomeDependencies,compareOutcomeDependencies,planOutcomeRefresh} from '../../../../packages/sutra-workspace/living-outcome.mjs';
 const fail=()=>{throw Error('LIVING_OUTCOME_INVALID');};
 import {formatTaskBrief} from './task-brief.mjs';
@@ -34,7 +34,7 @@ export function mountLivingOutcome({onBusy=()=>false,getCompleted,onUse,onEditBr
  });
  refreshCheck.addEventListener('click',()=>{
   if(onBusy()||!current)return;const task=getCompleted?.();if(!task){refreshResult.textContent='Run the retained task again with the intended source, then compare its observed source digests here.';return;}
-  try{const c=compareOutcomeDependencies(current.dependencies??[],task.dependencies??[]);refreshResult.textContent=c.needsReview?('Source change detected: '+c.changed.length+' changed, '+c.missing.length+' missing, '+c.added.length+' added. Only these dependencies need review; the retained answer is not automatically overwritten.'):('No dependency digest changed in the latest completed task. This does not prove the source content is true.');}catch{refreshResult.textContent='Latest task dependencies could not be compared safely.';}
+  try{const c=compareOutcomeDependencies(current.dependencies??[],task.dependencies??[]),plan=planOutcomeRefresh(current.dependencies??[],task.dependencies??[]);refreshResult.textContent=c.needsReview?('Source change detected: '+c.changed.length+' changed, '+c.missing.length+' missing, '+c.added.length+' added. No claim-level dependency binding is retained here, so the retained answer requires review. It is not automatically recalculated or overwritten.'):('No dependency digest changed in the latest completed task. This does not prove the source content is true.');if(c.needsReview&&!plan.fullAnswerReview)throw Error('LIVING_OUTCOME_REFRESH_SCOPE');}catch{refreshResult.textContent='Latest task dependencies could not be compared safely.';}
  });
  download.addEventListener('click',()=>{if(onBusy()||!current||download.disabled)return;const url=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)+'\n'],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='sutra-living-outcome.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
  return Object.freeze({prepareLocal});
