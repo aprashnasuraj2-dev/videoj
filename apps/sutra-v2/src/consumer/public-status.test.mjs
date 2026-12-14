@@ -62,3 +62,13 @@ test('publisher-configured Groq and NVIDIA pool requires the exact routing polic
  assert.equal(!!admitPublicStatus({...r,publicIntegrated:{...r.publicIntegrated,comparisonRoute:{...comparisonRoute,model:'nvidia/other'}}},now),false);
  assert.equal(!!admitPublicStatus({...r,provider:'groq'},now),false);
 });
+
+ test('NVIDIA-first transition preserves exact route order and comparison identity',()=>{
+ const now=Date.UTC(2026,11,14),providers=[{provider:'nvidia',model:'nvidia/test'},{provider:'groq',model:'groq/test'}];
+ const comparisonRoute={provider:'nvidia',model:providers[0].model,requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:false};
+ const r={inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted_pool',provider:'publisher_pool',model:'sutra/public-pool',inferenceContractId:'e'.repeat(64),providers,publicIntegrated:{profile:'sutra-public-integrated/v1',qualification:'publisher-configured',routingPolicy:'nvidia-first-bounded/v2',providers,comparisonRoute}};
+ assert.equal(admitPublicStatus(r,now),true);
+ const reversed=[...providers].reverse();
+ assert.equal(!!admitPublicStatus({...r,providers:reversed,publicIntegrated:{...r.publicIntegrated,providers:reversed}},now),false);
+ assert.equal(!!admitPublicStatus({...r,publicIntegrated:{...r.publicIntegrated,comparisonRoute:{...comparisonRoute,model:providers[1].model}}},now),false);
+ });
