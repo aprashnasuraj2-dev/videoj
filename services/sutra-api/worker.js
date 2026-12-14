@@ -3,6 +3,7 @@ import {createSourceTools} from '../../packages/sutra-source-tools/index.js';
 import {admitPublicFree,admitPublicPool} from './free-admission.js';
 import {sourceQuotaLimits,admissionWindow,ADMISSION_MS} from './quota.js';
 import {readQuotaReply} from './quota-transport.js';
+import {routeOrder} from './provider-health.js';
 import {validateData} from '../../packages/sutra-runtime/vendor/nsdeploy/actions.js';
 import contentProfileDocument from '../../apps/sutra/public/content/content-profile.json' with {type:'json'};
 import sourceCatalogDocument from '../../apps/sutra/public/content/source-catalog.json' with {type:'json'};
@@ -147,12 +148,20 @@ export default {async fetch(request,env){
   const publicFree=await admitPublicFree(env,backend,models);
   const poolAdmissions=await admitPublicPool(env,backend,models,resolveCredentialReference);
   const comparisonRoute=poolAdmissions.find(r=>r.provider==='nvidia')??null;
-  let operationalHealth=null;
-  if(poolAdmissions.length&&env.SUTRA_QUOTA){try{const quota=env.SUTRA_QUOTA.get(env.SUTRA_QUOTA.idFromName('sutra-inference-global-v1')),signal=AbortSignal.timeout(700),h=await readQuotaReply(quota,'/provider-health-read',{providers:poolAdmissions.map(x=>x.provider)},signal);if(h.status===200)operationalHealth=h.data.providers;}catch{}}
-  const publicIntegrated=poolAdmissions.length?Object.freeze({profile:'sutra-public-integrated/v1',qualification:'operator-attested-free-pool',routingPolicy:PUBLISHER_POOL_ROUTING_POLICY,providers:poolAdmissions.map(r=>({provider:r.provider,model:r.model})),admissions:poolAdmissions,...(operationalHealth?{operationalHealth}:{}),...(comparisonRoute?{comparisonRoute:Object.freeze({provider:comparisonRoute.provider,model:comparisonRoute.model,requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:false})}:{})}):null;
+  let operationalHealth=null,providerHealthUnavailable=false;
+  if(poolAdmissions.length){
+   try{
+    if(!env.SUTRA_QUOTA)throw Error('PROVIDER_HEALTH_UNAVAILABLE');
+    const providers=[...new Set(poolAdmissions.map(x=>x.provider))],quota=env.SUTRA_QUOTA.get(env.SUTRA_QUOTA.idFromName('sutra-inference-global-v1')),signal=AbortSignal.timeout(700),h=await readQuotaReply(quota,'/provider-health-read',{providers},signal);
+    if(h.status!==200||h.data.providers.length!==providers.length||new Set(h.data.providers.map(x=>x.provider)).size!==providers.length||providers.some(provider=>!h.data.providers.some(x=>x.provider===provider)))throw Error('PROVIDER_HEALTH_UNAVAILABLE');
+    routeOrder(poolAdmissions,h.data.providers,Date.now());
+    operationalHealth=h.data.providers;
+   }catch{providerHealthUnavailable=true;}
+  }
+  const publicIntegrated=poolAdmissions.length&&!providerHealthUnavailable?Object.freeze({profile:'sutra-public-integrated/v1',qualification:'operator-attested-free-pool',routingPolicy:PUBLISHER_POOL_ROUTING_POLICY,providers:poolAdmissions.map(r=>({provider:r.provider,model:r.model})),admissions:poolAdmissions,operationalHealth,...(comparisonRoute?{comparisonRoute:Object.freeze({provider:comparisonRoute.provider,model:comparisonRoute.model,requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:false})}:{})}):null;
   let contractId=null;if(inferenceStatus(env)&&(backend?.mode==='hosted_pool'?!!publicIntegrated:(env.SUTRA_PUBLIC_FREE_ONLY===undefined||publicFree))){try{contractId=await inferenceContractId(env,{backend,models,maxOutput:Number(env.SUTRA_MAX_OUTPUT_TOKENS)});}catch{}}
-  const configured=!!contractId;
-  response=json({inference:configured?'configured':'disabled',...(configured?{model:models[0],routerBase:'/api/v1',publisherFunded:true,byok:false,backend:backend.mode,provider:backend.provider,inferenceContractId:contractId,...(publicFree?{publicFree}:{}),...(publicIntegrated?{publicIntegrated,providers:publicIntegrated.providers}:{})}:{}),sourceTools:'catalog',content:{mode:activeContent.profile.mode,contentVersion:activeContent.profile.contentVersion,catalogSha256:activeContent.profile.catalog.sha256,primarySourceId:activeContent.profile.primarySourceId},factualTruth:'unverified'});
+  const configured=!!contractId,inferenceReason=!configured&&providerHealthUnavailable&&poolAdmissions.length?'provider-health-unavailable':null;
+  response=json({inference:configured?'configured':'disabled',...(inferenceReason?{inferenceReason}:{}),...(configured?{model:models[0],routerBase:'/api/v1',publisherFunded:true,byok:false,backend:backend.mode,provider:backend.provider,inferenceContractId:contractId,...(publicFree?{publicFree}:{}),...(publicIntegrated?{publicIntegrated,providers:publicIntegrated.providers}:{})}:{}),sourceTools:'catalog',content:{mode:activeContent.profile.mode,contentVersion:activeContent.profile.contentVersion,catalogSha256:activeContent.profile.catalog.sha256,primarySourceId:activeContent.profile.primarySourceId},factualTruth:'unverified'});
  }
  else if(path.startsWith('/api/'))response=json({error:{code:'NOT_FOUND'}},404);
  else response=await (env.ASSETS?.fetch(request)??new Response('Not found',{status:404}));
