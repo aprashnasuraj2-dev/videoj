@@ -3,6 +3,7 @@
 const messages=Object.freeze({
  PUBLIC_ROUTE_UNAVAILABLE:'Public AI has no currently admitted route. Choose BYOK or No provider explicitly.',
  COMPARISON_ROUTE_NOT_FIXED:'Public AI is available for ordinary tasks, but this controlled comparison has no fixed physical provider/model yet. Retry after the comparison route is qualified, or use a manually fixed BYOK route.',
+ COMPARISON_ROUTE_COOLDOWN:'The fixed physical comparison route is temporarily cooling down. Ordinary Public AI may still have another route, but the experiment will not switch providers. Retry the comparison later or use a fixed BYOK route.',
  PUBLIC_ROUTE_PIN_MISMATCH:'The controlled Public AI route changed after review. Refresh route status and start a new comparison; no fallback route will be used.',
  PUBLISHER_ROUTE_MISMATCH:'The publisher rejected the fixed comparison route. Refresh Public AI status and retry only after the exact physical route is available.',
  CATALOG_REFRESH_REQUIRED:'Discover models again before suggesting or approving a fresh routing pool.',
