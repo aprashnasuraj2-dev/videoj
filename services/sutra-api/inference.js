@@ -1,7 +1,7 @@
 import {plain,InferenceError,readSse,makeAccumulator,abortable,MAX_SSE_BYTES} from '../../packages/sutra-inference/protocol.js';
 import {checkSchema,validateData} from '../../packages/sutra-runtime/vendor/nsdeploy/actions.js';
 import {parseUniqueJson} from '../../packages/sutra-runtime/strict-json.js';
-import {quotaLimits,sourceQuotaLimits,providerAttemptLimits,MAX_INPUT_BYTES,admissionWindow,ADMISSION_MS} from './quota.js';
+import {quotaLimits,sourceQuotaLimits,providerAttemptLimits,MAX_INPUT_BYTES,admissionWindow,ADMISSION_MS,MAX_STREAM_TOTAL_TIMEOUT_MS} from './quota.js';
 import {routeOrder} from './provider-health.js';
 import {readQuotaReply} from './quota-transport.js';
 import {admitPublicFree,admitPublicPool} from './free-admission.js';
@@ -171,7 +171,7 @@ export function configuredModels(env={}){
 }
 export function streamTimeouts(env={}){
  const total=Number(env.SUTRA_TOTAL_TIMEOUT_MS??30000),ttft=Number(env.SUTRA_TTFT_TIMEOUT_MS??15000),idle=Number(env.SUTRA_INTER_TOKEN_TIMEOUT_MS??12000);
- return Number.isInteger(total)&&total>=5000&&total<=60000&&Number.isInteger(ttft)&&ttft>=1000&&ttft<total&&Number.isInteger(idle)&&idle>=1000&&idle<total?Object.freeze({total,ttft,idle}):null;
+ return Number.isInteger(total)&&total>=5000&&total<=MAX_STREAM_TOTAL_TIMEOUT_MS&&Number.isInteger(ttft)&&ttft>=1000&&ttft<total&&Number.isInteger(idle)&&idle>=1000&&idle<total?Object.freeze({total,ttft,idle}):null;
 }
 export function inferenceStatus(env={}){
  const concurrent=Number(env.SUTRA_MAX_CONCURRENT);
