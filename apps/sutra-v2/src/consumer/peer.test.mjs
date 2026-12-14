@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {inspectPeer,linkPeer,peerInvocation,discoverPeerDirectory,peerSelections,describeInspectedPeer,admitComposedPeer,CURATED_PEERS} from './peer.mjs';
+import {inspectPeer,linkPeer,peerInvocation,discoverPeerDirectory,rankDirectoryCapabilities,peerSelections,describeInspectedPeer,admitComposedPeer,CURATED_PEERS} from './peer.mjs';
 import {runNetwork} from '../../../../packages/sutra-runtime/index.js';
 const root='https://example.test/agents/',url=root+'specialist';
 const graph=JSON.parse(await readFile(new URL('../../public/agents/consumer.network.json',import.meta.url),'utf8'));
@@ -76,4 +76,20 @@ test('curated competition peers remain data-only entries for the generic loader'
  assert.equal(CURATED_PEERS.plainly.url,'https://sainath998.github.io/plainly-agent/plainly_document_helper');
  assert.equal(CURATED_PEERS.bacajelas.url,'https://bacajelas-agentic.web.app/bacajelas');
  assert.equal(CURATED_PEERS.voiceloom.url,'https://linhnguyen-gt.github.io/voiceloom/voiceloom');
+});
+
+
+test('generic manifest capability ranking is local, description-driven and publisher-agnostic',async()=>{
+ const described={networks:[
+  {name:'deadline_reader',front_man:'deadline_reader',hocon:'./deadline.network.json',description:'Find current hackathon competition deadlines and open calls'},
+  {name:'document_helper',front_man:'document_helper',hocon:'./doc.network.json',description:'Explain public documents in plain language'}
+ ]};
+ let contacts=0;const directory=await discoverPeerDirectory({url:root+'agent-manifest.json',decide:()=> 'allow',fetchImpl:async()=>{contacts++;return Response.json(described);}});
+ const ranked=rankDirectoryCapabilities('Which hackathon competitions have upcoming deadlines?',directory.networks);
+ assert.equal(contacts,1);assert.equal(ranked[0].network.name,'deadline_reader');assert.ok(ranked[0].matches.includes('hackathon')||ranked[0].matches.includes('competition'));assert.equal(ranked.some(x=>x.network.name==='document_helper'),false);
+ assert.deepEqual(rankDirectoryCapabilities('private unrelated question',directory.networks),[]);
+});
+
+test('directory rejects malformed descriptions rather than rendering publisher control data',async()=>{
+ await assert.rejects(discoverPeerDirectory({url:root+'agent-manifest.json',decide:()=> 'allow',fetchImpl:async()=>Response.json({networks:[{name:'x',front_man:'x',hocon:'./x.json',description:'bad\u0000text'}]})}),/PEER_DIRECTORY_SCHEMA/);
 });
