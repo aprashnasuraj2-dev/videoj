@@ -165,3 +165,6 @@ test('sanitized server stream errors preserve bounded timeout classification',as
  const raw=new Response('data: '+JSON.stringify({error:{code:'PROVIDER_PRIVATE_FAILURE',message:'secret'}})+'\n\n',{headers:{'Content-Type':'text/event-stream'}});
  await assert.rejects(async()=>{for await(const _ of readSse(raw,{signal:new AbortController().signal})){}},e=>e?.code==='UPSTREAM_STREAM');
 });
+
+
+test('HTTP 504 maps to bounded total timeout without reading provider prose',async()=>{const adapter=createProviderAdapter({origin:'https://sutra.test',model:'approved',fetchImpl:async()=>new Response('private-provider-body',{status:504})});await assert.rejects(adapter.chat({messages:[]}),e=>e?.code==='TOTAL_TIMEOUT'&&!e.message.includes('private-provider-body'));});
