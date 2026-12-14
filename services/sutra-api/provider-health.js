@@ -56,7 +56,12 @@ export function providerHealthView(value,provider,now=Date.now()){
  return Object.freeze({provider:s.provider,score,circuit:open?'open':'closed',cooldownUntil:s.cooldownUntil,successes:s.successes,failures:s.failures,cancelled:s.cancelled,observedAttempts,completionRatePermille,fallbackSelections:s.fallbackSelections,fallbackRatePermille,reportedTokenTotal:s.reportedTokenTotal,reportedTokenMedian:percentile(s.tokenSamples,.5),reportedTokenP95:percentile(s.tokenSamples,.95),consecutiveFailures:s.consecutiveFailures,lastOutcome:s.lastOutcome,updatedAt:s.updatedAt,samples:s.latencySamples.length,latencyMedianMs:percentile(s.latencySamples,.5),latencyP95Ms:latencyP95,ttftMedianMs:percentile(s.ttftSamples,.5),ttftP95Ms:ttftP95,idleGapP95Ms:idleP95});
 }
 export function routeOrder(routes,views,now=Date.now()){
- if(!Array.isArray(routes)||!Array.isArray(views))throw Error('PROVIDER_HEALTH_ROUTES');
+ if(!Array.isArray(routes)||!Array.isArray(views)||!integer(now,0,Number.MAX_SAFE_INTEGER))throw Error('PROVIDER_HEALTH_ROUTES');
+ const seen=new Set();
+ for(const v of views){
+  if(!v||typeof v!=='object'||Array.isArray(v)||typeof v.provider!=='string'||!PROVIDER.test(v.provider)||!['open','closed'].includes(v.circuit)||!integer(v.cooldownUntil,0,1e12)||seen.has(v.provider))throw Error('PROVIDER_HEALTH_ROUTES');
+  seen.add(v.provider);
+ }
  const map=new Map(views.map(v=>[v.provider,v]));
  return routes.filter(r=>{const h=map.get(r.provider);return !h||h.circuit!=='open'||h.cooldownUntil<=now;});
 }
