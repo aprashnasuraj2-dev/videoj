@@ -4,7 +4,7 @@ import {normalizeProviderHealth,observeProviderHealth,providerHealthView,provide
 // A reservation consumes its full requested resource allowance even on ambiguous failure.
 export const MAX_INPUT_BYTES=33792; // 32 KiB validated client body plus bounded server fields.
 export const MAX_OUTPUT_TOKENS=1024;
-export const ADMISSION_MS=5000, LEASE_MS=45000, MAX_STREAM_TOTAL_TIMEOUT_MS=60000, PROVIDER_ATTEMPT_LEASE_MS=MAX_STREAM_TOTAL_TIMEOUT_MS+ADMISSION_MS;
+export const ADMISSION_MS=5000, MAX_STREAM_TOTAL_TIMEOUT_MS=60000, LEASE_MS=MAX_STREAM_TOTAL_TIMEOUT_MS+ADMISSION_MS, PROVIDER_ATTEMPT_LEASE_MS=MAX_STREAM_TOTAL_TIMEOUT_MS+ADMISSION_MS;
 export function admissionWindow(now=Date.now()){
  if(!Number.isSafeInteger(now))throw Error('Invalid admission clock');
  return Object.freeze({day:new Date(now).toISOString().slice(0,10),admitUntil:now+ADMISSION_MS});

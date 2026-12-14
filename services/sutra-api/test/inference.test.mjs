@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {freeCredentialBinding} from '../free-admission.js';import {groqUsageChunk} from '../../../packages/sutra-inference/groq-usage.js';import {handleInference,UPSTREAM,inferenceStatus,inferenceBackend,inferenceContractId,readJson} from '../inference.js';import {InferenceQuota,admissionWindow,ADMISSION_MS,LEASE_MS,PROVIDER_ATTEMPT_LEASE_MS} from '../quota.js';import worker,{handleSourceTools,securityHeaders,allowedPeerOrigins,withCachePolicy,contentBindingMatches} from '../worker.js';import {createProviderAdapter} from '../../../packages/sutra-inference/client.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {freeCredentialBinding} from '../free-admission.js';import {groqUsageChunk} from '../../../packages/sutra-inference/groq-usage.js';import {handleInference,UPSTREAM,inferenceStatus,inferenceBackend,inferenceContractId,readJson} from '../inference.js';import {InferenceQuota,admissionWindow,ADMISSION_MS,LEASE_MS,MAX_STREAM_TOTAL_TIMEOUT_MS,PROVIDER_ATTEMPT_LEASE_MS} from '../quota.js';import worker,{handleSourceTools,securityHeaders,allowedPeerOrigins,withCachePolicy,contentBindingMatches} from '../worker.js';import {createProviderAdapter} from '../../../packages/sutra-inference/client.js';
 import {makeAccumulator} from '../../../packages/sutra-inference/protocol.js';
 const payload=()=>({model:'operator-approved',stream:true,messages:[{role:'user',content:'hello'}],tools:[]});
 const request=(body=payload(),extra={},path='/api/infer')=>new Request('https://sutra.test'+path,{method:'POST',headers:{Origin:'https://sutra.test','Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1',...extra},body:JSON.stringify(body)});
@@ -909,12 +909,19 @@ test('overlapping physical provider dispatches enforce the provider concurrency 
  assert.equal(Object.keys(store.inspect('provider-attempts').active).length,0);assert.equal(Object.keys(store.inspect('quota').active).length,0);assert.equal(store.inspect('provider-attempts').total,3);
 });
 
-test('provider attempt lease outlives the maximum stream deadline and expires boundedly',async()=>{
- const started=Date.parse('2026-12-14T03:00:00Z');let now=started,store=storage(),cfg={SUTRA_MAX_DAILY_CALLS:'10',SUTRA_MAX_CLIENT_CALLS:'10',SUTRA_MAX_CONCURRENT:'4',SUTRA_MAX_DAILY_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CLIENT_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CONCURRENT_PROVIDER_ATTEMPTS:'1'},q=new InferenceQuota({storage:store},cfg,{clock:()=>now}),key='e'.repeat(64);
- const reserve=()=>q.fetch(new Request('https://quota.internal/provider-attempt',{method:'POST',body:JSON.stringify({clientKey:key,provider:'nvidia',...admissionWindow(now)})}));
- assert.equal((await reserve()).status,200);
- now=started+LEASE_MS+1;assert.equal((await reserve()).status,429,'provider concurrency must not reopen at the shorter logical-call lease TTL');
- now=started+PROVIDER_ATTEMPT_LEASE_MS+1;assert.equal((await reserve()).status,200,'bounded provider-attempt expiry restores capacity');
+test('logical and provider-attempt leases both outlive the maximum stream deadline and expire boundedly',async()=>{
+ const started=Date.parse('2026-12-14T03:00:00Z');let now=started,store=storage(),cfg={SUTRA_MAX_DAILY_CALLS:'10',SUTRA_MAX_CLIENT_CALLS:'10',SUTRA_MAX_CONCURRENT:'1',SUTRA_MAX_DAILY_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CLIENT_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CONCURRENT_PROVIDER_ATTEMPTS:'1'},q=new InferenceQuota({storage:store},cfg,{clock:()=>now}),key='e'.repeat(64);
+ const reserveLogical=()=>q.fetch(quotaRequest('e',100,64,now));
+ const reserveProvider=()=>q.fetch(new Request('https://quota.internal/provider-attempt',{method:'POST',body:JSON.stringify({clientKey:key,provider:'nvidia',...admissionWindow(now)})}));
+ assert.equal((await reserveLogical()).status,200);assert.equal((await reserveProvider()).status,200);
+ assert.ok(LEASE_MS>MAX_STREAM_TOTAL_TIMEOUT_MS);assert.ok(PROVIDER_ATTEMPT_LEASE_MS>MAX_STREAM_TOTAL_TIMEOUT_MS);
+ now=started+MAX_STREAM_TOTAL_TIMEOUT_MS+1;
+ assert.equal((await reserveLogical()).status,429,'logical concurrency must remain closed while a maximum-duration request can still be alive');
+ assert.equal((await reserveProvider()).status,429,'provider concurrency must remain closed while a maximum-duration upstream can still be alive');
+ now=started+Math.max(LEASE_MS,PROVIDER_ATTEMPT_LEASE_MS)+1;
+ assert.equal((await reserveLogical()).status,200,'bounded logical lease expiry restores capacity');
+ assert.equal((await reserveProvider()).status,200,'bounded provider-attempt expiry restores capacity');
+ assert.equal(store.inspect('quota').total,2);assert.equal(Object.keys(store.inspect('quota').active).length,1);
  const state=store.inspect('provider-attempts');assert.equal(state.total,2);assert.equal(Object.keys(state.active).length,1);
 });
 
