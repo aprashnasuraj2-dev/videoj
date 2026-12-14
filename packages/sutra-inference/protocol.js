@@ -39,7 +39,7 @@ export async function* readSse(response,{signal,maxBytes=MAX_SSE_BYTES,profile='
      if(profile==='openai'&&type&&type!=='message')stop('STREAM_EVENT');
      if(payload.trim()==='[DONE]'){if(profile!=='openai')stop('STREAM_EVENT');yield {done:true};return;}
      let parsed;try{parsed=parseUniqueJson(payload,{maxChars:MAX_SSE_LINE_CHARS,maxDepth:32});}catch{stop('STREAM_JSON');}
-     if(!plain(parsed)||parsed.error)stop('UPSTREAM_STREAM');if(profile==='anthropic'&&(!type||parsed.type!==type))stop('STREAM_EVENT');yield {data:parsed};
+     if(!plain(parsed))stop('UPSTREAM_STREAM');if(parsed.error){const code=typeof parsed.error?.code==='string'&&['TTFT_TIMEOUT','IDLE_TIMEOUT','TOTAL_TIMEOUT','MAX_TOKENS','CONTENT_FILTER','INCOMPLETE_STREAM'].includes(parsed.error.code)?parsed.error.code:'UPSTREAM_STREAM';stop(code);}if(profile==='anthropic'&&(!type||parsed.type!==type))stop('STREAM_EVENT');yield {data:parsed};
      continue;
     }
     if(line.startsWith(':'))continue;
