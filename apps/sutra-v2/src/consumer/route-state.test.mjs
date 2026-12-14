@@ -12,3 +12,6 @@ test('route reducer keeps availability separate from selected mode and run state
  assert.equal(s.selected,'public');assert.equal(s.publicAvailability,'disabled');
  s=reduceRouteState(s,{type:'run_start'});assert.equal(s.run,'running');s=reduceRouteState(s,{type:'cancel'});assert.equal(s.run,'cancelling');
 });
+
+
+test('route state accepts degraded and cooldown availability without changing manual selection',()=>{let s=createRouteState({selected:'public'});s=reduceRouteState(s,{type:'public_check_start'});s=reduceRouteState(s,{type:'public_check_result',revision:s.publicCheckRevision,value:'degraded'});assert.equal(s.publicAvailability,'degraded');assert.equal(s.selected,'public');s=reduceRouteState(s,{type:'public_check_start'});s=reduceRouteState(s,{type:'public_check_result',revision:s.publicCheckRevision,value:'cooldown'});assert.equal(s.publicAvailability,'cooldown');});
