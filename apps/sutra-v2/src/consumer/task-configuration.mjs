@@ -1,7 +1,7 @@
 // Read-only preflight summary. It is not a route admission or consent decision.
 export function describeTaskConfiguration({mode,local,peers=[],workspaceTool=false,mcp=null,decision=false,account}={}){
  const lines=['Configuration snapshot — not execution or approval. Refresh after changes.'];
- if(mode==='local')return [...lines,'No provider: zero model inference. Network inspection, task preparation and deterministic tools remain available.'];
+ if(mode==='local')return [...lines,'Local tools use zero model inference. Network inspection, task preparation and deterministic tools remain available.'];
  if(local){
   lines.push('Local '+local.source+' network: '+local.name,'Declared roles: '+local.roles.join(', '),'Reviewed graph SHA-256: '+local.digests.definition);
   if(mode!=='byok'||decision||peers.length>1||workspaceTool||mcp)lines.push('Incompatible selection: local teams require BYOK with at most one inspected external leaf, without site tools, MCP or comparison review.');
@@ -20,6 +20,6 @@ export function describeTaskConfiguration({mode,local,peers=[],workspaceTool=fal
    lines.push(a.allowPaid?'Paid routes permitted by account setting; charges may apply.':'Paid-route permission not selected; pricing and actual entitlement are not established by this preview.');
    if(local&&(a.strategy!=='manual'||a.roleOverrides.length||a.fallback))lines.push('Incompatible local route settings: choose Manual, no role override, no fallback.');
   }
- }else lines.push('Public AI: publisher route is resolved and admitted at run time; availability and entitlement are not established by this preview.');
+ }else lines.push('Developer-provided AI checks provider availability before each run. Access and capacity are not established by this preview.');
  return lines;
 }

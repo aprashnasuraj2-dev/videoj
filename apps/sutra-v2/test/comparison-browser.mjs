@@ -67,7 +67,7 @@ try{
  await page.goto(origin,{waitUntil:'networkidle'});
  assert.equal(await page.locator('input[name=mode][value=local]').isChecked(),true);
  await page.locator('[data-start-action=deadlines]').click();
- await page.waitForFunction(()=>document.getElementById('public-availability').textContent.includes('currently admitted'));
+ await page.waitForFunction(()=>document.getElementById('public-availability').textContent.includes('Developer-provided AI is available'));
  assert.equal(await page.locator('#peer-url').inputValue(),peerUrl);
  await page.locator('#peer-inspect').click();
  await page.waitForFunction(()=>document.getElementById('peer-status').textContent.includes('Inspected public graph'));

@@ -146,7 +146,9 @@ export default {async fetch(request,env){
  else if(path==='/api/status'&&request.method==='GET'){
   const backend=inferenceBackend(env),models=configuredModels(env);
   const publicFree=await admitPublicFree(env,backend,models);
-  const poolAdmissions=await admitPublicPool(env,backend,models,resolveCredentialReference);
+  // Only fixed reason codes may cross this boundary. Keep credentials and approval data private.
+  let poolRefusal='approval-required';
+  const poolAdmissions=await admitPublicPool(env,backend,models,resolveCredentialReference,Date.now(),reason=>{poolRefusal=reason;});
   const comparisonRoute=poolAdmissions.find(r=>r.provider==='nvidia')??null;
   let operationalHealth=null,providerHealthUnavailable=false;
   if(poolAdmissions.length){
@@ -160,7 +162,9 @@ export default {async fetch(request,env){
   }
   const publicIntegrated=poolAdmissions.length&&!providerHealthUnavailable?Object.freeze({profile:'sutra-public-integrated/v1',qualification:'operator-attested-free-pool',routingPolicy:PUBLISHER_POOL_ROUTING_POLICY,providers:poolAdmissions.map(r=>({provider:r.provider,model:r.model})),admissions:poolAdmissions,operationalHealth,...(comparisonRoute?{comparisonRoute:Object.freeze({provider:comparisonRoute.provider,model:comparisonRoute.model,requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:false})}:{})}):null;
   let contractId=null;if(inferenceStatus(env)&&(backend?.mode==='hosted_pool'?!!publicIntegrated:(env.SUTRA_PUBLIC_FREE_ONLY===undefined||publicFree))){try{contractId=await inferenceContractId(env,{backend,models,maxOutput:Number(env.SUTRA_MAX_OUTPUT_TOKENS)});}catch{}}
-  const configured=!!contractId,inferenceReason=!configured&&providerHealthUnavailable&&poolAdmissions.length?'provider-health-unavailable':null;
+  const configured=!!contractId;
+  const inferenceReason=configured?null:providerHealthUnavailable&&poolAdmissions.length?'provider-health-unavailable':
+   backend?.mode==='hosted_pool'&&inferenceStatus(env)&&!poolAdmissions.length?poolRefusal:null;
   response=json({inference:configured?'configured':'disabled',...(inferenceReason?{inferenceReason}:{}),...(configured?{model:models[0],routerBase:'/api/v1',publisherFunded:true,byok:false,backend:backend.mode,provider:backend.provider,inferenceContractId:contractId,...(publicFree?{publicFree}:{}),...(publicIntegrated?{publicIntegrated,providers:publicIntegrated.providers}:{})}:{}),sourceTools:'catalog',content:{mode:activeContent.profile.mode,contentVersion:activeContent.profile.contentVersion,catalogSha256:activeContent.profile.catalog.sha256,primarySourceId:activeContent.profile.primarySourceId},factualTruth:'unverified'});
  }
  else if(path.startsWith('/api/'))response=json({error:{code:'NOT_FOUND'}},404);

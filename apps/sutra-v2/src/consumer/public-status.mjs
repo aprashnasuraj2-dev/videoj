@@ -14,11 +14,12 @@ export function admitPublicStatus(r,now){
   const fixed=nvidia?c?.provider==='nvidia'&&c.model===nvidia.model&&c.requestHeader==='X-Sutra-Publisher-Route'&&c.requestValue==='nvidia'&&c.fallback===false:c===undefined;
   return r?.inference==='configured'&&r.routerBase==='/api/v1'&&r.publisherFunded===true&&r.byok===false&&r.provider==='publisher_pool'&&r.backend==='hosted_pool'&&r.model==='sutra/public-pool'&&integrated.profile==='sutra-public-integrated/v1'&&integrated.qualification==='operator-attested-free-pool'&&fixed&&providers.every((route,i)=>admitPublicStatus({inference:r.inference,routerBase:r.routerBase,publisherFunded:r.publisherFunded,byok:r.byok,provider:route.provider,model:route.model,backend:'hosted',inferenceContractId:r.inferenceContractId,publicFree:integrated.admissions[i]},now));
  }
- return false; // hosted pools without exact per-route free admission are never Public AI
+ return false; // hosted pools without exact per-route free admission are never Developer-provided AI
 
 }
 
 export function publicAvailabilityFromStatus(r,now=Date.now()){
+ if(r?.inference==='disabled'&&['approval-expired','approval-mismatch','approval-required'].includes(r.inferenceReason))return 'setup-required';
  if(!admitPublicStatus(r,now))return r?.inference==='disabled'&&r?.inferenceReason==='provider-health-unavailable'?'health-unavailable':r?.inference==='disabled'?'disabled':'unqualified';
  const h=r?.publicIntegrated?.operationalHealth,providers=r?.providers;
  if(!Array.isArray(providers)||!Array.isArray(h)||h.length!==providers.length||h.length<1||h.length>4)return 'unqualified';

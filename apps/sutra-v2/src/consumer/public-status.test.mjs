@@ -73,3 +73,9 @@ test('temporary provider-health failure stays distinct from disabled and unquali
  assert.equal(publicAvailabilityFromStatus({inference:'disabled'},now),'disabled');
  assert.equal(publicAvailabilityFromStatus({inference:'configured'},now),'unqualified');
 });
+test('developer configuration issues give visitors safe next steps',()=>{
+ for(const inferenceReason of ['approval-expired','approval-mismatch','approval-required']){
+  assert.equal(publicAvailabilityFromStatus({inference:'disabled',inferenceReason}),'setup-required');
+ }
+ assert.equal(publicAvailabilityFromStatus({inference:'disabled',inferenceReason:'unknown'}),'disabled');
+});

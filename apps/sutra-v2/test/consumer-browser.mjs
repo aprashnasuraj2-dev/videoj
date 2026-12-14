@@ -25,6 +25,8 @@ try{
  });
  await page.route(origin+'/api/status',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({inference:'disabled'})}));
  await page.goto(origin,{waitUntil:'networkidle'});
+ assert.match(await page.locator('#modes').innerText(),/Developer-provided AI/);
+ assert.doesNotMatch(await page.locator('body').textContent(),/public ai/i);
  assert.equal(await page.locator('input[name=mode][value=local]').isChecked(),true);assert.equal(await page.locator('#public-route-panel').isVisible(),false);assert.match(await page.locator('#mode-note').textContent(),/No model inference/);
  await page.locator('#question').fill('Preserve this question');await page.locator('input[name=mode][value=public]').check();await page.waitForFunction(()=>document.getElementById('public-availability').textContent.includes('disabled on this deployment'));assert.equal(await page.locator('#question').inputValue(),'Preserve this question');
  await page.locator('[data-start-action=deadlines]').click();assert.match(await page.locator('#question').inputValue(),/next 28 days/);assert.equal(await page.locator('#peer-url').inputValue(),'https://deadline-desk-agent.pages.dev/deadline_desk');assert.equal(await page.locator('#peer-use').isDisabled(),true);assert.equal(await page.locator('#peer-panel').getAttribute('open'),'');

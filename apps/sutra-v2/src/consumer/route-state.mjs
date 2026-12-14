@@ -1,5 +1,5 @@
 const modes=new Set(['local','public','byok']);
-const availability=new Set(['unknown','checking','admitted','degraded','cooldown','health-unavailable','disabled','unqualified','unreachable']);
+const availability=new Set(['unknown','checking','admitted','degraded','cooldown','health-unavailable','setup-required','disabled','unqualified','unreachable']);
 export function createRouteState({selected='local',publicAvailability='unknown'}={}){
  if(!modes.has(selected)||!availability.has(publicAvailability))throw Error('ROUTE_STATE');
  return Object.freeze({selected,publicAvailability,revision:0,publicCheckRevision:0,run:'idle'});

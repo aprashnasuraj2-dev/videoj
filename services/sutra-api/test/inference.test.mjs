@@ -1007,3 +1007,17 @@ test('invalid stream timeout configuration disables inference rather than silent
  assert.equal(inferenceStatus({...environment(),SUTRA_INTER_TOKEN_TIMEOUT_MS:'0'}),false);
  assert.equal(inferenceStatus({...environment(),SUTRA_TOTAL_TIMEOUT_MS:'999999'}),false);
 });
+
+test('status distinguishes an expired or mismatched approval without disclosing credentials',async()=>{
+ const base={...environment(),SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_NVIDIA:'original-test-credential'};
+ const approved=await qualifiedPool(base,null,{groq:false});
+ const stale=JSON.parse(approved.SUTRA_POOL_FREE_ADMISSION);
+ stale.nvidia.expiresAt=Date.now()-1;
+ for(const [env,reason] of [[base,'approval-required'],[{...approved,SUTRA_PROVIDER_KEY_NVIDIA:{get:async()=>'rotated-test-credential'}},'approval-mismatch'],[{...approved,SUTRA_POOL_FREE_ADMISSION:JSON.stringify(stale)},'approval-expired']]){
+  const status=await worker.fetch(new Request('https://sutra.test/api/status'),env);
+  const body=await status.json();
+  assert.equal(body.inference,'disabled');
+  assert.equal(body.inferenceReason,reason);
+  assert.doesNotMatch(JSON.stringify(body),/test-credential|credentialBinding|evidenceDigest/);
+ }
+});

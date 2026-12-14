@@ -31,7 +31,7 @@ export async function freeCredentialBinding(env,backend,model){
  const bytes=await crypto.subtle.sign('HMAC',key,enc.encode(JSON.stringify(['sutra-free-credential/v1',backend.provider,model,identity])));
  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
 }
-export async function admitPublicFree(env,backend,models,now=Date.now()){
+export async function admitPublicFree(env,backend,models,now=Date.now(),onRefusal){
  try{
   if(env.SUTRA_PUBLIC_FREE_ONLY!=='true'||!['hosted','workers_ai'].includes(backend?.mode)||!allowed.has(backend.provider)||models.length!==1||!int(now,0,Number.MAX_SAFE_INTEGER)||typeof env.SUTRA_FREE_ADMISSION!=='string'||env.SUTRA_FREE_ADMISSION.length>4096)return null;
   // Do not admit a paid or automatic OpenRouter model under a free-only label.
@@ -59,7 +59,10 @@ export async function admitPublicFree(env,backend,models,now=Date.now()){
   // Every approval is bound to the exact credential identity in use. For a
   // sealed standalone NVIDIA route the ciphertext is the stable private
   // configuration identity; pooled routes bind the resolved provider key.
-  if(p.credentialBinding!==await freeCredentialBinding(env,backend,models[0]))return null;
+  if(p.credentialBinding!==await freeCredentialBinding(env,backend,models[0])){
+   onRefusal?.('approval-mismatch');
+   return null;
+  }
   return Object.freeze({profile:p.profile,provider:p.provider,model:p.model,checkedAt:p.checkedAt,expiresAt:p.expiresAt,capabilities:Object.freeze([...caps]),qualification:'operator-attested',evidenceDigest:p.evidenceDigest});
  }catch{return null;}
 }
@@ -67,7 +70,7 @@ export async function admitPublicFree(env,backend,models,now=Date.now()){
 // A publisher pool is not free merely because it is configured. Evaluate each
 // exact physical route using the existing operator-attested free contract.
 // A missing or expired route is excluded; it cannot be a fallback.
-export async function admitPublicPool(env,backend,models,resolveCredential,now=Date.now()){
+export async function admitPublicPool(env,backend,models,resolveCredential,now=Date.now(),onRefusal){
  if(backend?.mode!=='hosted_pool'||models.length!==1||models[0]!=='sutra/public-pool'||typeof resolveCredential!=='function'||typeof env.SUTRA_POOL_FREE_ADMISSION!=='string'||env.SUTRA_POOL_FREE_ADMISSION.length>8192)return Object.freeze([]);
  let records;try{records=parseUniqueJson(env.SUTRA_POOL_FREE_ADMISSION,{maxChars:8192,maxDepth:10});}catch{return Object.freeze([]);}
  if(!records||typeof records!=='object'||Array.isArray(records)||Object.keys(records).some(k=>!['nvidia','groq'].includes(k)))return Object.freeze([]);
@@ -76,7 +79,9 @@ export async function admitPublicPool(env,backend,models,resolveCredential,now=D
   if(!Object.hasOwn(records,route.provider))continue;
   try{
    const credential=await resolveCredential(route.credentialRef);
-   const proof=await admitPublicFree({...env,SUTRA_PUBLIC_FREE_ONLY:'true',SUTRA_FREE_ADMISSION:JSON.stringify(records[route.provider])},{...route,mode:'hosted',credential},[route.model],now);
+   const report=route.provider==='nvidia'?onRefusal:undefined;
+   if(Number.isSafeInteger(records[route.provider]?.expiresAt)&&records[route.provider].expiresAt<=now)report?.('approval-expired');
+   const proof=await admitPublicFree({...env,SUTRA_PUBLIC_FREE_ONLY:'true',SUTRA_FREE_ADMISSION:JSON.stringify(records[route.provider])},{...route,mode:'hosted',credential},[route.model],now,report);
    if(proof)admitted.push(proof);
   }catch{/* no secret, provider response or unqualified route is exposed */}
  }

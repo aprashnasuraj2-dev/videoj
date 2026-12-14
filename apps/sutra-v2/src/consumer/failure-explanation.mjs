@@ -1,11 +1,11 @@
 // Fixed visitor-facing guidance. Never render provider prose, URLs, credentials,
 // response bodies or arbitrary exception messages as instructions.
 const messages=Object.freeze({
- PUBLIC_ROUTE_UNAVAILABLE:'Public AI has no currently admitted route. Choose BYOK or No provider explicitly.',
- COMPARISON_ROUTE_NOT_FIXED:'Public AI is available for ordinary tasks, but this controlled comparison has no fixed physical provider/model yet. Retry after the comparison route is qualified, or use a manually fixed BYOK route.',
- COMPARISON_ROUTE_COOLDOWN:'The fixed physical comparison route is temporarily cooling down. Ordinary Public AI may still have another route, but the experiment will not switch providers. Retry the comparison later or use a fixed BYOK route.',
- PUBLIC_ROUTE_PIN_MISMATCH:'The controlled Public AI route changed after review. Refresh route status and start a new comparison; no fallback route will be used.',
- PUBLISHER_ROUTE_MISMATCH:'The publisher rejected the fixed comparison route. Refresh Public AI status and retry only after the exact physical route is available.',
+ PUBLIC_ROUTE_UNAVAILABLE:'Developer-provided AI is unavailable. Choose Your keys or Local tools.',
+ COMPARISON_ROUTE_NOT_FIXED:'Developer-provided AI is available for ordinary tasks, but this controlled comparison has no fixed physical provider/model yet. Retry after the comparison route is qualified, or use a manually fixed BYOK route.',
+ COMPARISON_ROUTE_COOLDOWN:'The fixed physical comparison route is temporarily cooling down. Developer-provided AI may still have another route, but the experiment will not switch providers. Retry the comparison later or use a fixed BYOK route.',
+ PUBLIC_ROUTE_PIN_MISMATCH:'The developer-provided AI route changed after review. Refresh route status and start a new comparison; no fallback route will be used.',
+ PUBLISHER_ROUTE_MISMATCH:'The publisher rejected the fixed comparison route. Refresh Developer-provided AI status and retry only after the exact physical route is available.',
  CATALOG_REFRESH_REQUIRED:'Discover models again before suggesting or approving a fresh routing pool.',
  NO_ELIGIBLE_MODEL:'No approved model fits the current price, availability and local limits. Review the model pool or reconnect a refused account.',
  MODEL_POOL_CONFIG:'Choose one to eight compatible models from a current catalog. Conflicting, unsupported and automatic aliases are excluded.',
@@ -43,6 +43,6 @@ export function failureExplanation(error,mode){
  const providerCode=candidate.startsWith('PROVIDER_')?candidate.slice(9):'';
  const knownProviderCodes=['AUTHENTICATION','FORBIDDEN','PAYMENT_REQUIRED','QUOTA','MODEL_OR_ENDPOINT_NOT_FOUND','UNAVAILABLE','TRANSPORT','REQUEST_REJECTED','CANCELLED'];
  const code=Object.hasOwn(messages,candidate)||knownProviderCodes.includes(providerCode)?candidate:'RUN_FAILED';
- const message=(knownProviderCodes.includes(providerCode)?messages[providerCode]:messages[code])??(mode==='public'?'The public route did not complete. Choose BYOK or No provider explicitly.':'The selected route did not complete. Check the connection or explicitly choose No provider.');
+ const message=(knownProviderCodes.includes(providerCode)?messages[providerCode]:messages[code])??(mode==='public'?'Developer-provided AI could not complete the request. Choose Your keys or Local tools.':'The selected route did not complete. Check the connection or explicitly choose No provider.');
  return Object.freeze({code,message});
 }
