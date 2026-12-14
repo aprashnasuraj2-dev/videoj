@@ -93,7 +93,7 @@ mountGuidedDemo();
 mountDiscoveryDemo();
 const connections=mountConnections({onBusy:()=>!!active,requestApproval:approvals.request,onConnected:()=>{document.querySelector('input[name=mode][value=byok]').checked=true;syncMode();}});
 void connections.finish();
-const peerSelector=mountPeerSelector({onBusy:()=>!!active,decide:approvals.decide});
+const peerSelector=mountPeerSelector({onBusy:()=>!!active,decide:approvals.decide,getQuestion:()=>$('question').value});
 const mcpSelector=mountMcpSelector({decide:approvals.decide});
 const studio=mountStudio({onBusy:()=>!!active});
 const outcome=mountLivingOutcome({onBusy:()=>!!active,getCompleted:()=>completedTask,onUse:(text,brief)=>{clearReview();composerBrief=brief;$('question').value=text;refreshSuggestion();$('question').focus();status('Saved question copied for a new task. Nothing submitted.');},onEditBrief:brief=>{taskBrief.editFromOutcome(brief);$('task-brief-panel').open=true;$('brief-goal').focus();}});
