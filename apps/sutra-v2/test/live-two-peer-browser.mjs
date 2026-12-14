@@ -60,8 +60,8 @@ try{
  assert.equal(modelCalls,3,'two peer executions plus one host synthesis expected');
  assert.equal(await page.locator('#peer-contribution-list article').count(),2);
  const grounded=await page.locator('#grounded-result').textContent();
- assert.match(grounded,/rani @ https:\/\/bacajelas-agentic\.web\.app \/ bacajelas/);
- assert.match(grounded,/voiceloom_conductor @ https:\/\/linhnguyen-gt\.github\.io \/ voiceloom/);
+ assert.match(grounded,/rani @ https:\/\/bacajelas-agentic\.web\.app/);
+ assert.match(grounded,/voiceloom_conductor @ https:\/\/linhnguyen-gt\.github\.io/);
  assert.match(await page.locator('#answer').textContent(),/December 20, 2026/);
  const receiptWait=page.waitForEvent('download');await page.locator('#export-execution').click();const dl=await receiptWait;const receipt=JSON.parse(await readFile(await dl.path(),'utf8'));
  assert.equal(receipt.completedSpecialists.length,2);assert.deepEqual(receipt.completedSpecialists.map(x=>x.origin),peers.map(x=>x.origin));

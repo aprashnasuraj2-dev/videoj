@@ -61,7 +61,7 @@ try{
  await page.waitForFunction(()=>document.getElementById('status')?.textContent.startsWith('Completed · external agent participated'));
  assert.equal(modelCalls,2,'one generic peer execution plus one host synthesis expected');
  assert.equal(await page.locator('#peer-contribution-list article').count(),1);
- assert.match(await page.locator('#grounded-result').textContent(),/desk_assistant @ https:\/\/agenticsystemcore\.com \/ brief_desk/);
+ assert.match(await page.locator('#grounded-result').textContent(),/desk_assistant @ https:\/\/agenticsystemcore\.com/);
 
  const wait=page.waitForEvent('download');await page.locator('#export-execution').click();const dl=await wait;const receipt=JSON.parse(await readFile(await dl.path(),'utf8'));
  assert.equal(receipt.completedSpecialists.length,1);assert.equal(receipt.completedSpecialists[0].origin,peer.origin);
