@@ -34,3 +34,24 @@ test('browser quota responses fail closed on malformed success shapes',async()=>
   await assert.rejects(readQuotaReply(quota(async()=>Response.json(bad)),reserve?'/browser-reserve':'/browser-release',reserve?{clientKey:'a'.repeat(64)}:{lease},signal()));
  }
 });
+
+
+test('provider-attempt transport admits exact reserve/release shapes and rejects ambiguous replies',async()=>{
+ const seen=[];const q=quota(async(input,init)=>{const u=new URL(typeof input==='string'?input:input.url);seen.push({path:u.pathname,body:JSON.parse(init.body),redirect:init.redirect});return u.pathname==='/provider-attempt'?Response.json({allowed:true,lease}):Response.json({released:true});});
+ const reserve=await readQuotaReply(q,'/provider-attempt',{clientKey:'a'.repeat(64),provider:'nvidia',day:'2026-12-14',admitUntil:Date.now()+1000},signal());
+ assert.deepEqual(reserve,{status:200,data:{allowed:true,lease}});
+ const release=await readQuotaReply(q,'/provider-attempt-release',{lease},signal());assert.deepEqual(release,{status:200,data:{released:true}});
+ assert.deepEqual(seen.map(x=>x.path),['/provider-attempt','/provider-attempt-release']);assert.ok(seen.every(x=>x.redirect==='manual'));
+ for(const bad of [{allowed:true},{allowed:true,lease,extra:true},{released:true,extra:true},{released:false}]){
+  const reserveShape=Object.hasOwn(bad,'allowed');
+  await assert.rejects(readQuotaReply(quota(async()=>Response.json(bad)),reserveShape?'/provider-attempt':'/provider-attempt-release',reserveShape?{clientKey:'a'.repeat(64),provider:'nvidia'}:{lease},signal()));
+ }
+});
+
+test('provider health transport accepts only bounded envelope shapes',async()=>{
+ const read=await readQuotaReply(quota(async()=>Response.json({providers:[{provider:'nvidia',circuit:'closed'}]})),'/provider-health-read',{providers:['nvidia']},signal());
+ assert.equal(read.status,200);assert.equal(read.data.providers.length,1);
+ const report=await readQuotaReply(quota(async()=>Response.json({record:{provider:'nvidia',circuit:'closed'}})),'/provider-health-report',{provider:'nvidia',outcome:'success'},signal());
+ assert.equal(report.status,200);
+ for(const [path,bad] of [['/provider-health-read',{providers:'nvidia'}],['/provider-health-read',{providers:[],extra:true}],['/provider-health-report',{record:null}],['/provider-health-report',{record:[],extra:true}]])await assert.rejects(readQuotaReply(quota(async()=>Response.json(bad)),path,{},signal()));
+});
