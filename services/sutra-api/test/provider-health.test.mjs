@@ -56,5 +56,5 @@ test('older persisted health state upgrades additively without inventing observa
 test('malformed persisted provider health fails closed instead of influencing routing',()=>{
  const base=emptyProviderHealth('nvidia');
  for(const bad of [{...base,profile:'other'},{...base,provider:'groq'},{...base,latencySamples:[-1]},{...base,outcomes:{success:1}},{...base,cooldownUntil:-1},{...base,tokenSamples:[300001]}])assert.throws(()=>providerHealthView(bad,'nvidia'),/PROVIDER_HEALTH_STATE/);
- assert.throws(()=>routeOrder([{provider:'nvidia'}],[{provider:'nvidia',circuit:'poisoned',cooldownUntil:Number.MAX_SAFE_INTEGER}],0),/PROVIDER_HEALTH/);
+ assert.throws(()=>routeOrder([{provider:'nvidia'}],[{provider:'nvidia',circuit:'poisoned',cooldownUntil:Number.MAX_SAFE_INTEGER}],0),/PROVIDER_HEALTH_ROUTES/);assert.throws(()=>routeOrder([{provider:'nvidia'}],[{provider:'nvidia',circuit:'closed',cooldownUntil:0},{provider:'nvidia',circuit:'open',cooldownUntil:10}],0),/PROVIDER_HEALTH_ROUTES/);
 });
