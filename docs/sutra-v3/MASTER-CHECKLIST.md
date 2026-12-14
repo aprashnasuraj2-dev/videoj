@@ -77,6 +77,8 @@ After engineering-testable T01–T14 are closed or precisely externally blocked,
 
 ## Excellence release increment — 2026-12-14 (PR #106)
 
+Release-focused security authority: [SECURITY-REVIEW-2026-12-14.md](SECURITY-REVIEW-2026-12-14.md). It preserves residual counterexamples and is not a certification.
+
 This extends T01–T14 rather than replacing them. Source changes are candidate-only; CI and live observations must remain revision-specific.
 
 | Dimension | Candidate increment | Remaining acceptance gate |
