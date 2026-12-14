@@ -49,9 +49,9 @@ export class InferenceQuota{
   }
   if(pathname==='/provider-health-report'){
    const allowed=providerHealthOutcomes();
-   if(!map(input)||Object.keys(input).some(k=>!['provider','outcome','latencyMs','ttftMs','idleGapMs','retryAfterMs'].includes(k))||typeof input.provider!=='string'||!/^[a-z][a-z0-9_-]{0,31}$/.test(input.provider)||!allowed.includes(input.outcome))return new Response('',{status:400});
+   if(!map(input)||Object.keys(input).some(k=>!['provider','outcome','latencyMs','ttftMs','idleGapMs','retryAfterMs','reportedTokens','fallback'].includes(k))||typeof input.provider!=='string'||!/^[a-z][a-z0-9_-]{0,31}$/.test(input.provider)||!allowed.includes(input.outcome))return new Response('',{status:400});
    try{
-    const record=await this.ctx.storage.transaction(async tx=>{const now=this.clock(),key='provider-health:'+input.provider,current=await tx.get(key);const next=observeProviderHealth(current,{provider:input.provider,outcome:input.outcome,latencyMs:input.latencyMs??null,ttftMs:input.ttftMs??null,idleGapMs:input.idleGapMs??null,retryAfterMs:input.retryAfterMs??null},now);await tx.put(key,next);return providerHealthView(next,input.provider,now);});
+    const record=await this.ctx.storage.transaction(async tx=>{const now=this.clock(),key='provider-health:'+input.provider,current=await tx.get(key);const next=observeProviderHealth(current,{provider:input.provider,outcome:input.outcome,latencyMs:input.latencyMs??null,ttftMs:input.ttftMs??null,idleGapMs:input.idleGapMs??null,retryAfterMs:input.retryAfterMs??null,reportedTokens:input.reportedTokens??null,fallback:input.fallback??false},now);await tx.put(key,next);return providerHealthView(next,input.provider,now);});
     return Response.json({record});
    }catch{return new Response('',{status:503});}
   }
