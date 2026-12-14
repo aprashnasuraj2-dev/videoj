@@ -62,3 +62,11 @@ test('operational provider health distinguishes admitted, degraded and all-route
  assert.equal(publicAvailabilityFromStatus({...base,publicIntegrated:{...base.publicIntegrated,operationalHealth:health('open','open')}},now),'cooldown');
  assert.equal(publicAvailabilityFromStatus({...base,publicIntegrated:{...base.publicIntegrated,operationalHealth:[{provider:'evil',circuit:'closed',cooldownUntil:0,score:100}]}},now),'unqualified');
 });
+
+
+test('temporary provider-health failure stays distinct from disabled and unqualified',()=>{
+ const now=Date.UTC(2026,11,14);
+ assert.equal(publicAvailabilityFromStatus({inference:'disabled',inferenceReason:'provider-health-unavailable'},now),'health-unavailable');
+ assert.equal(publicAvailabilityFromStatus({inference:'disabled'},now),'disabled');
+ assert.equal(publicAvailabilityFromStatus({inference:'configured'},now),'unqualified');
+});
