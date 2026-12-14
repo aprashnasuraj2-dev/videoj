@@ -350,7 +350,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   if(request.signal.aborted)return error('CANCELLED',499);
   if(cause instanceof InferenceError&&cause.code==='ATTEMPT_QUOTA')return error('QUOTA',429);
   if(cause instanceof InferenceError&&['ATTEMPT_QUOTA_UNAVAILABLE','PROVIDER_CIRCUIT_OPEN'].includes(cause.code))return error(cause.code,503);
-  if(totalExpired)return error('UPSTREAM_TOTAL_TIMEOUT',503);
+  if(totalExpired)return error('UPSTREAM_TOTAL_TIMEOUT',504);
   return error('UPSTREAM_UNAVAILABLE',502);
  }
  finally{finished=true;}
