@@ -892,6 +892,44 @@ test('consumer cancellation releases the active provider-attempt lease without p
  const health=store.inspect('provider-health:nvidia');assert.equal(health.lastOutcome,'CANCELLED');assert.equal(health.cancelled,1);assert.equal(health.failures,0);assert.equal(health.consecutiveFailures,0);assert.equal(health.latencySamples.length,0);
 });
 
+test('TTFT deadline is externally classified and recorded in provider health',async()=>{
+ const store=storage(),quotaEnv={SUTRA_MAX_DAILY_CALLS:'10',SUTRA_MAX_CLIENT_CALLS:'10',SUTRA_MAX_CONCURRENT:'4',SUTRA_MAX_DAILY_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CLIENT_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CONCURRENT_PROVIDER_ATTEMPTS:'1'},q=new InferenceQuota({storage:store},quotaEnv),binding={idFromName:x=>x,get:()=>({fetch:(url,opts)=>q.fetch(new Request(url,opts))})};
+ const env=await qualifiedPool({...environment(),...quotaEnv,SUTRA_QUOTA:binding,SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:'GROQ_TTFT',SUTRA_PROVIDER_KEY_NVIDIA:'NVIDIA_TTFT',SUTRA_TOTAL_TIMEOUT_MS:'5000',SUTRA_TTFT_TIMEOUT_MS:'1000',SUTRA_INTER_TOKEN_TIMEOUT_MS:'4000'},'GROQ_TTFT');
+ const response=await handleInference(request({...payload(),model:'sutra/public-pool'}),env,{fetchImpl:async()=>new Response(new ReadableStream({start(){}}),{headers:{'Content-Type':'text/event-stream'}})});
+ assert.equal(response.status,200);const text=await response.text();assert.match(text,/"code":"TTFT_TIMEOUT"/);assert.doesNotMatch(text,/\[DONE\]/);
+ const health=store.inspect('provider-health:nvidia');assert.equal(health.lastOutcome,'TTFT_TIMEOUT');assert.equal(health.outcomes.TTFT_TIMEOUT,1);assert.equal(health.failures,1);assert.equal(Object.keys(store.inspect('provider-attempts').active).length,0);
+});
+
+test('idle deadline is externally classified after first frame and recorded in provider health',async()=>{
+ const store=storage(),quotaEnv={SUTRA_MAX_DAILY_CALLS:'10',SUTRA_MAX_CLIENT_CALLS:'10',SUTRA_MAX_CONCURRENT:'4',SUTRA_MAX_DAILY_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CLIENT_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CONCURRENT_PROVIDER_ATTEMPTS:'1'},q=new InferenceQuota({storage:store},quotaEnv),binding={idFromName:x=>x,get:()=>({fetch:(url,opts)=>q.fetch(new Request(url,opts))})};
+ const env=await qualifiedPool({...environment(),...quotaEnv,SUTRA_QUOTA:binding,SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:'GROQ_IDLE',SUTRA_PROVIDER_KEY_NVIDIA:'NVIDIA_IDLE',SUTRA_TOTAL_TIMEOUT_MS:'5000',SUTRA_TTFT_TIMEOUT_MS:'4000',SUTRA_INTER_TOKEN_TIMEOUT_MS:'1000'},'GROQ_IDLE');
+ const first='data: '+JSON.stringify({choices:[{index:0,delta:{content:'partial'},finish_reason:null}]})+'\n\n',encoder=new TextEncoder();
+ const response=await handleInference(request({...payload(),model:'sutra/public-pool'}),env,{fetchImpl:async()=>new Response(new ReadableStream({start(out){out.enqueue(encoder.encode(first));}}),{headers:{'Content-Type':'text/event-stream'}})});
+ assert.equal(response.status,200);const text=await response.text();assert.match(text,/partial/);assert.match(text,/"code":"IDLE_TIMEOUT"/);assert.doesNotMatch(text,/\[DONE\]/);
+ const health=store.inspect('provider-health:nvidia');assert.equal(health.lastOutcome,'IDLE_TIMEOUT');assert.equal(health.outcomes.IDLE_TIMEOUT,1);assert.equal(health.failures,1);assert.equal(Object.keys(store.inspect('provider-attempts').active).length,0);
+});
+
+test('total deadline during provider dispatch is classified once, releases leases and never falls back',async()=>{
+ const store=storage(),quotaEnv={SUTRA_MAX_DAILY_CALLS:'10',SUTRA_MAX_CLIENT_CALLS:'10',SUTRA_MAX_CONCURRENT:'4',SUTRA_MAX_DAILY_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CLIENT_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CONCURRENT_PROVIDER_ATTEMPTS:'1'},q=new InferenceQuota({storage:store},quotaEnv),binding={idFromName:x=>x,get:()=>({fetch:(url,opts)=>q.fetch(new Request(url,opts))})};
+ const env=await qualifiedPool({...environment(),...quotaEnv,SUTRA_QUOTA:binding,SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:'GROQ_TOTAL',SUTRA_PROVIDER_KEY_NVIDIA:'NVIDIA_TOTAL',SUTRA_TOTAL_TIMEOUT_MS:'5000',SUTRA_TTFT_TIMEOUT_MS:'4000',SUTRA_INTER_TOKEN_TIMEOUT_MS:'4000'},'GROQ_TOTAL');
+ let contacts=0;const response=await handleInference(request({...payload(),model:'sutra/public-pool'}),env,{fetchImpl:async()=>{contacts++;return new Promise(()=>{});}});
+ assert.equal(response.status,503);assert.equal((await response.json()).error.code,'UPSTREAM_TOTAL_TIMEOUT');assert.equal(contacts,1,'total timeout must not trigger fallback');
+ const health=store.inspect('provider-health:nvidia');assert.equal(health.lastOutcome,'TOTAL_TIMEOUT');assert.equal(health.outcomes.TOTAL_TIMEOUT,1);assert.equal(health.failures,1);
+ assert.equal(store.inspect('provider-attempts').total,1);assert.equal(Object.keys(store.inspect('provider-attempts').active).length,0);assert.equal(Object.keys(store.inspect('quota').active).length,0);
+});
+
+test('caller cancellation after physical dispatch is classified as cancellation and never falls back',async()=>{
+ const store=storage(),quotaEnv={SUTRA_MAX_DAILY_CALLS:'10',SUTRA_MAX_CLIENT_CALLS:'10',SUTRA_MAX_CONCURRENT:'4',SUTRA_MAX_DAILY_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CLIENT_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CONCURRENT_PROVIDER_ATTEMPTS:'1'},q=new InferenceQuota({storage:store},quotaEnv),binding={idFromName:x=>x,get:()=>({fetch:(url,opts)=>q.fetch(new Request(url,opts))})};
+ const env=await qualifiedPool({...environment(),...quotaEnv,SUTRA_QUOTA:binding,SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:'GROQ_DISPATCH_CANCEL',SUTRA_PROVIDER_KEY_NVIDIA:'NVIDIA_DISPATCH_CANCEL'},'GROQ_DISPATCH_CANCEL');
+ const controller=new AbortController();let notify,contacts=0;const dispatched=new Promise(resolve=>{notify=resolve;});
+ const req=new Request(request({...payload(),model:'sutra/public-pool'}),{signal:controller.signal});
+ const pending=handleInference(req,env,{fetchImpl:async()=>{contacts++;notify();return new Promise(()=>{});}});
+ await dispatched;controller.abort();const response=await pending;
+ assert.equal(response.status,499);assert.equal((await response.json()).error.code,'CANCELLED');assert.equal(contacts,1,'caller cancellation must not trigger fallback');
+ const health=store.inspect('provider-health:nvidia');assert.equal(health.lastOutcome,'CANCELLED');assert.equal(health.cancelled,1);assert.equal(health.failures,0);assert.equal(health.latencySamples.length,0);
+ assert.equal(Object.keys(store.inspect('provider-attempts').active).length,0);assert.equal(Object.keys(store.inspect('quota').active).length,0);
+});
+
 test('invalid stream timeout configuration disables inference rather than silently widening deadlines',()=>{
  assert.equal(inferenceStatus({...environment(),SUTRA_TTFT_TIMEOUT_MS:'60000'}),false);
  assert.equal(inferenceStatus({...environment(),SUTRA_INTER_TOKEN_TIMEOUT_MS:'0'}),false);
