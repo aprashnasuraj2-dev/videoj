@@ -2,7 +2,11 @@
 
 SUTRA enables people to discover, configure and execute portable collaborative agent networks in their own browser. The new workspace supports publisher-funded Public AI when authorized capacity is available, free or paid BYOK including Otari and OpenRouter connections, and model-independent discovery and local tools.
 
-**Active engineering authority:** [V3 master checklist](docs/sutra-v3/MASTER-CHECKLIST.md) and [progress register](docs/sutra-v3/PROGRESS.md). Current candidate: [draft PR #79](https://github.com/aprashnasuraj2-dev/videoj/pull/79).
+**Try SUTRA:** https://sutra-c70.pages.dev/ — choose a question or explore a local proof demo. Public AI depends on runtime admission and provider capacity; bring-your-own-key (BYOK) is separate.
+
+**Engineering authority:** [V3 master checklist](docs/sutra-v3/MASTER-CHECKLIST.md). Historical progress is preserved in [PROGRESS.md](docs/sutra-v3/PROGRESS.md). [Release reconciliation #103](https://github.com/aprashnasuraj2-dev/videoj/pull/103) and [fixed-route hardening #104](https://github.com/aprashnasuraj2-dev/videoj/pull/104) precede the current excellence candidate.
+
+**Why use an independent specialist?** [Release-bound live interoperability evidence](docs/sutra-v3/LIVE-INDEPENDENT-QUALIFICATION-2026-12-13.md) documents both a successful live information-retrieval case and a translation counterexample where collaboration cost more and introduced an error. A completed agent call is not proof of factual truth.
 
 ## Run locally
 ```sh
@@ -11,7 +15,7 @@ rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unkno
 RUSTUP_TOOLCHAIN=1.100.0 npm run build --prefix apps/sutra-v2
 node --test apps/sutra-v2/test/build-contract.test.mjs
 ```
-Serve the generated dist from a local static server; hosted account connections and provider access depend on secure origin and provider CORS. Do not put credentials in source or build variables. The default public route is disabled until independently qualified.
+Serve the generated dist from a local static server; hosted account connections and provider access depend on secure origin and provider CORS. Do not put credentials in source or build variables. A static local build does not provide publisher inference. On a hosted release, consult `/api/status` for the configured route and current admission.
 
 Published candidate entry points: /agents/agent-manifest.json, /runtime.js, /knowledge-runtime.js and /sutra-core-contract.json. The deterministic Core is reusable, not the main product.
 
@@ -24,4 +28,4 @@ Published candidate entry points: /agents/agent-manifest.json, /runtime.js, /kno
 The release candidate archives are retained by the exact-revision Actions workflows. These are development candidates, not published npm packages or evidence of live inference. Review [Cloudflare release runbook](deploy/sutra-pages/GIT-PAGES-RELEASE.md) and [live qualification](docs/sutra-v3/LIVE-QUALIFICATION.md) before promotion.
 
 ## Scope
-Current V3 CI and frozen V2 historical checks are separate. Historical [PIVOT-CHECKLIST.md](docs/sutra-v2/PIVOT-CHECKLIST.md) is retained for provenance only. No V3 public release or live account availability is claimed from controlled fixtures. See [UI contract](docs/sutra-v3/IMMERSIVE-UI.md), [provider adaptation](docs/sutra-v3/LLMWORK-PORT.md) and [competition alignment](docs/sutra-v3/DEVPOST-ALIGNMENT.md).
+Current V3 CI and frozen V2 historical checks are separate. Historical [PIVOT-CHECKLIST.md](docs/sutra-v2/PIVOT-CHECKLIST.md) is retained for provenance only. The public release and historical live evidence are separate from controlled fixtures; never infer current production availability or provider entitlement from CI alone. See [UI contract](docs/sutra-v3/IMMERSIVE-UI.md), [provider adaptation](docs/sutra-v3/LLMWORK-PORT.md) and [competition alignment](docs/sutra-v3/DEVPOST-ALIGNMENT.md).

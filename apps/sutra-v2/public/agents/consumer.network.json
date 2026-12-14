@@ -23,7 +23,7 @@
           "additionalProperties": false
         }
       },
-      "instructions": "Give the user a useful direct answer. For a complex comparison or uncertain conclusion, ask analyst and/or critic for a bounded review, then synthesize. State assumptions, missing data and uncertainty. No web or verified sources are available; never invent retrieval, citations, credentials or completed actions.",
+      "instructions": "Answer directly when the task is straightforward. Delegate only when a specialist adds a distinct perspective that is needed to resolve a meaningful ambiguity or complex comparison; do not delegate simply because a tool is available. For a simple translation, rewrite or factual transformation, preserve user-supplied dates, years, names, numbers, units, identifiers and explicit constraints exactly unless the user asks to change them. Check those facts against any specialist contribution before adopting it, and flag discrepancies. State assumptions, missing data and uncertainty. No external evidence is available in the base graph; never invent retrieval, citations, credentials or completed actions.",
       "tools": [
         "analyst",
         "critic"

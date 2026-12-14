@@ -4,7 +4,7 @@
 
 **Authority:** SUTRA_Core_Engineering_Plan.pdf, 2026-12-13, pages 5–12. This is the only active engineering queue. Earlier checklists and progress registers are historical evidence. Reuse the active V3 application and shared packages; this file is an execution index, not a competing plan.
 
-Current release-reconciliation PR: **#103**.  
+Release-reconciliation PRs: **#103 and #104 (merged)**. Latest observed main at the start of the excellence work: `55f8114d8a7362c543902a057467b12659258998`.  
 Application/source-tree identity: `088cfdc879bc8d86d71a1fe788b91abc88f41939`.  
 Pre-reconciliation production: `b338bb9b811eedf211208a9767647b474c13999c`.
 
@@ -40,7 +40,7 @@ Checkboxes remain intentionally open here: repository text is not the authority 
 ## Known current facts
 
 - Production Public AI is configured through `sutra/public-pool`; runtime admission is reported by `/api/status`.
-- Current configured pool order is Groq `openai/gpt-oss-120b` then NVIDIA `nvidia/nemotron-3.5-lightning-30b-a3b`.
+- The baseline #104 pool uses Groq for plain chat and NVIDIA for tool turns. The excellence candidate changes both to NVIDIA-first with Groq fallback before streaming only, and caps ordinary requests at 512 and tool/comparison requests at 768 output tokens (or the lower configured operator ceiling). Candidate is not live until release qualification.
 - `sutra/public-pool` is a logical availability alias, not sufficient A/B identity. Controlled Public-AI comparisons must pin the status-declared physical NVIDIA provider/model with fallback disabled, and the coordinator must compare routeRef + provider + model.
 - A fresh production plain Public AI call on `b338bb9...` completed with `SUTRA_OK`.
 - A fresh production decision review on the same revision completed the exact local workspace read but then failed during delegated execution. The reconciliation candidate therefore keeps the read mandatory while making analyst/critic delegation optional.

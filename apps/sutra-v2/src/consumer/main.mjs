@@ -6,7 +6,8 @@ import {createDecisionWorkspace} from './decision.mjs';
 import {executeSession} from './session.mjs';
 import {createActivity,roles} from './activity.mjs';
 import {mountConnections} from './connections.mjs';
-import {mountPeerSelector} from './peer.mjs';
+import {mountPeerSelector,CURATED_PEERS} from './peer.mjs';
+import {suggestCapability} from './capability-suggestions.mjs';
 import {mountMcpSelector} from './mcp.mjs';
 import {mountApprovalDialog} from './approval.mjs';
 import {createExecutionRecord} from './execution-record.mjs';
@@ -69,13 +70,13 @@ for(const button of document.querySelectorAll('[data-start-action]'))button.addE
  const action=button.dataset.startAction;
  if(action==='deadlines'){
   document.querySelector('input[name=mode][value=public]').checked=true;syncMode();showPublicPanel();comparisonIntent='deadline';
-  $('question').value='Find relevant opportunities that close in the next 28 days. Include explicit deadline dates, record identity and public source links.';
+  $('question').value='Find relevant opportunities that close in the next 28 days. Include explicit deadline dates, record identity and public source links.';refreshSuggestion();
   document.querySelector('[data-peer-example=deadlinedesk]')?.click();$('peer-panel').open=true;$('question').focus();status('Deadline comparison prepared. Inspect Deadline Desk, enable it, then run the same task with and without that specialist.');void refreshPublicAvailability();
  }else if(action==='byok'){comparisonIntent=null;
   document.querySelector('input[name=mode][value=byok]').checked=true;syncMode();showPublicPanel();$('connect-otari').focus();
  }else if(action==='local'){comparisonIntent=null;
   document.querySelector('input[name=mode][value=local]').checked=true;syncMode();showPublicPanel();
-  $('question').value='Compare two internet plans';$('question').focus();
+  $('question').value='Compare two internet plans';refreshSuggestion();$('question').focus();
  }
 });
 $('comparison-replay-run').addEventListener('click',async()=>{
@@ -94,9 +95,24 @@ void connections.finish();
 const peerSelector=mountPeerSelector({onBusy:()=>!!active,decide:approvals.decide});
 const mcpSelector=mountMcpSelector({decide:approvals.decide});
 const studio=mountStudio({onBusy:()=>!!active});
-const outcome=mountLivingOutcome({onBusy:()=>!!active,getCompleted:()=>completedTask,onUse:(text,brief)=>{clearReview();composerBrief=brief;$('question').value=text;$('question').focus();status('Saved question copied for a new task. Nothing submitted.');},onEditBrief:brief=>{taskBrief.editFromOutcome(brief);$('task-brief-panel').open=true;$('brief-goal').focus();}});
-const taskBrief=mountTaskBrief({onBusy:()=>!!active,onUse:(text,brief)=>{clearReview();composerBrief=brief;$('question').value=text;$('question').focus();status('Task brief copied to the composer. Nothing submitted.');},onRetain:brief=>{outcome.prepareLocal(brief);$('living-outcome').open=true;$('outcome-notes').focus();}});
-$('question').addEventListener('input',()=>{composerBrief=null;});
+const outcome=mountLivingOutcome({onBusy:()=>!!active,getCompleted:()=>completedTask,onUse:(text,brief)=>{clearReview();composerBrief=brief;$('question').value=text;refreshSuggestion();$('question').focus();status('Saved question copied for a new task. Nothing submitted.');},onEditBrief:brief=>{taskBrief.editFromOutcome(brief);$('task-brief-panel').open=true;$('brief-goal').focus();}});
+const taskBrief=mountTaskBrief({onBusy:()=>!!active,onUse:(text,brief)=>{clearReview();composerBrief=brief;$('question').value=text;refreshSuggestion();$('question').focus();status('Task brief copied to the composer. Nothing submitted.');},onRetain:brief=>{outcome.prepareLocal(brief);$('living-outcome').open=true;$('outcome-notes').focus();}});
+let suggestedCapability=null;
+function refreshSuggestion(){
+ suggestedCapability=suggestCapability($('question').value,CURATED_PEERS);
+ $('capability-suggestion').hidden=!suggestedCapability;
+ $('capability-reason').textContent=suggestedCapability?('Useful external capability: '+suggestedCapability.label+' — '+suggestedCapability.reason):'';
+}
+$('question').addEventListener('input',()=>{composerBrief=null;refreshSuggestion();});
+$('capability-review').addEventListener('click',()=>{
+ if(active||!suggestedCapability)return;
+ const id=suggestedCapability.id;
+ // Only select a URL from the local curated directory; inspection and execution remain separate approvals.
+ const button=[...document.querySelectorAll('[data-peer-example]')].find(el=>el.dataset.peerExample===id);
+ if(!button)return;
+ button.click();$('peer-panel').open=true;$('peer-inspect').focus();
+});
+refreshSuggestion();
 function reviewConfiguration(){
  const selected=mode(),target=$('task-configuration-result');
  try{
