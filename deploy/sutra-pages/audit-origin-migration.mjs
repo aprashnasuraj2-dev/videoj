@@ -2,7 +2,7 @@ import {readdir,readFile} from 'node:fs/promises';
 import {join,relative,extname} from 'node:path';
 const root=new URL('../../',import.meta.url),legacy='https://sutra-c70.pages.dev';
 const roots=['deploy/sutra-pages','services/sutra-api','apps/sutra-v2','apps/sutra-peer','.github/workflows','tools'];
-const extensions=new Set(['.js','.mjs','.cjs','.json','.jsonc','.yml','.yaml']);
+const extensions=new Set(['.js','.mjs','.cjs','.json','.jsonc','.yml','.yaml','.txt','.xml']);
 const known=new Set([
  'deploy/sutra-pages/audit-origin-migration.mjs',
  'deploy/sutra-pages/functions/api/[[path]].js',
@@ -14,6 +14,9 @@ const known=new Set([
  'services/sutra-api/wrangler.private.jsonc',
  'apps/sutra-peer/peer.config.json',
  'apps/sutra-peer/test/publication.test.mjs',
+ 'apps/sutra-v2/public/robots.txt',
+ 'apps/sutra-v2/public/sitemap.xml',
+ 'apps/sutra-v2/test/build-contract.test.mjs',
  'apps/sutra-v2/test/public-research-production.cjs',
  'apps/sutra-v2/test/peer-consent-browser.cjs',
  'apps/sutra-v2/test/pivot-release-browser.cjs',
@@ -36,7 +39,7 @@ if(target){let u;try{u=new URL(target);}catch{throw Error('TARGET_ORIGIN');}if(u
 const report={schema:'sutra-origin-migration-audit/v1',legacyOrigin:legacy,targetOrigin:target,activeReferences:refs,unknownReferences:unknown,staleKnownReferences:staleKnown,migrationSurfaces:{
  ingress:['deploy/sutra-pages/functions/api/[[path]].js','services/sutra-api/wrangler.private.jsonc'],
  preview:['deploy/sutra-pages/generate-preview-origin.mjs'],
- publicVerification:['deploy/sutra-pages/check-public.mjs','deploy/sutra-pages/verify-build.mjs'],
+ publicVerification:['deploy/sutra-pages/check-public.mjs','deploy/sutra-pages/verify-build.mjs','apps/sutra-v2/public/robots.txt','apps/sutra-v2/public/sitemap.xml'],
  peerCompatibility:['apps/sutra-peer/peer.config.json'],
  browserQualification:['apps/sutra-v2/test/public-research-production.cjs','apps/sutra-v2/test/peer-consent-browser.cjs','apps/sutra-v2/test/pivot-release-browser.cjs'],
  releaseTooling:['tools/sutra-release-candidate/release-config.template.json']
