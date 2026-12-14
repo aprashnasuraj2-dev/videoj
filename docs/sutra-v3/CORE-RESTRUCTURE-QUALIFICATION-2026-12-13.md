@@ -1,5 +1,7 @@
 # SUTRA V3 core-restructure qualification — 2026-12-13
 
+> **Historical qualification record.** The Worker-first rollout wording retained later in this document describes the earlier v1 transition and is **superseded for PR #106** by the strict-pool order in `MASTER-CHECKLIST.md`: compatible candidate frontend first, verify it live/fail-closed, then strict Worker after valid provider admission records are confirmed. Do not execute the older ordering for PR #106.
+
 This is the current engineering qualification record for the 13 December 2026 SUTRA Core plan. The authoritative requirements remain `SUTRA_Core_Engineering_Plan.pdf` pages 5–12. Earlier checklists are historical evidence only.
 
 ## Evidence rules

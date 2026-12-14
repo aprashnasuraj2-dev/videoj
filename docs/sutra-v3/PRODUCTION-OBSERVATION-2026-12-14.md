@@ -30,16 +30,16 @@ This establishes that the predecessor's public publication remains reachable. It
 
 ## Release implication
 
-Do not promote only the candidate frontend onto this old Worker and call Public AI ready: the candidate will correctly report the old pool as unqualified.
+Promoting the candidate frontend first is required but is not, by itself, a Public AI readiness claim: against the old Worker the candidate must correctly report the old pool as unqualified and remain fail-closed.
 
-Authorized safe sequence:
+Authorized safe sequence for PR #106:
 
-1. Prepare valid current `SUTRA_POOL_FREE_ADMISSION` records for each physical route intended for Public AI.
-2. Preserve the current Worker version as rollback.
-3. Promote the strict candidate Worker first. The old frontend should fail closed on the unknown/new policy.
-4. Verify candidate Worker status contains `operator-attested-free-pool`, exact admitted routes and no unqualified fallback.
-5. Promote the candidate frontend.
-6. Perform revision-bound Public AI, internal-tool, cancellation/recovery and interoperability qualification.
+1. Confirm valid current `SUTRA_POOL_FREE_ADMISSION` records for each physical route intended for Public AI; do not fabricate or infer entitlement.
+2. Preserve the current Pages and Worker rollback identities.
+3. Promote the compatible candidate frontend first.
+4. Verify the candidate frontend is live and remains safely fail-closed while the predecessor Worker still exposes the old `publisher-configured` pool.
+5. Only then promote the strict candidate Worker policy when the valid admission records are configured.
+6. Verify the candidate frontend + Worker pair reports `operator-attested-free-pool`, exact admitted routes, the fixed comparison route and no unqualified fallback; then perform revision-bound Public AI, internal-tool, cancellation/recovery and interoperability qualification.
 7. If any gate fails, roll back without relabeling predecessor observations as candidate success.
 
 No production mutation was performed while creating this observation.
