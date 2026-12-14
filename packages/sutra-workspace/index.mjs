@@ -1,6 +1,6 @@
 export {createPortableStarter,inspectPortableStarter,loadComposedStarter} from './studio.mjs';
 export {createTaskBrief,formatTaskBrief,parseTaskBrief} from './task-brief.mjs';
-export {createLivingOutcome,parseLivingOutcome,reviseLivingOutcome,compareOutcomeRevisions} from './living-outcome.mjs';
+export {createLivingOutcome,parseLivingOutcome,reviseLivingOutcome,compareOutcomeRevisions,createOutcomeDependencies,compareOutcomeDependencies,planOutcomeRefresh} from './living-outcome.mjs';
 export {createExecutionRecord} from './execution-record.mjs';
 export {createDeadlineWindow,evaluateDeadlineRecords,deadlineDeskReferenceFromRead,compareAnswerTextToReference,compareAnswerToReference,checkRequiredDate} from './comparison-evaluation.mjs';
 export {createComparisonRecord,sealFixturePack,openFixturePack} from './comparison-record.mjs';
