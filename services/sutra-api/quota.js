@@ -45,7 +45,7 @@ export class InferenceQuota{
   let input;try{input=await readQuotaJson(request);}catch{return new Response('',{status:400});}
   if(pathname==='/provider-health-read'){
    if(!map(input)||Object.keys(input).length!==1||!Array.isArray(input.providers)||input.providers.length<1||input.providers.length>4||input.providers.some(p=>typeof p!=='string'||!/^[a-z][a-z0-9_-]{0,31}$/.test(p))||new Set(input.providers).size!==input.providers.length)return new Response('',{status:400});
-   try{const rows=[];for(const provider of input.providers){const state=await this.ctx.storage.get('provider-health:'+provider);rows.push(providerHealthView(state,provider,this.clock()));}return Response.json({providers:rows});}catch{return new Response('',{status:503});}
+   try{const rows=await this.ctx.storage.transaction(async tx=>{const out=[];for(const provider of input.providers){const state=await tx.get('provider-health:'+provider);out.push(providerHealthView(state,provider,this.clock()));}return out;});return Response.json({providers:rows});}catch{return new Response('',{status:503});}
   }
   if(pathname==='/provider-health-report'){
    const allowed=providerHealthOutcomes();
