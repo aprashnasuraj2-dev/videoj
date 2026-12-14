@@ -66,12 +66,11 @@ export function inferenceBackend(env={}){
   const models=configuredModels(env);
   if(models.length!==1||models[0]!==PUBLISHER_POOL_MODEL)return null;
   const routeModel=(value,fallback)=>typeof value==='string'&&/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$/.test(value)?value:fallback;
-  const routes=[
-   {provider:'nvidia',model:routeModel(env.SUTRA_NVIDIA_MODEL,PUBLISHER_POOL_DEFAULTS.nvidia),credentialRef:env.SUTRA_PROVIDER_KEY_NVIDIA,...HOSTED_PROFILES.nvidia},
-   {provider:'groq',model:routeModel(env.SUTRA_GROQ_MODEL,PUBLISHER_POOL_DEFAULTS.groq),credentialRef:env.SUTRA_PROVIDER_KEY_GROQ,...HOSTED_PROFILES.groq}
-  ];
   const referenceConfigured=ref=>typeof ref==='string'&&ref.length>=8||!!ref&&typeof ref==='object'&&typeof ref.get==='function';
-  if(routes.some(r=>!referenceConfigured(r.credentialRef)))return null;
+  const nvidia={provider:'nvidia',model:routeModel(env.SUTRA_NVIDIA_MODEL,PUBLISHER_POOL_DEFAULTS.nvidia),credentialRef:env.SUTRA_PROVIDER_KEY_NVIDIA,...HOSTED_PROFILES.nvidia};
+  const groq={provider:'groq',model:routeModel(env.SUTRA_GROQ_MODEL,PUBLISHER_POOL_DEFAULTS.groq),credentialRef:env.SUTRA_PROVIDER_KEY_GROQ,...HOSTED_PROFILES.groq};
+  if(!referenceConfigured(nvidia.credentialRef))return null;
+  const routes=[nvidia,...(referenceConfigured(groq.credentialRef)?[groq]:[])];
   return Object.freeze({mode,provider:'publisher_pool',tokenField:'max_tokens',routes:Object.freeze(routes.map(Object.freeze))});
  }
  if(mode==='workers_ai'){

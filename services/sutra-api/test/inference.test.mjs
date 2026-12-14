@@ -685,6 +685,13 @@ test('malformed shared provider health fails closed before any physical provider
  assert.equal(Object.keys(store.inspect('quota').active).length,0);assert.equal(store.inspect('provider-attempts'),undefined);
 });
 
+test('publisher pool requires NVIDIA credential while Groq credential is optional fallback',()=>{
+ const base={...environment(),SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool'};
+ const nvidiaOnly={...base,SUTRA_PROVIDER_KEY_NVIDIA:'NVIDIA_ONLY_SECRET'};const backend=inferenceBackend(nvidiaOnly);
+ assert.equal(backend?.mode,'hosted_pool');assert.deepEqual(backend.routes.map(x=>x.provider),['nvidia']);assert.equal(inferenceStatus(nvidiaOnly),true);
+ const groqOnly={...base,SUTRA_PROVIDER_KEY_GROQ:'GROQ_ONLY_SECRET'};assert.equal(inferenceBackend(groqOnly),null);assert.equal(inferenceStatus(groqOnly),false);
+});
+
 test('publisher pool resolves Secrets Store handles and fails over from NVIDIA to Groq only before streaming starts',async()=>{
  const reads={groq:0,nvidia:0},secret=(name,value)=>({get:async()=>{reads[name]++;return value;}});
  const env=await qualifiedPool({...environment(),SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:secret('groq','GROQ_SECRET_MARKER'),SUTRA_PROVIDER_KEY_NVIDIA:secret('nvidia','NVIDIA_SECRET_MARKER')},'GROQ_SECRET_MARKER',{nvidiaCredential:'NVIDIA_SECRET_MARKER'});
@@ -855,9 +862,10 @@ test('publisher output budgets are bounded and comparisons use identical caps',a
  const fetchImpl=async url=>{urls.push(url);return new Response(null,{status:429});};
  const missing=await handleInference(request({...payload(),model:'sutra/public-pool'}),base,{fetchImpl});assert.equal(missing.status,503);assert.deepEqual(urls,[]);
  const status=await worker.fetch(new Request('https://sutra.test/api/status'),base);assert.equal((await status.json()).inference,'disabled');
- const one=await qualifiedPool(base,'GROQ_NO_PROOF',{groq:false});
+ const nvidiaOnlyBase={...base};delete nvidiaOnlyBase.SUTRA_PROVIDER_KEY_GROQ;
+ const one=await qualifiedPool(nvidiaOnlyBase,null,{groq:false});
  const limited=await handleInference(request({...payload(),model:'sutra/public-pool'}),one,{fetchImpl});assert.equal(limited.status,429);assert.deepEqual(urls,['https://integrate.api.nvidia.com/v1/chat/completions']);
- const admitted=await worker.fetch(new Request('https://sutra.test/api/status'),one);assert.deepEqual((await admitted.json()).providers.map(x=>x.provider),['nvidia']);
+ const admitted=await worker.fetch(new Request('https://sutra.test/api/status'),one);const admittedBody=await admitted.json();assert.deepEqual(admittedBody.providers.map(x=>x.provider),['nvidia']);assert.equal(admittedBody.publicIntegrated.comparisonRoute.provider,'nvidia');
  urls.length=0;const groqOnly=await qualifiedPool(base,'GROQ_NO_PROOF',{nvidia:false});
  const refused=await handleInference(request({...payload(),model:'sutra/public-pool'}),groqOnly,{fetchImpl});assert.equal(refused.status,503);assert.deepEqual(urls,[],'Groq-only topology must fail closed before provider contact');
  const refusedStatus=await worker.fetch(new Request('https://sutra.test/api/status'),groqOnly);assert.equal((await refusedStatus.json()).inference,'disabled');
