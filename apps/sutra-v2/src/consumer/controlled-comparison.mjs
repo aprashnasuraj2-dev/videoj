@@ -9,18 +9,19 @@ import {deadlineDeskReferenceFromRead,compareAnswerTextToReference,evaluateDeadl
 const fail=code=>{const e=Error(code);e.code=code;throw e;};
 const exactDigest=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 const exactRevision=v=>typeof v==='string'&&/^[a-f0-9]{7,64}$/.test(v);
-const routeFromStatus=r=>{
+const routeFromStatus=(r,now=Date.now())=>{
  if(r.provider!=='publisher_pool')return Object.freeze({routeRef:'public:'+r.inferenceContractId,provider:r.provider,model:r.model,publicRoutePin:null});
  const c=r.publicIntegrated?.comparisonRoute;
  if(!c||c.fallback!==false||c.requestHeader!=='X-Sutra-Publisher-Route'||c.requestValue!==c.provider||c.provider!=='nvidia'||typeof c.model!=='string')fail('COMPARISON_ROUTE_NOT_FIXED');
+ const health=r.publicIntegrated?.operationalHealth?.find?.(x=>x?.provider===c.provider);if(health?.circuit==='open'&&Number.isSafeInteger(health.cooldownUntil)&&health.cooldownUntil>now)fail('COMPARISON_ROUTE_COOLDOWN');
  return Object.freeze({routeRef:'public:'+r.inferenceContractId+':'+c.provider+':'+c.model,provider:c.provider,model:c.model,publicRoutePin:Object.freeze({provider:c.provider,model:c.model,header:c.requestHeader,value:c.requestValue})});
 };
 
 export async function resolveComparisonRoute({origin,mode,connections,signal,readStatus=readPublicStatus,now=Date.now}={}){
  if(mode==='public'){
   const r=await readStatus({origin,signal});
-  if(!admitPublicStatus(r,now()))fail('PUBLIC_ROUTE_UNAVAILABLE');
-  return routeFromStatus(r);
+  const observed=now();if(!admitPublicStatus(r,observed))fail('PUBLIC_ROUTE_UNAVAILABLE');
+  return routeFromStatus(r,observed);
  }
  if(mode==='byok'){
   if(!connections||typeof connections.comparisonRoute!=='function')fail('COMPARISON_ROUTE_NOT_FIXED');
