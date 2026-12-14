@@ -7,7 +7,9 @@ export function admitPublicStatus(r,now){
  if(free)return true;
  const integrated=r?.publicIntegrated,providers=r?.providers;
  if(integrated?.routingPolicy==='nvidia-first-bounded-free/v3'){
-  if(!Array.isArray(providers)||!providers.length||providers.length>2||providers.some(x=>!x||!['nvidia','groq'].includes(x.provider))||new Set(providers.map(x=>x.provider)).size!==providers.length||providers.length===2&&providers[0].provider!=='nvidia'||JSON.stringify(providers)!==JSON.stringify(integrated.providers)||!Array.isArray(integrated.admissions)||integrated.admissions.length!==providers.length)return false;
+  const health=integrated.operationalHealth;
+  if(!Array.isArray(providers)||!providers.length||providers.length>2||providers.some(x=>!x||!['nvidia','groq'].includes(x.provider))||new Set(providers.map(x=>x.provider)).size!==providers.length||providers.length===2&&providers[0].provider!=='nvidia'||JSON.stringify(providers)!==JSON.stringify(integrated.providers)||!Array.isArray(integrated.admissions)||integrated.admissions.length!==providers.length||!Array.isArray(health)||health.length!==providers.length)return false;
+  const seenHealth=new Set();for(let i=0;i<health.length;i++){const row=health[i],provider=providers[i].provider;if(!row||row.provider!==provider||seenHealth.has(row.provider)||!['open','closed'].includes(row.circuit)||!Number.isSafeInteger(row.cooldownUntil)||row.cooldownUntil<0||!Number.isSafeInteger(row.score)||row.score<0||row.score>100)return false;seenHealth.add(row.provider);}
   const nvidia=providers.find(x=>x.provider==='nvidia'),c=integrated.comparisonRoute;
   const fixed=nvidia?c?.provider==='nvidia'&&c.model===nvidia.model&&c.requestHeader==='X-Sutra-Publisher-Route'&&c.requestValue==='nvidia'&&c.fallback===false:c===undefined;
   return r?.inference==='configured'&&r.routerBase==='/api/v1'&&r.publisherFunded===true&&r.byok===false&&r.provider==='publisher_pool'&&r.backend==='hosted_pool'&&r.model==='sutra/public-pool'&&integrated.profile==='sutra-public-integrated/v1'&&integrated.qualification==='operator-attested-free-pool'&&fixed&&providers.every((route,i)=>admitPublicStatus({inference:r.inference,routerBase:r.routerBase,publisherFunded:r.publisherFunded,byok:r.byok,provider:route.provider,model:route.model,backend:'hosted',inferenceContractId:r.inferenceContractId,publicFree:integrated.admissions[i]},now));
@@ -19,7 +21,6 @@ export function admitPublicStatus(r,now){
 export function publicAvailabilityFromStatus(r,now=Date.now()){
  if(!admitPublicStatus(r,now))return r?.inference==='disabled'&&r?.inferenceReason==='provider-health-unavailable'?'health-unavailable':r?.inference==='disabled'?'disabled':'unqualified';
  const h=r?.publicIntegrated?.operationalHealth,providers=r?.providers;
- if(h===undefined)return 'admitted';
  if(!Array.isArray(providers)||!Array.isArray(h)||h.length!==providers.length||h.length<1||h.length>4)return 'unqualified';
  const seen=new Set();let open=0;
  for(let i=0;i<h.length;i++){
