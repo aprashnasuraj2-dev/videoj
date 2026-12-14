@@ -187,7 +187,7 @@ export function createByokAccounts({fetchImpl=fetch,clock=Date.now}={}){
   },
   async probe(id,{allowPaid=true,approved=false,signal}={}){
    if(approved!==true)fail('PROBE_APPROVAL_REQUIRED');const selected=registry.choose({strategy:'manual',id,allowPaid});const a=get(id),s=stats(a,selected.model),adapter=registry.createAdapter(id,{model:selected.model,maxCalls:1,maxOutputTokens:128});
-   try{const result=await adapter.chat({messages:[{role:'user',content:'For this capability test, call the supplied check tool exactly once with value ready. Do not answer in prose.'}],tools:[{type:'function',function:{name:'check',description:'Synthetic native tool capability check, no side effects.',parameters:{type:'object',properties:{value:{type:'string',enum:['ready']}},required:['value'],additionalProperties:false}}}],signal});
+   try{const result=await adapter.chat({messages:[{role:'user',content:'For this capability test, call the supplied check tool exactly once with value ready. Do not answer in prose.'}],tools:[{type:'function',function:{name:'check',description:'Synthetic native tool capability check, no side effects.',parameters:{type:'object',properties:{value:{type:'string',enum:['ready']}},required:['value'],additionalProperties:false}}}],...(a.provider==='anthropic'?{}:{toolChoice:'check'}),signal});
     const call=result.toolCalls?.[0];let valid=false;try{const value=JSON.parse(call.function.arguments);valid=result.toolCalls.length===1&&call.function.name==='check'&&value.value==='ready'&&Object.keys(value).length===1;}catch{}
     s.toolsVerified=valid;s.toolProbeAt=clock();s.health=valid?'ready':'degraded';return {...snapshot(a,selected.model),probe:valid?'tool-call-verified':'tool-call-not-verified'};
    }finally{adapter.revoke();}

@@ -8,6 +8,11 @@ import {parseUniqueJson} from '../sutra-consent/strict-json.js';
 const MODEL=/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$/;
 const loopback=h=>['localhost','127.0.0.1','[::1]'].includes(h);
 const fail=code=>{throw new InferenceError(code);};
+const wireToolChoice=(tools,name)=>{
+ if(name===undefined)return tools.length?'auto':undefined;
+ if(!tools.length||typeof name!=='string'||!/^[A-Za-z0-9_]{1,80}$/.test(name)||!tools.some(t=>t?.type==='function'&&t.function?.name===name))fail('TOOL_CHOICE');
+ return {type:'function',function:{name}};
+};
 function endpointFor(baseUrl){
  let u;try{u=new URL(baseUrl);}catch{fail('CONFIG');}
  if(u.username||u.password||u.search||u.hash||!(u.protocol==='https:'||u.protocol==='http:'&&loopback(u.hostname)))fail('CONFIG');
@@ -41,10 +46,10 @@ export function createBrowserByokAdapter({baseUrl,model,apiKey='',providerLabel=
  if(typeof providerLabel!=='string'||!/^[A-Za-z][A-Za-z0-9_.-]{0,39}$/.test(providerLabel))fail('CONFIG');
  if(!Number.isSafeInteger(maxCalls)||maxCalls<1||maxCalls>20||!Number.isSafeInteger(maxOutputTokens)||maxOutputTokens<16||maxOutputTokens>2048||!Number.isSafeInteger(maxInputBytes)||maxInputBytes<256||maxInputBytes>65536)fail('CONFIG');
  let secret=apiKey,calls=0,revoked=false;const active=new Set(),limits=Object.freeze({maxCalls,maxOutputTokens,maxInputBytes});
- return Object.freeze({mode:'provider',approvedModel:model,endpoint,providerLabel,limits,budget:()=>Object.freeze({attemptedCalls:calls,reservedOutputTokens:calls*maxOutputTokens,remainingCalls:maxCalls-calls,usage:'unverified'}),revoke(){revoked=true;secret='';for(const c of active)c.abort();},async chat({messages,tools=[],signal,onProgress}={}){
+ return Object.freeze({mode:'provider',approvedModel:model,endpoint,providerLabel,limits,budget:()=>Object.freeze({attemptedCalls:calls,reservedOutputTokens:calls*maxOutputTokens,remainingCalls:maxCalls-calls,usage:'unverified'}),revoke(){revoked=true;secret='';for(const c of active)c.abort();},async chat({messages,tools=[],toolChoice,signal,onProgress}={}){
   if(signal?.aborted||revoked)fail('CANCELLED');
   if(calls>=maxCalls)fail('CALL_LIMIT');
-  const body={model,messages,stream,max_tokens:maxOutputTokens,...(stream&&providerLabel==='openrouter'?{stream_options:{include_usage:true}}:{}),...(tools.length?{tools,tool_choice:'auto'}:{})},payload=JSON.stringify(body);
+  const choice=wireToolChoice(tools,toolChoice),body={model,messages,stream,max_tokens:maxOutputTokens,...(providerLabel==='nvidia'?{chat_template_kwargs:{enable_thinking:false}}:{}),...(stream&&['openrouter','nvidia'].includes(providerLabel)?{stream_options:{include_usage:true}}:{}),...(tools.length?{tools,tool_choice:choice}:{})},payload=JSON.stringify(body);
   if(new TextEncoder().encode(payload).length>maxInputBytes)fail('INPUT_LIMIT');calls++;const controller=new AbortController(),abort=()=>controller.abort();
   signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();const timer=setTimeout(abort,timeoutMs);active.add(controller);
   const headers={'Content-Type':'application/json','Accept':stream?'text/event-stream':'application/json'};if(secret)headers.Authorization='Bearer '+secret;

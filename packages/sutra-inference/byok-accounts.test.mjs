@@ -69,7 +69,7 @@ test('account authorization or quota failure blocks other models under the same 
 });
 
 test('explicit bounded capability probe runs a single authorized native-tool request',async()=>{
- let calls=0;const a=createByokAccounts({fetchImpl:async(url,init)=>{calls++;const body=JSON.parse(init.body);assert.equal(body.max_tokens,128);assert.equal(body.tools[0].function.name,'check');return Response.json({model:'paid-model',choices:[{finish_reason:'tool_calls',message:{content:null,tool_calls:[{id:'probe1',type:'function',function:{name:'check',arguments:'{"value":"ready"}'}}]}}]});}});
+ let calls=0;const a=createByokAccounts({fetchImpl:async(url,init)=>{calls++;const body=JSON.parse(init.body);assert.equal(body.max_tokens,128);assert.equal(body.tools[0].function.name,'check');assert.deepEqual(body.tool_choice,{type:'function',function:{name:'check'}});return Response.json({model:'paid-model',choices:[{finish_reason:'tool_calls',message:{content:null,tool_calls:[{id:'probe1',type:'function',function:{name:'check',arguments:'{"value":"ready"}'}}]}}]});}});
  const x=a.add({provider:'groq',apiKey:'FIXTURE_PROBE_KEY',model:'paid-model',approved:true});
  await assert.rejects(a.probe(x.id));assert.equal(calls,0);
  await assert.rejects(a.probe(x.id,{approved:true,allowPaid:false}));assert.equal(calls,0);

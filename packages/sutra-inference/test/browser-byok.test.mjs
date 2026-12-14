@@ -14,10 +14,19 @@ test('browser BYOK sends credential only to exact configured CORS endpoint and p
  assert.equal(seen.init.credentials,'omit');
  assert.equal(seen.init.redirect,'error');
  assert.equal(seen.init.headers.Authorization,'Bearer SECRET_BROWSER_KEY');
+ assert.equal(JSON.parse(seen.init.body).tool_choice,'auto');
  assert.equal(seen.init.signal.aborted,false,'successful browser transport must not be marked aborted during cleanup');
  assert.equal(result.toolCalls[0].function.name,'critic');
  assert.equal(adapter.endpoint,'https://example.test/v1/chat/completions');
  assert.ok(!JSON.stringify(adapter).includes('SECRET_BROWSER_KEY'));
+});
+
+test('browser BYOK can force only an offered named tool without exposing raw provider control',async()=>{
+ let calls=0,wire;
+ const a=createBrowserByokAdapter({baseUrl:'https://example.test/v1',model:'demo/model',maxCalls:2,fetchImpl:async(url,init)=>{calls++;wire=JSON.parse(init.body);return Response.json({choices:[{finish_reason:'tool_calls',message:{content:null,tool_calls:[{id:'c1',type:'function',function:{name:'check',arguments:'{"value":"ready"}'}}]}}]});}});
+ const tools=[{type:'function',function:{name:'check',parameters:{type:'object'}}}];
+ const r=await a.chat({messages:[{role:'user',content:'probe'}],tools,toolChoice:'check'});assert.equal(r.toolCalls[0].function.name,'check');assert.deepEqual(wire.tool_choice,{type:'function',function:{name:'check'}});assert.equal(calls,1);
+ await assert.rejects(a.chat({messages:[{role:'user',content:'probe'}],tools,toolChoice:'other'}),e=>e.code==='TOOL_CHOICE');assert.equal(calls,1);a.revoke();
 });
 
 test('browser BYOK accepts loopback HTTP and refuses arbitrary insecure or credentialed origins',()=>{
@@ -59,10 +68,10 @@ test('Groq terminal native usage is admitted only after complete SSE, with match
  for(const v of ['conflict','early','malformed','truncated']){variant=v;await assert.rejects(a.chat({messages:[]}));}
  assert.equal(calls,6);a.revoke();
 });
-test('OpenRouter explicitly requests streamed usage without changing other provider wire profiles',async()=>{
+test('provider-specific browser wire requests usage and NVIDIA non-thinking mode without changing generic profiles',async()=>{
  for(const [providerLabel,stream] of [['openrouter',true],['openrouter',false],['nvidia',true],['custom',true]]){
   const a=createBrowserByokAdapter({baseUrl:'https://example.test/v1',providerLabel,model:'fixture',stream,fetchImpl:async(url,init)=>{
-   const b=JSON.parse(init.body);assert.deepEqual(b.stream_options,providerLabel==='openrouter'&&stream?{include_usage:true}:undefined);
+   const b=JSON.parse(init.body);assert.deepEqual(b.stream_options,stream&&['openrouter','nvidia'].includes(providerLabel)?{include_usage:true}:undefined);assert.deepEqual(b.chat_template_kwargs,providerLabel==='nvidia'?{enable_thinking:false}:undefined);
    return stream?new Response('data: {"choices":[{"index":0,"delta":{"content":"Answer"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n',{headers:{'Content-Type':'text/event-stream'}}):Response.json({choices:[{message:{content:'Answer'},finish_reason:'stop'}]});
   }});
   const r=await a.chat({messages:[]});assert.equal(r.content,'Answer');assert.equal(r.usage??null,null);a.revoke();
