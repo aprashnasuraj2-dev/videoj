@@ -3,8 +3,8 @@ import {createComparisonRecord,sealFixturePack} from '../../../../packages/sutra
 import {executeSession,executeDirectResponse} from './session.mjs';
 import {readPublicStatus,admitPublicStatus} from './public-status.mjs';
 import {createRunPlan,createComparisonCoordinator} from './run-coordinator.mjs';
-import {createDeadlinePreset} from './task-presets.mjs';
-import {deadlineDeskReferenceFromRead,compareAnswerTextToReference,evaluateDeadlineRecords} from './task-checks.mjs';
+import {createDeadlinePreset,translationPreset} from './task-presets.mjs';
+import {deadlineDeskReferenceFromRead,compareAnswerTextToReference,evaluateDeadlineRecords,checkRequiredDate} from './task-checks.mjs';
 
 const fail=code=>{const e=Error(code);e.code=code;throw e;};
 const exactDigest=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
@@ -44,10 +44,10 @@ const selectedPeer=peer=>{
 const usage=row=>Math.max(0,(Number.isSafeInteger(row?.modelCalls)?row.modelCalls:0)+(Number.isSafeInteger(row?.toolCalls)?row.toolCalls:0));
 const armCheck=evaluation=>evaluation?.state!=='known'?Object.freeze([{id:'record-match',state:'unknown'}]):evaluation.matched.length?Object.freeze([{id:'record-match',state:'pass',count:evaluation.matched.length}]):evaluation.partial.length?Object.freeze([{id:'record-match',state:'fail',count:0}]):Object.freeze([{id:'record-match',state:'unknown',count:0}]);
 
-export async function runDeadlineComparison({origin,mode,question,connections,peer,appRevision=null,signal,onArmReady,onEvent,dependencies={}}={}){
+async function runThreeArmComparison({origin,mode,question,connections,peer,appRevision=null,signal,onArmReady,onEvent,dependencies={},preset}={}){
  if(typeof origin!=='string'||!/^https?:\/\//.test(origin)||typeof question!=='string'||!question.trim()||question.length>1000)fail('COMPARISON_INPUT');
  const load=dependencies.loadLocalNetwork??loadLocalNetwork,execute=dependencies.executeSession??executeSession,directExecute=dependencies.executeDirectResponse??executeDirectResponse,readStatus=dependencies.readPublicStatus??readPublicStatus;
- const preset=createDeadlinePreset({startIso:dependencies.nowIso?.()??new Date().toISOString()}),chosen=selectedPeer(peer);
+ if(!preset||typeof preset.id!=='string'||typeof preset.rubricVersion!=='string')fail('COMPARISON_INPUT');const chosen=selectedPeer(peer);
  const [root,route,revision]=await Promise.all([
   load({baseUrl:origin+'/agents/',networkName:'consumer',expectedOrigin:origin,signal}),
   resolveComparisonRoute({origin,mode,connections,signal,readStatus}),
@@ -71,6 +71,11 @@ export async function runDeadlineComparison({origin,mode,question,connections,pe
  }});
  const abort=()=>coordinator.stop();signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();
  let comparison;try{comparison=await coordinator.run({plan,task:question,rubric:{id:preset.rubricVersion,window:preset.window,requiredFields:preset.requiredFields}});}finally{signal?.removeEventListener('abort',abort);}
+ return Object.freeze({comparison,route,revision,chosen});
+}
+
+export async function runDeadlineComparison({origin,mode,question,connections,peer,appRevision=null,signal,onArmReady,onEvent,dependencies={}}={}){
+ const preset=createDeadlinePreset({startIso:dependencies.nowIso?.()??new Date().toISOString()}),{comparison,route,revision,chosen}=await runThreeArmComparison({origin,mode,question,connections,peer,appRevision,signal,onArmReady,onEvent,dependencies,preset});
  const read=comparison.arms.b?.result?.peerReadEvaluation?.find(row=>row.tool==='find_open_calls');
  const reference=read?deadlineDeskReferenceFromRead(read.projected):Object.freeze({state:'unknown',records:[]});
  const unknown=()=>Object.freeze({state:'unknown',matched:[],partial:[],referenceCount:0});
@@ -82,4 +87,15 @@ export async function runDeadlineComparison({origin,mode,question,connections,pe
   fixturePack=await sealFixturePack({taskId:preset.id,rubricVersion:preset.rubricVersion,startIso:preset.window.startIso,endExclusiveIso:preset.window.endExclusiveIso,referenceRecords:normalized,sourceLabel:'Deadline Desk browser-observed public read'});
  }
  return Object.freeze({preset,route,comparison,evaluations,record,fixturePack,referenceState:reference.state,peerLabel:chosen.name});
+}
+
+
+const dateCheck=e=>Object.freeze([{id:'required-date',state:['pass','conflict','omitted'].includes(e?.state)?e.state:'unknown'}]);
+const dateEvaluation=(arm,required)=>{const e=checkRequiredDate(arm?.status==='completed'?arm.result?.answer:'',required);return Object.freeze({...e,dateState:e.state});};
+
+export async function runTranslationComparison({origin,mode,question=translationPreset.task,connections,peer,appRevision=null,signal,onArmReady,onEvent,dependencies={}}={}){
+ const preset=translationPreset,{comparison,route,revision,chosen}=await runThreeArmComparison({origin,mode,question,connections,peer,appRevision,signal,onArmReady,onEvent,dependencies,preset});
+ const evaluations=Object.freeze({direct:dateEvaluation(comparison.arms.direct,preset.requiredDate),a:dateEvaluation(comparison.arms.a,preset.requiredDate),b:dateEvaluation(comparison.arms.b,preset.requiredDate)});
+ const record=createComparisonRecord({appRevision:revision,taskId:preset.id,rubricVersion:preset.rubricVersion,comparison,checksByArm:{direct:dateCheck(evaluations.direct),a:dateCheck(evaluations.a),b:dateCheck(evaluations.b)}});
+ return Object.freeze({preset,route,comparison,evaluations,record,fixturePack:null,referenceState:'deterministic-required-date',peerLabel:chosen.name});
 }
