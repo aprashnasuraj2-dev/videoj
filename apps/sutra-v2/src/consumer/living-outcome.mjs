@@ -1,6 +1,6 @@
 // Browser UI adapter for the shared V3 workspace SDK.
 import {createLivingOutcome,parseLivingOutcome,reviseLivingOutcome,compareOutcomeRevisions,compareOutcomeDependencies} from '../../../../packages/sutra-workspace/living-outcome.mjs';
-export {createLivingOutcome,parseLivingOutcome,reviseLivingOutcome,compareOutcomeRevisions,compareOutcomeDependencies};
+export {createLivingOutcome,parseLivingOutcome,reviseLivingOutcome,compareOutcomeRevisions,createOutcomeDependencies,compareOutcomeDependencies} from '../../../../packages/sutra-workspace/living-outcome.mjs';
 const fail=()=>{throw Error('LIVING_OUTCOME_INVALID');};
 import {formatTaskBrief} from './task-brief.mjs';
 export function mountLivingOutcome({onBusy=()=>false,getCompleted,onUse,onEditBrief}={}){
