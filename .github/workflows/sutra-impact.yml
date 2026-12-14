@@ -23,11 +23,55 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: write
 jobs:
   impact:
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
+      - name: Cancel stale pull-request runs from superseded heads on this branch
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURRENT_HEAD: ${{ github.event.pull_request.head.sha }}
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cancelled=0
+          while IFS=        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test docs/sutra/tools/impact.test.mjs
+      - name: Classify changed product evidence
+        if: github.event_name == 'pull_request'
+        run: |
+          node docs/sutra/tools/impact.mjs "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}" > "${RUNNER_TEMP}/sutra-impact.json" || { cat "${RUNNER_TEMP}/sutra-impact.json"; exit 1; }
+      - name: Classify metric freshness
+        if: github.event_name == 'pull_request'
+        run: node docs/sutra/tools/impact.mjs --metrics "${{ github.event.pull_request.head.sha }}" > "${RUNNER_TEMP}/sutra-metric-freshness.json"
+      - name: Show evidence impact
+        if: github.event_name == 'pull_request'
+        run: cat "${RUNNER_TEMP}/sutra-impact.json" && cat "${RUNNER_TEMP}/sutra-metric-freshness.json"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: sutra-verification-impact
+          path: |
+            ${{ runner.temp }}/sutra-impact.json
+            ${{ runner.temp }}/sutra-metric-freshness.json
+\\t' read -r id sha status; do
+            [[ -n "$id" ]] || continue
+            if [[ "$sha" != "$CURRENT_HEAD" && "$status" != "completed" ]]; then
+              if gh api --method POST "/repos/$GITHUB_REPOSITORY/actions/runs/$id/cancel" >/dev/null 2>&1; then
+                cancelled=$((cancelled+1))
+              fi
+            fi
+          done < <(gh api --paginate --method GET "/repos/$GITHUB_REPOSITORY/actions/runs" -f branch="$HEAD_BRANCH" -f event=pull_request -f per_page=100 --jq '.workflow_runs[] | [.id,.head_sha,.status] | @tsv')
+          echo "Cancelled $cancelled stale pull-request workflow runs from $HEAD_BRANCH; current head preserved: $CURRENT_HEAD"
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
