@@ -4,7 +4,7 @@ import {normalizeProviderHealth,observeProviderHealth,providerHealthView,provide
 // A reservation consumes its full requested resource allowance even on ambiguous failure.
 export const MAX_INPUT_BYTES=33792; // 32 KiB validated client body plus bounded server fields.
 export const MAX_OUTPUT_TOKENS=1024;
-export const ADMISSION_MS=5000, LEASE_MS=45000;
+export const ADMISSION_MS=5000, LEASE_MS=45000, MAX_STREAM_TOTAL_TIMEOUT_MS=60000, PROVIDER_ATTEMPT_LEASE_MS=MAX_STREAM_TOTAL_TIMEOUT_MS+ADMISSION_MS;
 export function admissionWindow(now=Date.now()){
  if(!Number.isSafeInteger(now))throw Error('Invalid admission clock');
  return Object.freeze({day:new Date(now).toISOString().slice(0,10),admitUntil:now+ADMISSION_MS});
@@ -77,7 +77,7 @@ export class InferenceQuota{
      const providerActive=Object.values(state.active).filter(row=>row.provider===input.provider).length;let reason=null;
      if(state.total>=limits.max||used>=limits.perClient)reason='daily';else if(providerActive>=limits.maxConcurrent)reason='concurrency';
      if(reason){await tx.put('provider-attempts',state);await tx.put(bucketKey,clients);return {allowed:false,reason};}
-     state.total++;state.providers[input.provider]=(state.providers[input.provider]??0)+1;state.active[lease]={provider:input.provider,expires:now+LEASE_MS};clients.counts[input.clientKey]=used+1;await tx.put('provider-attempts',state);await tx.put(bucketKey,clients);return {allowed:true,lease};
+     state.total++;state.providers[input.provider]=(state.providers[input.provider]??0)+1;state.active[lease]={provider:input.provider,expires:now+PROVIDER_ATTEMPT_LEASE_MS};clients.counts[input.clientKey]=used+1;await tx.put('provider-attempts',state);await tx.put(bucketKey,clients);return {allowed:true,lease};
     });
     return Response.json(outcome,{status:outcome.allowed?200:429});
    }catch{return new Response('',{status:503});}
