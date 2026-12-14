@@ -75,12 +75,14 @@ try{
  await page.locator('[data-start-action=discovery]').click();
  assert.equal(await page.evaluate(()=>document.activeElement.id),'discovery-title');
  assert.deepEqual(contacts,[],'Opening the demo must not contact a peer');
- await page.locator('#discovery-run').click();
+ await page.locator('.demo-discovery details summary').click();
+ await page.locator('#discovery-refresh').check();
+ await page.locator('[data-start-action=proof]').click();
+ assert.equal(await page.locator('#discovery-refresh').isChecked(),false,'First-run proof must use the explicitly disclosed four-read snapshot');
  await page.waitForFunction(()=>document.getElementById('discovery-status').textContent.startsWith('Completed · public data'));
  assert.deepEqual([...contacts].sort(),['/agents/agent-manifest.json','/agents/checklist.network.json','/knowledge/grouped-breakdown.capsule.json','/sutra-core-contract.json']);
  assert.match(await page.locator('#discovery-evidence').innerText(),/4 public downloads/);
  contacts.length=0;
- await page.locator('.demo-discovery details summary').click();
  await page.locator('#discovery-refresh').check();
  await page.locator('#discovery-run').click();
  await page.waitForFunction(()=>document.getElementById('discovery-status').textContent.startsWith('Completed · public data'));

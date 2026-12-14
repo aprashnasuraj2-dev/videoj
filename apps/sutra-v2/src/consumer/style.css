@@ -90,3 +90,15 @@ summary{display:list-item;align-content:center}
  .demo-head h2{font-size:2rem}
  .demo-head p,.guided-demo>p{margin:.55rem 0}
 }
+
+/* First-run choices: proof and live AI remain explicitly distinct. */
+.first-run{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;margin:0 0 .8rem}
+.first-run-card{border:1px solid var(--line);border-radius:15px;padding:1rem;min-width:0;background:#0d1928;text-align:left}
+.first-run-proof{border-color:#547b70;background:linear-gradient(135deg,#16332f,#0d1928 78%)}
+.first-run-card>small{color:var(--accent);font-size:.74rem;font-weight:700;letter-spacing:.07em}
+.first-run-card h2{font-size:clamp(1.15rem,2.5vw,1.5rem);line-height:1.2;margin:.5rem 0}
+.first-run-card p{font-size:.9rem;line-height:1.45;margin:.5rem 0;color:var(--muted);overflow-wrap:anywhere}
+.first-run-card .first-run-disclosure{font-size:.78rem;border-left:2px solid #83e5cb;padding-left:.65rem}
+.first-run-card .examples{justify-content:flex-start;gap:.5rem;margin:.8rem 0 .25rem}
+.first-run-card button{max-width:100%;white-space:normal;text-align:left}
+@media(max-width:640px){.first-run{grid-template-columns:1fr;gap:.6rem}.first-run-card{padding:.85rem}.first-run-card .examples button{width:100%}}

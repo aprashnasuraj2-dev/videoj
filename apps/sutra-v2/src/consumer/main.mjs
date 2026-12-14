@@ -103,9 +103,12 @@ for(const button of document.querySelectorAll('[data-start-action]'))button.addE
   document.querySelector('[data-peer-example=deadlinedesk]')?.click();$('peer-panel').open=true;$('question').focus();status('Deadline comparison prepared. Inspect Deadline Desk, enable it, then run the same task with and without that specialist.');void refreshPublicAvailability();
  }else if(action==='byok'){comparisonIntent=null;
   document.querySelector('input[name=mode][value=byok]').checked=true;syncMode();showPublicPanel();$('connect-otari').focus();
- }else if(action==='discovery'){
+ }else if(action==='discovery'||action==='proof'){
   document.querySelector('.proof-demos').open=true;
   reveal($('discovery-title'));
+  // The first-run button explicitly discloses the four snapshot reads. It must
+  // not inherit the seven-read recheck option or trigger another active run.
+  if(action==='proof'&&!$('discovery-run').disabled){$('discovery-refresh').checked=false;$('discovery-run').click();}
  }else if(action==='local')startLocalDemo();
 });
 $('comparison-replay-run').addEventListener('click',async()=>{
