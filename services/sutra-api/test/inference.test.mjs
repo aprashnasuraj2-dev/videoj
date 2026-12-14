@@ -390,7 +390,7 @@ test('upstream must return a complete exact SSE 200 before streaming or emitting
   assert.equal(upstream,1);assert.equal(release,1);assert.equal(response.body.locked,false);
  }
 });
-test('late upstream response body is disposed and quota lease released once after caller cancellation',async()=>{
+test('late upstream response body is disposed and quota lease released once after aborted request',async()=>{
  const abort=new AbortController();let started=false,releaseFetch,released=0,cancelled=0;
  const env=environment(async url=>new URL(url).pathname==='/release'?(released++,Response.json({released:true})):Response.json({allowed:true,lease:'00000000-0000-4000-8000-000000000919'}));
  const pending=handleInference(new Request(request(),{signal:abort.signal}),env,{fetchImpl:()=>{started=true;return new Promise(resolve=>{releaseFetch=resolve;});}});
