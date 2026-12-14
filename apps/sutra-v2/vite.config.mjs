@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import {defineConfig} from 'vite';
 import {dirname,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -25,7 +26,12 @@ function consumerIsolation(){return {name:'sutra-consumer-isolation',apply:'buil
 }}}
 export default defineConfig({
  root:here,base:'./',plugins:[coreSdkGraph(),consumerIsolation()],
- define:{__SUTRA_COMPILED_REVISION__:JSON.stringify(/^[a-f0-9]{40}$/.test(process.env.SUTRA_BUILD_SOURCE_COMMIT??'')?process.env.SUTRA_BUILD_SOURCE_COMMIT:null)},
+ define:{
+  // The no-key demos use the same declarative files we publish under /agents/.
+  __SUTRA_DEMO_FILES__:JSON.stringify(Object.fromEntries(
+   ['agent-manifest.json','consumer-decision.network.json','consumer.network.json'].map(name=>
+    [name,readFileSync(resolve(here,'public/agents',name),'utf8')]))),
+  __SUTRA_COMPILED_REVISION__:JSON.stringify(/^[a-f0-9]{40}$/.test(process.env.SUTRA_BUILD_SOURCE_COMMIT??'')?process.env.SUTRA_BUILD_SOURCE_COMMIT:null)},
  build:{rollupOptions:{preserveEntrySignatures:'strict',input:{app:resolve(here,'index.html'),runtime:resolve(here,'src/runtime-entry.js'),knowledgeRuntime:resolve(here,'src/knowledge-runtime-entry.js')},output:{
   entryFileNames:chunk=>chunk.name==='runtime'?'runtime.js':chunk.name==='knowledgeRuntime'?'knowledge-runtime.js':'assets/[name]-[hash].js',
   chunkFileNames:'assets/[name]-[hash].js',

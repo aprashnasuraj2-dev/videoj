@@ -32,6 +32,10 @@ try{
  const replayPath=fileURLToPath(new URL('../../../tools/sutra-open-kit/examples/deadline-fixture-pack.json',import.meta.url));await page.locator('#comparison-replay>summary').click();assert.equal(await page.locator('#comparison-replay').getAttribute('open'),'');await page.locator('#comparison-replay-file').setInputFiles(replayPath);await page.locator('#comparison-replay-answer').fill('sample-2026 closes Dec 20 2026 — https://example.com/opportunity');await page.locator('#comparison-replay-run').click();await page.waitForFunction(()=>document.getElementById('comparison-replay-result').textContent.includes('"integrity": "verified"'));assert.match(await page.locator('#comparison-replay-result').textContent(),/"networkCalls": 0/);
  await page.locator('input[name=mode][value=public]').check();await page.unroute(origin+'/api/status');
  await page.locator('#question').fill('Keep this draft');
+ const demoReads=[];
+ const observeDemo=r=>demoReads.push(r.url());
+ page.on('request',observeDemo);
+ await page.context().setOffline(true);
  await page.locator('[data-start-action=local]').click();
  assert.equal(await page.locator('#question').inputValue(),'Keep this draft');
  assert.equal(await page.locator('.proof-demos').getAttribute('open'),'');
@@ -44,6 +48,12 @@ try{
  await page.waitForFunction(()=>document.getElementById('demo-status').textContent.startsWith('Completed · real runtime'));
  assert.match(await page.locator('#demo-verdict').textContent(),/36 months · Plan A saves 400\.00/);
  assert.match(await page.locator('#demo-change').textContent(),/Plan B → Plan A/);
+ await page.context().setOffline(false);
+ page.off('request',observeDemo);
+ assert.deepEqual(demoReads,[],'24 and 36 months must run completely offline after page load');
+ const published=await readFile(root+'dist/agents/consumer-decision.network.json');
+ const {createHash}=await import('node:crypto');
+ assert.ok((await page.locator('#demo-proof').innerText()).includes(createHash('sha256').update(published).digest('hex')));
  const demoDownload=page.waitForEvent('download');await page.locator('#demo-export').click();
  const demoRecord=JSON.parse(await readFile(await (await demoDownload).path(),'utf8'));
  assert.equal(demoRecord.inputs.months,'36');assert.equal(demoRecord.profile,'sutra-consumer-decision/v1');
@@ -63,6 +73,13 @@ try{
  await page.locator('[data-start-action=discovery]').click();
  assert.equal(await page.evaluate(()=>document.activeElement.id),'discovery-title');
  assert.deepEqual(contacts,[],'Opening the demo must not contact a peer');
+ await page.locator('#discovery-run').click();
+ await page.waitForFunction(()=>document.getElementById('discovery-status').textContent.startsWith('Completed · public data'));
+ assert.deepEqual([...contacts].sort(),['/agents/agent-manifest.json','/agents/checklist.network.json','/knowledge/grouped-breakdown.capsule.json','/sutra-core-contract.json']);
+ assert.match(await page.locator('#discovery-evidence').innerText(),/4 public downloads/);
+ contacts.length=0;
+ await page.locator('.demo-discovery details summary').click();
+ await page.locator('#discovery-refresh').check();
  await page.locator('#discovery-run').click();
  await page.waitForFunction(()=>document.getElementById('discovery-status').textContent.startsWith('Completed · public data'));
  assert.deepEqual(contacts,['/agents/agent-manifest.json','/sutra-core-contract.json','/knowledge/grouped-breakdown.capsule.json','/agents/agent-manifest.json','/agents/checklist.network.json','/agents/agent-manifest.json','/agents/checklist.network.json']);

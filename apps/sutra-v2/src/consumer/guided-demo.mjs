@@ -1,5 +1,6 @@
 // Explicitly deterministic demonstration: actual published graph, runtime,
 // site action and exact Core receipts. Never sends data to an inference provider.
+import {demoTransport} from './demo-publication.mjs';
 import {loadLocalNetwork,runNetwork} from '../../../../packages/sutra-runtime/index.js';
 import {createDecisionSiteTools} from './decision-tools.mjs';
 import {replayDecision} from './decision.mjs';
@@ -7,7 +8,7 @@ import {createActivity} from './activity.mjs';
 const inputs=months=>Object.freeze({months:String(months),a:'1000',setup:'2000',b:'800',intro:'12',renewal:'1200'});
 export async function executeGuidedDemo({origin,months,onEvent,signal}={}){
  if(![24,36].includes(months))throw Error('DEMO_INPUT');
- const graph=await loadLocalNetwork({baseUrl:origin+'/agents/',networkName:'consumer_decision',expectedOrigin:origin,allowSiteTools:true,signal});
+ const graph=await loadLocalNetwork({fetchImpl:demoTransport(origin),baseUrl:origin+'/agents/',networkName:'consumer_decision',expectedOrigin:origin,allowSiteTools:true,signal});
  if(graph.frontMan!=='planner')throw Error('DEMO_GRAPH');
  const decision=createDecisionSiteTools({approvedInputs:inputs(months),signal});
  let step=0,analystText='';
@@ -33,7 +34,7 @@ export async function executeGuidedDemo({origin,months,onEvent,signal}={}){
 export function mountGuidedDemo(){
  const $=id=>document.getElementById(id),run=$('demo-run'),revise=$('demo-revise'),exportButton=$('demo-export');let active=false,last=null,initial=null;
  async function start(months){
-  if(active)return;active=true;run.disabled=true;revise.disabled=true;exportButton.disabled=true;$('demo-results').hidden=true;$('demo-status').textContent='Loading the published network and executing the local action…';
+  if(active)return;active=true;run.disabled=true;revise.disabled=true;exportButton.disabled=true;$('demo-results').hidden=true;$('demo-status').textContent='Running the bundled network in this browser…';
   const activity=createActivity(),controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
   try{
    const result=await executeGuidedDemo({origin:location.origin,months,signal:controller.signal,onEvent:e=>activity.accept(e)});
@@ -44,8 +45,9 @@ export function mountGuidedDemo(){
    for(const edge of s.edges){const li=document.createElement('li');li.textContent=edge.from+' → '+edge.to+' · '+edge.invocations+' invocation';li.dataset.state='ok';list.append(li);}
    $('demo-contribution').textContent='Scripted analyst: '+result.analystText;
    $('demo-proof').textContent='Exact Core receipt replay passed · '+result.agentCalls+' agent invocations · '+result.scriptedCalls+' scripted adapter calls · 0 provider calls · publication SHA-256: '+result.publication.definition+' · calculation digest: '+v.graphDigest;
-   $('demo-results').hidden=false;$('demo-status').textContent='Completed · real runtime and verified local arithmetic, deterministic policy (not live AI).';exportButton.disabled=false;
-  }catch{$('demo-status').textContent='Demo could not complete. No result was invented. Try again.';last=null;}
+   $('demo-results').hidden=false;
+   if(document.activeElement===run||document.activeElement===revise||document.activeElement===$('demo-title'))$('demo-verdict').scrollIntoView({block:'nearest'});$('demo-status').textContent='Completed · real runtime and verified local arithmetic, deterministic policy (not live AI).';exportButton.disabled=false;
+  }catch{$('demo-status').textContent='The local demo stopped. Retry 24 months or edit plan prices to use the calculator.';last=null;}
   finally{clearTimeout(timer);active=false;run.disabled=false;revise.disabled=!initial;}
  }
  run.addEventListener('click',()=>{initial=null;void start(24);});revise.addEventListener('click',()=>void start(36));

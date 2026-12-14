@@ -1,6 +1,9 @@
 // A deliberately bounded public data handoff. No inference, credentials,
-// remote code or arbitrary URL input. The visitor approves the exact three
+// remote code or arbitrary URL input. The visitor approves the exact four
 // public resources at once; each actual contact still receives a one-use gate.
+import {createConsentInspector} from '../../../../packages/sutra-consent/index.js';
+import {readBoundedKnowledgeResponse,isFullJson} from '../../../../packages/sutra-runtime/bounded-response.js';
+import {demoTransport} from './demo-publication.mjs';
 import {loadLocalNetwork,runNetwork} from '../../../../packages/sutra-runtime/index.js';
 import {inspectPeer,linkPeer,peerInvocation} from './peer.mjs';
 import {bindWorkspaceTool,createWorkspaceTools} from './workspace-tools.mjs';
@@ -13,6 +16,30 @@ export const DISCOVERY_RESOURCES=Object.freeze(['/agents/agent-manifest.json','/
 const fail=()=>{throw Error('DISCOVERY_INCOMPLETE');};
 const peerUrl=origin+'/agents/checklist',peerGraph=origin+'/agents/checklist.network.json';
 const peerResources=[DISCOVERY_RESOURCES[0],peerGraph,DISCOVERY_RESOURCES[0],peerGraph];
+// Download one run-scoped snapshot in parallel. Never cache across approvals,
+// use a previous run on failure, or load code from the remote origin.
+async function guideSnapshot(signal){
+ const files=[...DISCOVERY_RESOURCES,peerGraph],pending=new Set(files);
+ const inspector=createConsentInspector({decide:c=>c.origin===origin&&pending.delete(c.resource)?'allow':'deny'});
+ const bytesByUrl=new Map();
+ try{
+  await Promise.all(files.map((url,i)=>inspector.perform({
+   kind:i===3?'peer_graph':'knowledge_link',origin,resource:url,purpose:'Read one public demo file',
+   disclosure:['resource'],preview:{resource:url}
+  },async(_,approvedSignal)=>{
+   const {bytes}=await readBoundedKnowledgeResponse({url,signal:approvedSignal,
+    maxBytes:[16384,262144,262144,65536][i],init:{method:'GET',headers:{Accept:'application/json'}},
+    inspect:r=>{if(!isFullJson(r))fail();}
+   });
+   bytesByUrl.set(url,bytes);
+  },{signal})));
+ }finally{inspector.clearSession();}
+ return async (url,init)=>{
+  init.signal?.throwIfAborted();
+  if(init.method!=='GET'||!bytesByUrl.has(url))fail();
+  return new Response(bytesByUrl.get(url),{headers:{'Content-Type':'application/json'}});
+ };
+}
 // This fixed demo grants only the named public GETs, never a general peer
 // permission, visitor data disclosure, arbitrary model routing or inference.
 async function reviewEvidence({callerOrigin,signal,fetchImpl,onContact,values}){
@@ -26,7 +53,7 @@ async function reviewEvidence({callerOrigin,signal,fetchImpl,onContact,values}){
  };
  const inspected=await inspectPeer({url:peerUrl,decide,signal,fetchImpl:exactFetch});
  if(inspected.front!=='checklist'||inspected.agents.length!==2||inspected.agents[0].name!=='checklist'||inspected.agents[0].delegates.join(',')!=='source_select'||inspected.agents[1].name!=='source_select'||inspected.agents[1].delegates.length||inspected.agents.some(a=>a.otherDeclarations))fail();
- const graph=await loadLocalNetwork({baseUrl:callerOrigin+'/agents/',networkName:'consumer',expectedOrigin:callerOrigin,signal});
+ const graph=await loadLocalNetwork({fetchImpl:demoTransport(callerOrigin),baseUrl:callerOrigin+'/agents/',networkName:'consumer',expectedOrigin:callerOrigin,signal});
  const workspace=createWorkspaceTools(graph,signal),activity=createActivity();
  const invocation=peerInvocation([inspected],decide);
  const definition=bindWorkspaceTool(linkPeer(graph.definition,[inspected],{name:graph.name}));
@@ -85,9 +112,15 @@ export function mountDiscoveryDemo(){
  const rates=(a,b)=>percentage(a)+'% → '+percentage(b)+'%';
  run.addEventListener('click',async()=>{
   if(active)return;active=true;record=null;run.disabled=true;download.disabled=true;$('discovery-results').hidden=true;
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),40000);
+  const snapshot=!$('discovery-refresh').checked;
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),snapshot?25000:40000);
+  $('discovery-refresh').disabled=true;
+  $('discovery-status').textContent=snapshot?'Downloading four approved public files from SUTRA Guide…':'Checking the public data…';
   try{
-   const result=await executeDiscoveryDemo({approved:true,signal:controller.signal,onContact:(n)=>{$('discovery-status').textContent='Approved public read '+n+' of 7…';}});
+   const fetchImpl=snapshot?await guideSnapshot(controller.signal):fetch;
+   const result=await executeDiscoveryDemo({approved:true,signal:controller.signal,fetchImpl,onContact:(n)=>{
+    $('discovery-status').textContent=snapshot?'Checking the downloaded data and running the specialist…':'Approved public read '+n+' of 7…';
+   }});
    const v=result.values,improved=BigInt(v.aggregate_change.split('/')[0])>0n,worse=BigInt(v.adjusted_change.split('/')[0])<0n;
    $('discovery-aggregate').textContent=percentage(v.aggregate_change,{signed:true})+' pp';
    $('discovery-adjusted').textContent=percentage(v.adjusted_change,{signed:true})+' pp';
@@ -96,13 +129,14 @@ export function mountDiscoveryDemo(){
    $('discovery-urban').textContent=rates(v.bu_rate,v.au_rate);
    $('discovery-rural').textContent=rates(v.br_rate,v.ar_rate);
    $('discovery-verdict').textContent=improved&&worse?'The conclusion reverses when the mix is held constant.':'The published breakdown does not produce a reversal at this common mix.';
-   $('discovery-evidence').textContent=result.contacts+' approved public reads · '+result.review.agentCalls+' agent invocations · '+result.review.scriptedCalls+' scripted adapter calls · 0 inference requests · exact receipt replay passed · source '+result.record.source.resourceDigest+' · calculation '+result.record.graphDigest;
+   $('discovery-evidence').textContent=(snapshot?'4 public downloads · local snapshot replay':result.contacts+' approved public reads')+' · '+result.review.agentCalls+' agent invocations · '+result.review.scriptedCalls+' scripted adapter calls · 0 inference requests · exact receipt replay passed · source '+result.record.source.resourceDigest+' · calculation '+result.record.graphDigest;
    $('discovery-review').textContent=result.review.contribution;
    const handoffs=$('discovery-handoffs');handoffs.replaceChildren();for(const edge of result.review.handoffs){const li=document.createElement('li');li.textContent=edge.from+' → '+edge.to;li.dataset.state='ok';handoffs.append(li);}
    $('discovery-peer-pin').textContent='Published external graph SHA-256: '+result.review.peer.digests.definition;
-   record=result.record;$('discovery-results').hidden=false;download.disabled=false;$('discovery-status').textContent='Completed · public data recomputed locally and external specialist executed with scripted policy.';
-  }catch{$('discovery-status').textContent='Public data could not be admitted or replayed. No result was substituted. The local guided demo is still available.';}
-  finally{clearTimeout(timer);active=false;run.disabled=false;}
+   record={...result.record,acquisition:snapshot?'single-run-public-snapshot':'revalidated-public-reads',publicRequests:snapshot?4:7};
+   $('discovery-results').hidden=false;download.disabled=false;$('discovery-status').textContent='Completed · public data recomputed locally. Scripted agents ran on '+(snapshot?'one downloaded snapshot.':'rechecked public files.');
+  }catch{$('discovery-status').textContent='Could not load or verify SUTRA Guide. Retry the demo or choose Compare 24 months below.';}
+  finally{clearTimeout(timer);controller.abort();active=false;run.disabled=false;$('discovery-refresh').disabled=false;}
  });
  download.addEventListener('click',()=>{if(active||!record)return;const url=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)+'\n'],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='sutra-public-discovery.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 }
