@@ -2,6 +2,7 @@ import {writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 
 const projectHost='sutra-c70.pages.dev';
+const productionSourceBranches=new Set(['main','feat/sutra-excellence-2026-12-14']);
 export function derivePreviewOrigin(env={}){
  // Production and preview Pages deployments have separate project variables.
  // Any production marker disables preview-origin translation even when an
@@ -9,7 +10,7 @@ export function derivePreviewOrigin(env={}){
  // If the marker is accidentally present in preview, inference fails closed.
  if(Object.prototype.hasOwnProperty.call(env,'SUTRA_PAGES_PRODUCTION_BUILD'))return null;
  const branch=env.CF_PAGES_BRANCH, raw=env.CF_PAGES_URL, revision=env.CF_PAGES_COMMIT_SHA;
- if(typeof branch!=='string'||!branch||branch==='main'||typeof raw!=='string'||typeof revision!=='string'||!/^[a-f0-9]{40}$/.test(revision))return null;
+ if(typeof branch!=='string'||!branch||productionSourceBranches.has(branch)||typeof raw!=='string'||typeof revision!=='string'||!/^[a-f0-9]{40}$/.test(revision))return null;
  let url;try{url=new URL(raw);}catch{return null;}
  if(url.protocol!=='https:'||url.username||url.password||url.port||url.search||url.hash||url.pathname!=='/'||!new RegExp('^[a-f0-9]{8}\\.'+projectHost.replaceAll('.','\\.')+'$').test(url.hostname))return null;
  return url.origin;

@@ -9,6 +9,7 @@ test('Pages build derives preview authorization only from an immutable non-main 
  const preview='https://deadbeef.sutra-c70.pages.dev';
  assert.equal(derivePreviewOrigin({CF_PAGES_BRANCH:'release/x',CF_PAGES_URL:preview,CF_PAGES_COMMIT_SHA:revision}),preview);
  assert.equal(derivePreviewOrigin({CF_PAGES_BRANCH:'main',CF_PAGES_URL:preview,CF_PAGES_COMMIT_SHA:revision}),null);
+ assert.equal(derivePreviewOrigin({CF_PAGES_BRANCH:'feat/sutra-excellence-2026-12-14',CF_PAGES_URL:preview,CF_PAGES_COMMIT_SHA:revision}),null,'the authorized PR106 release branch is production-safe and therefore preview inference fails closed');
  assert.equal(derivePreviewOrigin({SUTRA_PAGES_PRODUCTION_BUILD:'true',CF_PAGES_BRANCH:'release/x',CF_PAGES_URL:preview,CF_PAGES_COMMIT_SHA:revision}),null);
  assert.equal(derivePreviewOrigin({SUTRA_PAGES_PRODUCTION_BUILD:'unexpected',CF_PAGES_BRANCH:'release/x',CF_PAGES_URL:preview,CF_PAGES_COMMIT_SHA:revision}),null,'any production-marker presence must fail closed rather than authorize preview translation');
  assert.equal(derivePreviewOrigin({CF_PAGES_BRANCH:'release/x',CF_PAGES_URL:'https://sutra-c70.pages.dev',CF_PAGES_COMMIT_SHA:revision}),null);
