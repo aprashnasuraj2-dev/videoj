@@ -31,8 +31,11 @@ try{
  await page.locator('input[name=mode][value=local]').check();assert.equal(await page.locator('#public-route-panel').isVisible(),false);
  const replayPath=fileURLToPath(new URL('../../../tools/sutra-open-kit/examples/deadline-fixture-pack.json',import.meta.url));await page.locator('#comparison-replay>summary').click();assert.equal(await page.locator('#comparison-replay').getAttribute('open'),'');await page.locator('#comparison-replay-file').setInputFiles(replayPath);await page.locator('#comparison-replay-answer').fill('sample-2026 closes Dec 20 2026 — https://example.com/opportunity');await page.locator('#comparison-replay-run').click();await page.waitForFunction(()=>document.getElementById('comparison-replay-result').textContent.includes('"integrity": "verified"'));assert.match(await page.locator('#comparison-replay-result').textContent(),/"networkCalls": 0/);
  await page.locator('input[name=mode][value=public]').check();await page.unroute(origin+'/api/status');
- await page.locator('.proof-demos>summary').click();
- await page.locator('#demo-run').click();
+ await page.locator('#question').fill('Keep this draft');
+ await page.locator('[data-start-action=local]').click();
+ assert.equal(await page.locator('#question').inputValue(),'Keep this draft');
+ assert.equal(await page.locator('.proof-demos').getAttribute('open'),'');
+ assert.equal(await page.locator('input[name=mode][value=local]').isChecked(),true);
  await page.waitForFunction(()=>document.getElementById('demo-status').textContent.startsWith('Completed · real runtime'));
  assert.match(await page.locator('#demo-verdict').textContent(),/24 months · Plan B saves 2000\.00/);
  assert.match(await page.locator('#demo-handoffs').textContent(),/planner → analyst/);
@@ -44,6 +47,12 @@ try{
  const demoDownload=page.waitForEvent('download');await page.locator('#demo-export').click();
  const demoRecord=JSON.parse(await readFile(await (await demoDownload).path(),'utf8'));
  assert.equal(demoRecord.inputs.months,'36');assert.equal(demoRecord.profile,'sutra-consumer-decision/v1');
+ await page.locator('#demo-edit').click();
+ await page.waitForFunction(()=>document.getElementById('comparison').textContent.includes('Plan B saves 2000.00'));
+ await page.locator('#plans [name=months]').fill('36');
+ assert.equal(await page.locator('#export-decision').isDisabled(),true);
+ assert.equal(await page.locator('#comparison').textContent(),'');
+ await page.locator('#plans [name=months]').fill('24');
  console.log('GUIDED_DEMO: real runtime, exact local decision reversal, portable receipt, no inference.');
  // Controlled cross-origin publication bytes, no actual external request.
  const guide='https://sutra-guide-hul.pages.dev',core=await coreObservationFiles(),contacts=[];
@@ -51,6 +60,9 @@ try{
  const publication={...core,'/agents/agent-manifest.json':JSON.stringify({...guideManifest,core:JSON.parse(core['/agents/agent-manifest.json']).core}),'/agents/checklist.network.json':await readFile(new URL('../../sutra-peer/public/agents/checklist.network.json',import.meta.url),'utf8')};
  await page.route(guide+'/**',async route=>{const req=route.request(),path=new URL(req.url()).pathname;assert.equal(req.method(),'GET');assert.equal(req.headers().authorization,undefined);assert.equal(req.headers().cookie,undefined);contacts.push(path);assert.ok(Object.hasOwn(publication,path));await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:publication[path]});});
  assert.deepEqual(contacts,[],'No public data contact before visitor approval');
+ await page.locator('[data-start-action=discovery]').click();
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'discovery-title');
+ assert.deepEqual(contacts,[],'Opening the demo must not contact a peer');
  await page.locator('#discovery-run').click();
  await page.waitForFunction(()=>document.getElementById('discovery-status').textContent.startsWith('Completed · public data'));
  assert.deepEqual(contacts,['/agents/agent-manifest.json','/sutra-core-contract.json','/knowledge/grouped-breakdown.capsule.json','/agents/agent-manifest.json','/agents/checklist.network.json','/agents/agent-manifest.json','/agents/checklist.network.json']);

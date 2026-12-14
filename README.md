@@ -2,7 +2,7 @@
 
 SUTRA enables people to discover, configure and execute portable collaborative agent networks in their own browser. The new workspace supports publisher-funded Public AI when authorized capacity is available, free or paid BYOK including Otari and OpenRouter connections, and model-independent discovery and local tools.
 
-**Try SUTRA:** https://sutra-c70.pages.dev/ — choose a question or explore a local proof demo. Public AI depends on runtime admission and provider capacity; bring-your-own-key (BYOK) is separate.
+**Try SUTRA:** https://sutra-agentic-web.pages.dev/ — click **Try locally** to run the browser network, then **Compare 36 months** to see the decision change. No key required. Public AI depends on runtime admission and provider capacity; bring-your-own-key (BYOK) is separate.
 
 **Engineering authority:** [V3 master checklist](docs/sutra-v3/MASTER-CHECKLIST.md). Historical progress is preserved in [PROGRESS.md](docs/sutra-v3/PROGRESS.md). [Release reconciliation #103](https://github.com/aprashnasuraj2-dev/videoj/pull/103) and [fixed-route hardening #104](https://github.com/aprashnasuraj2-dev/videoj/pull/104) precede the current excellence candidate.
 

@@ -181,3 +181,16 @@ test('public ingress and private Worker do not expose durable research-session o
  }
  assert.equal(contacts,0);
 });
+
+test('public release accepts only matching browser origins over the existing private binding',async()=>{
+ const origin='https://sutra-agentic-web.pages.dev',seen=[];
+ const env={SUTRA_API:{fetch:async r=>{
+  seen.push([r.url,r.headers.get('origin'),await r.text()]);
+  return Response.json({ok:true});
+ }}};
+ const post=from=>onRequest({request:new Request(origin+'/api/source-tools',{method:'POST',headers:{Origin:from},body:'{}'}),env});
+ for(const other of [base,origin+'.example.org','null'])assert.equal((await post(other)).status,403);
+ assert.equal((await post(origin)).status,200);
+ assert.equal((await onRequest({request:new Request(origin+'/api/status'),env})).status,200);
+ assert.deepEqual(seen,[[base+'/api/source-tools',base,'{}'],[base+'/api/status',null,'']]);
+});
