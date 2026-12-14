@@ -3,6 +3,11 @@ import {pathToFileURL} from 'node:url';
 
 const projectHost='sutra-c70.pages.dev';
 export function derivePreviewOrigin(env={}){
+ // Production and preview Pages deployments have separate project variables.
+ // Any production marker disables preview-origin translation even when an
+ // exact release commit is intentionally built from a non-main source branch.
+ // If the marker is accidentally present in preview, inference fails closed.
+ if(Object.prototype.hasOwnProperty.call(env,'SUTRA_PAGES_PRODUCTION_BUILD'))return null;
  const branch=env.CF_PAGES_BRANCH, raw=env.CF_PAGES_URL, revision=env.CF_PAGES_COMMIT_SHA;
  if(typeof branch!=='string'||!branch||branch==='main'||typeof raw!=='string'||typeof revision!=='string'||!/^[a-f0-9]{40}$/.test(revision))return null;
  let url;try{url=new URL(raw);}catch{return null;}
