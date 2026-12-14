@@ -267,7 +267,14 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  const cleanup=()=>{clearTimeout(timer);request.signal.removeEventListener('abort',cancel);};
  let upstream,received,finished=false,selectedProvider=backend.provider,selectedUrl=backend.url??null,selectedAttemptStartedAt=null,firstFrameAt=null,lastFrameAt=null,maxIdleGapMs=0,providerAttemptLease=null,providerAttemptHealthReported=false,selectedWasFallback=false;
  let poolHealth=[];
- if(poolMode){try{const signal=AbortSignal.timeout(1000),health=await readQuotaReply(quota,'/provider-health-read',{providers:poolAdmissions.map(x=>x.provider)},signal);if(health.status===200)poolHealth=health.data.providers;}catch{}}
+ if(poolMode){
+  try{
+   const providers=[...new Set(poolAdmissions.map(x=>x.provider))],signal=AbortSignal.timeout(1000),health=await readQuotaReply(quota,'/provider-health-read',{providers},signal);
+   if(health.status!==200||health.data.providers.length!==providers.length||new Set(health.data.providers.map(x=>x.provider)).size!==providers.length||providers.some(provider=>!health.data.providers.some(x=>x.provider===provider)))throw Error('PROVIDER_HEALTH_UNAVAILABLE');
+   routeOrder(poolAdmissions,health.data.providers,Date.now());
+   poolHealth=health.data.providers;
+  }catch{controller.abort();cleanup();await releaseQuota();return error('PROVIDER_HEALTH_UNAVAILABLE',503);}
+ }
  const reportHealth=async(outcome,{retryAfterMs=null,reportedTokens=null,fallback=selectedWasFallback}={})=>{
   if(!poolMode||!selectedProvider||selectedProvider==='publisher_pool'||selectedAttemptStartedAt===null||providerAttemptHealthReported)return;
   providerAttemptHealthReported=true;
