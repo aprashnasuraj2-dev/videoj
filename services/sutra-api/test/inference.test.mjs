@@ -390,27 +390,27 @@ test('upstream must return a complete exact SSE 200 before streaming or emitting
   assert.equal(upstream,1);assert.equal(release,1);assert.equal(response.body.locked,false);
  }
 });
-test('late upstream response body is disposed and quota lease released once after aborted request',async()=>{
+test('late upstream response body is disposed and quota lease released once after caller cancellation',async()=>{
  const abort=new AbortController();let started=false,releaseFetch,released=0,cancelled=0;
  const env=environment(async url=>new URL(url).pathname==='/release'?(released++,Response.json({released:true})):Response.json({allowed:true,lease:'00000000-0000-4000-8000-000000000919'}));
  const pending=handleInference(new Request(request(),{signal:abort.signal}),env,{fetchImpl:()=>{started=true;return new Promise(resolve=>{releaseFetch=resolve;});}});
  for(let i=0;i<100&&!started;i++)await new Promise(resolve=>setTimeout(resolve,0));
  assert.equal(started,true);
- abort.abort();const result=await pending;assert.equal(result.status,502);
+ abort.abort();const result=await pending;assert.equal(result.status,499);assert.equal((await result.json()).error.code,'CANCELLED');
  const late=new Response(new ReadableStream({cancel(){cancelled++;}}),{headers:{'Content-Type':'text/event-stream'}});
  releaseFetch(late);
  for(let i=0;i<100&&!cancelled;i++)await new Promise(resolve=>setTimeout(resolve,0));
  assert.equal(cancelled,1);assert.equal(released,1);assert.equal(late.body.locked,false);
 });
 
-test('upstream response received at abort handoff is disposed before returning unavailable',async()=>{
+test('upstream response received at abort handoff is disposed before returning cancellation',async()=>{
  const abort=new AbortController();let released=0,disposed=0,contacts=0;
  const env=environment(async url=>new URL(url).pathname==='/release'?(released++,Response.json({released:true})):Response.json({allowed:true,lease:'00000000-0000-4000-8000-000000000920'}));
  const response=new Response(new ReadableStream({cancel(){disposed++;}}),{headers:{'Content-Type':'text/event-stream'}});
  const result=await handleInference(new Request(request(),{signal:abort.signal}),env,{fetchImpl:()=>{
   contacts++;queueMicrotask(()=>queueMicrotask(()=>abort.abort()));return response;
  }});
- assert.equal(result.status,502);assert.equal(contacts,1);assert.equal(released,1);
+ assert.equal(result.status,499);assert.equal((await result.json()).error.code,'CANCELLED');assert.equal(contacts,1);assert.equal(released,1);
  for(let i=0;i<20&&!disposed;i++)await new Promise(resolve=>setTimeout(resolve,0));
  assert.equal(disposed,1,'upstream accepted by promise but rejected at signal recheck still belongs to Worker');assert.equal(response.body.locked,false);
 });
@@ -668,7 +668,9 @@ test('legacy generic relay still allows missing usage; Groq terminal usage is pr
 
 // Synthetic, clock-bounded operator attestations for the exact test routes.
 async function qualifiedPool(env,groqCredential,{nvidia=true,groq=true,nvidiaCredential=typeof env.SUTRA_PROVIDER_KEY_NVIDIA==='string'?env.SUTRA_PROVIDER_KEY_NVIDIA:null}={}){
- const now=Date.now(),checkedAt=now-1000,expiresAt=Math.min(now+60000,Math.floor(now/86400000)*86400000+86400000),base={profile:'sutra-public-free/v1',operatorApproved:true,capabilities:['chat','tools','sse','usage'],checkedAt,expiresAt,remainingCalls:100,maxConcurrent:2,evidenceDigest:'a'.repeat(64)},records={};
+ const now=Date.now(),checkedAt=now-1000,expiresAt=Math.min(now+60000,Math.floor(now/86400000)*86400000+86400000),remainingCalls=Number(env.SUTRA_MAX_DAILY_CALLS??100),maxConcurrent=Number(env.SUTRA_MAX_CONCURRENT??2);
+ if(!Number.isSafeInteger(remainingCalls)||remainingCalls<1||remainingCalls>1000||!Number.isSafeInteger(maxConcurrent)||maxConcurrent<1||maxConcurrent>10)throw Error('POOL_TEST_LIMITS');
+ const base={profile:'sutra-public-free/v1',operatorApproved:true,capabilities:['chat','tools','sse','usage'],checkedAt,expiresAt,remainingCalls,maxConcurrent,evidenceDigest:'a'.repeat(64)},records={};
  if(nvidia){if(typeof nvidiaCredential!=='string')throw Error('NVIDIA_TEST_CREDENTIAL');records.nvidia={...base,provider:'nvidia',model:'nvidia/nemotron-3.5-lightning-30b-a3b',credentialBinding:await freeCredentialBinding(env,{provider:'nvidia',credential:nvidiaCredential},'nvidia/nemotron-3.5-lightning-30b-a3b'),entitlement:'nvidia-build-free-endpoint',pricing:'free-hosted-prototype-endpoint',spendCap:'provider-free-endpoint-no-paid-fallback',expiresAt:now+60000};}
  if(groq)records.groq={...base,checkedAt:Math.max(checkedAt,Math.floor(now/86400000)*86400000),provider:'groq',model:'openai/gpt-oss-120b',credentialBinding:await freeCredentialBinding(env,{provider:'groq',credential:groqCredential},'openai/gpt-oss-120b'),entitlement:'operator-verified-free-tier',pricing:'zero-input-output-and-tool-fees',spendCap:'provider-enforced-zero'};
  return {...env,SUTRA_POOL_FREE_ADMISSION:JSON.stringify(records)};
