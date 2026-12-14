@@ -31,6 +31,8 @@ jobs:
       - run: node --check apps/sutra-v2/src/consumer/main.mjs
       - run: node --check apps/sutra-v2/src/consumer/session.mjs
       - run: npm ci --prefix apps/sutra-v2
+      - name: Audit exact production dependency graph
+        run: npm --prefix apps/sutra-v2 audit --omit=dev --audit-level=high
       - name: Install pinned Rust WASM toolchain
         run: rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
       - name: Build exact consumer artifact
