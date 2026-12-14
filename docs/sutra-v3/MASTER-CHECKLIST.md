@@ -73,3 +73,26 @@ Before promotion retain:
 If Worker source is unchanged, do not redeploy it. Promote Pages only after exact-head checks. Verify `/build-info.json`, `/agents/agent-manifest.json`, `/api/status` and the key production visitor path after deployment.
 
 After engineering-testable T01–T14 are closed or precisely externally blocked, stop adding unrelated engineering surface and move to demo/product presentation.
+
+
+## Excellence release increment — 2026-12-14 (PR #106)
+
+This extends T01–T14 rather than replacing them. Source changes are candidate-only; CI and live observations must remain revision-specific.
+
+| Dimension | Candidate increment | Remaining acceptance gate |
+|---|---|---|
+| Public AI | NVIDIA-first, 512/768 output ceilings, strict exact-route free admission, credential snapshot, Groq pre-stream fallback only | Verify actual entitlements and live multi-turn streaming; distinguish timeout/idle/termination; charge every physical attempt to quota; bounded health/cooldown and latency metrics |
+| Intelligence | Selective delegation instructions; local literal-year review for explicit transformations | Compare meaningful tasks against direct and tool-assisted baselines; expand deterministic checks carefully, avoid treating omissions as factual errors |
+| Discovery | Local curated capability suggestions without sending questions or granting consent | Generic manifest-driven capability matching for previously unknown publishers; rejection and consent regression |
+| Interoperability | Existing browser runtime, publication, portable definitions and peer pinning retained | Fresh inbound and independent outbound evidence on final revision |
+| Evidence | Existing execution/read receipts, comparison and offline replay retained | Claim-to-evidence projection, timestamps and verification status; never confuse artifact integrity with truth |
+| Living outcomes | Existing workspace SDK, export/import and local revisions retained | Selective source refresh with dependency-aware invalidation; no unsupported background execution claim |
+| Product and brand | Intro and contextual specialist suggestion simplified; README reconciled | Usability/accessibility/mobile qualification; clean authorized domain |
+| Security | Reject unqualified pool routes before provider contact; reuse credential snapshot for check and dispatch | Threat-model regression including malicious peers, credentials, quota, cross-origin and replay |
+| Impact and presentation | Preserve prior positive and negative experiments; use live independent deadline capability as flagship only if requalified | Real observed live demo, independent baseline, honest video and submission evidence |
+
+**Strict pool rollout:** `SUTRA_POOL_FREE_ADMISSION` must contain current operator-attested admission records keyed by physical provider, using the existing free-admission schema, exact model and credential binding. Never fabricate records or assume a free model is usable. No valid route means disabled. Groq without valid admission cannot be a fallback. Deploy compatible frontend before switching Worker policy, because the old frontend does not recognize the new policy. Before authorized promotion confirm that the Worker can serve the intended route with valid records, and preserve a rollback version. No provider credential, attestation binding secret or raw admission configuration belongs in public evidence.
+
+**Domain gate:** the inspected Pages project had no custom domain; the checked account did not expose the proposed existing calendar domain zone. Do not purchase or select an unowned domain. After ownership and authorization, audit allowed origins, ingress canonical origin, OAuth callbacks, CSP/CORS, storage scopes and public network URLs; preserve the previous origin for compatibility, and test both. Domain migration is not performed by this candidate.
+
+**Final presentation:** demonstrate a current question requiring external evidence, the recommended capability and explicit approval, a real independently published agent's observed contribution, a fixed-route comparison and reusable evidence. Distinguish live, fixture and historical observations. Retain Simpson's paradox as an explicitly local scripted secondary example. No winning-score estimate or submission readiness claim is justified until final live qualification.
