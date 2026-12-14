@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {planNvidiaServerQualification,admitNvidiaServerPlan,executeNvidiaServerQualification,NVIDIA_QUALIFICATION_ENDPOINT,NVIDIA_QUALIFICATION_MODEL} from '../qualify-nvidia-provider.mjs';
+import {providerCredentialBinding} from '../free-admission.js';
 
 const revision='a'.repeat(40);
 const usage=(p,c)=>({prompt_tokens:p,completion_tokens:c,total_tokens:p+c});
@@ -18,8 +19,8 @@ test('server NVIDIA qualification plan is exact, deterministic and bounded',()=>
 test('server NVIDIA qualification executes exact production-compatible wire with no retry or fallback',async()=>{
  const {preview,plan}=approved(),seen=[];
  const fetchImpl=async(url,init)=>{const body=JSON.parse(init.body);seen.push({url,init,body});return response(seen.length===1?toolSse():chatSse());};
- const r=await executeNvidiaServerQualification({plan,planPin:preview.planPin,key:'nvapi-'+('x'.repeat(32)),fetchImpl,clock:()=>Date.parse('2026-12-14T06:45:00Z')});
- assert.equal(r.status,'passed');assert.equal(r.callsAttempted,2);assert.equal(r.completedCalls,2);assert.equal(r.toolCallVerified,true);assert.equal(r.chatVerified,true);assert.equal(r.usageComplete,true);assert.deepEqual(r.usage,{promptTokens:9,completionTokens:5,totalTokens:14});assert.deepEqual(r.reportedModels,[NVIDIA_QUALIFICATION_MODEL,NVIDIA_QUALIFICATION_MODEL]);
+ const credential='nvapi-'+('x'.repeat(32)),r=await executeNvidiaServerQualification({plan,planPin:preview.planPin,key:credential,fetchImpl,clock:()=>Date.parse('2026-12-14T06:45:00Z')});
+ assert.equal(r.status,'passed');assert.equal(r.callsAttempted,2);assert.equal(r.completedCalls,2);assert.equal(r.toolCallVerified,true);assert.equal(r.chatVerified,true);assert.equal(r.usageComplete,true);assert.deepEqual(r.usage,{promptTokens:9,completionTokens:5,totalTokens:14});assert.deepEqual(r.reportedModels,[NVIDIA_QUALIFICATION_MODEL,NVIDIA_QUALIFICATION_MODEL]);assert.equal(r.credentialBinding,await providerCredentialBinding('nvidia',NVIDIA_QUALIFICATION_MODEL,credential));assert.match(r.credentialBinding,/^[a-f0-9]{64}$/);
  assert.equal(seen.length,2);for(const x of seen){assert.equal(x.url,NVIDIA_QUALIFICATION_ENDPOINT);assert.equal(x.init.redirect,'manual');assert.equal(x.init.credentials,'omit');assert.equal(x.init.headers.Authorization,'Bearer nvapi-'+('x'.repeat(32)));assert.deepEqual(x.body.stream_options,{include_usage:true});assert.deepEqual(x.body.chat_template_kwargs,{enable_thinking:false});assert.equal(x.body.stream,true);}
  assert.deepEqual(seen[0].body.tool_choice,{type:'function',function:{name:'check'}});assert.equal(seen[0].body.tools[0].function.name,'check');assert.equal(seen[0].body.max_tokens,128);assert.equal(seen[1].body.tools,undefined);assert.equal(seen[1].body.tool_choice,undefined);assert.equal(seen[1].body.max_tokens,64);assert.doesNotMatch(JSON.stringify(r),/nvapi-/);
 });

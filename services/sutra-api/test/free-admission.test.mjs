@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {admitPublicFree,freeCredentialBinding} from '../free-admission.js';
+import {admitPublicFree,freeCredentialBinding,providerCredentialBinding} from '../free-admission.js';
 import {inferenceBackend,configuredModels,handleInference,inferenceContractId,resolveHostedCredential} from '../inference.js';
 const env={SUTRA_PUBLIC_FREE_ONLY:'true',SUTRA_ENABLE_INFERENCE:'true',SUTRA_INFERENCE_BACKEND:'hosted',SUTRA_HOSTED_PROVIDER:'groq',SUTRA_MODELS:'fixture-model',SUTRA_PROVIDER_KEY:'SYNTHETIC_FIXTURE_KEY',SUTRA_CLIENT_HASH_SECRET:'x'.repeat(32),SUTRA_ALLOWED_ORIGIN:'https://sutra.test',SUTRA_MAX_OUTPUT_TOKENS:'512',SUTRA_MAX_DAILY_CALLS:'10',SUTRA_MAX_CLIENT_CALLS:'8',SUTRA_MAX_CONCURRENT:'1',SUTRA_QUOTA:{}};
 async function fixture(now=Date.now()){
@@ -11,6 +11,13 @@ async function fixture(now=Date.now()){
  return {p,config:{...env,SUTRA_FREE_ADMISSION:JSON.stringify(p)},now};
 }
 const admit=(e,n)=>admitPublicFree(e,inferenceBackend(e),configuredModels(e),n);
+test('credential-backed binding is provider-keyed, deterministic and rotation-sensitive without client-hash-secret coupling',async()=>{
+ const model='nvidia/nemotron-3.5-lightning-30b-a3b',a='nvapi-'+('a'.repeat(32)),b='nvapi-'+('b'.repeat(32));
+ const one=await providerCredentialBinding('nvidia',model,a),same=await providerCredentialBinding('nvidia',model,a),rotated=await providerCredentialBinding('nvidia',model,b);
+ assert.match(one,/^[a-f0-9]{64}$/);assert.equal(one,same);assert.notEqual(one,rotated);
+ const backend={mode:'hosted',provider:'nvidia',credential:a};
+ assert.equal(await freeCredentialBinding({...env,SUTRA_CLIENT_HASH_SECRET:undefined},backend,model),one);
+});
 test('explicit bounded policy, never exposes credential binding',async()=>{
  const {p,config,now}=await fixture();const r=await admit(config,now);
  assert.equal(r.model,p.model);assert.equal(r.qualification,'operator-attested');assert.equal(Object.hasOwn(r,'credentialBinding'),false);assert.doesNotMatch(JSON.stringify(r),/SYNTHETIC_FIXTURE_KEY/);

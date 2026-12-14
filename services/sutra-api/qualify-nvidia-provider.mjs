@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {readSse,makeAccumulator,InferenceError} from '../../packages/sutra-inference/protocol.js';
 import {classifyProviderStatus} from '../../packages/sutra-inference/provider-errors.js';
+import {providerCredentialBinding} from './free-admission.js';
 import {parseUniqueJson} from '../../packages/sutra-runtime/strict-json.js';
 
 export const NVIDIA_QUALIFICATION_ENDPOINT='https://integrate.api.nvidia.com/v1/chat/completions';
@@ -114,8 +115,8 @@ export async function executeNvidiaServerQualification({plan,planPin,key,fetchIm
   if(!Number.isSafeInteger(timeoutMs)||timeoutMs<1000||timeoutMs>30000)fail('TIMEOUT_INVALID');
   stage='tool-probe';callsAttempted++;const tool=await executeCall({plan,key,kind:'probe',fetchImpl,timeoutMs});
   stage='chat-probe';callsAttempted++;const chat=await executeCall({plan,key,kind:'chat',fetchImpl,timeoutMs});
-  const usage=aggregateUsage([tool.usage,chat.usage]);
-  return Object.freeze({...base,status:'passed',callsAttempted,completedCalls:2,toolCallVerified:true,chatVerified:true,usageComplete:true,usage,reportedModels:Object.freeze([tool.reportedModel,chat.reportedModel])});
+  const usage=aggregateUsage([tool.usage,chat.usage]),credentialBinding=await providerCredentialBinding('nvidia',plan.model,key);
+  return Object.freeze({...base,status:'passed',callsAttempted,completedCalls:2,toolCallVerified:true,chatVerified:true,usageComplete:true,usage,reportedModels:Object.freeze([tool.reportedModel,chat.reportedModel]),credentialBinding});
  }catch(e){
   const code=typeof e?.code==='string'&&/^[A-Z_]{1,80}$/.test(e.code)?e.code:'QUALIFICATION_REFUSED';
   return Object.freeze({...base,status:'refused',stage,callsAttempted,completedCalls:Math.max(0,callsAttempted-1),toolCallVerified:stage==='chat-probe',chatVerified:false,usageComplete:false,code});

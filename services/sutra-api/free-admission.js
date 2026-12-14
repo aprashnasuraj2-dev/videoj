@@ -10,11 +10,23 @@ const nvidiaFreeEndpoints=new Set(['nvidia/nemotron-3.5-super-vl-120b-a12b','nvi
 const MAX_AGE=60*60*1000;
 const NVIDIA_MAX_AGE=31*24*60*60*1000;
 const caps=['chat','tools','sse','usage'];
-// Credential binding prevents carrying an approval to a rotated key. The
-// domain-separated MAC and evidence remain private; status returns no key tag.
+// Credential-backed hosted routes use the provider credential itself as the
+// HMAC key over a public, domain-separated provider/model message. The
+// resulting 64-hex binding is non-reversible and changes on credential
+// rotation without requiring a second secret to leave its owning environment.
+export async function providerCredentialBinding(provider,model,credential){
+ if(typeof provider!=='string'||!allowed.has(provider)||typeof model!=='string'||!model||typeof credential!=='string'||credential.length<8)throw Error('FREE_CONFIG');
+ const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(credential),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ const bytes=await crypto.subtle.sign('HMAC',key,enc.encode(JSON.stringify(['sutra-free-credential/v2',provider,model])));
+ return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+}
+// Non-credential bindings (Workers AI identity and sealed NVIDIA ciphertext)
+// retain the private client-hash-secret keyed v1 identity path.
 export async function freeCredentialBinding(env,backend,model){
- const identity=typeof backend?.credential==='string'?backend.credential:typeof backend?.bindingIdentity==='string'?backend.bindingIdentity:backend?.provider==='nvidia'&&typeof backend?.credentialCiphertext==='string'?backend.credentialCiphertext:undefined;
- if(!backend||typeof identity!=='string'||identity.length<8||typeof env.SUTRA_CLIENT_HASH_SECRET!=='string'||env.SUTRA_CLIENT_HASH_SECRET.length<32)throw Error('FREE_CONFIG');
+ if(!backend)throw Error('FREE_CONFIG');
+ if(typeof backend.credential==='string')return providerCredentialBinding(backend.provider,model,backend.credential);
+ const identity=typeof backend?.bindingIdentity==='string'?backend.bindingIdentity:backend?.provider==='nvidia'&&typeof backend?.credentialCiphertext==='string'?backend.credentialCiphertext:undefined;
+ if(typeof identity!=='string'||identity.length<8||typeof env.SUTRA_CLIENT_HASH_SECRET!=='string'||env.SUTRA_CLIENT_HASH_SECRET.length<32)throw Error('FREE_CONFIG');
  const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(env.SUTRA_CLIENT_HASH_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  const bytes=await crypto.subtle.sign('HMAC',key,enc.encode(JSON.stringify(['sutra-free-credential/v1',backend.provider,model,identity])));
  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
