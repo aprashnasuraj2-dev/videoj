@@ -64,7 +64,7 @@ jobs:
         with:
           node-version: 24
       - name: Verify inference, admission and quota API regressions
-        run: node --test services/sutra-api/test/inference.test.mjs services/sutra-api/test/free-admission.test.mjs services/sutra-api/test/status-config.test.mjs services/sutra-api/test/browser-quota.test.mjs services/sutra-api/test/quota-transport.test.mjs services/sutra-api/test/quota-wire.test.mjs
+        run: node --test services/sutra-api/test/inference.test.mjs services/sutra-api/test/free-admission.test.mjs services/sutra-api/test/status-config.test.mjs services/sutra-api/test/browser-quota.test.mjs services/sutra-api/test/quota-transport.test.mjs services/sutra-api/test/quota-wire.test.mjs services/sutra-api/test/nvidia-qualification.test.mjs
   api-research-regressions:
     runs-on: ubuntu-latest
     timeout-minutes: 15

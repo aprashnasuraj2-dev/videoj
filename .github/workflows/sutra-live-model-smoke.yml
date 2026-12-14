@@ -242,7 +242,7 @@ jobs:
       github.event.pull_request.head.ref == 'feat/sutra-excellence-2026-12-14' &&
       contains(github.event.pull_request.body || '', 'SUTRA_PROVIDER_ACTION=preview:nvidia')
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 3
     steps:
       - uses: actions/checkout@v4
         with:
@@ -255,18 +255,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: npm ci --prefix apps/sutra-v2
-      - run: rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
-      - name: Build exact candidate without provider credentials
-        env:
-          RUSTUP_TOOLCHAIN: 1.100.0
-        run: npm run build --prefix apps/sutra-v2
-      - name: Produce owner-reviewable NVIDIA plan without provider contact
+      - name: Produce owner-reviewable server NVIDIA plan without provider contact
         run: |
           set -euo pipefail
-          node apps/sutra-v2/qualify-consumer-provider.mjs --plan nvidia nvidia/nemotron-3.5-lightning-30b-a3b approved_credits_or_cost owner-pr106-nvidia > "$RUNNER_TEMP/sutra-pr106-nvidia-plan.json"
+          node services/sutra-api/qualify-nvidia-provider.mjs --plan > "$RUNNER_TEMP/sutra-pr106-nvidia-plan.json"
           node -e 'const p=JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP+"/sutra-pr106-nvidia-plan.json")); if(!/^[a-f0-9]{64}$/.test(p.planPin)) process.exit(1); console.log("planPin="+p.planPin);'
-      - name: Retain exact NVIDIA qualification plan
+      - name: Retain exact NVIDIA server qualification plan
         uses: actions/upload-artifact@v4
         with:
           name: sutra-pr106-nvidia-plan
@@ -285,7 +279,7 @@ jobs:
       github.event.pull_request.head.ref == 'feat/sutra-excellence-2026-12-14' &&
       startsWith(github.event.pull_request.body || '', 'SUTRA_PROVIDER_ACTION=live:nvidia:')
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 5
     environment: sutra-live-research
     concurrency:
       group: sutra-pr106-owner-nvidia-live
@@ -295,7 +289,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
-      - name: Verify exact PR106 revision and extract reviewed plan pin
+      - name: Verify exact PR106 revision and extract reviewed server-plan pin
         env:
           EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
           PR_BODY: ${{ github.event.pull_request.body }}
@@ -304,30 +298,23 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
           pin="$(printf '%s\n' "$PR_BODY" | sed -n 's/^SUTRA_PROVIDER_ACTION=live:nvidia:\([a-f0-9]\{64\}\)$/\1/p' | head -n1)"
-          [[ "$pin" =~ ^[a-f0-9]{64}$ ]] || { echo "::error::Missing exact reviewed NVIDIA plan pin in PR body."; exit 1; }
+          [[ "$pin" =~ ^[a-f0-9]{64}$ ]] || { echo "::error::Missing exact reviewed NVIDIA server-plan pin in PR body."; exit 1; }
           echo "APPROVED_PIN=$pin" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: npm ci --prefix apps/sutra-v2
-      - run: rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
-      - name: Rebuild exact candidate without provider credentials
-        env:
-          RUSTUP_TOOLCHAIN: 1.100.0
-        run: npm run build --prefix apps/sutra-v2
-      - name: Rebuild and verify the exact approved NVIDIA plan
+      - name: Rebuild and verify exact approved NVIDIA server plan
         run: |
           set -euo pipefail
-          node apps/sutra-v2/qualify-consumer-provider.mjs --plan nvidia nvidia/nemotron-3.5-lightning-30b-a3b approved_credits_or_cost owner-pr106-nvidia > "$RUNNER_TEMP/sutra-pr106-nvidia-rebuilt-plan.json"
+          node services/sutra-api/qualify-nvidia-provider.mjs --plan > "$RUNNER_TEMP/sutra-pr106-nvidia-rebuilt-plan.json"
           test "$(node -p 'JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP+"/sutra-pr106-nvidia-rebuilt-plan.json")).planPin')" = "$APPROVED_PIN"
-      - run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
-      - name: Execute only the owner-approved bounded NVIDIA qualification
+      - name: Execute only the owner-approved bounded server NVIDIA qualification
         env:
-          SUTRA_BROWSER_QUALIFICATION_KEY: ${{ secrets.SUTRA_HOSTED_NVIDIA || secrets.NVIDIA_API_KEY || secrets.NVIDIA_KEY || secrets.NVIDIA || '' }}
+          SUTRA_NVIDIA_QUALIFICATION_KEY: ${{ secrets.SUTRA_HOSTED_NVIDIA || secrets.NVIDIA_API_KEY || secrets.NVIDIA_KEY || secrets.NVIDIA || '' }}
         run: |
           set -euo pipefail
-          node apps/sutra-v2/qualify-consumer-provider.mjs --execute --approve-provider-contact --approve-estimated-cost --approve-plan "$APPROVED_PIN" nvidia nvidia/nemotron-3.5-lightning-30b-a3b approved_credits_or_cost owner-pr106-nvidia > "$RUNNER_TEMP/sutra-pr106-nvidia-live.json"
-      - name: Retain sanitized NVIDIA live observation
+          node services/sutra-api/qualify-nvidia-provider.mjs --execute --approve-provider-contact --approve-plan "$APPROVED_PIN" > "$RUNNER_TEMP/sutra-pr106-nvidia-live.json"
+      - name: Retain sanitized NVIDIA server observation
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -335,3 +322,4 @@ jobs:
           path: ${{ runner.temp }}/sutra-pr106-nvidia-live.json
           if-no-files-found: warn
           retention-days: 30
+
