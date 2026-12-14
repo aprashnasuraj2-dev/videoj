@@ -40,10 +40,11 @@ export function observeProviderHealth(previous,observation,now=Date.now()){
  const latencyMs=observation.latencyMs??null,ttftMs=observation.ttftMs??null,idleGapMs=observation.idleGapMs??null,retryAfterMs=observation.retryAfterMs??null;
  for(const v of [latencyMs,ttftMs,idleGapMs])if(v!==null&&!sample(v))throw Error('PROVIDER_HEALTH_OBSERVATION');
  if(retryAfterMs!==null&&!integer(retryAfterMs,1,7*86400000))throw Error('PROVIDER_HEALTH_OBSERVATION');
- const next={...state,updatedAt:now,lastOutcome:outcome,outcomes:{...state.outcomes,[outcome]:state.outcomes[outcome]+1},latencySamples:append(state.latencySamples,latencyMs),ttftSamples:append(state.ttftSamples,ttftMs),idleGapSamples:append(state.idleGapSamples,idleGapMs)};
+ const recordTiming=outcome!=='CANCELLED';
+ const next={...state,updatedAt:now,lastOutcome:outcome,outcomes:{...state.outcomes,[outcome]:state.outcomes[outcome]+1},latencySamples:recordTiming?append(state.latencySamples,latencyMs):state.latencySamples,ttftSamples:recordTiming?append(state.ttftSamples,ttftMs):state.ttftSamples,idleGapSamples:recordTiming?append(state.idleGapSamples,idleGapMs):state.idleGapSamples};
  if(outcome==='success'){next.successes++;next.consecutiveFailures=0;next.cooldownUntil=0;}
  else if(outcome==='CANCELLED'){next.cancelled++;}
- else {next.failures++;if(operational.has(outcome)){next.consecutiveFailures++;const delay=cooldownFor(outcome,next.consecutiveFailures,retryAfterMs);if(delay)next.cooldownUntil=Math.max(next.cooldownUntil,now+delay);}}
+ else if(operational.has(outcome)){next.failures++;next.consecutiveFailures++;const delay=cooldownFor(outcome,next.consecutiveFailures,retryAfterMs);if(delay)next.cooldownUntil=Math.max(next.cooldownUntil,now+delay);}
  return next;
 }
 export function providerHealthView(value,provider,now=Date.now()){
