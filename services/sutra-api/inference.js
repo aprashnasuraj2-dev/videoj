@@ -265,14 +265,14 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  if(freeExpired()){await releaseQuota();return error('FREE_ADMISSION_EXPIRED',503);}
  const timeouts=streamTimeouts(env),controller=new AbortController();let totalExpired=false,streamExpiredCode=null;const cancel=()=>controller.abort();request.signal.addEventListener('abort',cancel,{once:true});const timer=setTimeout(()=>{totalExpired=true;controller.abort();},timeouts.total);
  const cleanup=()=>{clearTimeout(timer);request.signal.removeEventListener('abort',cancel);};
- let upstream,received,finished=false,selectedProvider=backend.provider,selectedUrl=backend.url??null,selectedAttemptStartedAt=null,firstFrameAt=null,lastFrameAt=null,maxIdleGapMs=0,providerAttemptLease=null,providerAttemptHealthReported=false;
+ let upstream,received,finished=false,selectedProvider=backend.provider,selectedUrl=backend.url??null,selectedAttemptStartedAt=null,firstFrameAt=null,lastFrameAt=null,maxIdleGapMs=0,providerAttemptLease=null,providerAttemptHealthReported=false,selectedWasFallback=false;
  let poolHealth=[];
  if(poolMode){try{const signal=AbortSignal.timeout(1000),health=await readQuotaReply(quota,'/provider-health-read',{providers:poolAdmissions.map(x=>x.provider)},signal);if(health.status===200)poolHealth=health.data.providers;}catch{}}
- const reportHealth=async(outcome,{retryAfterMs=null}={})=>{
+ const reportHealth=async(outcome,{retryAfterMs=null,reportedTokens=null,fallback=selectedWasFallback}={})=>{
   if(!poolMode||!selectedProvider||selectedProvider==='publisher_pool'||selectedAttemptStartedAt===null||providerAttemptHealthReported)return;
   providerAttemptHealthReported=true;
   const latencyMs=Math.max(0,Math.min(300000,Date.now()-selectedAttemptStartedAt)),ttftMs=firstFrameAt===null?null:Math.max(0,Math.min(300000,firstFrameAt-selectedAttemptStartedAt));
-  try{const signal=AbortSignal.timeout(1000);await readQuotaReply(quota,'/provider-health-report',{provider:selectedProvider,outcome,latencyMs,ttftMs,idleGapMs:maxIdleGapMs||null,retryAfterMs},signal);}catch{}
+  try{const signal=AbortSignal.timeout(1000);await readQuotaReply(quota,'/provider-health-report',{provider:selectedProvider,outcome,latencyMs,ttftMs,idleGapMs:maxIdleGapMs||null,retryAfterMs,reportedTokens,fallback},signal);}catch{}
  };
  const releaseAttempt=async()=>{if(!providerAttemptLease)return;const active=providerAttemptLease;providerAttemptLease=null;try{const signal=AbortSignal.timeout(ADMISSION_MS);await readQuotaReply(quota,'/provider-attempt-release',{lease:active},signal);}catch{}};
  const chargeAttempt=async provider=>{
@@ -313,13 +313,13 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
      controller.signal.throwIfAborted();
      if(!eligiblePoolRoute(route))continue;
      const routePayload={...upstreamPayload,model:route.model,[route.tokenField]:outputBudget,...(route.provider==='nvidia'?{chat_template_kwargs:{enable_thinking:false}}:{})};
-     let value;selectedProvider=route.provider;selectedUrl=route.url;selectedAttemptStartedAt=null;firstFrameAt=null;lastFrameAt=null;maxIdleGapMs=0;providerAttemptHealthReported=false;
+     let value;selectedProvider=route.provider;selectedUrl=route.url;selectedAttemptStartedAt=null;firstFrameAt=null;lastFrameAt=null;maxIdleGapMs=0;providerAttemptHealthReported=false;selectedWasFallback=position>0;
      await chargeAttempt(route.provider);
      selectedAttemptStartedAt=Date.now();
      try{value=await fetchImpl(route.url,{method:'POST',redirect:'manual',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:`Bearer ${credential}`},body:JSON.stringify(routePayload),signal:controller.signal});}
      catch(e){
       const outcome=request.signal.aborted?'CANCELLED':totalExpired?'TOTAL_TIMEOUT':'TRANSPORT';
-      await reportHealth(outcome);await releaseAttempt();
+      await reportHealth(outcome,metrics);await releaseAttempt();
       if(request.signal.aborted||totalExpired||position===routeIndexes.length-1)throw e;
       continue;
      }
@@ -377,7 +377,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   if(['STREAM_SHAPE','STREAM_FORMAT','STREAM_JSON','STREAM_EVENT','STREAM_ENCODING','USAGE_INCONSISTENT','USAGE_SEQUENCE','FREE_USAGE_UNQUALIFIED','INCOMPLETE_RESULT','INCOMPLETE_STREAM','UPSTREAM_STREAM','AFTER_FINISH'].includes(code))return 'STREAM_INCOMPLETE';
   return 'STREAM_INCOMPLETE';
  };
- const finish=(outcome='CANCELLED')=>{
+ const finish=(outcome='CANCELLED',metrics={})=>{
   if(finalized)return finalized;
   terminal=true;controller.signal.removeEventListener('abort',onAbort);
   controller.abort();cleanup();
@@ -422,7 +422,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   // Do not expose successful terminal completion before the bounded lease
   // release attempt settles. The next explicit run should not race our
   // own successful teardown. Failed release still falls back to lease TTL.
-  await finish('success');
+  await finish('success',{reportedTokens:completed.usage?.total_tokens??null});
   if(consumerCancelled)return;
   if(request.signal.aborted){try{out.error(new InferenceError('CANCELLED'));}catch{}return;}
   try{out.enqueue(doneBytes);out.close();}catch{try{out.error(new InferenceError('INCOMPLETE_STREAM'));}catch{}}
