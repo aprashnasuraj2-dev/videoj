@@ -7,7 +7,7 @@ import {mkdir,readFile,writeFile} from 'node:fs/promises';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),origin='http://127.0.0.1:4180';
 const peerOrigin='https://deadline-desk-agent.pages.dev',endpoint=peerOrigin+'/api/mcp',peerUrl=peerOrigin+'/deadline_desk';
-const contract='a'.repeat(64),physicalModel='nvidia/nemotron-3.5-lightning-30b-a3b',providers=[{provider:'groq',model:'openai/gpt-oss-120b'},{provider:'nvidia',model:physicalModel}],peerManifest={networks:[{name:'deadline_desk',front_man:'deadline_reader',hocon:'./deadline_desk.network.json'}]};
+const contract='a'.repeat(64),physicalModel='nvidia/nemotron-3.5-lightning-30b-a3b',providers=[{provider:'nvidia',model:physicalModel}],peerManifest={networks:[{name:'deadline_desk',front_man:'deadline_reader',hocon:'./deadline_desk.network.json'}]};
 const peerGraph={metadata:{description:'Synthetic Deadline Desk browser fixture.'},max_steps:4,tools:[{name:'deadline_reader',function:{description:'Read public open calls.',parameters:{type:'object',properties:{request:{type:'string'}},required:['request'],additionalProperties:false}},instructions:'Use mcp_find_open_calls once and report the current public result with date and source URL.',tools:[{url:endpoint,tools:['find_open_calls']}]}]};
 const findSchema={type:'object',properties:{withinDays:{type:'integer',minimum:1,maximum:366}},additionalProperties:false};
 const cors={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'content-type,accept,mcp-protocol-version,mcp-method,mcp-name','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
@@ -28,9 +28,9 @@ try{
  await page.route('**/*',async route=>{
   const req=route.request(),u=new URL(req.url());
   if(u.origin===origin){
-   if(u.pathname==='/api/status')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted_pool',provider:'publisher_pool',model:'sutra/public-pool',inferenceContractId:contract,providers,publicIntegrated:{profile:'sutra-public-integrated/v1',qualification:'publisher-configured',routingPolicy:'chat-groq-first-tools-nvidia-first/v1',providers,comparisonRoute:{provider:'nvidia',model:physicalModel,requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:false}}})});
+   if(u.pathname==='/api/status')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted_pool',provider:'publisher_pool',model:'sutra/public-pool',inferenceContractId:contract,providers,publicIntegrated:{profile:'sutra-public-integrated/v1',qualification:'operator-attested-free-pool',routingPolicy:'nvidia-first-bounded-free/v3',providers,admissions:[{profile:'sutra-public-free/v1',provider:'nvidia',model:physicalModel,checkedAt:Date.now()-1000,expiresAt:Date.now()+60000,capabilities:['chat','tools','sse','usage'],qualification:'operator-attested',evidenceDigest:'f'.repeat(64)}],comparisonRoute:{provider:'nvidia',model:physicalModel,requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:false}}})});
    if(u.pathname==='/api/v1/chat/completions'){
-    modelCalls++;const body=req.postDataJSON();assert.equal(body.model,'sutra/public-pool');assert.equal(body.stream,true);assert.equal(req.headers()['x-sutra-inference-contract'],contract);assert.equal(req.headers()['x-sutra-publisher-route'],'nvidia');assert.equal(req.headers()['x-sutra-public-free'],undefined);assert.equal(req.headers().authorization,undefined);
+    modelCalls++;const body=req.postDataJSON();assert.equal(body.model,'sutra/public-pool');assert.equal(body.stream,true);assert.equal(req.headers()['x-sutra-inference-contract'],contract);assert.equal(req.headers()['x-sutra-publisher-route'],'nvidia');assert.equal(req.headers()['x-sutra-public-free'],'v1');assert.equal(req.headers().authorization,undefined);
     const names=(body.tools??[]).map(t=>t.function.name),last=[...body.messages].reverse().find(m=>m.role==='tool');
     let reply;
     if(names.includes('mcp_find_open_calls')){
