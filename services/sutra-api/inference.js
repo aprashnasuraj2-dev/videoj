@@ -18,8 +18,14 @@ const HOSTED_PROFILES=Object.freeze({
 const WORKERS_AI_PROVIDER='cloudflare_workers_ai';
 export const PUBLISHER_POOL_MODEL='sutra/public-pool';
 const PUBLISHER_POOL_DEFAULTS=Object.freeze({groq:'openai/gpt-oss-120b',nvidia:'nvidia/nemotron-3.5-lightning-30b-a3b'});
-export const PUBLISHER_POOL_ROUTING_POLICY='chat-groq-first-tools-nvidia-first/v1';
+export const PUBLISHER_POOL_ROUTING_POLICY='nvidia-first-bounded/v2';
 const PUBLISHER_POOL_COMPARISON_PROVIDER='nvidia';
+// Bounded by operator ceiling; fixed comparisons reserve the same cap for both arms.
+export function publisherOutputBudget(body,ceiling,pinned=false){
+ if(!Number.isSafeInteger(ceiling)||ceiling<64||ceiling>1024)throw Error('OUTPUT_BUDGET');
+ const needsTools=body.tools.length>0||body.messages.some(m=>m.role==='tool');
+ return Math.min(ceiling,pinned||needsTools?768:512);
+}
 export async function clientKeyForRequest(request,secretValue,day=new Date().toISOString().slice(0,10)){
  if(typeof secretValue!=='string'||secretValue.length<32)throw Error('CLIENT_KEY_CONFIG');
  const secret=await crypto.subtle.importKey('raw',new TextEncoder().encode(secretValue),{name:'HMAC',hash:'SHA-256'},false,['sign']);
@@ -60,8 +66,8 @@ export function inferenceBackend(env={}){
   if(models.length!==1||models[0]!==PUBLISHER_POOL_MODEL)return null;
   const routeModel=(value,fallback)=>typeof value==='string'&&/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$/.test(value)?value:fallback;
   const routes=[
-   {provider:'groq',model:routeModel(env.SUTRA_GROQ_MODEL,PUBLISHER_POOL_DEFAULTS.groq),credentialRef:env.SUTRA_PROVIDER_KEY_GROQ,...HOSTED_PROFILES.groq},
-   {provider:'nvidia',model:routeModel(env.SUTRA_NVIDIA_MODEL,PUBLISHER_POOL_DEFAULTS.nvidia),credentialRef:env.SUTRA_PROVIDER_KEY_NVIDIA,...HOSTED_PROFILES.nvidia}
+   {provider:'nvidia',model:routeModel(env.SUTRA_NVIDIA_MODEL,PUBLISHER_POOL_DEFAULTS.nvidia),credentialRef:env.SUTRA_PROVIDER_KEY_NVIDIA,...HOSTED_PROFILES.nvidia},
+   {provider:'groq',model:routeModel(env.SUTRA_GROQ_MODEL,PUBLISHER_POOL_DEFAULTS.groq),credentialRef:env.SUTRA_PROVIDER_KEY_GROQ,...HOSTED_PROFILES.groq}
   ];
   const referenceConfigured=ref=>typeof ref==='string'&&ref.length>=8||!!ref&&typeof ref==='object'&&typeof ref.get==='function';
   if(routes.some(r=>!referenceConfigured(r.credentialRef)))return null;
@@ -217,8 +223,9 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  if(backend.mode==='hosted_pool'){try{poolCredentials=await Promise.all(backend.routes.map(r=>resolveCredentialReference(r.credentialRef)));}catch{return error('CONFIG',503);}}
  let body;try{body=validPayload(await readJson(request),models);}catch{return error(request.signal.aborted?'CANCELLED':'PAYLOAD',request.signal.aborted?499:400);}
  if(request.signal.aborted)return error('CANCELLED',499);
+ const outputBudget=backend.mode==='hosted_pool'?publisherOutputBudget(body,maxOutput,!!pinnedPoolRoute):maxOutput;
  const upstreamPayload={...body,
-  [backend.tokenField]:maxOutput,
+  [backend.tokenField]:outputBudget,
   stream_options:{include_usage:true},
   ...(backend.mode==='hosted'&&backend.provider==='nvidia'?{chat_template_kwargs:{enable_thinking:false}}:{}),
   ...((backend.mode==='hosted'||backend.mode==='hosted_pool'||backend.mode==='workers_ai')&&body.tools.length?{tool_choice:'auto'}:{})
@@ -238,7 +245,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   quotaSignal.throwIfAborted();
   if(freeExpired())return error('FREE_ADMISSION_EXPIRED',503);
   quota=env.SUTRA_QUOTA.get(env.SUTRA_QUOTA.idFromName('sutra-inference-global-v1'));
-  const reservation=await readQuotaReply(quota,'/reserve',{clientKey,inputBytes,outputTokens:maxOutput,...window},quotaSignal);
+  const reservation=await readQuotaReply(quota,'/reserve',{clientKey,inputBytes,outputTokens:outputBudget,...window},quotaSignal);
   if(reservation.status!==200)return error(reservation.status===429?'QUOTA':'QUOTA_UNAVAILABLE',reservation.status===429?429:503);
   lease=reservation.data.lease;
   if(Date.now()>=window.admitUntil){await releaseQuota();return error('QUOTA_UNAVAILABLE',503);}
@@ -267,16 +274,13 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
    }
    if(backend.mode==='hosted_pool'){
     let last=null,lastRoute=null;
-    // Groq remains the ordinary-chat primary. Tool-bearing turns prefer NVIDIA,
-    // whose current NIM contract supports OpenAI-compatible function calling
-    // and the required tool-result continuation. Fallback still happens only
-    // before streaming starts; there is never a mid-stream replay.
+    // NVIDIA is the configured primary for all public turns. Fallback remains
+    // pre-stream only; pinned comparisons never fail over.
     const routeIndexes=pinnedPoolRoute?[backend.routes.indexOf(pinnedPoolRoute)]:backend.routes.map((_,i)=>i);
-    if(!pinnedPoolRoute&&body.tools.length)routeIndexes.sort((a,b)=>Number(backend.routes[b].provider==='nvidia')-Number(backend.routes[a].provider==='nvidia'));
     for(let position=0;position<routeIndexes.length;position++){
      const i=routeIndexes[position],route=backend.routes[i],credential=poolCredentials[i];
      controller.signal.throwIfAborted();
-     const routePayload={...upstreamPayload,model:route.model,[route.tokenField]:maxOutput,...(route.provider==='nvidia'?{chat_template_kwargs:{enable_thinking:false}}:{})};
+     const routePayload={...upstreamPayload,model:route.model,[route.tokenField]:outputBudget,...(route.provider==='nvidia'?{chat_template_kwargs:{enable_thinking:false}}:{})};
      let value;
      try{value=await fetchImpl(route.url,{method:'POST',redirect:'manual',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:`Bearer ${credential}`},body:JSON.stringify(routePayload),signal:controller.signal});}
      catch(e){if(position===routeIndexes.length-1)throw e;continue;}
@@ -345,7 +349,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   if(cleanEof&&(!completed.usage||selectedProvider!=='groq'))throw new InferenceError('INCOMPLETE_STREAM');
   // The publisher admission promises usage capability. Missing or over-cap
   // reported output cannot be certified as a successful free-route result.
-  if(freeRequired&&(!completed.usage||completed.usage.completion_tokens>maxOutput))throw new InferenceError('FREE_USAGE_UNQUALIFIED');
+  if(freeRequired&&(!completed.usage||completed.usage.completion_tokens>outputBudget))throw new InferenceError('FREE_USAGE_UNQUALIFIED');
   const doneBytes=encoder.encode('data: [DONE]\n\n');
   if(doneBytes.byteLength>MAX_SSE_BYTES-emitted)throw new InferenceError('STREAM_SIZE');
   // Do not expose successful terminal completion before the bounded lease
