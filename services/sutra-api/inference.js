@@ -355,7 +355,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  }
  const encoder=new TextEncoder(),accumulator=makeAccumulator();let groqUsage=null;
  const iterator=readSse(upstream,{signal:controller.signal,allowCleanEof:selectedProvider==='groq'})[Symbol.asyncIterator]();
- let terminal=false,finalized,sink,emitted=0,consumerCancelled=false;
+ let terminal=false,finalized,sink,emitted=0,consumerCancelled=false,pulling=false;
  // Finalize exactly once on EOF, parser rejection, client cancellation or
  // deadline, including while a backpressured consumer issues no more reads.
  const streamOutcome=error=>{
@@ -381,7 +381,13 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   return finalized;
  };
  const onAbort=()=>{
-  if(terminal)return;const code=request.signal.aborted?'CANCELLED':streamExpiredCode??(totalExpired?'TOTAL_TIMEOUT':'CANCELLED');
+  if(terminal)return;
+  const code=request.signal.aborted?'CANCELLED':streamExpiredCode??(totalExpired?'TOTAL_TIMEOUT':'CANCELLED');
+  // A caller cancellation is terminal immediately. Internal total timeout during
+  // an active pull is instead classified by that pull so the client can receive
+  // the narrow structured timeout event before closure. With no active reader,
+  // settle leases here rather than retaining provider capacity until TTL.
+  if(!request.signal.aborted&&pulling)return;
   try{sink?.error(new InferenceError(code));}catch{}
   void finish(code);
  };
@@ -411,7 +417,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  };
  const nextFrame=async()=>{
   const code=firstFrameAt===null?'TTFT_TIMEOUT':'IDLE_TIMEOUT',ms=firstFrameAt===null?timeouts.ttft:timeouts.idle,pending=iterator.next();let timerId;
-  const timed=new Promise((_,reject)=>{timerId=setTimeout(()=>{streamExpiredCode=code;controller.abort();reject(new InferenceError(code));},ms);});
+  const timed=new Promise((_,reject)=>{timerId=setTimeout(()=>{streamExpiredCode=code;reject(new InferenceError(code));},ms);});
   try{return await Promise.race([pending,timed]);}finally{clearTimeout(timerId);}
  };
  const stream=new ReadableStream({
@@ -421,6 +427,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   },
   async pull(out){
    if(terminal)return;
+   pulling=true;
    try{
     controller.signal.throwIfAborted();
     const frame=await nextFrame();
@@ -450,7 +457,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
     const publicCode=['TTFT_TIMEOUT','IDLE_TIMEOUT','TOTAL_TIMEOUT','MAX_TOKENS','CONTENT_FILTER'].includes(outcome)?outcome:'INCOMPLETE_STREAM';
     try{send(out,`data: ${JSON.stringify({error:{code:publicCode}})}\n\n`);out.close();}
     catch{try{out.error(new InferenceError(publicCode));}catch{}}
-   }
+   }finally{pulling=false;}
   },
   cancel(){consumerCancelled=true;return finish('CANCELLED');},
  });
