@@ -75,10 +75,11 @@ export async function admitPublicPool(env,backend,models,resolveCredential,now=D
  let records;try{records=parseUniqueJson(env.SUTRA_POOL_FREE_ADMISSION,{maxChars:8192,maxDepth:10});}catch{return Object.freeze([]);}
  if(!records||typeof records!=='object'||Array.isArray(records)||Object.keys(records).some(k=>!['nvidia','groq'].includes(k)))return Object.freeze([]);
  const admitted=[];
- for(const route of backend.routes){
+ for(const [i,route] of backend.routes.entries()){
   if(!Object.hasOwn(records,route.provider))continue;
   try{
-   const credential=await resolveCredential(route.credentialRef);
+   const credential=await resolveCredential(route.credentialRef,i);
+   if(!credential)continue;
    const report=route.provider==='nvidia'?onRefusal:undefined;
    if(Number.isSafeInteger(records[route.provider]?.expiresAt)&&records[route.provider].expiresAt<=now)report?.('approval-expired');
    const proof=await admitPublicFree({...env,SUTRA_PUBLIC_FREE_ONLY:'true',SUTRA_FREE_ADMISSION:JSON.stringify(records[route.provider])},{...route,mode:'hosted',credential},[route.model],now,report);

@@ -47,6 +47,14 @@ export async function resolveCredentialReference(reference){
  if(typeof credential!=='string'||credential.length<8||credential.length>4096||/[\x00-\x20\x7f]/.test(credential))throw Error('CREDENTIAL_CONFIG');
  return credential;
 }
+// A missing optional binding must never take the primary offline. Use the same
+// per-request snapshot for the contract, free-route checks and provider dispatch.
+export function resolvePoolCredentials(backend){
+ return Promise.all(backend.routes.map(async route=>{
+  try{return await resolveCredentialReference(route.credentialRef);}
+  catch(e){if(route.provider==='groq')return null;throw e;}
+ }));
+}
 export async function resolveHostedCredential(backend){
  if(backend?.mode!=='hosted')return null;
  if(typeof backend.credential==='string'&&backend.credential.length>=8)return backend.credential;
@@ -188,7 +196,8 @@ export async function inferenceContractId(env={},snapshot={backend:inferenceBack
  const {backend,models,maxOutput,poolCredentials}=snapshot;
  if(!backend||typeof env.SUTRA_CLIENT_HASH_SECRET!=='string'||env.SUTRA_CLIENT_HASH_SECRET.length<32)throw Error('CONTRACT_CONFIG');
  const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(env.SUTRA_CLIENT_HASH_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
- const credentialIdentity=backend.mode==='hosted'?await resolveHostedCredential(backend):backend.mode==='hosted_pool'?await Promise.all(backend.routes.map(async (r,i)=>[r.provider,r.model,poolCredentials?.[i]??await resolveCredentialReference(r.credentialRef)])):backend.mode==='self_hosted'?backend.credential:backend.bindingIdentity??null;
+ const resolved=backend.mode==='hosted_pool'?(poolCredentials??await resolvePoolCredentials(backend)):null;
+ const credentialIdentity=backend.mode==='hosted'?await resolveHostedCredential(backend):backend.mode==='hosted_pool'?backend.routes.map((r,i)=>[r.provider,r.model,resolved[i]]):backend.mode==='self_hosted'?backend.credential:backend.bindingIdentity??null;
  const destinations=backend.mode==='hosted_pool'?backend.routes.map(r=>[r.provider,r.model,r.url,r.tokenField]):[backend.provider,backend.url??null,backend.tokenField];
  const message=JSON.stringify(['sutra-inference-contract-v8',env.SUTRA_PUBLIC_FREE_ONLY??null,env.SUTRA_FREE_ADMISSION??null,env.SUTRA_POOL_FREE_ADMISSION??null,backend.mode,backend.mode==='hosted_pool'?[PUBLISHER_POOL_ROUTING_POLICY,PUBLISHER_POOL_COMPARISON_PROVIDER]:null,destinations,credentialIdentity,models,maxOutput,env.SUTRA_ALLOWED_ORIGIN,quotaLimits(env),providerAttemptLimits(env),streamTimeouts(env),sourceQuotaLimits(env),[env.SUTRA_CONTENT_MODE,env.SUTRA_CONTENT_VERSION,env.SUTRA_CATALOG_SHA256,env.SUTRA_TRANSCRIPT_SHA256]]);
  const signature=await crypto.subtle.sign('HMAC',key,enc.encode(message));
@@ -211,8 +220,8 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  }
  const poolMode=backend.mode==='hosted_pool';
  let poolCredentials=null;
- if(poolMode){try{poolCredentials=await Promise.all(backend.routes.map(r=>resolveCredentialReference(r.credentialRef)));}catch{return error('CONFIG',503);}}
- const poolAdmissions=poolMode?await admitPublicPool(env,backend,models,async ref=>poolCredentials[backend.routes.findIndex(r=>r.credentialRef===ref)]):null;
+ if(poolMode){try{poolCredentials=await resolvePoolCredentials(backend);}catch{return error('CONFIG',503);}}
+ const poolAdmissions=poolMode?await admitPublicPool(env,backend,models,async (_,i)=>poolCredentials[i]):null;
  const standaloneFreeRequired=!poolMode&&(env.SUTRA_PUBLIC_FREE_ONLY!==undefined||request.headers.has('X-Sutra-Public-Free'));
  const freeRequired=poolMode||standaloneFreeRequired;
  const freeAdmission=standaloneFreeRequired?await admitPublicFree(env,backend,models):null;

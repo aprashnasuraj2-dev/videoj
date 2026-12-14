@@ -1021,3 +1021,26 @@ test('status distinguishes an expired or mismatched approval without disclosing 
   assert.doesNotMatch(JSON.stringify(body),/test-credential|credentialBinding|evidenceDigest/);
  }
 });
+
+test('a failed Groq binding leaves NVIDIA available, but never permits unapproved fallback',async()=>{
+ let reads=0;
+ const env=await qualifiedPool({...environment(),SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_NVIDIA:'PRIMARY_TEST',SUTRA_PROVIDER_KEY_GROQ:{get:async()=>{reads++;throw Error('private');}}},'FALLBACK_TEST');
+ const status=await (await worker.fetch(new Request('https://sutra.test/api/status'),env)).json();
+ assert.equal(status.inference,'configured');
+ assert.deepEqual(status.providers.map(p=>p.provider),['nvidia']);
+ assert.equal(reads,1);
+ const makeRequest=()=>request({...payload(),model:'sutra/public-pool'},{'X-Sutra-Inference-Contract':status.inferenceContractId,'X-Sutra-Public-Free':'v1'});
+ const calls=[];
+ for(const code of [200,429]){
+  const reply=await handleInference(makeRequest(),env,{fetchImpl:async url=>{calls.push(url);return code===200?poolSse():new Response(null,{status:429});}});
+  assert.equal(reply.status,code);
+  await reply.text();
+ }
+ assert.equal(reads,3);
+ assert.deepEqual(calls,Array(2).fill('https://integrate.api.nvidia.com/v1/chat/completions'));
+ const recovered={...env,SUTRA_PROVIDER_KEY_GROQ:'FALLBACK_TEST'};
+ assert.notEqual(await inferenceContractId(recovered),status.inferenceContractId);
+ assert.equal((await handleInference(makeRequest(),recovered,{fetchImpl:async()=>assert.fail('changed contract')})).status,409);
+ const broken={...recovered,SUTRA_PROVIDER_KEY_NVIDIA:{get:async()=>{throw Error('private');}}};
+ assert.equal((await (await worker.fetch(new Request('https://sutra.test/api/status'),broken)).json()).inference,'disabled');
+});

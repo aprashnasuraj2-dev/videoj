@@ -1,4 +1,4 @@
-import {handleInference,inferenceStatus,inferenceBackend,configuredModels,inferenceContractId,readJson,isJsonRequest,clientKeyForRequest,resolveCredentialReference,PUBLISHER_POOL_ROUTING_POLICY} from './inference.js';
+import {handleInference,inferenceStatus,inferenceBackend,configuredModels,inferenceContractId,readJson,isJsonRequest,clientKeyForRequest,resolvePoolCredentials,PUBLISHER_POOL_ROUTING_POLICY} from './inference.js';
 import {createSourceTools} from '../../packages/sutra-source-tools/index.js';
 import {admitPublicFree,admitPublicPool} from './free-admission.js';
 import {sourceQuotaLimits,admissionWindow,ADMISSION_MS} from './quota.js';
@@ -148,7 +148,8 @@ export default {async fetch(request,env){
   const publicFree=await admitPublicFree(env,backend,models);
   // Only fixed reason codes may cross this boundary. Keep credentials and approval data private.
   let poolRefusal='approval-required';
-  const poolAdmissions=await admitPublicPool(env,backend,models,resolveCredentialReference,Date.now(),reason=>{poolRefusal=reason;});
+  const poolCredentials=backend?.mode==='hosted_pool'?await resolvePoolCredentials(backend).catch(()=>[]):null;
+  const poolAdmissions=await admitPublicPool(env,backend,models,async (_,i)=>poolCredentials[i],Date.now(),reason=>{poolRefusal=reason;});
   const comparisonRoute=poolAdmissions.find(r=>r.provider==='nvidia')??null;
   let operationalHealth=null,providerHealthUnavailable=false;
   if(poolAdmissions.length){
@@ -161,7 +162,7 @@ export default {async fetch(request,env){
    }catch{providerHealthUnavailable=true;}
   }
   const publicIntegrated=poolAdmissions.length&&!providerHealthUnavailable?Object.freeze({profile:'sutra-public-integrated/v1',qualification:'operator-attested-free-pool',routingPolicy:PUBLISHER_POOL_ROUTING_POLICY,providers:poolAdmissions.map(r=>({provider:r.provider,model:r.model})),admissions:poolAdmissions,operationalHealth,...(comparisonRoute?{comparisonRoute:Object.freeze({provider:comparisonRoute.provider,model:comparisonRoute.model,requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:false})}:{})}):null;
-  let contractId=null;if(inferenceStatus(env)&&(backend?.mode==='hosted_pool'?!!publicIntegrated:(env.SUTRA_PUBLIC_FREE_ONLY===undefined||publicFree))){try{contractId=await inferenceContractId(env,{backend,models,maxOutput:Number(env.SUTRA_MAX_OUTPUT_TOKENS)});}catch{}}
+  let contractId=null;if(inferenceStatus(env)&&(backend?.mode==='hosted_pool'?!!publicIntegrated:(env.SUTRA_PUBLIC_FREE_ONLY===undefined||publicFree))){try{contractId=await inferenceContractId(env,{backend,models,poolCredentials,maxOutput:Number(env.SUTRA_MAX_OUTPUT_TOKENS)});}catch{}}
   const configured=!!contractId;
   const inferenceReason=configured?null:providerHealthUnavailable&&poolAdmissions.length?'provider-health-unavailable':
    backend?.mode==='hosted_pool'&&inferenceStatus(env)&&!poolAdmissions.length?poolRefusal:null;
