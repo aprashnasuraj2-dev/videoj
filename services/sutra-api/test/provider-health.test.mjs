@@ -38,3 +38,16 @@ test('max-token and content-filter terminals remain distinct observations, not p
  s=observeProviderHealth(s,{provider:'groq',outcome:'CONTENT_FILTER',latencyMs:120},now+1);
  const v=providerHealthView(s,'groq',now+1);assert.equal(v.circuit,'closed');assert.equal(v.failures,0);assert.equal(v.consecutiveFailures,0);assert.equal(v.score,100);assert.equal(s.outcomes.MAX_TOKENS,1);assert.equal(s.outcomes.CONTENT_FILTER,1);
 });
+
+
+test('provider telemetry reports completion, fallback and bounded token distributions',()=>{
+ let s=emptyProviderHealth('groq'),now=7_000_000;
+ s=observeProviderHealth(s,{provider:'groq',outcome:'success',latencyMs:400,ttftMs:80,idleGapMs:20,reportedTokens:120,fallback:true},now);
+ s=observeProviderHealth(s,{provider:'groq',outcome:'success',latencyMs:600,ttftMs:100,idleGapMs:40,reportedTokens:240,fallback:false},now+1);
+ s=observeProviderHealth(s,{provider:'groq',outcome:'UNAVAILABLE',latencyMs:700,fallback:true},now+2);
+ const v=providerHealthView(s,'groq',now+2);assert.equal(v.observedAttempts,3);assert.equal(v.completionRatePermille,667);assert.equal(v.fallbackSelections,2);assert.equal(v.fallbackRatePermille,667);assert.equal(v.reportedTokenTotal,360);assert.equal(v.reportedTokenMedian,120);assert.equal(v.reportedTokenP95,240);
+});
+
+test('older persisted health state upgrades additively without inventing observations',()=>{
+ const old={...emptyProviderHealth('nvidia')};delete old.fallbackSelections;delete old.reportedTokenTotal;delete old.tokenSamples;const v=providerHealthView(old,'nvidia',8_000_000);assert.equal(v.fallbackSelections,0);assert.equal(v.reportedTokenTotal,0);assert.equal(v.reportedTokenMedian,null);assert.equal(v.completionRatePermille,null);
+});
