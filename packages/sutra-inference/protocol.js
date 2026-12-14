@@ -96,7 +96,7 @@ export function makeAccumulator(){
    // Never convert an earlier length/content_filter finish into success.
    if(chunk.usage){if(!finish||usage)stop('USAGE_SEQUENCE');usage=chunk.usage;}
    return chunk;},
-  finish(){if(ended)stop('AFTER_FINISH');ended=true;if(!['stop','tool_calls'].includes(finish))stop('INCOMPLETE_RESULT');const calls=tools.filter(Boolean);if(calls.length!==tools.length||new Set(calls.map(c=>c.id)).size!==calls.length)stop('TOOL_SHAPE');if(finish==='tool_calls'&&!calls.length||finish==='stop'&&calls.length)stop('TOOL_SHAPE');for(const call of calls){if(!call.id||!call.function.name)stop('TOOL_SHAPE');try{if(!plain(parseUniqueJson(call.function.arguments,{maxChars:8000,maxDepth:16})))stop('TOOL_SHAPE');}catch{stop('TOOL_SHAPE');}}return {content,toolCalls:calls,finishReason:finish,usage};},
+  finish(){if(ended)stop('AFTER_FINISH');ended=true;if(finish==='length')stop('MAX_TOKENS');if(finish==='content_filter')stop('CONTENT_FILTER');if(!['stop','tool_calls'].includes(finish))stop('INCOMPLETE_RESULT');const calls=tools.filter(Boolean);if(calls.length!==tools.length||new Set(calls.map(c=>c.id)).size!==calls.length)stop('TOOL_SHAPE');if(finish==='tool_calls'&&!calls.length||finish==='stop'&&calls.length)stop('TOOL_SHAPE');for(const call of calls){if(!call.id||!call.function.name)stop('TOOL_SHAPE');try{if(!plain(parseUniqueJson(call.function.arguments,{maxChars:8000,maxDepth:16})))stop('TOOL_SHAPE');}catch{stop('TOOL_SHAPE');}}return {content,toolCalls:calls,finishReason:finish,usage};},
   get ended(){return ended;},
  };
 }

@@ -830,3 +830,26 @@ test('publisher output budgets are bounded and comparisons use identical caps',a
  const limited=await handleInference(request({...payload(),model:'sutra/public-pool'}),one,{fetchImpl});assert.equal(limited.status,429);assert.deepEqual(urls,['https://integrate.api.nvidia.com/v1/chat/completions']);
  const admitted=await worker.fetch(new Request('https://sutra.test/api/status'),one);assert.deepEqual((await admitted.json()).providers.map(x=>x.provider),['nvidia']);
  });
+
+
+test('provider attempt accounting charges every physical fallback contact',async()=>{
+ const store=storage(),cfg={SUTRA_MAX_DAILY_CALLS:'10',SUTRA_MAX_CLIENT_CALLS:'4',SUTRA_MAX_CONCURRENT:'2',SUTRA_MAX_DAILY_PROVIDER_ATTEMPTS:'3',SUTRA_MAX_CLIENT_PROVIDER_ATTEMPTS:'2'};
+ const q=new InferenceQuota({storage:store},cfg),now=Date.now(),body=key=>new Request('https://quota.internal/provider-attempt',{method:'POST',body:JSON.stringify({clientKey:key.repeat(64),provider:'nvidia',...admissionWindow(now)})});
+ assert.equal((await q.fetch(body('a'))).status,200);assert.equal((await q.fetch(body('a'))).status,200);assert.equal((await q.fetch(body('a'))).status,429);
+ const third=await q.fetch(new Request('https://quota.internal/provider-attempt',{method:'POST',body:JSON.stringify({clientKey:'b'.repeat(64),provider:'groq',...admissionWindow(now)})}));assert.equal(third.status,200);
+ assert.equal((await q.fetch(new Request('https://quota.internal/provider-attempt',{method:'POST',body:JSON.stringify({clientKey:'c'.repeat(64),provider:'groq',...admissionWindow(now)})}))).status,429);
+ const state=store.inspect('provider-attempts');assert.equal(state.total,3);assert.deepEqual(state.providers,{nvidia:2,groq:1});
+});
+
+test('provider health Durable Object records latency and bounded circuit state',async()=>{
+ const store=storage();let now=10_000;const q=new InferenceQuota({storage:store},{},{clock:()=>now});
+ const report=outcome=>q.fetch(new Request('https://quota.internal/provider-health-report',{method:'POST',body:JSON.stringify({provider:'nvidia',outcome,latencyMs:500,ttftMs:100,idleGapMs:50,retryAfterMs:null})}));
+ assert.equal((await report('UNAVAILABLE')).status,200);now++;const second=await report('TRANSPORT');assert.equal(second.status,200);const record=(await second.json()).record;assert.equal(record.circuit,'open');assert.equal(record.ttftMedianMs,100);
+ const read=await q.fetch(new Request('https://quota.internal/provider-health-read',{method:'POST',body:JSON.stringify({providers:['nvidia','groq']})}));const rows=(await read.json()).providers;assert.equal(rows.length,2);assert.equal(rows[0].provider,'nvidia');assert.equal(rows[1].circuit,'closed');
+});
+
+test('max-token and content-filter finishes have distinct terminal error codes',()=>{
+ for(const [finish,code] of [['length','MAX_TOKENS'],['content_filter','CONTENT_FILTER']]){
+  const a=makeAccumulator();a.accept({choices:[{index:0,delta:{content:'x'},finish_reason:finish}]});assert.throws(()=>a.finish(),e=>e.code===code);
+ }
+});

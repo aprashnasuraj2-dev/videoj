@@ -1,7 +1,8 @@
 import {plain,InferenceError,readSse,makeAccumulator,abortable,MAX_SSE_BYTES} from '../../packages/sutra-inference/protocol.js';
 import {checkSchema,validateData} from '../../packages/sutra-runtime/vendor/nsdeploy/actions.js';
 import {parseUniqueJson} from '../../packages/sutra-runtime/strict-json.js';
-import {quotaLimits,sourceQuotaLimits,MAX_INPUT_BYTES,admissionWindow,ADMISSION_MS} from './quota.js';
+import {quotaLimits,sourceQuotaLimits,providerAttemptLimits,MAX_INPUT_BYTES,admissionWindow,ADMISSION_MS} from './quota.js';
+import {routeOrder} from './provider-health.js';
 import {readQuotaReply} from './quota-transport.js';
 import {admitPublicFree,admitPublicPool} from './free-admission.js';
 import {classifyProviderStatus,retryAfterMillis} from '../../packages/sutra-inference/provider-errors.js';
@@ -173,7 +174,7 @@ export function inferenceStatus(env={}){
  const sourceQuotaRequested=env.SUTRA_MAX_DAILY_SOURCE_READS!==undefined||env.SUTRA_MAX_CLIENT_SOURCE_READS!==undefined;
  return (!sourceQuotaRequested||!!sourceQuotaLimits(env))&& typeof env.SUTRA_ALLOWED_ORIGIN==='string'&&/^https:\/\/[^/]+$/.test(env.SUTRA_ALLOWED_ORIGIN)&&
   Number.isInteger(Number(env.SUTRA_MAX_OUTPUT_TOKENS))&&Number(env.SUTRA_MAX_OUTPUT_TOKENS)>=64&&Number(env.SUTRA_MAX_OUTPUT_TOKENS)<=1024&&
-  Number.isInteger(concurrent)&&concurrent>=1&&concurrent<=10&&!!quotaLimits(env)&&
+  Number.isInteger(concurrent)&&concurrent>=1&&concurrent<=10&&!!quotaLimits(env)&&(!inferenceBackend(env)||inferenceBackend(env).mode!=='hosted_pool'||!!providerAttemptLimits(env))&&
   configuredModels(env).length>0&&env.SUTRA_ENABLE_INFERENCE==='true'&&
   !!inferenceBackend(env)&&
   typeof env.SUTRA_CLIENT_HASH_SECRET==='string'&&env.SUTRA_CLIENT_HASH_SECRET.length>=32&&!!env.SUTRA_QUOTA&&typeof env.SUTRA_MODELS==='string';
@@ -240,14 +241,14 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  const inputBytes=new TextEncoder().encode(upstreamBody).byteLength;
  if(inputBytes<1||inputBytes>MAX_INPUT_BYTES)return error('PAYLOAD',400);
  if(freeExpired())return error('FREE_ADMISSION_EXPIRED',503);
- let quota,lease,released=false;
+ let quota,lease,released=false,clientKey=null;
  const releaseQuota=async()=>{
   if(released||!quota||!lease)return;released=true;
   try{const signal=AbortSignal.timeout(ADMISSION_MS);await readQuotaReply(quota,'/release',{lease},signal);}catch{}
  };
  try{
   const window=admissionWindow(),quotaSignal=AbortSignal.any([request.signal,AbortSignal.timeout(ADMISSION_MS)]);
-  const clientKey=await clientKeyForRequest(request,env.SUTRA_CLIENT_HASH_SECRET,window.day);
+  clientKey=await clientKeyForRequest(request,env.SUTRA_CLIENT_HASH_SECRET,window.day);
   quotaSignal.throwIfAborted();
   if(freeExpired())return error('FREE_ADMISSION_EXPIRED',503);
   quota=env.SUTRA_QUOTA.get(env.SUTRA_QUOTA.idFromName('sutra-inference-global-v1'));
@@ -260,7 +261,21 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  if(freeExpired()){await releaseQuota();return error('FREE_ADMISSION_EXPIRED',503);}
  const controller=new AbortController(),cancel=()=>controller.abort();request.signal.addEventListener('abort',cancel,{once:true});const timer=setTimeout(cancel,30000);
  const cleanup=()=>{clearTimeout(timer);request.signal.removeEventListener('abort',cancel);};
- let upstream,received,finished=false,selectedProvider=backend.provider,selectedUrl=backend.url??null;
+ let upstream,received,finished=false,selectedProvider=backend.provider,selectedUrl=backend.url??null,selectedAttemptStartedAt=null,firstFrameAt=null,lastFrameAt=null,maxIdleGapMs=0;
+ let poolHealth=[];
+ if(poolMode){try{const signal=AbortSignal.timeout(1000),health=await readQuotaReply(quota,'/provider-health-read',{providers:poolAdmissions.map(x=>x.provider)},signal);if(health.status===200)poolHealth=health.data.providers;}catch{}}
+ const reportHealth=async(outcome,{retryAfterMs=null}={})=>{
+  if(!poolMode||!selectedProvider||selectedProvider==='publisher_pool'||selectedAttemptStartedAt===null)return;
+  const latencyMs=Math.max(0,Math.min(300000,Date.now()-selectedAttemptStartedAt)),ttftMs=firstFrameAt===null?null:Math.max(0,Math.min(300000,firstFrameAt-selectedAttemptStartedAt));
+  try{const signal=AbortSignal.timeout(1000);await readQuotaReply(quota,'/provider-health-report',{provider:selectedProvider,outcome,latencyMs,ttftMs,idleGapMs:maxIdleGapMs||null,retryAfterMs},signal);}catch{}
+ };
+ const chargeAttempt=async provider=>{
+  if(!poolMode)return;
+  const window=admissionWindow(),signal=AbortSignal.any([controller.signal,AbortSignal.timeout(ADMISSION_MS)]);
+  const admission=await readQuotaReply(quota,'/provider-attempt',{clientKey,provider,...window},signal);
+  if(admission.status===429)throw new InferenceError('ATTEMPT_QUOTA');
+  if(admission.status!==200||Date.now()>=window.admitUntil)throw new InferenceError('ATTEMPT_QUOTA_UNAVAILABLE');
+ };
  const dispose=body=>{try{void Promise.resolve(body?.cancel()).catch(()=>{});}catch{}};
  try{
   // An injected or upstream transport may ignore AbortSignal and return a
@@ -282,17 +297,24 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
     let last=null,lastRoute=null;
     // NVIDIA is the configured primary for all public turns. Fallback remains
     // pre-stream only; pinned comparisons never fail over.
-    const routeIndexes=(pinnedPoolRoute?[backend.routes.indexOf(pinnedPoolRoute)]:backend.routes.map((_,i)=>i)).filter(i=>eligiblePoolRoute(backend.routes[i]));
+    const baseRoutes=(pinnedPoolRoute?[pinnedPoolRoute]:backend.routes).filter(r=>eligiblePoolRoute(r));
+    const ordered=routeOrder(baseRoutes,poolHealth,Date.now());
+    if(!ordered.length)throw new InferenceError('PROVIDER_CIRCUIT_OPEN');
+    const routeIndexes=ordered.map(route=>backend.routes.indexOf(route));
     for(let position=0;position<routeIndexes.length;position++){
      const i=routeIndexes[position],route=backend.routes[i],credential=poolCredentials[i];
      controller.signal.throwIfAborted();
      if(!eligiblePoolRoute(route))continue;
      const routePayload={...upstreamPayload,model:route.model,[route.tokenField]:outputBudget,...(route.provider==='nvidia'?{chat_template_kwargs:{enable_thinking:false}}:{})};
-     let value;
+     let value;selectedProvider=route.provider;selectedUrl=route.url;selectedAttemptStartedAt=Date.now();firstFrameAt=null;lastFrameAt=null;maxIdleGapMs=0;
+     await chargeAttempt(route.provider);
      try{value=await fetchImpl(route.url,{method:'POST',redirect:'manual',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:`Bearer ${credential}`},body:JSON.stringify(routePayload),signal:controller.signal});}
-     catch(e){if(position===routeIndexes.length-1)throw e;continue;}
+     catch(e){await reportHealth('TRANSPORT');if(position===routeIndexes.length-1)throw e;continue;}
      const acceptable=!value?.redirected&&(!value?.url||value.url===route.url)&&value?.status===200&&!value.headers.has('content-range')&&/^text\/event-stream(?:\s*;|$)/i.test(value.headers.get('content-type')??'');
-     if(acceptable){if(last?.body)dispose(last.body);selectedProvider=route.provider;selectedUrl=route.url;return value;}
+     if(acceptable){if(last?.body)dispose(last.body);return value;}
+     const category=!value?.redirected&&(!value?.url||value.url===route.url)&&Number.isInteger(value?.status)?classifyProviderStatus(value.status):'UNAVAILABLE';
+     const retry=category==='QUOTA'?retryAfterMillis(value.headers?.get?.('Retry-After'),Date.now()):null;
+     await reportHealth(category,{retryAfterMs:retry});
      if(last?.body)dispose(last.body);last=value;lastRoute=route;
     }
     if(lastRoute){selectedProvider=lastRoute.provider;selectedUrl=lastRoute.url;}
@@ -307,7 +329,11 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   });
   upstream=await abortable(incoming,controller.signal);
   controller.signal.throwIfAborted();
- }catch{finished=true;dispose((upstream??received)?.body);controller.abort();cleanup();await releaseQuota();return error('UPSTREAM_UNAVAILABLE',502);}
+ }catch(cause){finished=true;dispose((upstream??received)?.body);controller.abort();cleanup();await releaseQuota();
+  if(cause instanceof InferenceError&&cause.code==='ATTEMPT_QUOTA')return error('QUOTA',429);
+  if(cause instanceof InferenceError&&['ATTEMPT_QUOTA_UNAVAILABLE','PROVIDER_CIRCUIT_OPEN'].includes(cause.code))return error(cause.code,503);
+  return error('UPSTREAM_UNAVAILABLE',502);
+ }
  finally{finished=true;}
  if(upstream?.redirected||upstream?.url&&selectedUrl&&upstream.url!==selectedUrl||upstream?.status!==200||upstream.headers.has('content-range')||
     !/^text\/event-stream(?:\s*;|$)/i.test(upstream.headers.get('content-type')??'')){
@@ -325,11 +351,19 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  let terminal=false,finalized,sink,emitted=0,consumerCancelled=false;
  // Finalize exactly once on EOF, parser rejection, client cancellation or
  // deadline, including while a backpressured consumer issues no more reads.
- const finish=()=>{
+ const streamOutcome=error=>{
+  const code=error instanceof InferenceError?error.code:'INCOMPLETE_STREAM';
+  if(code==='CANCELLED')return 'CANCELLED';if(code==='MAX_TOKENS')return 'MAX_TOKENS';if(code==='CONTENT_FILTER')return 'CONTENT_FILTER';
+  if(['TOOL_SHAPE','TOOL_ID'].includes(code))return 'TOOL_INVALID';
+  if(['STREAM_SHAPE','STREAM_FORMAT','STREAM_JSON','STREAM_EVENT','STREAM_ENCODING','USAGE_INCONSISTENT','USAGE_SEQUENCE','FREE_USAGE_UNQUALIFIED','INCOMPLETE_RESULT','INCOMPLETE_STREAM','UPSTREAM_STREAM','AFTER_FINISH'].includes(code))return 'STREAM_INCOMPLETE';
+  return 'STREAM_INCOMPLETE';
+ };
+ const finish=(outcome='CANCELLED')=>{
   if(finalized)return finalized;
   terminal=true;controller.signal.removeEventListener('abort',onAbort);
   controller.abort();cleanup();
   finalized=(async()=>{
+   await reportHealth(outcome);
    try{await iterator.return();}catch{}
    // The generator may never have been entered. Dispose an unlocked
    // upstream body in that case as well as after iterator cleanup.
@@ -341,7 +375,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  const onAbort=()=>{
   if(terminal)return;
   try{sink?.error(new InferenceError('CANCELLED'));}catch{}
-  void finish();
+  void finish('CANCELLED');
  };
  const send=(out,text)=>{
   const bytes=encoder.encode(text);
@@ -362,7 +396,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   // Do not expose successful terminal completion before the bounded lease
   // release attempt settles. The next explicit run should not race our
   // own successful teardown. Failed release still falls back to lease TTL.
-  await finish();
+  await finish('success');
   if(consumerCancelled)return;
   if(request.signal.aborted){try{out.error(new InferenceError('CANCELLED'));}catch{}return;}
   try{out.enqueue(doneBytes);out.close();}catch{try{out.error(new InferenceError('INCOMPLETE_STREAM'));}catch{}}
@@ -377,6 +411,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
    try{
     controller.signal.throwIfAborted();
     const frame=await iterator.next();
+    const observedAt=Date.now();if(firstFrameAt===null)firstFrameAt=observedAt;if(lastFrameAt!==null)maxIdleGapMs=Math.max(maxIdleGapMs,Math.min(300000,observedAt-lastFrameAt));lastFrameAt=observedAt;
     if(terminal)return;
     controller.signal.throwIfAborted();
     if(frame.done){
@@ -391,18 +426,18 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
     }
     const clean=accumulator.accept(providerChunk);
     send(out,`data: ${JSON.stringify(clean)}\n\n`);
-   }catch{
+   }catch(error){
     if(terminal)return;
     // Settle the bounded release attempt before exposing terminal failure,
     // just as for a successful stream. A failed release still has lease TTL.
-    await finish();
+    await finish(streamOutcome(error));
     if(consumerCancelled)return;
     if(request.signal.aborted){try{out.error(new InferenceError('CANCELLED'));}catch{}return;}
     try{send(out,'data: {"error":{"code":"INCOMPLETE_STREAM"}}\n\n');out.close();}
     catch{try{out.error(new InferenceError('INCOMPLETE_STREAM'));}catch{}}
    }
   },
-  cancel(){consumerCancelled=true;return finish();},
+  cancel(){consumerCancelled=true;return finish('CANCELLED');},
  });
  return new Response(stream,{headers:{'Content-Type':'text/event-stream','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Sutra-Provider':selectedProvider}});
 }
