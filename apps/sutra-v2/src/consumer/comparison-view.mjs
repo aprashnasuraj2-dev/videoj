@@ -1,4 +1,5 @@
 const finite=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
+const ratio=(numerator,denominator)=>finite(numerator)&&finite(denominator)&&denominator>0?Math.round((numerator/denominator)*1000)/1000:null;
 const arm=(label,row,evaluation={})=>{
  const completed=row?.status==='completed',r=row?.result??{};
  return Object.freeze({label,status:row?.status??'missing',answer:completed&&typeof r.answer==='string'?r.answer:'',provider:completed?r.provider??'Unavailable':'Unavailable',model:completed?r.model??'Unavailable':'Unavailable',elapsed:finite(row?.elapsedMs)?Math.round(row.elapsedMs):null,modelCalls:completed&&Number.isSafeInteger(r.counts?.logicalModelCalls)?r.counts.logicalModelCalls:null,toolCalls:completed&&Number.isSafeInteger(r.counts?.observedToolCalls)?r.counts.observedToolCalls:null,tokens:completed&&Number.isSafeInteger(r.counts?.reportedTokens)?r.counts.reportedTokens:null,matched:Number.isSafeInteger(evaluation?.matched?.length)?evaluation.matched.length:null,partial:Number.isSafeInteger(evaluation?.partial?.length)?evaluation.partial.length:null,referenceCount:Number.isSafeInteger(evaluation?.referenceCount)?evaluation.referenceCount:null,reads:Array.isArray(r.peerReadReceipts)?r.peerReadReceipts.length:0,source:r.peerReadReceipts?.[0]?.origin??r.peer?.origin??null,events:Array.isArray(r.events)?r.events:[]});
@@ -17,7 +18,14 @@ export function comparisonOutcome(comparison,evaluations={}){
 }
 export function comparisonViewModel({comparison,evaluations={},peerLabel='specialist'}={}){
  if(!comparison?.arms)throw Error('COMPARISON_VIEW_INPUT');if(typeof peerLabel!=='string'||!peerLabel.trim()||peerLabel.length>80)peerLabel='specialist';
- return Object.freeze({outcome:comparisonOutcome(comparison,evaluations),comparable:!!comparison.comparable,direct:arm('Direct model',comparison.arms.direct,evaluations.direct),baseline:arm('SUTRA alone',comparison.arms.a,evaluations.a),peer:arm('With '+peerLabel,comparison.arms.b,evaluations.b)});
+ const direct=arm('Direct model',comparison.arms.direct,evaluations.direct),baseline=arm('SUTRA alone',comparison.arms.a,evaluations.a),peerArm=arm('With '+peerLabel,comparison.arms.b,evaluations.b);
+ const overhead=Object.freeze({
+  sutraTokensVsDirect:ratio(baseline.tokens,direct.tokens),
+  sutraLatencyVsDirect:ratio(baseline.elapsed,direct.elapsed),
+  specialistTokensVsDirect:ratio(peerArm.tokens,direct.tokens),
+  specialistLatencyVsDirect:ratio(peerArm.elapsed,direct.elapsed)
+ });
+ return Object.freeze({outcome:comparisonOutcome(comparison,evaluations),comparable:!!comparison.comparable,direct,baseline,peer:peerArm,overhead});
 }
 const el=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;};
 const metric=(name,value)=>{const p=el('p','comparison-metric');p.append(el('b','',name+': '),document.createTextNode(value));return p;};
@@ -32,5 +40,8 @@ function panel(model){
 export function renderComparisonView(target,input){
  if(!(target instanceof HTMLElement))throw Error('COMPARISON_VIEW_TARGET');const model=comparisonViewModel(input);target.replaceChildren();
  const head=el('div','comparison-head'),label=el('p','section-label','CONTROLLED THREE-WAY COMPARISON'),title=el('h2','',model.outcome),note=el('p','muted',model.comparable?'Same task, physical provider/model and equal independent ceilings completed in all three arms.':'The experiment is incomplete or the effective route/model changed; do not compare quality.');
- head.append(label,title,note);const grid=el('div','comparison-grid');grid.append(panel(model.direct),panel(model.baseline),panel(model.peer));target.append(head,grid);target.hidden=false;return model;
+ const overhead=el('div','comparison-overhead');
+ const fmt=value=>value===null?'Unavailable':value.toFixed(3).replace(/0+$/,'').replace(/\.$/,'')+'×';
+ overhead.append(metric('SUTRA tokens / direct tokens',fmt(model.overhead.sutraTokensVsDirect)),metric('SUTRA latency / direct latency',fmt(model.overhead.sutraLatencyVsDirect)),metric('SUTRA + specialist tokens / direct tokens',fmt(model.overhead.specialistTokensVsDirect)),metric('SUTRA + specialist latency / direct latency',fmt(model.overhead.specialistLatencyVsDirect)));
+ head.append(label,title,note,overhead);const grid=el('div','comparison-grid');grid.append(panel(model.direct),panel(model.baseline),panel(model.peer));target.append(head,grid);target.hidden=false;return model;
 }
