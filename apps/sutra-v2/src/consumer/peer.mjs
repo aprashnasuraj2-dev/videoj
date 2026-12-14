@@ -21,8 +21,9 @@ export async function discoverPeerDirectory({url,decide,signal,fetchImpl=fetch})
   const seen=new Set(),base=new URL(target.href);base.pathname=base.pathname.slice(0,-'agent-manifest.json'.length);
   const networks=manifest.networks.map(n=>{
    if(!n||typeof n!=='object'||Array.isArray(n)||typeof n.name!=='string'||!/^[A-Za-z][A-Za-z0-9_]{0,59}$/.test(n.name)||['constructor','prototype','__proto__'].includes(n.name)||seen.has(n.name)||typeof n.front_man!=='string'||!/^[A-Za-z][A-Za-z0-9_]{0,59}$/.test(n.front_man)||typeof n.hocon!=='string'||!n.hocon||n.hocon.length>2048)throw Error('PEER_DIRECTORY_SCHEMA');
+   if(n.description!==undefined&&(typeof n.description!=='string'||n.description.length>1000||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(n.description)))throw Error('PEER_DIRECTORY_SCHEMA');
    seen.add(n.name);const ref=new URL(base.href);ref.pathname+=n.name;
-   return Object.freeze({name:n.name,front:n.front_man,peerUrl:ref.href});
+   return Object.freeze({name:n.name,front:n.front_man,peerUrl:ref.href,...(n.description?{description:n.description.trim().slice(0,500)}:{})});
   });
   return Object.freeze({manifest:target.href,sha256:receipt.sha256,networks:Object.freeze(networks),qualification:'metadata-only'});
  }finally{inspector.clearSession();}
@@ -33,6 +34,22 @@ export async function inspectPeer({url,decide,signal,fetchImpl=fetch}){
   const loaded=await loadPeerNetwork({peerUrl:url,inspector,signal,fetchImpl,timeoutMs:60000});
   return Object.freeze({peerUrl:url,origin:loaded.origin,name:loaded.name,front:loaded.frontMan,description:loaded.definition.metadata.description,inspectedAt:Date.now(),compatibility:loaded.compatibility??Object.freeze([]),agents:Object.freeze(loaded.definition.tools.map(a=>Object.freeze({name:a.name,description:a.function.description,instructions:a.instructions,delegates:Object.freeze(a.tools.filter(t=>typeof t==='string')),otherDeclarations:a.tools.filter(t=>typeof t!=='string').length}))),digests:loaded.artifactDigests});
  }finally{inspector.clearSession();}
+}
+const discoveryStop=new Set(['the','and','for','with','from','that','this','your','you','into','about','what','when','where','which','would','could','should','have','has','are','was','were','will','find','help','need','use','using','public','agent','specialist','network']);
+const discoveryTerms=text=>[...new Set((String(text).toLowerCase().match(/[a-z0-9][a-z0-9_-]{2,}/g)??[]).filter(x=>!discoveryStop.has(x)))];
+export function rankDirectoryCapabilities(question,networks){
+ if(typeof question!=='string'||question.length>1000||!Array.isArray(networks))return Object.freeze([]);
+ const query=discoveryTerms(question);if(!query.length)return Object.freeze([]);
+ const ranked=[];
+ for(const network of networks){
+  if(!network||typeof network.name!=='string')continue;
+  const declared=discoveryTerms((network.description??'')+' '+network.name.replace(/[_-]/g,' '));
+  const matches=query.filter(q=>declared.some(d=>d===q||d.length>=5&&q.length>=5&&(d.startsWith(q)||q.startsWith(d))));
+  const score=matches.length*10+(network.description?Math.min(5,Math.floor(network.description.length/80)):0);
+  if(matches.length)ranked.push(Object.freeze({network,score,matches:Object.freeze(matches)}));
+ }
+ ranked.sort((a,b)=>b.score-a.score||a.network.name.localeCompare(b.network.name));
+ return Object.freeze(ranked);
 }
 export function peerSelections(input){
  const rows=Array.isArray(input)?input:[input];
@@ -62,7 +79,7 @@ export function peerInvocation(selection,decide){
 export function describeInspectedPeer(p){
  return [p.name+' @ '+p.origin,'Entry agent: '+p.front,p.description,'Inspected: '+new Date(p.inspectedAt).toISOString(),'Manifest SHA-256: '+p.digests.manifest,'Graph SHA-256: '+p.digests.definition,...(p.compatibility?.length?['Caller compatibility projection: '+p.compatibility.join(', ')+'. Original public bytes pinned; site actions and private context unavailable.']:[]),'Declared agent topology (not executed):',...p.agents.map(a=>a.name+(a.delegates.length?' → '+a.delegates.join(', '):a.otherDeclarations?' · no string delegations':' · leaf')+'\nDescription: '+a.description+'\nPublic instructions: '+a.instructions+(a.otherDeclarations?'\nOther tool declarations: '+a.otherDeclarations+' (not execution permission)':''))].join('\n');
 }
-export function mountPeerSelector({onBusy=()=>false,decide}={}){
+export function mountPeerSelector({onBusy=()=>false,decide,getQuestion=()=>''}={}){
  const $=id=>document.getElementById(id);let selection=null,saved=null,controller=null,directory=null,directoryController=null;
  const report=text=>$('peer-status').textContent=text;
  function renderTeam(){
@@ -83,7 +100,7 @@ export function mountPeerSelector({onBusy=()=>false,decide}={}){
  });
  $('peer-directory-list').addEventListener('click',async()=>{
   if(directoryController||controller||onBusy())return;clearDirectory();const c=new AbortController();directoryController=c;$('peer-directory-list').disabled=true;
-  try{const r=await discoverPeerDirectory({url:$('peer-directory-url').value.trim(),decide,signal:c.signal});if(c.signal.aborted)return;directory=r;$('peer-directory-select').replaceChildren(new Option('Select a published network',''),...r.networks.map(n=>new Option(n.name+' · front '+n.front,n.name)));$('peer-directory-pick').disabled=false;$('peer-directory-result').textContent=r.networks.length+' listed networks (metadata only; not execution-qualified). Manifest SHA-256: '+r.sha256;}
+  try{const r=await discoverPeerDirectory({url:$('peer-directory-url').value.trim(),decide,signal:c.signal});if(c.signal.aborted)return;directory=r;const ranked=rankDirectoryCapabilities(getQuestion(),r.networks),rankMap=new Map(ranked.map(x=>[x.network.name,x]));const ordered=[...ranked.map(x=>x.network),...r.networks.filter(n=>!rankMap.has(n.name))];$('peer-directory-select').replaceChildren(new Option('Select a published network',''),...ordered.map(n=>{const hit=rankMap.get(n.name);return new Option((hit?'Suggested · ':'')+n.name+(n.description?' · '+n.description.slice(0,80):'')+' · front '+n.front,n.name);}));$('peer-directory-pick').disabled=false;$('peer-directory-result').textContent=r.networks.length+' listed networks (metadata only; not execution-qualified). '+(ranked.length?'Capability ranking used only manifest declarations and your question locally; the question was not sent. Top match terms: '+ranked[0].matches.join(', ')+'. ':'No local capability match was inferred from the manifest descriptions. ')+'Manifest SHA-256: '+r.sha256;}
   catch(e){$('peer-directory-result').textContent='Directory stopped: '+(/^[A-Z_]{1,80}$/.test(e?.code??e?.message??'')?(e.code??e.message):'PEER_DIRECTORY_UNAVAILABLE');}
   finally{directoryController=null;$('peer-directory-list').disabled=false;}
  });
