@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {runDeadlineComparison} from './controlled-comparison.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {runDeadlineComparison,resolveComparisonRoute} from './controlled-comparison.mjs';
 const dig=n=>String(n).repeat(64);
 const peer={selection:[{peerUrl:'https://peer.test/deadline',name:'deadline_desk',front:'reader',origin:'https://peer.test',digests:{manifest:dig(1),definition:dig(2)}}],decide:async()=>true};
 const connections={comparisonRoute:()=>({routeRef:'byok:account-1:groq:model-a',provider:'groq',model:'model-a'}),adapterForRun:async()=>({})};
@@ -20,3 +20,10 @@ test('Public comparison pins the physical NVIDIA route in all three arms',async(
 });
 test('Public comparison stays fail-closed without a physical pin',async()=>{const providers=[{provider:'groq',model:'g'},{provider:'nvidia',model:'n'}],status={inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted_pool',provider:'publisher_pool',model:'sutra/public-pool',inferenceContractId:'e'.repeat(64),providers,publicIntegrated:{profile:'sutra-public-integrated/v1',qualification:'publisher-configured',routingPolicy:'chat-groq-first-tools-nvidia-first/v1',providers}};await assert.rejects(runDeadlineComparison({origin:'https://sutra.test',mode:'public',question:'Find deadlines',peer,appRevision:'a'.repeat(40),dependencies:{loadLocalNetwork:async()=>root,readPublicStatus:async()=>status,executeSession:execution,executeDirectResponse:direct}}),e=>e?.code==='COMPARISON_ROUTE_NOT_FIXED');});
 test('BYOK comparison refuses automatic or fallback route policy before dispatch',async()=>{const bad={comparisonRoute:()=>{throw Error('COMPARISON_ROUTE_NOT_FIXED');},adapterForRun:async()=>({})};await assert.rejects(runDeadlineComparison({origin:'https://sutra.test',mode:'byok',question:'Find deadlines',connections:bad,peer,appRevision:'a'.repeat(40),dependencies:{loadLocalNetwork:async()=>root,executeSession:execution,executeDirectResponse:direct}}),/COMPARISON_ROUTE_NOT_FIXED/);});
+
+
+test('fixed public comparison refuses NVIDIA while its physical circuit is cooling down',async()=>{
+ const now=Date.UTC(2026,11,14),model='nvidia/nemotron-3.5-lightning-30b-a3b',providers=[{provider:'nvidia',model}],proof={profile:'sutra-public-free/v1',provider:'nvidia',model,checkedAt:now,expiresAt:now+60000,capabilities:['chat','tools','sse','usage'],qualification:'operator-attested',evidenceDigest:'a'.repeat(64)},comparisonRoute={provider:'nvidia',model,requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:false};
+ const status={inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted_pool',provider:'publisher_pool',model:'sutra/public-pool',inferenceContractId:'e'.repeat(64),providers,publicIntegrated:{profile:'sutra-public-integrated/v1',qualification:'operator-attested-free-pool',routingPolicy:'nvidia-first-bounded-free/v3',providers,admissions:[proof],comparisonRoute,operationalHealth:[{provider:'nvidia',circuit:'open',cooldownUntil:now+30000,score:40}]}};
+ await assert.rejects(resolveComparisonRoute({origin:'https://sutra.test',mode:'public',readStatus:async()=>status,now:()=>now}),e=>e?.code==='COMPARISON_ROUTE_COOLDOWN');
+});
