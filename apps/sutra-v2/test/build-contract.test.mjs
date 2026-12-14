@@ -329,3 +329,11 @@ test('runtime notices retain exact installed notice bytes and native source blob
  assert.ok(manifest.reviewRequired.some(r=>r.reason==='BINARY_COMPOSITION_AND_CORRESPONDING_SOURCE_REVIEW'));
  assert.match(manifest.qualification,/not a complete SBOM/);
 });
+
+
+test('public navigation metadata and missing-route fallback are explicit',async()=>{
+ const [notFound,robots,sitemap]=await Promise.all(['404.html','robots.txt','sitemap.xml'].map(name=>readFile(resolve(app,'dist',name),'utf8')));
+ assert.match(notFound,/404 · Not found/);assert.match(notFound,/href="\.\/"/);
+ assert.match(robots,/User-agent: \*/);assert.match(robots,/Allow: \//);assert.match(robots,/Sitemap: https:\/\/sutra-c70\.pages\.dev\/sitemap\.xml/);
+ assert.match(sitemap,/https:\/\/sutra-c70\.pages\.dev\//);
+});
