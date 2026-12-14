@@ -58,3 +58,13 @@ test('malformed persisted provider health fails closed instead of influencing ro
  for(const bad of [{...base,profile:'other'},{...base,provider:'groq'},{...base,latencySamples:[-1]},{...base,outcomes:{success:1}},{...base,cooldownUntil:-1},{...base,tokenSamples:[300001]}])assert.throws(()=>providerHealthView(bad,'nvidia'),/PROVIDER_HEALTH_STATE/);
  assert.throws(()=>routeOrder([{provider:'nvidia'}],[{provider:'nvidia',circuit:'poisoned',cooldownUntil:Number.MAX_SAFE_INTEGER}],0),/PROVIDER_HEALTH_ROUTES/);assert.throws(()=>routeOrder([{provider:'nvidia'}],[{provider:'nvidia',circuit:'closed',cooldownUntil:0},{provider:'nvidia',circuit:'open',cooldownUntil:10}],0),/PROVIDER_HEALTH_ROUTES/);
 });
+
+
+test('provider health accepts real 2026 epoch timestamps and opens/closes circuits normally',()=>{
+ const now=Date.parse('2026-12-14T03:30:00.000Z');assert.ok(now>1e12);
+ let s=emptyProviderHealth('nvidia');s=observeProviderHealth(s,{provider:'nvidia',outcome:'UNAVAILABLE',latencyMs:1200},now);s=observeProviderHealth(s,{provider:'nvidia',outcome:'TRANSPORT',latencyMs:900},now+1);
+ const open=providerHealthView(s,'nvidia',now+1);assert.equal(open.circuit,'open');assert.ok(open.cooldownUntil>now);
+ s=observeProviderHealth(s,{provider:'nvidia',outcome:'success',latencyMs:400},open.cooldownUntil+1);
+ const closed=providerHealthView(s,'nvidia',open.cooldownUntil+1);assert.equal(closed.circuit,'closed');assert.equal(closed.updatedAt,open.cooldownUntil+1);
+ assert.deepEqual(routeOrder([{provider:'nvidia'}],[closed],open.cooldownUntil+1).map(x=>x.provider),['nvidia']);
+});
