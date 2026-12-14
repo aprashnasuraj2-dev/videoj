@@ -320,7 +320,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
      controller.signal.throwIfAborted();
      if(!eligiblePoolRoute(route))continue;
      const routePayload={...upstreamPayload,model:route.model,[route.tokenField]:outputBudget,...(route.provider==='nvidia'?{chat_template_kwargs:{enable_thinking:false}}:{})};
-     let value;selectedProvider=route.provider;selectedUrl=route.url;selectedAttemptStartedAt=null;firstFrameAt=null;lastFrameAt=null;maxIdleGapMs=0;providerAttemptHealthReported=false;selectedWasFallback=position>0;
+     let value;selectedProvider=route.provider;selectedUrl=route.url;selectedAttemptStartedAt=null;firstFrameAt=null;lastFrameAt=null;maxIdleGapMs=0;providerAttemptHealthReported=false;selectedWasFallback=route.provider!==PUBLISHER_POOL_COMPARISON_PROVIDER;
      await chargeAttempt(route.provider);
      selectedAttemptStartedAt=Date.now();
      try{value=await fetchImpl(route.url,{method:'POST',redirect:'manual',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:`Bearer ${credential}`},body:JSON.stringify(routePayload),signal:controller.signal});}

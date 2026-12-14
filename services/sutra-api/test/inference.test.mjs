@@ -880,6 +880,14 @@ test('provider health Durable Object records latency and bounded circuit state',
  const read=await q.fetch(new Request('https://quota.internal/provider-health-read',{method:'POST',body:JSON.stringify({providers:['nvidia','groq']})}));const rows=(await read.json()).providers;assert.equal(rows.length,2);assert.equal(rows[0].provider,'nvidia');assert.equal(rows[1].circuit,'closed');
 });
 
+test('health-routed Groq selection is still recorded as a fallback when NVIDIA is circuit-open',async()=>{
+ const store=storage(),quotaEnv={SUTRA_MAX_DAILY_CALLS:'10',SUTRA_MAX_CLIENT_CALLS:'10',SUTRA_MAX_CONCURRENT:'2',SUTRA_MAX_DAILY_PROVIDER_ATTEMPTS:'20',SUTRA_MAX_CLIENT_PROVIDER_ATTEMPTS:'20',SUTRA_MAX_CONCURRENT_PROVIDER_ATTEMPTS:'2'},q=new InferenceQuota({storage:store},quotaEnv),binding={idFromName:x=>x,get:()=>({fetch:(url,opts)=>q.fetch(new Request(url,opts))})};
+ const report=outcome=>q.fetch(new Request('https://quota.internal/provider-health-report',{method:'POST',body:JSON.stringify({provider:'nvidia',outcome})}));await report('UNAVAILABLE');await report('TRANSPORT');
+ const env=await qualifiedPool({...environment(),...quotaEnv,SUTRA_QUOTA:binding,SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:'GROQ_HEALTH_FALLBACK',SUTRA_PROVIDER_KEY_NVIDIA:'NVIDIA_HEALTH_FALLBACK'},'GROQ_HEALTH_FALLBACK');
+ const urls=[];const response=await handleInference(request({...payload(),model:'sutra/public-pool'}),env,{fetchImpl:async url=>{urls.push(url);return poolSse();}});assert.equal(response.status,200);assert.equal(response.headers.get('X-Sutra-Provider'),'groq');await response.text();
+ assert.deepEqual(urls,['https://api.groq.com/openai/v1/chat/completions']);const health=store.inspect('provider-health:groq');assert.equal(health.successes,1);assert.equal(health.fallbackSelections,1);
+});
+
 test('max-token and content-filter finishes have distinct terminal error codes',()=>{
  for(const [finish,code] of [['length','MAX_TOKENS'],['content_filter','CONTENT_FILTER']]){
   const a=makeAccumulator();a.accept({choices:[{index:0,delta:{content:'x'},finish_reason:finish}]});assert.throws(()=>a.finish(),e=>e.code===code);
