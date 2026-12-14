@@ -71,7 +71,9 @@ showPublicPanel();void refreshPublicAvailability();
 for(const button of document.querySelectorAll('[data-start-action]'))button.addEventListener('click',()=>{
  if(active)return;
  const action=button.dataset.startAction;
- if(action==='deadlines'){
+ if(action==='public'){
+  comparisonIntent=null;document.querySelector('input[name=mode][value=public]').checked=true;syncMode();showPublicPanel();$('question').focus();status('Public AI selected. Availability will be checked before a task runs.');void refreshPublicAvailability();
+ }else if(action==='deadlines'){
   document.querySelector('input[name=mode][value=public]').checked=true;syncMode();showPublicPanel();comparisonIntent='deadline';
   $('question').value='Find relevant opportunities that close in the next 28 days. Include explicit deadline dates, record identity and public source links.';refreshSuggestion();
   document.querySelector('[data-peer-example=deadlinedesk]')?.click();$('peer-panel').open=true;$('question').focus();status('Deadline comparison prepared. Inspect Deadline Desk, enable it, then run the same task with and without that specialist.');void refreshPublicAvailability();
