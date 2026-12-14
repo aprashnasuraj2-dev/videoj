@@ -98,3 +98,33 @@ This extends T01–T14 rather than replacing them. Source changes are candidate-
 **Domain gate:** the inspected Pages project had no custom domain; the checked account did not expose the proposed existing calendar domain zone. Do not purchase or select an unowned domain. After ownership and authorization, audit allowed origins, ingress canonical origin, OAuth callbacks, CSP/CORS, storage scopes and public network URLs; preserve the previous origin for compatibility, and test both. Domain migration is not performed by this candidate.
 
 **Final presentation:** demonstrate a current question requiring external evidence, the recommended capability and explicit approval, a real independently published agent's observed contribution, a fixed-route comparison and reusable evidence. Distinguish live, fixture and historical observations. Retain Simpson's paradox as an explicitly local scripted secondary example. No winning-score estimate or submission readiness claim is justified until final live qualification.
+
+
+## PR #106 current completion register — 2026-12-14
+
+This is the current acceptance register for the good-to-excellent increment. Earlier rows above describe starting state and remain historical context. Status terms retain the evidence discipline defined at the top of this file.
+
+| Workstream | Current state | Acceptance status / remaining blocker |
+| --- | --- | --- |
+| Exact-head CI | Previous exact-head failures were diagnosed from job logs (Living Outcome export and protocol finish codes) and corrected without weakening assertions | **NOT VERIFIED** until the latest branch head finishes all triggered workflows |
+| Public inference reliability | NVIDIA-first eligible routing; 512/768 output caps; strict per-physical-route free admission; physical attempt quota; Durable Object health/circuit state; per-provider concurrency leases; total/TTFT/inter-token deadlines; no mid-stream fallback | **AUTOMATED candidate**; **BLOCKED EXTERNAL** for current zero-charge entitlement and final live provider qualification |
+| Deterministic preservation | Local review covers normalized dates/years, currency amounts, units, identifiers, numbers and explicit limits; omission is review, substitution may be conflict | **AUTOMATED candidate** pending exact-head CI |
+| Generic discovery | User-approved manifests may declare bounded descriptions; question-to-capability ranking is local and publisher-agnostic; inspection/execution remain separate consent steps | **AUTOMATED candidate** pending exact-head CI |
+| Evidence / attribution | Browser ledger separates user input, deterministic computation, external material and model synthesis with truth-status labels | **AUTOMATED candidate** pending exact-head browser checks |
+| Living outcomes | V2 record keeps bounded source identity/result/artifact digests without raw tool arguments; later explicit runs compare changed/missing/added dependencies; no background polling or auto-overwrite | **AUTOMATED candidate** pending exact-head CI |
+| Controlled evaluation | Direct model vs SUTRA alone vs SUTRA + peer use the same task, fixed physical provider/model and equal independent ceilings; frozen reference scoring and negative controls retained | **AUTOMATED candidate** pending exact-head CI; final live measurement still revision-bound |
+| Consumer product | Primary flow now communicates Ask → Discover → Approve → Collaborate → Understand → Continue; Public AI one-click entry; advanced tools remain progressive disclosure | **AUTOMATED candidate** pending browser/accessibility checks; final live usability not claimed |
+| Security/privacy | Untrusted peer output is quoted data with structural authority separation; exact route/key boundaries, fail-closed free admission, quotas/concurrency, origin controls, CSP/XSS-safe text rendering; V3 threat register and dependency update monitoring added | **AUTOMATED candidate** pending exact-head CI; residual semantic prompt-injection/supply-chain risk documented |
+| Inbound interoperability | Generic peer loader has historical real independent BacaJelas/VoiceLoom/Deadline Desk execution; candidate preserves and strengthens loader | **HISTORICAL live**; final candidate repeat is **BLOCKED EXTERNAL** until deployed/authorized live qualification |
+| Outbound interoperability | Built SUTRA publication is consumed by a separate neutral runner and pinned official `check_partner.mjs` validator without private SUTRA backend integration | **AUTOMATED candidate** once exact-head workflow passes; final public HTTPS consumption remains revision-bound |
+| Domain/brand | CI origin-migration inventory now enumerates active canonical-origin surfaces and fails on unregistered hardcoding | Engineering-ready; **BLOCKED EXTERNAL** on owner-approved domain/brand. `SUTRA.AI` has conflicting registered software branding and `sutra.network` is a premium resale name, so no purchase/migration is authorized |
+| Competition conformance | Launch Profile 0.2 pin independently verified; current 0.3 compatibility also tracked; current rules/video/judging gates reconciled in DEVPOST-ALIGNMENT | Engineering documentation complete; final public URL/video/screenshots/submission are **BLOCKED EXTERNAL** owner actions |
+| Production promotion | Rollback identities retained; no candidate production mutation performed | **BLOCKED EXTERNAL** until exact-head green, Public AI admission records are valid, and owner authorizes promotion |
+
+### Release blockers that code cannot honestly close
+
+1. **Exact latest HEAD must be green.** A prior successful SHA never transfers acceptance to a later commit.
+2. **Publisher-funded inference entitlement:** valid `SUTRA_POOL_FREE_ADMISSION` records for the actual NVIDIA/Groq physical routes are required. Do not fabricate them and do not use paid fallback.
+3. **Final deployed qualification:** fresh Public AI/internal-tool, selected independent peer, public artifact/CORS, cancellation/recovery, desktop/mobile and export/replay observations must be bound to the final deployed revision.
+4. **Custom domain:** no domain purchase or brand selection is authorized. Current Pages URL is competition-valid; do not jeopardize release identity for cosmetic migration.
+5. **Human submission artifacts:** the entrant must explain the project in the <2 minute video and must personally review/publish the YouTube video, screenshots and Devpost submission.

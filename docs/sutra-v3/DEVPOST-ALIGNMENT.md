@@ -1,4 +1,35 @@
 # Devpost alignment — SUTRA V3
+## Current competition authority — 2026-12-14
+
+This section supersedes stale implementation/gap statements later in this historical file. It is a release audit, not official certification.
+
+- Official rules: https://cognizant-agenticweb.devpost.com/rules . Stage One is pass/fail conformance. Stage Two weights Technological Implementation, Design, Potential Impact and Quality of the Idea equally.
+- Submission deadline: 2027-01-11 08:00 PST / 16:00 UTC. The demonstration video must be under two minutes, show the project running in a browser, and include the entrant explaining the project.
+- The rules bind the project to the specification as of the start of the submission period. Git history shows the last spec-file commit before opening was `fd872b9221aeb8ff762b75a5badbf84b23c133cc` on 2026-11-10, MVP Profile 0.2, blob `7a09be795cc3eee47f601f1a6bc7dc26d408f7a9`.
+- Current upstream is MVP Profile 0.3 (18 Nov 2026), blob `b72fcdf433e323e30a6052e9e0c0718b835672c1`. The upstream README explicitly states that challenge Profile 0.2 and 0.3 are the same apart from fixed links and typos. Final release must therefore preserve launch-0.2 behavior and pass the current pinned independent validator rather than relying on version labels alone.
+- Official MVP §6 launch checks require: published manifest + multi-agent data graph; browser execution; default route and BYOK when offered; internal delegation plus grounded MCP/site action; exact named second-origin peer after consent; caller credential/router isolation; private-context deny-by-default; visible rejection of invalid/cyclic/over-budget/denied execution.
+
+### PR #106 current engineering crosswalk
+
+| Official gate / criterion | Candidate implementation | Evidence class before final promotion | Remaining gate |
+| --- | --- | --- | --- |
+| Stage One: public manifest, network, runtime, UI | V3 build publishes consumer graphs, manifest, runtime and UI; pinned upstream `check_partner.mjs` consumes the built publication as an independent caller | AUTOMATED once exact-head CI passes | Fresh final public HTTPS artifact check |
+| Browser execution + internal/grounded capability | Browser runtime, internal roles, exact local Core/site-tool and bounded MCP paths | AUTOMATED / historical live predecessor | Fresh final deployed internal-tool task |
+| Pluggable inference | BYOK retained; Public AI is NVIDIA-first with per-route free admission, physical-attempt quota, provider concurrency, health/circuit state and bounded stream deadlines | AUTOMATED candidate; provider entitlement is not independently certified | Current operator entitlement + live final route |
+| Peer loading / consent | Generic exact-name/digest peer loader, local manifest capability ranking, explicit contact approval, exact-once bounded execution | AUTOMATED candidate; HISTORICAL live independent publishers | Repeat chosen independent peer on final deployed revision |
+| Credential/private context isolation | Caller route remains owner; peer cannot inherit key/router; external output is quoted untrusted data and carries no authority | AUTOMATED | Fresh final live no-secret observation where available |
+| Invalid/cycle/budget/denial | Existing graph, peer, MCP, quota and failure-boundary tests remain; PR #106 adds physical-provider attempt/concurrency limits | AUTOMATED once exact-head CI passes | No live success claim needed for deterministic rejection cases |
+| Technological Implementation | Three-way same-route experiment, generic interoperability, evidence ledger, portable outcomes, strict inference boundaries | Candidate source + CI | Exact-head green + deployed identity |
+| Design | Primary Ask → Discover → Approve → Collaborate → Understand → Continue flow; advanced configuration remains below | Candidate browser source | Exact-head browser/mobile/accessibility + final deployed walkthrough |
+| Potential Impact | Demonstrates capability gain when fresh external data is required and deliberately retains negative collaboration counterexample | Historical measured live evidence + candidate fair-control architecture | Final release-bound flagship measurement |
+| Quality of Idea | Open publication/discovery + caller-owned routing + independently operated specialists + evidence-linked portable outcomes | Architecture + interoperable artifacts | Final live story must show this, not generic chatbot behavior |
+
+### Competition positioning after current market review
+
+Do **not** position persistent context, proactive background work, browser automation, generic tools, multi-agent orchestration, or model aggregation as SUTRA's primary novelty. Those are shipped or common platform capabilities. SUTRA's defensible competition story is the combination of independently published browser-runnable intelligence, generic cross-site discovery/composition, caller-owned inference/authorization, evidence-linked contributions, selective collaboration and portable outcomes.
+
+The positive control is a task where a current external capability adds information unavailable to the fixed direct-model/SUTRA-alone controls. The negative control must remain visible: simple transformations can be faster and more accurate without collaboration.
+
 Reviewed 2026-12-11 against exact branch a76bd1f2c69b8163b3305564359cf0101a91e66c. This is a plan audit, not certification or judging result.
 ## Primary sources
 - Official rules https://cognizant-agenticweb.devpost.com/rules §§1,3–7; overview https://cognizant-agenticweb.devpost.com/ Requirements/Judging.
