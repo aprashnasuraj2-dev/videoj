@@ -26,12 +26,37 @@ export function createOutcomeDependencies(result){
  const reads=result?.peerReadReceipts??[];if(!Array.isArray(reads)||reads.length>8)fail();
  return validateDependencies(reads.map((r,i)=>({id:'peer-read:'+i,kind:'peer-mcp-read',origin:new URL(r.origin).origin,network:r.name,endpoint:r.endpoint,tool:r.tool,capturedAt:r.capturedAt,resultDigest:r.resultDigest,artifactDigest:r.digests?.definition,truthStatus:'unverified'})));
 }
+const dependencyIdentity=x=>[x.kind,x.origin,x.network,x.endpoint,x.tool].join('|');
 export function compareOutcomeDependencies(previous,current){
- const a=validateDependencies(previous),b=validateDependencies(current),key=x=>[x.kind,x.origin,x.network,x.endpoint,x.tool].join('|'),bm=new Map(b.map(x=>[key(x),x])),am=new Map(a.map(x=>[key(x),x]));
+ const a=validateDependencies(previous),b=validateDependencies(current),bm=new Map(b.map(x=>[dependencyIdentity(x),x])),am=new Map(a.map(x=>[dependencyIdentity(x),x]));
  const unchanged=[],changed=[],missing=[],added=[];
- for(const x of a){const y=bm.get(key(x));if(!y)missing.push(x);else if(x.resultDigest===y.resultDigest&&x.artifactDigest===y.artifactDigest)unchanged.push({before:x,after:y});else changed.push({before:x,after:y,artifactChanged:x.artifactDigest!==y.artifactDigest,resultChanged:x.resultDigest!==y.resultDigest});}
- for(const y of b)if(!am.has(key(y)))added.push(y);
+ for(const x of a){const y=bm.get(dependencyIdentity(x));if(!y)missing.push(x);else if(x.resultDigest===y.resultDigest&&x.artifactDigest===y.artifactDigest)unchanged.push({before:x,after:y});else changed.push({before:x,after:y,artifactChanged:x.artifactDigest!==y.artifactDigest,resultChanged:x.resultDigest!==y.resultDigest});}
+ for(const y of b)if(!am.has(dependencyIdentity(y)))added.push(y);
  return Object.freeze({unchanged:Object.freeze(unchanged),changed:Object.freeze(changed),missing:Object.freeze(missing),added:Object.freeze(added),needsReview:changed.length>0||missing.length>0||added.length>0,refreshScope:Object.freeze([...changed.map(x=>x.after),...missing,...added])});
+}
+const claimId=v=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$/.test(v);
+function validateImpactBindings(value){
+ if(!Array.isArray(value)||value.length>32)fail();const seen=new Set(),out=new Map();
+ for(const b of value){
+  if(!exact(b,['origin','network','endpoint','tool','claimIds'])||typeof b.network!=='string'||!/^[A-Za-z][A-Za-z0-9_]{0,79}$/.test(b.network)||typeof b.tool!=='string'||!/^[A-Za-z][A-Za-z0-9_]{0,99}$/.test(b.tool)||!Array.isArray(b.claimIds)||b.claimIds.length<1||b.claimIds.length>32||b.claimIds.some(x=>!claimId(x))||new Set(b.claimIds).size!==b.claimIds.length)fail();
+  const origin=safeOrigin(b.origin);let endpoint;try{endpoint=new URL(b.endpoint);}catch{fail();}if(endpoint.origin!==origin||endpoint.username||endpoint.password||endpoint.hash)fail();
+  const key=dependencyIdentity({kind:'peer-mcp-read',origin,network:b.network,endpoint:endpoint.href,tool:b.tool});if(seen.has(key))fail();seen.add(key);out.set(key,Object.freeze([...b.claimIds]));
+ }
+ return out;
+}
+// Build a local refresh plan from observed digest changes. Claim impact is only
+// selective when the caller supplies an explicit dependency-to-claim binding;
+// otherwise the retained answer is conservatively marked for full review.
+export function planOutcomeRefresh(previous,current,{bindings=[]}={}){
+ const diff=compareOutcomeDependencies(previous,current),mapped=validateImpactBindings(bindings),impacts=[];
+ const add=(change,before,after)=>{
+  const dependency=after??before,key=dependencyIdentity(dependency),claims=mapped.get(key)??null;
+  impacts.push(Object.freeze({change,dependency:Object.freeze({...dependency}),claimIds:Object.freeze(claims?[...claims]:[]),scope:claims?'selective-claims':'retained-answer'}));
+ };
+ for(const row of diff.changed)add(row.artifactChanged&&row.resultChanged?'artifact-and-result':row.artifactChanged?'artifact':'result',row.before,row.after);
+ for(const row of diff.missing)add('missing',row,null);
+ for(const row of diff.added)add('added',null,row);
+ return Object.freeze({needsReview:diff.needsReview,fullAnswerReview:impacts.some(x=>x.scope==='retained-answer'),impacts:Object.freeze(impacts),unchangedCount:diff.unchanged.length});
 }
 function validate(v){
  const isV1=v?.profile===profileV1,isV2=v?.profile===profileV2,keys=isV2?['profile','revision','parentDigest','brief','question','modelAnswer','execution','dependencies','notes']:['profile','revision','parentDigest','brief','question','modelAnswer','execution','notes'];
