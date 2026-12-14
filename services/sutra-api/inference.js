@@ -169,12 +169,16 @@ export function configuredModels(env={}){
  const models=env.SUTRA_MODELS.split(',').map(s=>s.trim());
  return models.length<=3&&new Set(models).size===models.length&&models.every(m=>modelPattern.test(m)&&m!=='mock-1')?models:[];
 }
+export function streamTimeouts(env={}){
+ const total=Number(env.SUTRA_TOTAL_TIMEOUT_MS??30000),ttft=Number(env.SUTRA_TTFT_TIMEOUT_MS??15000),idle=Number(env.SUTRA_INTER_TOKEN_TIMEOUT_MS??12000);
+ return Number.isInteger(total)&&total>=5000&&total<=60000&&Number.isInteger(ttft)&&ttft>=1000&&ttft<total&&Number.isInteger(idle)&&idle>=1000&&idle<total?Object.freeze({total,ttft,idle}):null;
+}
 export function inferenceStatus(env={}){
  const concurrent=Number(env.SUTRA_MAX_CONCURRENT);
  const sourceQuotaRequested=env.SUTRA_MAX_DAILY_SOURCE_READS!==undefined||env.SUTRA_MAX_CLIENT_SOURCE_READS!==undefined;
  return (!sourceQuotaRequested||!!sourceQuotaLimits(env))&& typeof env.SUTRA_ALLOWED_ORIGIN==='string'&&/^https:\/\/[^/]+$/.test(env.SUTRA_ALLOWED_ORIGIN)&&
   Number.isInteger(Number(env.SUTRA_MAX_OUTPUT_TOKENS))&&Number(env.SUTRA_MAX_OUTPUT_TOKENS)>=64&&Number(env.SUTRA_MAX_OUTPUT_TOKENS)<=1024&&
-  Number.isInteger(concurrent)&&concurrent>=1&&concurrent<=10&&!!quotaLimits(env)&&(!inferenceBackend(env)||inferenceBackend(env).mode!=='hosted_pool'||!!providerAttemptLimits(env))&&
+  Number.isInteger(concurrent)&&concurrent>=1&&concurrent<=10&&!!quotaLimits(env)&&!!streamTimeouts(env)&&(!inferenceBackend(env)||inferenceBackend(env).mode!=='hosted_pool'||!!providerAttemptLimits(env))&&
   configuredModels(env).length>0&&env.SUTRA_ENABLE_INFERENCE==='true'&&
   !!inferenceBackend(env)&&
   typeof env.SUTRA_CLIENT_HASH_SECRET==='string'&&env.SUTRA_CLIENT_HASH_SECRET.length>=32&&!!env.SUTRA_QUOTA&&typeof env.SUTRA_MODELS==='string';
@@ -187,7 +191,7 @@ export async function inferenceContractId(env={},snapshot={backend:inferenceBack
  const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(env.SUTRA_CLIENT_HASH_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  const credentialIdentity=backend.mode==='hosted'?await resolveHostedCredential(backend):backend.mode==='hosted_pool'?await Promise.all(backend.routes.map(async (r,i)=>[r.provider,r.model,poolCredentials?.[i]??await resolveCredentialReference(r.credentialRef)])):backend.mode==='self_hosted'?backend.credential:backend.bindingIdentity??null;
  const destinations=backend.mode==='hosted_pool'?backend.routes.map(r=>[r.provider,r.model,r.url,r.tokenField]):[backend.provider,backend.url??null,backend.tokenField];
- const message=JSON.stringify(['sutra-inference-contract-v8',env.SUTRA_PUBLIC_FREE_ONLY??null,env.SUTRA_FREE_ADMISSION??null,env.SUTRA_POOL_FREE_ADMISSION??null,backend.mode,backend.mode==='hosted_pool'?[PUBLISHER_POOL_ROUTING_POLICY,PUBLISHER_POOL_COMPARISON_PROVIDER]:null,destinations,credentialIdentity,models,maxOutput,env.SUTRA_ALLOWED_ORIGIN,quotaLimits(env),sourceQuotaLimits(env),[env.SUTRA_CONTENT_MODE,env.SUTRA_CONTENT_VERSION,env.SUTRA_CATALOG_SHA256,env.SUTRA_TRANSCRIPT_SHA256]]);
+ const message=JSON.stringify(['sutra-inference-contract-v8',env.SUTRA_PUBLIC_FREE_ONLY??null,env.SUTRA_FREE_ADMISSION??null,env.SUTRA_POOL_FREE_ADMISSION??null,backend.mode,backend.mode==='hosted_pool'?[PUBLISHER_POOL_ROUTING_POLICY,PUBLISHER_POOL_COMPARISON_PROVIDER]:null,destinations,credentialIdentity,models,maxOutput,env.SUTRA_ALLOWED_ORIGIN,quotaLimits(env),providerAttemptLimits(env),streamTimeouts(env),sourceQuotaLimits(env),[env.SUTRA_CONTENT_MODE,env.SUTRA_CONTENT_VERSION,env.SUTRA_CATALOG_SHA256,env.SUTRA_TRANSCRIPT_SHA256]]);
  const signature=await crypto.subtle.sign('HMAC',key,enc.encode(message));
  return Array.from(new Uint8Array(signature),b=>b.toString(16).padStart(2,'0')).join('');
 }
@@ -259,9 +263,9 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  }catch{return error(request.signal.aborted?'CANCELLED':'QUOTA_UNAVAILABLE',request.signal.aborted?499:503);}
  if(request.signal.aborted){await releaseQuota();return error('CANCELLED',499);}
  if(freeExpired()){await releaseQuota();return error('FREE_ADMISSION_EXPIRED',503);}
- const controller=new AbortController(),cancel=()=>controller.abort();request.signal.addEventListener('abort',cancel,{once:true});const timer=setTimeout(cancel,30000);
+ const timeouts=streamTimeouts(env),controller=new AbortController();let totalExpired=false;const cancel=()=>controller.abort();request.signal.addEventListener('abort',cancel,{once:true});const timer=setTimeout(()=>{totalExpired=true;controller.abort();},timeouts.total);
  const cleanup=()=>{clearTimeout(timer);request.signal.removeEventListener('abort',cancel);};
- let upstream,received,finished=false,selectedProvider=backend.provider,selectedUrl=backend.url??null,selectedAttemptStartedAt=null,firstFrameAt=null,lastFrameAt=null,maxIdleGapMs=0;
+ let upstream,received,finished=false,selectedProvider=backend.provider,selectedUrl=backend.url??null,selectedAttemptStartedAt=null,firstFrameAt=null,lastFrameAt=null,maxIdleGapMs=0,providerAttemptLease=null;
  let poolHealth=[];
  if(poolMode){try{const signal=AbortSignal.timeout(1000),health=await readQuotaReply(quota,'/provider-health-read',{providers:poolAdmissions.map(x=>x.provider)},signal);if(health.status===200)poolHealth=health.data.providers;}catch{}}
  const reportHealth=async(outcome,{retryAfterMs=null}={})=>{
@@ -269,12 +273,14 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   const latencyMs=Math.max(0,Math.min(300000,Date.now()-selectedAttemptStartedAt)),ttftMs=firstFrameAt===null?null:Math.max(0,Math.min(300000,firstFrameAt-selectedAttemptStartedAt));
   try{const signal=AbortSignal.timeout(1000);await readQuotaReply(quota,'/provider-health-report',{provider:selectedProvider,outcome,latencyMs,ttftMs,idleGapMs:maxIdleGapMs||null,retryAfterMs},signal);}catch{}
  };
+ const releaseAttempt=async()=>{if(!providerAttemptLease)return;const active=providerAttemptLease;providerAttemptLease=null;try{const signal=AbortSignal.timeout(ADMISSION_MS);await readQuotaReply(quota,'/provider-attempt-release',{lease:active},signal);}catch{}};
  const chargeAttempt=async provider=>{
   if(!poolMode)return;
   const window=admissionWindow(),signal=AbortSignal.any([controller.signal,AbortSignal.timeout(ADMISSION_MS)]);
   const admission=await readQuotaReply(quota,'/provider-attempt',{clientKey,provider,...window},signal);
   if(admission.status===429)throw new InferenceError('ATTEMPT_QUOTA');
   if(admission.status!==200||Date.now()>=window.admitUntil)throw new InferenceError('ATTEMPT_QUOTA_UNAVAILABLE');
+  providerAttemptLease=admission.data.lease;
  };
  const dispose=body=>{try{void Promise.resolve(body?.cancel()).catch(()=>{});}catch{}};
  try{
@@ -309,12 +315,12 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
      let value;selectedProvider=route.provider;selectedUrl=route.url;selectedAttemptStartedAt=Date.now();firstFrameAt=null;lastFrameAt=null;maxIdleGapMs=0;
      await chargeAttempt(route.provider);
      try{value=await fetchImpl(route.url,{method:'POST',redirect:'manual',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:`Bearer ${credential}`},body:JSON.stringify(routePayload),signal:controller.signal});}
-     catch(e){await reportHealth('TRANSPORT');if(position===routeIndexes.length-1)throw e;continue;}
+     catch(e){await reportHealth(totalExpired?'TOTAL_TIMEOUT':'TRANSPORT');await releaseAttempt();if(position===routeIndexes.length-1)throw e;continue;}
      const acceptable=!value?.redirected&&(!value?.url||value.url===route.url)&&value?.status===200&&!value.headers.has('content-range')&&/^text\/event-stream(?:\s*;|$)/i.test(value.headers.get('content-type')??'');
      if(acceptable){if(last?.body)dispose(last.body);return value;}
      const category=!value?.redirected&&(!value?.url||value.url===route.url)&&Number.isInteger(value?.status)?classifyProviderStatus(value.status):'UNAVAILABLE';
      const retry=category==='QUOTA'?retryAfterMillis(value.headers?.get?.('Retry-After'),Date.now()):null;
-     await reportHealth(category,{retryAfterMs:retry});
+     await reportHealth(category,{retryAfterMs:retry});await releaseAttempt();
      if(last?.body)dispose(last.body);last=value;lastRoute=route;
     }
     if(lastRoute){selectedProvider=lastRoute.provider;selectedUrl=lastRoute.url;}
@@ -329,9 +335,10 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   });
   upstream=await abortable(incoming,controller.signal);
   controller.signal.throwIfAborted();
- }catch(cause){finished=true;dispose((upstream??received)?.body);controller.abort();cleanup();await releaseQuota();
+ }catch(cause){finished=true;dispose((upstream??received)?.body);controller.abort();cleanup();await releaseAttempt();await releaseQuota();
   if(cause instanceof InferenceError&&cause.code==='ATTEMPT_QUOTA')return error('QUOTA',429);
   if(cause instanceof InferenceError&&['ATTEMPT_QUOTA_UNAVAILABLE','PROVIDER_CIRCUIT_OPEN'].includes(cause.code))return error(cause.code,503);
+  if(totalExpired)return error('UPSTREAM_TOTAL_TIMEOUT',503);
   return error('UPSTREAM_UNAVAILABLE',502);
  }
  finally{finished=true;}
@@ -342,7 +349,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   const sameDestination=backend.mode==='workers_ai'?!!upstream:upstream&&!upstream.redirected&&(!upstream.url||!selectedUrl||upstream.url===selectedUrl);
   const category=sameDestination&&Number.isInteger(upstream.status)&&upstream.status!==200?classifyProviderStatus(upstream.status):null;
   const retry=sameDestination&&category==='QUOTA'?retryAfterMillis(upstream.headers.get('Retry-After'),Date.now()):null;
-  dispose(upstream?.body);controller.abort();cleanup();await releaseQuota();
+  dispose(upstream?.body);controller.abort();cleanup();await releaseAttempt();await releaseQuota();
   if(freeRequired&&category){const response=error('UPSTREAM_'+category,category==='QUOTA'?429:category==='REQUEST_REJECTED'?502:503);response.headers.set('X-Sutra-Provider-Error',category);if(retry!==null)response.headers.set('Retry-After',String(Math.ceil(retry/1000)));return response;}
   return error('UPSTREAM_REJECTED',502);
  }
@@ -353,7 +360,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  // deadline, including while a backpressured consumer issues no more reads.
  const streamOutcome=error=>{
   const code=error instanceof InferenceError?error.code:'INCOMPLETE_STREAM';
-  if(code==='CANCELLED')return 'CANCELLED';if(code==='MAX_TOKENS')return 'MAX_TOKENS';if(code==='CONTENT_FILTER')return 'CONTENT_FILTER';
+  if(code==='CANCELLED')return 'CANCELLED';if(code==='TTFT_TIMEOUT')return 'TTFT_TIMEOUT';if(code==='IDLE_TIMEOUT')return 'IDLE_TIMEOUT';if(code==='TOTAL_TIMEOUT')return 'TOTAL_TIMEOUT';if(code==='MAX_TOKENS')return 'MAX_TOKENS';if(code==='CONTENT_FILTER')return 'CONTENT_FILTER';
   if(['TOOL_SHAPE','TOOL_ID'].includes(code))return 'TOOL_INVALID';
   if(['STREAM_SHAPE','STREAM_FORMAT','STREAM_JSON','STREAM_EVENT','STREAM_ENCODING','USAGE_INCONSISTENT','USAGE_SEQUENCE','FREE_USAGE_UNQUALIFIED','INCOMPLETE_RESULT','INCOMPLETE_STREAM','UPSTREAM_STREAM','AFTER_FINISH'].includes(code))return 'STREAM_INCOMPLETE';
   return 'STREAM_INCOMPLETE';
@@ -368,14 +375,15 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
    // The generator may never have been entered. Dispose an unlocked
    // upstream body in that case as well as after iterator cleanup.
    dispose(upstream.body);
+   await releaseAttempt();
    await releaseQuota();
   })();
   return finalized;
  };
  const onAbort=()=>{
-  if(terminal)return;
-  try{sink?.error(new InferenceError('CANCELLED'));}catch{}
-  void finish('CANCELLED');
+  if(terminal)return;const code=request.signal.aborted?'CANCELLED':totalExpired?'TOTAL_TIMEOUT':'CANCELLED';
+  try{sink?.error(new InferenceError(code));}catch{}
+  void finish(code);
  };
  const send=(out,text)=>{
   const bytes=encoder.encode(text);
@@ -401,6 +409,11 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   if(request.signal.aborted){try{out.error(new InferenceError('CANCELLED'));}catch{}return;}
   try{out.enqueue(doneBytes);out.close();}catch{try{out.error(new InferenceError('INCOMPLETE_STREAM'));}catch{}}
  };
+ const nextFrame=async()=>{
+  const code=firstFrameAt===null?'TTFT_TIMEOUT':'IDLE_TIMEOUT',ms=firstFrameAt===null?timeouts.ttft:timeouts.idle,pending=iterator.next();let timerId;
+  const timed=new Promise((_,reject)=>{timerId=setTimeout(()=>reject(new InferenceError(code)),ms);});
+  try{return await Promise.race([pending,timed]);}finally{clearTimeout(timerId);}
+ };
  const stream=new ReadableStream({
   start(out){
    sink=out;controller.signal.addEventListener('abort',onAbort,{once:true});
@@ -410,7 +423,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
    if(terminal)return;
    try{
     controller.signal.throwIfAborted();
-    const frame=await iterator.next();
+    const frame=await nextFrame();
     const observedAt=Date.now();if(firstFrameAt===null)firstFrameAt=observedAt;if(lastFrameAt!==null)maxIdleGapMs=Math.max(maxIdleGapMs,Math.min(300000,observedAt-lastFrameAt));lastFrameAt=observedAt;
     if(terminal)return;
     controller.signal.throwIfAborted();
