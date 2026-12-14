@@ -263,7 +263,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  }catch{return error(request.signal.aborted?'CANCELLED':'QUOTA_UNAVAILABLE',request.signal.aborted?499:503);}
  if(request.signal.aborted){await releaseQuota();return error('CANCELLED',499);}
  if(freeExpired()){await releaseQuota();return error('FREE_ADMISSION_EXPIRED',503);}
- const timeouts=streamTimeouts(env),controller=new AbortController();let totalExpired=false;const cancel=()=>controller.abort();request.signal.addEventListener('abort',cancel,{once:true});const timer=setTimeout(()=>{totalExpired=true;controller.abort();},timeouts.total);
+ const timeouts=streamTimeouts(env),controller=new AbortController();let totalExpired=false,streamExpiredCode=null;const cancel=()=>controller.abort();request.signal.addEventListener('abort',cancel,{once:true});const timer=setTimeout(()=>{totalExpired=true;controller.abort();},timeouts.total);
  const cleanup=()=>{clearTimeout(timer);request.signal.removeEventListener('abort',cancel);};
  let upstream,received,finished=false,selectedProvider=backend.provider,selectedUrl=backend.url??null,selectedAttemptStartedAt=null,firstFrameAt=null,lastFrameAt=null,maxIdleGapMs=0,providerAttemptLease=null;
  let poolHealth=[];
@@ -381,7 +381,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   return finalized;
  };
  const onAbort=()=>{
-  if(terminal)return;const code=request.signal.aborted?'CANCELLED':totalExpired?'TOTAL_TIMEOUT':'CANCELLED';
+  if(terminal)return;const code=request.signal.aborted?'CANCELLED':streamExpiredCode??(totalExpired?'TOTAL_TIMEOUT':'CANCELLED');
   try{sink?.error(new InferenceError(code));}catch{}
   void finish(code);
  };
@@ -411,7 +411,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  };
  const nextFrame=async()=>{
   const code=firstFrameAt===null?'TTFT_TIMEOUT':'IDLE_TIMEOUT',ms=firstFrameAt===null?timeouts.ttft:timeouts.idle,pending=iterator.next();let timerId;
-  const timed=new Promise((_,reject)=>{timerId=setTimeout(()=>reject(new InferenceError(code)),ms);});
+  const timed=new Promise((_,reject)=>{timerId=setTimeout(()=>{streamExpiredCode=code;controller.abort();reject(new InferenceError(code));},ms);});
   try{return await Promise.race([pending,timed]);}finally{clearTimeout(timerId);}
  };
  const stream=new ReadableStream({
@@ -441,13 +441,15 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
     send(out,`data: ${JSON.stringify(clean)}\n\n`);
    }catch(error){
     if(terminal)return;
+    const outcome=request.signal.aborted?'CANCELLED':streamExpiredCode??(totalExpired?'TOTAL_TIMEOUT':streamOutcome(error));
     // Settle the bounded release attempt before exposing terminal failure,
     // just as for a successful stream. A failed release still has lease TTL.
-    await finish(streamOutcome(error));
+    await finish(outcome);
     if(consumerCancelled)return;
     if(request.signal.aborted){try{out.error(new InferenceError('CANCELLED'));}catch{}return;}
-    try{send(out,'data: {"error":{"code":"INCOMPLETE_STREAM"}}\n\n');out.close();}
-    catch{try{out.error(new InferenceError('INCOMPLETE_STREAM'));}catch{}}
+    const publicCode=['TTFT_TIMEOUT','IDLE_TIMEOUT','TOTAL_TIMEOUT','MAX_TOKENS','CONTENT_FILTER'].includes(outcome)?outcome:'INCOMPLETE_STREAM';
+    try{send(out,`data: ${JSON.stringify({error:{code:publicCode}})}\n\n`);out.close();}
+    catch{try{out.error(new InferenceError(publicCode));}catch{}}
    }
   },
   cancel(){consumerCancelled=true;return finish('CANCELLED');},
