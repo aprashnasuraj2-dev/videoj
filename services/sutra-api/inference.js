@@ -319,7 +319,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
      try{value=await fetchImpl(route.url,{method:'POST',redirect:'manual',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:`Bearer ${credential}`},body:JSON.stringify(routePayload),signal:controller.signal});}
      catch(e){
       const outcome=request.signal.aborted?'CANCELLED':totalExpired?'TOTAL_TIMEOUT':'TRANSPORT';
-      await reportHealth(outcome,metrics);await releaseAttempt();
+      await reportHealth(outcome);await releaseAttempt();
       if(request.signal.aborted||totalExpired||position===routeIndexes.length-1)throw e;
       continue;
      }
@@ -382,7 +382,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   terminal=true;controller.signal.removeEventListener('abort',onAbort);
   controller.abort();cleanup();
   finalized=(async()=>{
-   await reportHealth(outcome);
+   await reportHealth(outcome,metrics);
    try{await iterator.return();}catch{}
    // The generator may never have been entered. Dispose an unlocked
    // upstream body in that case as well as after iterator cleanup.
