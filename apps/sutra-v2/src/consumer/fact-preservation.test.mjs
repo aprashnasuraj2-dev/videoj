@@ -35,3 +35,11 @@ test('impossible calendar dates are not normalized as preserved facts',()=>{
  assert.equal(r.findings.some(x=>x.category==='date'&&x.value==='2026-02-31'),false);
  assert.equal(r.conflicts.filter(x=>x.category==='date').length,0);
 });
+
+
+test('derived arithmetic answers do not create false source-preservation conflicts',()=>{
+ assert.equal(reviewSourceDetails('What is 17 plus 25? Reply with only the number.','42'),null);
+ assert.equal(reviewSourceDetails('Calculate 125 * 8. Reply with only the number.','1000'),null);
+ const transformed=reviewSourceDetails('Rewrite: keep values 17 and 25 only.','Keep 42 only.');
+ assert.ok(transformed.conflicts.some(x=>x.category==='number'),'Transformations must still preserve supplied source numbers.');
+});

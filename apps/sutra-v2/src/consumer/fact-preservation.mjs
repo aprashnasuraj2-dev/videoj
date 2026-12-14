@@ -3,6 +3,10 @@
 // a different answer value in the same deterministic category; omission alone
 // remains "review".
 const transformation=/^\s*(?:please\s+)?(?:translate|rewrite|rephrase|simplify|proofread|correct|polish|shorten|expand)\b/i;
+// Source-preservation checks are the wrong instrument for an explicitly derived
+// arithmetic answer: input operands are expected to disappear from the result.
+// Keep this narrow so transformation and recommendation constraints still run.
+const arithmeticDerivation=/(?:\b(?:calculate|compute|evaluate|solve)\b)|(?:\b\d[\d,.]*\s+(?:plus|minus|times)\s+\d[\d,.]*\b)|(?:\b\d[\d,.]*\s+(?:multiplied|divided)\s+by\s+\d[\d,.]*\b)|(?:\d[\d,.]*\s*(?:[+*×÷]|\s-\s)\s*\d[\d,.]*)/i;
 const constraintSignal=/\b(?:at least|at most|no more than|no less than|exactly|maximum|max\.?|minimum|min\.?|only|must|do not|don't|without)\b/i;
 const months=Object.freeze({january:1,february:2,march:3,april:4,may:5,june:6,july:7,august:8,september:9,october:10,november:11,december:12,jan:1,feb:2,mar:3,apr:4,jun:6,jul:7,aug:8,sep:9,sept:9,oct:10,nov:11,dec:12});
 const uniq=xs=>[...new Set(xs)];
@@ -58,6 +62,7 @@ const labels=Object.freeze({date:'date',year:'year',currencyAmount:'currency amo
 export function reviewSourceDetails(question,answer){
  if(typeof question!=='string'||typeof answer!=='string'||question.length>1000||answer.length>16000)return null;
  const transformed=transformation.test(question),hasConstraint=constraintSignal.test(question);
+ if(!transformed&&arithmeticDerivation.test(question))return null;
  if(!transformed&&!hasConstraint)return null;
  const findings=[];let sourceCount=0;
  for(const [category,extract] of Object.entries(categories)){
