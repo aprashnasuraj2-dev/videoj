@@ -1,7 +1,7 @@
 const PROFILE='sutra-provider-health/v1';
 const PROVIDER=/^[a-z][a-z0-9_-]{0,31}$/;
-const outcomes=['success','QUOTA','UNAVAILABLE','TRANSPORT','STREAM_INCOMPLETE','AUTHENTICATION','PAYMENT_REQUIRED','FORBIDDEN','MODEL_OR_ENDPOINT_NOT_FOUND','REQUEST_REJECTED','MAX_TOKENS','CONTENT_FILTER','TOOL_INVALID','CANCELLED'];
-const operational=new Set(['QUOTA','UNAVAILABLE','TRANSPORT','STREAM_INCOMPLETE','AUTHENTICATION','PAYMENT_REQUIRED','FORBIDDEN','MODEL_OR_ENDPOINT_NOT_FOUND']);
+const outcomes=['success','QUOTA','UNAVAILABLE','TRANSPORT','TTFT_TIMEOUT','IDLE_TIMEOUT','TOTAL_TIMEOUT','STREAM_INCOMPLETE','AUTHENTICATION','PAYMENT_REQUIRED','FORBIDDEN','MODEL_OR_ENDPOINT_NOT_FOUND','REQUEST_REJECTED','MAX_TOKENS','CONTENT_FILTER','TOOL_INVALID','CANCELLED'];
+const operational=new Set(['QUOTA','UNAVAILABLE','TRANSPORT','TTFT_TIMEOUT','IDLE_TIMEOUT','TOTAL_TIMEOUT','STREAM_INCOMPLETE','AUTHENTICATION','PAYMENT_REQUIRED','FORBIDDEN','MODEL_OR_ENDPOINT_NOT_FOUND']);
 const fixedCounts=()=>Object.fromEntries(outcomes.map(x=>[x,0]));
 const integer=(v,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
 const sample=v=>integer(v,0,300000);
@@ -29,7 +29,7 @@ const append=(a,v)=>{if(v===null||v===undefined)return a;const out=[...a,v];retu
 const cooldownFor=(outcome,consecutive,retryAfterMs)=>{
  if(outcome==='QUOTA')return Math.min(300000,Math.max(5000,retryAfterMs??30000));
  if(['AUTHENTICATION','PAYMENT_REQUIRED','FORBIDDEN','MODEL_OR_ENDPOINT_NOT_FOUND'].includes(outcome))return 300000;
- if(['UNAVAILABLE','TRANSPORT','STREAM_INCOMPLETE'].includes(outcome)&&consecutive>=2)return Math.min(60000,5000*(2**Math.min(4,consecutive-2)));
+ if(['UNAVAILABLE','TRANSPORT','TTFT_TIMEOUT','IDLE_TIMEOUT','TOTAL_TIMEOUT','STREAM_INCOMPLETE'].includes(outcome)&&consecutive>=2)return Math.min(60000,5000*(2**Math.min(4,consecutive-2)));
  return 0;
 };
 export function observeProviderHealth(previous,observation,now=Date.now()){
