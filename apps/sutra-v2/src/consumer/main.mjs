@@ -28,8 +28,16 @@ import {reevaluateFixturePack} from '../../../../packages/sutra-workspace/offlin
 const $=id=>document.getElementById(id);let active=null,sequence=0,modeRevision=0;
 let executionRecord=null,completedTask=null,composerBrief=null,publicCheck=null;
 let routeState=createRouteState({selected:'local'}),comparisonIntent=null,comparisonArtifacts=null;
-function clearExecutionRecord(){executionRecord=null;completedTask=null;$('outcome-capture').disabled=true;$('outcome-keep-question').checked=false;$('outcome-keep-answer').checked=false;$('execution-record').hidden=true;$('execution-record-summary').textContent='';$('export-execution').disabled=true;}
-function showExecutionRecord(record){executionRecord=record;$('execution-record-summary').textContent=(record.localComposition?record.localComposition.network+' · local '+record.localComposition.source+' graph SHA-256: '+record.localComposition.digests.definition:record.publication.network+' · publication SHA-256: '+record.publication.digests.definition)+' · '+record.completedSpecialists.length+' completed external specialist(s).'+(record.boundRootGraphDigest?'\nBound root graph JSON SHA-256: '+record.boundRootGraphDigest:'');$('execution-record').hidden=false;$('export-execution').disabled=false;}
+function clearExecutionRecord(){executionRecord=null;completedTask=null;$('sutra-receipt').hidden=true;$('sutra-receipt-sites').replaceChildren();$('sutra-receipt-summary').textContent='';$('outcome-capture').disabled=true;$('outcome-keep-question').checked=false;$('outcome-keep-answer').checked=false;$('execution-record').hidden=true;$('execution-record-summary').textContent='';$('export-execution').disabled=true;}
+function showExecutionRecord(record){
+ executionRecord=record;
+ $('execution-record-summary').textContent=(record.localComposition?record.localComposition.network+' · local '+record.localComposition.source+' graph SHA-256: '+record.localComposition.digests.definition:record.publication.network+' · publication SHA-256: '+record.publication.digests.definition)+' · '+record.completedSpecialists.length+' completed external specialist(s).'+(record.boundRootGraphDigest?'\nBound root graph JSON SHA-256: '+record.boundRootGraphDigest:'');
+ $('execution-record').hidden=false;$('export-execution').disabled=false;
+ const receipt=$('sutra-receipt'),sites=$('sutra-receipt-sites');sites.replaceChildren();
+ $('sutra-receipt-summary').textContent=record.completedSpecialists.length?record.completedSpecialists.length+' independent external specialist'+(record.completedSpecialists.length===1?'':'s')+' completed before synthesis.':'No external specialist participated in this run.';
+ for(const p of record.completedSpecialists){const card=document.createElement('article'),name=document.createElement('b'),origin=document.createElement('span'),digest=document.createElement('small');name.textContent=p.front+' · '+p.name;origin.textContent=p.origin;digest.textContent='Graph '+p.digests.definition.slice(0,12)+'… · Manifest '+p.digests.manifest.slice(0,12)+'…';card.append(name,origin,digest);sites.append(card);}
+ receipt.hidden=false;
+}
 let decisionWorkspace=createDecisionWorkspace(),decisionEpoch=0,lastDecision=null,comparing=false,pendingReview=null;
 const setReviewEnabled=enabled=>{for(const b of document.querySelectorAll('[data-review-mode]'))b.disabled=!enabled;};
 function clearReview(){pendingReview=null;$('review-context').hidden=true;$('review-summary').textContent='';}
