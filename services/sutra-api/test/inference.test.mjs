@@ -858,6 +858,9 @@ test('publisher output budgets are bounded and comparisons use identical caps',a
  const one=await qualifiedPool(base,'GROQ_NO_PROOF',{groq:false});
  const limited=await handleInference(request({...payload(),model:'sutra/public-pool'}),one,{fetchImpl});assert.equal(limited.status,429);assert.deepEqual(urls,['https://integrate.api.nvidia.com/v1/chat/completions']);
  const admitted=await worker.fetch(new Request('https://sutra.test/api/status'),one);assert.deepEqual((await admitted.json()).providers.map(x=>x.provider),['nvidia']);
+ urls.length=0;const groqOnly=await qualifiedPool(base,'GROQ_NO_PROOF',{nvidia:false});
+ const refused=await handleInference(request({...payload(),model:'sutra/public-pool'}),groqOnly,{fetchImpl});assert.equal(refused.status,503);assert.deepEqual(urls,[],'Groq-only topology must fail closed before provider contact');
+ const refusedStatus=await worker.fetch(new Request('https://sutra.test/api/status'),groqOnly);assert.equal((await refusedStatus.json()).inference,'disabled');
  });
 
 

@@ -60,6 +60,8 @@ test('operational provider health distinguishes admitted, degraded and all-route
  assert.equal(publicAvailabilityFromStatus(base,now),'unqualified','configured pooled status without complete shared health is not admitted');
  assert.equal(publicAvailabilityFromStatus({...base,publicIntegrated:{...base.publicIntegrated,operationalHealth:health('closed','closed')}},now),'admitted');
  assert.equal(publicAvailabilityFromStatus({...base,publicIntegrated:{...base.publicIntegrated,operationalHealth:health('open','closed')}},now),'degraded');
+ const groqOnlyProviders=[providers[1]],groqOnly={...base,providers:groqOnlyProviders,publicIntegrated:{...base.publicIntegrated,providers:groqOnlyProviders,admissions:[proof('groq',modelG)],operationalHealth:[{provider:'groq',circuit:'closed',cooldownUntil:0,score:100}],comparisonRoute:undefined}};
+ assert.equal(admitPublicStatus(groqOnly,now),false);assert.equal(publicAvailabilityFromStatus(groqOnly,now),'unqualified');
  assert.equal(publicAvailabilityFromStatus({...base,publicIntegrated:{...base.publicIntegrated,operationalHealth:health('open','open')}},now),'cooldown');
  assert.equal(publicAvailabilityFromStatus({...base,publicIntegrated:{...base.publicIntegrated,operationalHealth:[{provider:'evil',circuit:'closed',cooldownUntil:0,score:100}]}},now),'unqualified');
 });

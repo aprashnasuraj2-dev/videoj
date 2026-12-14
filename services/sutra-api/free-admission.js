@@ -68,5 +68,6 @@ export async function admitPublicPool(env,backend,models,resolveCredential,now=D
    if(proof)admitted.push(proof);
   }catch{/* no secret, provider response or unqualified route is exposed */}
  }
+ if(!admitted.some(x=>x.provider==='nvidia'))return Object.freeze([]);
  return Object.freeze(admitted);
 }
