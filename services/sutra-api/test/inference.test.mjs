@@ -658,7 +658,7 @@ test('legacy generic relay still allows missing usage; Groq terminal usage is pr
 });
 
 
-test('publisher pool resolves Secrets Store handles and fails over from Groq to NVIDIA only before streaming starts',async()=>{
+test('publisher pool resolves Secrets Store handles and fails over from NVIDIA to Groq only before streaming starts',async()=>{
  const reads={groq:0,nvidia:0},secret=(name,value)=>({get:async()=>{reads[name]++;return value;}});
  const env={...environment(),SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:secret('groq','GROQ_SECRET_MARKER'),SUTRA_PROVIDER_KEY_NVIDIA:secret('nvidia','NVIDIA_SECRET_MARKER')};
  assert.equal(inferenceStatus(env),true,'opaque Secrets Store handles count as configured without reading values');
@@ -670,26 +670,26 @@ test('publisher pool resolves Secrets Store handles and fails over from Groq to 
  const calls=[];
  const response=await handleInference(request({...payload(),model:'sutra/public-pool'}),env,{fetchImpl:async(url,opts)=>{
   calls.push({url,authorization:opts.headers.Authorization,body:JSON.parse(opts.body)});
-  if(url==='https://api.groq.com/openai/v1/chat/completions')return new Response('quota',{status:429});
-  if(url==='https://integrate.api.nvidia.com/v1/chat/completions')return sse();
+  if(url==='https://integrate.api.nvidia.com/v1/chat/completions')return new Response('quota',{status:429});
+  if(url==='https://api.groq.com/openai/v1/chat/completions')return sse();
   throw Error('unexpected');
  }});
  assert.equal(response.status,200);
- assert.equal(response.headers.get('X-Sutra-Provider'),'nvidia');
+ assert.equal(response.headers.get('X-Sutra-Provider'),'groq');
  const text=await response.text();
  assert.match(text,/\[DONE\]/);
  assert.equal(text.includes('GROQ_SECRET_MARKER'),false);
  assert.equal(text.includes('NVIDIA_SECRET_MARKER'),false);
- assert.deepEqual(calls.map(x=>x.url),['https://api.groq.com/openai/v1/chat/completions','https://integrate.api.nvidia.com/v1/chat/completions']);
- assert.equal(calls[0].authorization,'Bearer GROQ_SECRET_MARKER');
- assert.equal(calls[0].body.model,'openai/gpt-oss-120b');
- assert.equal(calls[1].authorization,'Bearer NVIDIA_SECRET_MARKER');
- assert.equal(calls[1].body.model,'nvidia/nemotron-3.5-lightning-30b-a3b');
- assert.equal(calls[1].body.chat_template_kwargs.enable_thinking,false);
+ assert.deepEqual(calls.map(x=>x.url),['https://integrate.api.nvidia.com/v1/chat/completions','https://api.groq.com/openai/v1/chat/completions']);
+ assert.equal(calls[0].authorization,'Bearer NVIDIA_SECRET_MARKER');
+ assert.equal(calls[0].body.model,'nvidia/nemotron-3.5-lightning-30b-a3b');
+ assert.equal(calls[1].authorization,'Bearer GROQ_SECRET_MARKER');
+ assert.equal(calls[1].body.model,'openai/gpt-oss-120b');
+ assert.equal(calls[0].body.chat_template_kwargs.enable_thinking,false);
  assert.ok(reads.groq>=2&&reads.nvidia>=2);
 });
 
-test('publisher pool keeps ordinary chat Groq-first but uses NVIDIA first for tool-bearing turns',async()=>{
+test('publisher pool prefers NVIDIA for plain and tool-bearing turns',async()=>{
  const env={...environment(),SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:'GROQ_TOOL_SECRET',SUTRA_PROVIDER_KEY_NVIDIA:'NVIDIA_TOOL_SECRET'};
  const schema={type:'object',properties:{},additionalProperties:false};
  const tool={type:'function',function:{name:'website_read_workspace',description:'Read exact local workspace state.',parameters:schema}};
@@ -717,7 +717,7 @@ test('publisher pool keeps ordinary chat Groq-first but uses NVIDIA first for to
 
  selected.length=0;
  const plain=await handleInference(request({...payload(),model:'sutra/public-pool'}),env,{fetchImpl:async(url)=>{selected.push(url);return sse();}});
- assert.equal(plain.status,200);await plain.text();assert.equal(selected[0],'https://api.groq.com/openai/v1/chat/completions');
+ assert.equal(plain.status,200);await plain.text();assert.equal(selected[0],'https://integrate.api.nvidia.com/v1/chat/completions');
 });
 
 test('publisher pool comparison route pin is physical and disables fallback',async()=>{
@@ -739,7 +739,7 @@ test('worker status admits publisher pool backed by Secrets Store handles withou
  const response=await worker.fetch(new Request('https://sutra.test/api/status'),env);
  assert.equal(response.status,200);const body=await response.json();
  assert.equal(body.inference,'configured');assert.equal(body.provider,'publisher_pool');assert.equal(body.backend,'hosted_pool');assert.equal(body.model,'sutra/public-pool');
- assert.deepEqual(body.providers.map(x=>x.provider),['groq','nvidia']);assert.equal(body.publicIntegrated.qualification,'publisher-configured');assert.equal(body.publicIntegrated.routingPolicy,'chat-groq-first-tools-nvidia-first/v1');assert.deepEqual(body.publicIntegrated.comparisonRoute,{provider:'nvidia',model:'nvidia/nemotron-3.5-lightning-30b-a3b',requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:false});
+ assert.deepEqual(body.providers.map(x=>x.provider),['nvidia','groq']);assert.equal(body.publicIntegrated.qualification,'publisher-configured');assert.equal(body.publicIntegrated.routingPolicy,'nvidia-first-bounded/v2');assert.deepEqual(body.publicIntegrated.comparisonRoute,{provider:'nvidia',model:'nvidia/nemotron-3.5-lightning-30b-a3b',requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:false});
  assert.equal(JSON.stringify(body).includes('GROQ_STATUS_SECRET'),false);assert.equal(JSON.stringify(body).includes('NVIDIA_STATUS_SECRET'),false);
 });
 
@@ -749,11 +749,11 @@ test('Groq terminal finish plus usage may close cleanly without upstream DONE, b
  const groqEvent=usage=>'data: '+JSON.stringify({choices:[{index:0,delta:{content:'SUTRA_OK'},finish_reason:null}]})+'\n\n'+'data: '+JSON.stringify({choices:[{index:0,delta:{},finish_reason:'stop'}],...(usage?{x_groq:{usage}}:{})})+'\n\n';
  const calls=[];
  const complete=await handleInference(request({...payload(),model:'sutra/public-pool'}),pool(),{fetchImpl:async(url)=>{
-  calls.push(url);return new Response(groqEvent({prompt_tokens:3,completion_tokens:2,total_tokens:5}),{headers:{'Content-Type':'text/event-stream'}});
+  calls.push(url);if(url.includes('nvidia.com'))return new Response(null,{status:429});return new Response(groqEvent({prompt_tokens:3,completion_tokens:2,total_tokens:5}),{headers:{'Content-Type':'text/event-stream'}});
  }});
  const text=await complete.text();assert.equal(complete.status,200);assert.equal(complete.headers.get('X-Sutra-Provider'),'groq');assert.match(text,/SUTRA_OK/);assert.match(text,/data: \[DONE\]/);assert.doesNotMatch(text,/INCOMPLETE_STREAM/);
- assert.deepEqual(calls,['https://api.groq.com/openai/v1/chat/completions']);
- const incomplete=await handleInference(request({...payload(),model:'sutra/public-pool'}),pool(),{fetchImpl:async()=>new Response(groqEvent(null),{headers:{'Content-Type':'text/event-stream'}})});
+ assert.deepEqual(calls,['https://integrate.api.nvidia.com/v1/chat/completions','https://api.groq.com/openai/v1/chat/completions']);
+ const incomplete=await handleInference(request({...payload(),model:'sutra/public-pool'}),pool(),{fetchImpl:async url=>url.includes('nvidia.com')?new Response(null,{status:429}):new Response(groqEvent(null),{headers:{'Content-Type':'text/event-stream'}})});
  const incompleteText=await incomplete.text();assert.match(incompleteText,/INCOMPLETE_STREAM/);assert.doesNotMatch(incompleteText,/data: \[DONE\]/);
 });
 
@@ -783,7 +783,7 @@ test('live Groq shape with finish usage, duplicate usage-only chunk and DONE com
   {choices:[],usage:{...usage,total_time:0.2},service_tier:'on_demand'}
  ];
  const raw=events.map(x=>'data: '+JSON.stringify(x)+'\n\n').join('')+'data: [DONE]\n\n';
- const response=await handleInference(request({...payload(),model:'sutra/public-pool'}),env,{fetchImpl:async()=>new Response(raw,{headers:{'Content-Type':'text/event-stream'}})});
+ const response=await handleInference(request({...payload(),model:'sutra/public-pool'}),env,{fetchImpl:async url=>url.includes('nvidia.com')?new Response(null,{status:429}):new Response(raw,{headers:{'Content-Type':'text/event-stream'}})});
  const text=await response.text();
  assert.equal(response.status,200);assert.equal(response.headers.get('X-Sutra-Provider'),'groq');
  assert.match(text,/SUTRA_OK/);assert.match(text,/data: \[DONE\]/);assert.doesNotMatch(text,/INCOMPLETE_STREAM/);
@@ -795,6 +795,19 @@ test('conflicting Groq duplicate usage still terminates incomplete and never emi
  const usage={prompt_tokens:10,completion_tokens:2,total_tokens:12};
  const raw='data: '+JSON.stringify({choices:[{index:0,delta:{content:'x'},finish_reason:'stop'}],x_groq:{usage}})+'\n\n'
   +'data: '+JSON.stringify({choices:[],usage:{prompt_tokens:10,completion_tokens:3,total_tokens:13}})+'\n\ndata: [DONE]\n\n';
- const response=await handleInference(request({...payload(),model:'sutra/public-pool'}),env,{fetchImpl:async()=>new Response(raw,{headers:{'Content-Type':'text/event-stream'}})});
+ const response=await handleInference(request({...payload(),model:'sutra/public-pool'}),env,{fetchImpl:async url=>url.includes('nvidia.com')?new Response(null,{status:429}):new Response(raw,{headers:{'Content-Type':'text/event-stream'}})});
  const text=await response.text();assert.match(text,/INCOMPLETE_STREAM/);assert.doesNotMatch(text,/data: \[DONE\]/);
+});
+
+
+test('publisher output budgets are bounded and comparisons use identical caps',async()=>{
+ const {publisherOutputBudget}=await import('../inference.js');
+ const plain={tools:[],messages:[{role:'user'}]};
+ const tool={tools:[{}],messages:[]};
+ assert.equal(publisherOutputBudget(plain,1024),512);
+ assert.equal(publisherOutputBudget(tool,1024),768);
+ assert.equal(publisherOutputBudget(plain,1024,true),768);
+ assert.equal(publisherOutputBudget(tool,1024,true),768);
+ assert.equal(publisherOutputBudget(plain,128),128);
+ assert.throws(()=>publisherOutputBudget(plain,2048),/OUTPUT_BUDGET/);
 });
