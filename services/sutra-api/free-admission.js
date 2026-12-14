@@ -9,12 +9,11 @@ const allowed=new Set(['gemini','groq','openrouter','cloudflare_workers_ai','nvi
 const nvidiaFreeEndpoints=new Set(['nvidia/nemotron-3.5-super-vl-120b-a12b','nvidia/nemotron-3.5-lightning-30b-a3b']);
 const MAX_AGE=60*60*1000;
 const NVIDIA_MAX_AGE=31*24*60*60*1000;
-const NVIDIA_BINDING_SENTINEL='0'.repeat(64);
 const caps=['chat','tools','sse','usage'];
 // Credential binding prevents carrying an approval to a rotated key. The
 // domain-separated MAC and evidence remain private; status returns no key tag.
 export async function freeCredentialBinding(env,backend,model){
- const identity=typeof backend?.credential==='string'?backend.credential:backend?.bindingIdentity;
+ const identity=typeof backend?.credential==='string'?backend.credential:typeof backend?.bindingIdentity==='string'?backend.bindingIdentity:backend?.provider==='nvidia'&&typeof backend?.credentialCiphertext==='string'?backend.credentialCiphertext:undefined;
  if(!backend||typeof identity!=='string'||identity.length<8||typeof env.SUTRA_CLIENT_HASH_SECRET!=='string'||env.SUTRA_CLIENT_HASH_SECRET.length<32)throw Error('FREE_CONFIG');
  const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(env.SUTRA_CLIENT_HASH_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  const bytes=await crypto.subtle.sign('HMAC',key,enc.encode(JSON.stringify(['sutra-free-credential/v1',backend.provider,model,identity])));
@@ -45,10 +44,10 @@ export async function admitPublicFree(env,backend,models,now=Date.now()){
   if(!nvidia&&new Date(p.checkedAt).toISOString().slice(0,10)!==new Date(p.expiresAt-1).toISOString().slice(0,10))return null;
   const limits=quotaLimits(env);
   if(!limits||limits.max>p.remainingCalls||limits.maxConcurrent>p.maxConcurrent)return null;
-  // NVIDIA key rotation is already included in the private inference-contract
-  // HMAC. The public-free record uses a fixed schema sentinel rather than
-  // inventing a credential-specific entitlement ID NVIDIA does not expose.
-  if(nvidia?p.credentialBinding!==NVIDIA_BINDING_SENTINEL:p.credentialBinding!==await freeCredentialBinding(env,backend,models[0]))return null;
+  // Every approval is bound to the exact credential identity in use. For a
+  // sealed standalone NVIDIA route the ciphertext is the stable private
+  // configuration identity; pooled routes bind the resolved provider key.
+  if(p.credentialBinding!==await freeCredentialBinding(env,backend,models[0]))return null;
   return Object.freeze({profile:p.profile,provider:p.provider,model:p.model,checkedAt:p.checkedAt,expiresAt:p.expiresAt,capabilities:Object.freeze([...caps]),qualification:'operator-attested',evidenceDigest:p.evidenceDigest});
  }catch{return null;}
 }

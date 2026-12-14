@@ -667,9 +667,9 @@ test('legacy generic relay still allows missing usage; Groq terminal usage is pr
 
 
 // Synthetic, clock-bounded operator attestations for the exact test routes.
-async function qualifiedPool(env,groqCredential,{nvidia=true,groq=true}={}){
+async function qualifiedPool(env,groqCredential,{nvidia=true,groq=true,nvidiaCredential=typeof env.SUTRA_PROVIDER_KEY_NVIDIA==='string'?env.SUTRA_PROVIDER_KEY_NVIDIA:null}={}){
  const now=Date.now(),checkedAt=now-1000,expiresAt=Math.min(now+60000,Math.floor(now/86400000)*86400000+86400000),base={profile:'sutra-public-free/v1',operatorApproved:true,capabilities:['chat','tools','sse','usage'],checkedAt,expiresAt,remainingCalls:100,maxConcurrent:2,evidenceDigest:'a'.repeat(64)},records={};
- if(nvidia)records.nvidia={...base,provider:'nvidia',model:'nvidia/nemotron-3.5-lightning-30b-a3b',credentialBinding:'0'.repeat(64),entitlement:'nvidia-build-free-endpoint',pricing:'free-hosted-prototype-endpoint',spendCap:'provider-free-endpoint-no-paid-fallback',expiresAt:now+60000};
+ if(nvidia){if(typeof nvidiaCredential!=='string')throw Error('NVIDIA_TEST_CREDENTIAL');records.nvidia={...base,provider:'nvidia',model:'nvidia/nemotron-3.5-lightning-30b-a3b',credentialBinding:await freeCredentialBinding(env,{provider:'nvidia',credential:nvidiaCredential},'nvidia/nemotron-3.5-lightning-30b-a3b'),entitlement:'nvidia-build-free-endpoint',pricing:'free-hosted-prototype-endpoint',spendCap:'provider-free-endpoint-no-paid-fallback',expiresAt:now+60000};}
  if(groq)records.groq={...base,checkedAt:Math.max(checkedAt,Math.floor(now/86400000)*86400000),provider:'groq',model:'openai/gpt-oss-120b',credentialBinding:await freeCredentialBinding(env,{provider:'groq',credential:groqCredential},'openai/gpt-oss-120b'),entitlement:'operator-verified-free-tier',pricing:'zero-input-output-and-tool-fees',spendCap:'provider-enforced-zero'};
  return {...env,SUTRA_POOL_FREE_ADMISSION:JSON.stringify(records)};
 }
@@ -687,7 +687,7 @@ test('malformed shared provider health fails closed before any physical provider
 
 test('publisher pool resolves Secrets Store handles and fails over from NVIDIA to Groq only before streaming starts',async()=>{
  const reads={groq:0,nvidia:0},secret=(name,value)=>({get:async()=>{reads[name]++;return value;}});
- const env=await qualifiedPool({...environment(),SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:secret('groq','GROQ_SECRET_MARKER'),SUTRA_PROVIDER_KEY_NVIDIA:secret('nvidia','NVIDIA_SECRET_MARKER')},'GROQ_SECRET_MARKER');
+ const env=await qualifiedPool({...environment(),SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:secret('groq','GROQ_SECRET_MARKER'),SUTRA_PROVIDER_KEY_NVIDIA:secret('nvidia','NVIDIA_SECRET_MARKER')},'GROQ_SECRET_MARKER',{nvidiaCredential:'NVIDIA_SECRET_MARKER'});
  assert.equal(inferenceStatus(env),true,'opaque Secrets Store handles count as configured without reading values');
  assert.deepEqual(reads,{groq:0,nvidia:0});
  const backend=inferenceBackend(env);assert.equal(backend.mode,'hosted_pool');assert.equal(backend.routes[0].credential,undefined);
@@ -765,7 +765,7 @@ test('worker status disables an admitted pool when shared provider health is cor
  await store.transaction(tx=>tx.put('provider-health:nvidia',{profile:'sutra-provider-health/v1',provider:'nvidia',successes:0,failures:0,cancelled:0,fallbackSelections:0,reportedTokenTotal:0,consecutiveFailures:0,cooldownUntil:0,updatedAt:0,lastOutcome:null,latencySamples:[-1],ttftSamples:[],idleGapSamples:[],tokenSamples:[],outcomes:{}}));
  const binding={idFromName:x=>x,get:()=>({fetch:(url,opts)=>q.fetch(new Request(url,opts))})};
  const secret=value=>({get:async()=>value});
- const env=await qualifiedPool({...environment(),...quotaEnv,SUTRA_QUOTA:binding,SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:secret('GROQ_STATUS_BAD_HEALTH'),SUTRA_PROVIDER_KEY_NVIDIA:secret('NVIDIA_STATUS_BAD_HEALTH')},'GROQ_STATUS_BAD_HEALTH');
+ const env=await qualifiedPool({...environment(),...quotaEnv,SUTRA_QUOTA:binding,SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:secret('GROQ_STATUS_BAD_HEALTH'),SUTRA_PROVIDER_KEY_NVIDIA:secret('NVIDIA_STATUS_BAD_HEALTH')},'GROQ_STATUS_BAD_HEALTH',{nvidiaCredential:'NVIDIA_STATUS_BAD_HEALTH'});
  const response=await worker.fetch(new Request('https://sutra.test/api/status'),env);assert.equal(response.status,200);const body=await response.json();
  assert.equal(body.inference,'disabled');assert.equal(body.inferenceReason,'provider-health-unavailable');assert.equal(body.publicIntegrated,undefined);assert.equal(body.providers,undefined);assert.equal(body.inferenceContractId,undefined);
  assert.equal(JSON.stringify(body).includes('GROQ_STATUS_BAD_HEALTH'),false);assert.equal(JSON.stringify(body).includes('NVIDIA_STATUS_BAD_HEALTH'),false);
@@ -773,7 +773,7 @@ test('worker status disables an admitted pool when shared provider health is cor
 
 test('worker status admits publisher pool backed by Secrets Store handles without exposing credentials',async()=>{
  const secret=value=>({get:async()=>value});
- const env=await qualifiedPool({...environment(),SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:secret('GROQ_STATUS_SECRET'),SUTRA_PROVIDER_KEY_NVIDIA:secret('NVIDIA_STATUS_SECRET')},'GROQ_STATUS_SECRET');
+ const env=await qualifiedPool({...environment(),SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:secret('GROQ_STATUS_SECRET'),SUTRA_PROVIDER_KEY_NVIDIA:secret('NVIDIA_STATUS_SECRET')},'GROQ_STATUS_SECRET',{nvidiaCredential:'NVIDIA_STATUS_SECRET'});
  const response=await worker.fetch(new Request('https://sutra.test/api/status'),env);
  assert.equal(response.status,200);const body=await response.json();
  assert.equal(body.inference,'configured');assert.equal(body.provider,'publisher_pool');assert.equal(body.backend,'hosted_pool');assert.equal(body.model,'sutra/public-pool');

@@ -129,7 +129,7 @@ test('publisher NVIDIA admission is restricted to exact Build free endpoint mode
  for(const model of models){
   const config={...env,SUTRA_HOSTED_PROVIDER:'nvidia',SUTRA_MODELS:model,SUTRA_MAX_DAILY_CALLS:'2',SUTRA_MAX_CLIENT_CALLS:'2'};
   const backend=inferenceBackend(config);assert.equal(backend?.provider,'nvidia');
-  const record={profile:'sutra-public-free/v1',provider:'nvidia',model,credentialBinding:'0'.repeat(64),operatorApproved:true,
+  const record={profile:'sutra-public-free/v1',provider:'nvidia',model,credentialBinding:await freeCredentialBinding(config,backend,model),operatorApproved:true,
    entitlement:'nvidia-build-free-endpoint',pricing:'free-hosted-prototype-endpoint',spendCap:'provider-free-endpoint-no-paid-fallback',
    capabilities:['chat','tools','sse','usage'],checkedAt:now-100,expiresAt:now+60000,remainingCalls:2,maxConcurrent:1,evidenceDigest:'d'.repeat(64)};
   const admitted=await admit({...config,SUTRA_FREE_ADMISSION:JSON.stringify(record)},now);
@@ -143,7 +143,7 @@ test('publisher NVIDIA admission is restricted to exact Build free endpoint mode
 test('NVIDIA hosted route stays fixed to integrate API and reuses bounded SSE usage pipeline',async()=>{
  const now=Date.now(),model='nvidia/nemotron-3.5-lightning-30b-a3b';
  const base={...env,SUTRA_HOSTED_PROVIDER:'nvidia',SUTRA_MODELS:model,SUTRA_MAX_DAILY_CALLS:'1',SUTRA_MAX_CLIENT_CALLS:'1',SUTRA_MAX_OUTPUT_TOKENS:'64'};
- const backend=inferenceBackend(base),record={profile:'sutra-public-free/v1',provider:'nvidia',model,credentialBinding:'0'.repeat(64),operatorApproved:true,
+ const backend=inferenceBackend(base),record={profile:'sutra-public-free/v1',provider:'nvidia',model,credentialBinding:await freeCredentialBinding(base,backend,model),operatorApproved:true,
   entitlement:'nvidia-build-free-endpoint',pricing:'free-hosted-prototype-endpoint',spendCap:'provider-free-endpoint-no-paid-fallback',
   capabilities:['chat','tools','sse','usage'],checkedAt:now-100,expiresAt:now+60000,remainingCalls:1,maxConcurrent:1,evidenceDigest:'e'.repeat(64)};
  const e={...base,SUTRA_FREE_ADMISSION:JSON.stringify(record),SUTRA_QUOTA:{idFromName:x=>x,get:()=>({fetch:async url=>new URL(url).pathname==='/release'?Response.json({released:true}):Response.json({allowed:true,lease:'00000000-0000-4000-8000-000000000991'})})}};
@@ -158,15 +158,16 @@ test('NVIDIA hosted route stays fixed to integrate API and reuses bounded SSE us
  const text=await response.text();assert.equal(contacts,1);assert.match(text,/nvidia answer/);assert.match(text,/\[DONE\]/);assert.match(text,/"total_tokens":6/);
 });
 
-test('NVIDIA free endpoint evidence survives hourly and UTC rollover but is bounded to 31 days; credential rotation changes contract',async()=>{
+test('NVIDIA free endpoint evidence survives hourly and UTC rollover but is bounded to 31 days; credential rotation invalidates admission and contract',async()=>{
  const model='nvidia/nemotron-3.5-lightning-30b-a3b',checkedAt=Date.parse('2026-12-13T00:00:00Z');
  const config={...env,SUTRA_HOSTED_PROVIDER:'nvidia',SUTRA_MODELS:model,SUTRA_MAX_DAILY_CALLS:'10',SUTRA_MAX_CLIENT_CALLS:'4'};
- const record={profile:'sutra-public-free/v1',provider:'nvidia',model,credentialBinding:'0'.repeat(64),operatorApproved:true,
+ const record={profile:'sutra-public-free/v1',provider:'nvidia',model,credentialBinding:await freeCredentialBinding(config,inferenceBackend(config),model),operatorApproved:true,
   entitlement:'nvidia-build-free-endpoint',pricing:'free-hosted-prototype-endpoint',spendCap:'provider-free-endpoint-no-paid-fallback',
   capabilities:['chat','tools','sse','usage'],checkedAt,expiresAt:checkedAt+30*86400000,remainingCalls:10,maxConcurrent:1,evidenceDigest:'f'.repeat(64)};
  assert.ok(await admit({...config,SUTRA_FREE_ADMISSION:JSON.stringify(record)},checkedAt+10*86400000));
  assert.equal(await admit({...config,SUTRA_FREE_ADMISSION:JSON.stringify({...record,expiresAt:checkedAt+31*86400000+1})},checkedAt+1),null);
  const a={...config,SUTRA_FREE_ADMISSION:JSON.stringify(record)},b={...a,SUTRA_PROVIDER_KEY:'ROTATED_NVIDIA_FIXTURE_KEY'};
+ assert.equal(await admit(b,checkedAt+10*86400000),null,'credential rotation must invalidate the existing NVIDIA admission');
  assert.notEqual(await inferenceContractId(a),await inferenceContractId(b));
 });
 
@@ -181,7 +182,7 @@ test('sealed NVIDIA credential decrypts only in Worker memory and overrides reta
   SUTRA_NVIDIA_KEY_CIPHERTEXT:ciphertext,SUTRA_NVIDIA_DECRYPT_KEY:pair.privateKey,SUTRA_MAX_DAILY_CALLS:'1',SUTRA_MAX_CLIENT_CALLS:'1',SUTRA_MAX_OUTPUT_TOKENS:'64'};
  const backend=inferenceBackend(base);assert.equal(backend.provider,'nvidia');assert.equal(Object.hasOwn(backend,'credential'),false);
  assert.equal(await resolveHostedCredential(backend),credential);
- const record={profile:'sutra-public-free/v1',provider:'nvidia',model,credentialBinding:'0'.repeat(64),operatorApproved:true,
+ const record={profile:'sutra-public-free/v1',provider:'nvidia',model,credentialBinding:await freeCredentialBinding(base,backend,model),operatorApproved:true,
   entitlement:'nvidia-build-free-endpoint',pricing:'free-hosted-prototype-endpoint',spendCap:'provider-free-endpoint-no-paid-fallback',
   capabilities:['chat','tools','sse','usage'],checkedAt:now-100,expiresAt:now+60000,remainingCalls:1,maxConcurrent:1,evidenceDigest:'1'.repeat(64)};
  const e={...base,SUTRA_FREE_ADMISSION:JSON.stringify(record),SUTRA_QUOTA:{idFromName:x=>x,get:()=>({fetch:async url=>new URL(url).pathname==='/release'?Response.json({released:true}):Response.json({allowed:true,lease:'00000000-0000-4000-8000-000000000992'})})}};
