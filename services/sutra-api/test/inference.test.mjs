@@ -6,7 +6,7 @@ const environment=(reserve=async(url,opts)=>{
  const path=new URL(url).pathname;
  if(path==='/release'||path==='/provider-attempt-release')return Response.json({released:true});
  if(path==='/provider-health-read'){
-  const body=JSON.parse(opts.body),providers=body.providers.map(provider=>({provider,circuit:'closed',cooldownUntil:0}));
+  const body=JSON.parse(opts.body),providers=body.providers.map(provider=>({provider,circuit:'closed',cooldownUntil:0,score:100}));
   return Response.json({providers});
  }
  if(path==='/provider-health-report'){
@@ -757,6 +757,17 @@ test('publisher pool comparison route pin is physical and disables fallback',asy
  urls.length=0;
  const invalid=await handleInference(request({...payload(),model:'sutra/public-pool'},{'X-Sutra-Publisher-Route':'groq'}),env,{fetchImpl:async url=>{urls.push(url);return poolSse();}});
  assert.equal(invalid.status,409);assert.equal((await invalid.json()).error.code,'PUBLISHER_ROUTE_MISMATCH');assert.deepEqual(urls,[]);
+});
+
+test('worker status disables an admitted pool when shared provider health is corrupt',async()=>{
+ const store=storage(),quotaEnv={SUTRA_MAX_DAILY_CALLS:'10',SUTRA_MAX_CLIENT_CALLS:'10',SUTRA_MAX_CONCURRENT:'4',SUTRA_MAX_DAILY_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CLIENT_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CONCURRENT_PROVIDER_ATTEMPTS:'1'},q=new InferenceQuota({storage:store},quotaEnv);
+ await store.transaction(tx=>tx.put('provider-health:nvidia',{profile:'sutra-provider-health/v1',provider:'nvidia',successes:0,failures:0,cancelled:0,fallbackSelections:0,reportedTokenTotal:0,consecutiveFailures:0,cooldownUntil:0,updatedAt:0,lastOutcome:null,latencySamples:[-1],ttftSamples:[],idleGapSamples:[],tokenSamples:[],outcomes:{}}));
+ const binding={idFromName:x=>x,get:()=>({fetch:(url,opts)=>q.fetch(new Request(url,opts))})};
+ const secret=value=>({get:async()=>value});
+ const env=await qualifiedPool({...environment(),...quotaEnv,SUTRA_QUOTA:binding,SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:secret('GROQ_STATUS_BAD_HEALTH'),SUTRA_PROVIDER_KEY_NVIDIA:secret('NVIDIA_STATUS_BAD_HEALTH')},'GROQ_STATUS_BAD_HEALTH');
+ const response=await worker.fetch(new Request('https://sutra.test/api/status'),env);assert.equal(response.status,200);const body=await response.json();
+ assert.equal(body.inference,'disabled');assert.equal(body.inferenceReason,'provider-health-unavailable');assert.equal(body.publicIntegrated,undefined);assert.equal(body.providers,undefined);assert.equal(body.inferenceContractId,undefined);
+ assert.equal(JSON.stringify(body).includes('GROQ_STATUS_BAD_HEALTH'),false);assert.equal(JSON.stringify(body).includes('NVIDIA_STATUS_BAD_HEALTH'),false);
 });
 
 test('worker status admits publisher pool backed by Secrets Store handles without exposing credentials',async()=>{
