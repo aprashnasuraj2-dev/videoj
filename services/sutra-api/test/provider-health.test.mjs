@@ -54,8 +54,8 @@ test('older persisted health state upgrades additively without inventing observa
 
 
 test('malformed persisted provider health fails closed instead of influencing routing',()=>{
- const base=emptyProviderHealth('nvidia');
- for(const bad of [{...base,profile:'other'},{...base,provider:'groq'},{...base,latencySamples:[-1]},{...base,outcomes:{success:1}},{...base,cooldownUntil:-1},{...base,tokenSamples:[300001]}])assert.throws(()=>providerHealthView(bad,'nvidia'),/PROVIDER_HEALTH_STATE/);
+ const base=emptyProviderHealth('nvidia'),oneSuccess={...base,successes:1,outcomes:{...base.outcomes,success:1}};
+ for(const bad of [{...base,profile:'other'},{...base,provider:'groq'},{...base,latencySamples:[-1]},{...base,outcomes:{success:1}},{...base,cooldownUntil:-1},{...base,tokenSamples:[300001]},{...oneSuccess,successes:2},{...base,failures:1},{...base,cancelled:1},{...oneSuccess,fallbackSelections:2},{...base,reportedTokenTotal:1,tokenSamples:[2]}])assert.throws(()=>providerHealthView(bad,'nvidia'),/PROVIDER_HEALTH_STATE/);
  assert.throws(()=>routeOrder([{provider:'nvidia'}],[{provider:'nvidia',circuit:'poisoned',cooldownUntil:Number.MAX_SAFE_INTEGER}],0),/PROVIDER_HEALTH_ROUTES/);assert.throws(()=>routeOrder([{provider:'nvidia'}],[{provider:'nvidia',circuit:'closed',cooldownUntil:0},{provider:'nvidia',circuit:'open',cooldownUntil:10}],0),/PROVIDER_HEALTH_ROUTES/);
 });
 
@@ -67,4 +67,12 @@ test('provider health accepts real 2026 epoch timestamps and opens/closes circui
  s=observeProviderHealth(s,{provider:'nvidia',outcome:'success',latencyMs:400},open.cooldownUntil+1);
  const closed=providerHealthView(s,'nvidia',open.cooldownUntil+1);assert.equal(closed.circuit,'closed');assert.equal(closed.updatedAt,open.cooldownUntil+1);
  assert.deepEqual(routeOrder([{provider:'nvidia'}],[closed],open.cooldownUntil+1).map(x=>x.provider),['nvidia']);
+});
+
+
+test('cancelled fallback selection remains bounded telemetry without counting as provider completion evidence',()=>{
+ const now=Date.parse('2026-12-14T04:00:00.000Z');let s=emptyProviderHealth('groq');
+ s=observeProviderHealth(s,{provider:'groq',outcome:'CANCELLED',fallback:true},now);
+ let v=providerHealthView(s,'groq',now);assert.equal(v.observedAttempts,0);assert.equal(v.completionRatePermille,null);assert.equal(v.fallbackSelections,1);assert.equal(v.fallbackRatePermille,1000);
+ s=observeProviderHealth(s,{provider:'groq',outcome:'success',fallback:false,reportedTokens:10},now+1);v=providerHealthView(s,'groq',now+1);assert.equal(v.observedAttempts,1);assert.equal(v.completionRatePermille,1000);assert.equal(v.fallbackRatePermille,500);
 });

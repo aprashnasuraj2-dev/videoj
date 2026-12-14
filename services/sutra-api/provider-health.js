@@ -25,6 +25,8 @@ export function normalizeProviderHealth(value,provider){
   if(!Array.isArray(merged[key])||merged[key].length>32||merged[key].some(v=>!sample(v)))throw Error('PROVIDER_HEALTH_STATE');
  }
  if(!merged.outcomes||typeof merged.outcomes!=='object'||Array.isArray(merged.outcomes)||Object.keys(merged.outcomes).length!==outcomes.length||outcomes.some(k=>!integer(merged.outcomes[k],0,1e12)))throw Error('PROVIDER_HEALTH_STATE');
+ const operationalFailures=[...operational].reduce((n,k)=>n+merged.outcomes[k],0),totalAttempts=outcomes.reduce((n,k)=>n+merged.outcomes[k],0);
+ if(merged.successes!==merged.outcomes.success||merged.cancelled!==merged.outcomes.CANCELLED||merged.failures!==operationalFailures||merged.consecutiveFailures>merged.failures||merged.fallbackSelections>totalAttempts||merged.reportedTokenTotal<merged.tokenSamples.reduce((n,v)=>n+v,0))throw Error('PROVIDER_HEALTH_STATE');
  return {...merged,latencySamples:[...merged.latencySamples],ttftSamples:[...merged.ttftSamples],idleGapSamples:[...merged.idleGapSamples],tokenSamples:[...merged.tokenSamples],outcomes:{...merged.outcomes}};
 }
 const append=(a,v)=>{if(v===null||v===undefined)return a;const out=[...a,v];return out.length>32?out.slice(out.length-32):out;};
@@ -53,7 +55,7 @@ export function providerHealthView(value,provider,now=Date.now()){
  const s=normalizeProviderHealth(value,provider),open=s.cooldownUntil>now;
  const latencyP95=percentile(s.latencySamples,.95),ttftP95=percentile(s.ttftSamples,.95),idleP95=percentile(s.idleGapSamples,.95);
  const latencyPenalty=latencyP95===null?0:latencyP95>25000?20:latencyP95>15000?10:0;
- const score=Math.max(0,100-Math.min(45,s.consecutiveFailures*15)-(open?35:0)-latencyPenalty),observedAttempts=outcomes.reduce((n,k)=>n+(k==='CANCELLED'?0:s.outcomes[k]),0),completionRatePermille=observedAttempts?Math.round(1000*s.successes/observedAttempts):null,fallbackRatePermille=observedAttempts?Math.round(1000*s.fallbackSelections/observedAttempts):null;
+ const score=Math.max(0,100-Math.min(45,s.consecutiveFailures*15)-(open?35:0)-latencyPenalty),observedAttempts=outcomes.reduce((n,k)=>n+(k==='CANCELLED'?0:s.outcomes[k]),0),allAttempts=observedAttempts+s.cancelled,completionRatePermille=observedAttempts?Math.round(1000*s.successes/observedAttempts):null,fallbackRatePermille=allAttempts?Math.round(1000*s.fallbackSelections/allAttempts):null;
  return Object.freeze({provider:s.provider,score,circuit:open?'open':'closed',cooldownUntil:s.cooldownUntil,successes:s.successes,failures:s.failures,cancelled:s.cancelled,observedAttempts,completionRatePermille,fallbackSelections:s.fallbackSelections,fallbackRatePermille,reportedTokenTotal:s.reportedTokenTotal,reportedTokenMedian:percentile(s.tokenSamples,.5),reportedTokenP95:percentile(s.tokenSamples,.95),consecutiveFailures:s.consecutiveFailures,lastOutcome:s.lastOutcome,updatedAt:s.updatedAt,samples:s.latencySamples.length,latencyMedianMs:percentile(s.latencySamples,.5),latencyP95Ms:latencyP95,ttftMedianMs:percentile(s.ttftSamples,.5),ttftP95Ms:ttftP95,idleGapP95Ms:idleP95});
 }
 export function routeOrder(routes,views,now=Date.now()){
