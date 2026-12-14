@@ -47,6 +47,7 @@ permissions:
   contents: read
 jobs:
   dispatch-preflight:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
