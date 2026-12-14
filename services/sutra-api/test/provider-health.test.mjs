@@ -51,3 +51,10 @@ test('provider telemetry reports completion, fallback and bounded token distribu
 test('older persisted health state upgrades additively without inventing observations',()=>{
  const old={...emptyProviderHealth('nvidia')};delete old.fallbackSelections;delete old.reportedTokenTotal;delete old.tokenSamples;const v=providerHealthView(old,'nvidia',8_000_000);assert.equal(v.fallbackSelections,0);assert.equal(v.reportedTokenTotal,0);assert.equal(v.reportedTokenMedian,null);assert.equal(v.completionRatePermille,null);
 });
+
+
+test('malformed persisted provider health fails closed instead of influencing routing',()=>{
+ const base=emptyProviderHealth('nvidia');
+ for(const bad of [{...base,profile:'other'},{...base,provider:'groq'},{...base,latencySamples:[-1]},{...base,outcomes:{success:1}},{...base,cooldownUntil:-1},{...base,tokenSamples:[300001]}])assert.throws(()=>providerHealthView(bad,'nvidia'),/PROVIDER_HEALTH_STATE/);
+ assert.throws(()=>routeOrder([{provider:'nvidia'}],[{provider:'nvidia',circuit:'poisoned',cooldownUntil:Number.MAX_SAFE_INTEGER}],0),/PROVIDER_HEALTH/);
+});
