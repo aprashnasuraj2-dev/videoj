@@ -4,6 +4,7 @@ const root=new URL('../../',import.meta.url),legacy='https://sutra-c70.pages.dev
 const roots=['deploy/sutra-pages','services/sutra-api','apps/sutra-v2','apps/sutra-peer','.github/workflows','tools'];
 const extensions=new Set(['.js','.mjs','.cjs','.json','.jsonc','.yml','.yaml']);
 const known=new Set([
+ 'deploy/sutra-pages/audit-origin-migration.mjs',
  'deploy/sutra-pages/generate-preview-origin.mjs',
  'deploy/sutra-pages/functions/api/[[path]].js',
  'deploy/sutra-pages/check-public.mjs',
