@@ -60,8 +60,8 @@ jobs:
           APPROVED_PIN: ${{ inputs.plan_pin }}
         run: |
           set -eu
-          if [[ "$GITHUB_REF" != refs/heads/feat/sutra-consumer-rebuild ]]; then
-            echo "::error::Select feat/sutra-consumer-rebuild in the Run workflow branch dropdown."
+          if [[ "$GITHUB_REF" != refs/heads/feat/sutra-excellence-2026-12-14 ]]; then
+            echo "::error::Select feat/sutra-excellence-2026-12-14 in the Run workflow branch dropdown."
             exit 1
           fi
           if [[ ! "$SELECTED_REVISION" =~ ^[a-f0-9]{40}$ || "$SELECTED_REVISION" != "$GITHUB_SHA" ]]; then
@@ -84,13 +84,13 @@ jobs:
           fi
           echo "Dispatch input checks passed. This does not establish free entitlement."
   v3-regression:
-    if: github.event_name == 'workflow_dispatch' && (inputs.operation == 'preview' || inputs.operation == 'live') && github.ref == 'refs/heads/feat/sutra-consumer-rebuild'
+    if: github.event_name == 'workflow_dispatch' && (inputs.operation == 'preview' || inputs.operation == 'live') && github.ref == 'refs/heads/feat/sutra-excellence-2026-12-14'
     needs: [dispatch-preflight]
     uses: ./.github/workflows/sutra-consumer-rebuild.yml
     permissions:
       contents: read
   v3-preview:
-    if: github.event_name == 'workflow_dispatch' && (inputs.operation == 'preview' || inputs.operation == 'live') && github.ref == 'refs/heads/feat/sutra-consumer-rebuild'
+    if: github.event_name == 'workflow_dispatch' && (inputs.operation == 'preview' || inputs.operation == 'live') && github.ref == 'refs/heads/feat/sutra-excellence-2026-12-14'
     needs: [v3-regression]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -130,7 +130,7 @@ jobs:
           if-no-files-found: error
           retention-days: 90
   owner-live-consumer:
-    if: github.event_name == 'workflow_dispatch' && inputs.operation == 'live' && inputs.approve == true && github.ref == 'refs/heads/feat/sutra-consumer-rebuild'
+    if: github.event_name == 'workflow_dispatch' && inputs.operation == 'live' && inputs.approve == true && github.ref == 'refs/heads/feat/sutra-excellence-2026-12-14'
     needs: [v3-preview]
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -193,7 +193,7 @@ jobs:
           retention-days: 90
 
   owner-catalog:
-    if: github.event_name == 'workflow_dispatch' && inputs.operation == 'catalog' && inputs.approve == true && github.ref == 'refs/heads/feat/sutra-consumer-rebuild'
+    if: github.event_name == 'workflow_dispatch' && inputs.operation == 'catalog' && inputs.approve == true && github.ref == 'refs/heads/feat/sutra-excellence-2026-12-14'
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     needs: [dispatch-preflight]
