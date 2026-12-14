@@ -57,7 +57,8 @@ test('operational provider health distinguishes admitted, degraded and all-route
  const proof=(provider,model)=>({profile:'sutra-public-free/v1',provider,model,checkedAt:now,expiresAt:now+60000,capabilities:['chat','tools','sse','usage'],qualification:'operator-attested',evidenceDigest:'a'.repeat(64)});
  const base={inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted_pool',provider:'publisher_pool',model:'sutra/public-pool',inferenceContractId:'e'.repeat(64),providers,publicIntegrated:{profile:'sutra-public-integrated/v1',qualification:'operator-attested-free-pool',routingPolicy:'nvidia-first-bounded-free/v3',providers,admissions:[proof('nvidia',modelN),proof('groq',modelG)],comparisonRoute}};
  const health=(n,g)=>[{provider:'nvidia',circuit:n,cooldownUntil:n==='open'?now+30000:0,score:n==='open'?40:100},{provider:'groq',circuit:g,cooldownUntil:g==='open'?now+30000:0,score:g==='open'?40:100}];
- assert.equal(publicAvailabilityFromStatus(base,now),'admitted');
+ assert.equal(publicAvailabilityFromStatus(base,now),'unqualified','configured pooled status without complete shared health is not admitted');
+ assert.equal(publicAvailabilityFromStatus({...base,publicIntegrated:{...base.publicIntegrated,operationalHealth:health('closed','closed')}},now),'admitted');
  assert.equal(publicAvailabilityFromStatus({...base,publicIntegrated:{...base.publicIntegrated,operationalHealth:health('open','closed')}},now),'degraded');
  assert.equal(publicAvailabilityFromStatus({...base,publicIntegrated:{...base.publicIntegrated,operationalHealth:health('open','open')}},now),'cooldown');
  assert.equal(publicAvailabilityFromStatus({...base,publicIntegrated:{...base.publicIntegrated,operationalHealth:[{provider:'evil',circuit:'closed',cooldownUntil:0,score:100}]}},now),'unqualified');
