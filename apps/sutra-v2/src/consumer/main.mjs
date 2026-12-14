@@ -205,7 +205,7 @@ $('ask').addEventListener('submit',async e=>{e.preventDefault();if(active)return
   const metadata=document.createElement('button');metadata.type='button';metadata.className='chip';metadata.textContent='Download comparison metadata';metadata.addEventListener('click',()=>downloadJson('sutra-comparison-record.json',comparisonArtifacts.record));
   const fixture=document.createElement('button');fixture.type='button';fixture.className='chip';fixture.textContent='Download public fixture pack';fixture.disabled=!comparisonArtifacts.fixturePack;fixture.addEventListener('click',()=>{if(comparisonArtifacts?.fixturePack)downloadJson('sutra-comparison-fixture.json',comparisonArtifacts.fixturePack);});
   controls.append(metadata,fixture);$('controlled-comparison').append(controls);
-  const arms=[comparison.comparison.arms.a,comparison.comparison.arms.b],sum=key=>arms.reduce((n,a)=>n+(Number.isSafeInteger(a?.result?.counts?.[key])?a.result.counts[key]:0),0);
+  const arms=[comparison.comparison.arms.direct,comparison.comparison.arms.a,comparison.comparison.arms.b],sum=key=>arms.reduce((n,a)=>n+(Number.isSafeInteger(a?.result?.counts?.[key])?a.result.counts[key]:0),0);
   $('model-count').textContent=String(sum('logicalModelCalls'));$('tool-count').textContent=String(sum('observedToolCalls'));
   answer('Controlled comparison completed. Review what the specialist added, the observed source read, extra work and any unverified claims below.');
   status(comparison.comparison.comparable?'Controlled comparison completed · '+model.outcome+'.':'Controlled comparison incomplete · evidence is not comparable.');

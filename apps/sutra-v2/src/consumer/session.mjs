@@ -58,3 +58,20 @@ export async function executeSession({origin,mode,question,byok,approvedInputs,p
  return {...result,publication,boundRootGraphDigest,groundedDecision};
  }finally{clearTimeout(deadline);signal?.removeEventListener('abort',cancel);adapter?.revoke?.();mcpSession?.revoke();controller.abort();}
 }
+
+
+export async function executeDirectResponse({origin,mode,question,byok,publicRoutePin=null,signal,onReady}={}){
+ if(!['public','byok'].includes(mode)||typeof question!=='string'||!question.trim()||question.length>1000||publicRoutePin!==null&&mode!=='public')throw Error('SESSION_INPUT');
+ const controller=new AbortController(),cancel=()=>controller.abort();signal?.addEventListener('abort',cancel,{once:true});if(signal?.aborted)cancel();const deadline=setTimeout(cancel,65000);let adapter;
+ try{
+  adapter=mode==='byok'?(byok?.createAdapter?await byok.createAdapter({signal:controller.signal,localComposition:null,composedPeer:null}):createBrowserByokAdapter({...byok,maxCalls:1})):await publicAdapter(origin,controller.signal,publicRoutePin);
+  if(controller.signal.aborted)throw Error('CANCELLED');
+  const routeRef=adapter.routeRef??(mode+':'+adapter.providerLabel+':'+adapter.approvedModel);
+  onReady?.({model:adapter.approvedModel,provider:adapter.providerLabel,routeRef,roles:[]});
+  const result=await adapter.chat({messages:[{role:'user',content:question}],tools:[],signal:controller.signal});
+  if(controller.signal.aborted)throw Error('CANCELLED');
+  if(!result||typeof result.content!=='string'||!result.content.trim()||result.finishReason!=='stop'||(result.toolCalls?.length??0)!==0)throw Error('DIRECT_INCOMPLETE');
+  const reportedTokens=Number.isSafeInteger(result.usage?.total_tokens)?result.usage.total_tokens:null;
+  return Object.freeze({text:result.content,modelCalls:1,toolCalls:0,reportedTokens,events:Object.freeze([]),routeRef,provider:adapter.providerLabel,model:adapter.approvedModel});
+ }finally{clearTimeout(deadline);signal?.removeEventListener('abort',cancel);adapter?.revoke?.();controller.abort();}
+}

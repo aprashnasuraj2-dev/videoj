@@ -76,7 +76,7 @@ try{
  await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Controlled comparison completed'));
  assert.equal(await page.locator('#controlled-comparison').isVisible(),true);
  assert.match(await page.locator('#controlled-comparison').textContent(),/1 additional record matched/);
- assert.match(await page.locator('#controlled-comparison').textContent(),/SUTRA alone/);
+ assert.match(await page.locator('#controlled-comparison').textContent(),/Direct model/);assert.match(await page.locator('#controlled-comparison').textContent(),/SUTRA alone/);
  assert.match(await page.locator('#controlled-comparison').textContent(),/With deadline_desk/);
  assert.match(await page.locator('#controlled-comparison').textContent(),/Source read: None expected/);
  assert.match(await page.locator('#controlled-comparison').textContent(),/1 observed/);
@@ -93,7 +93,7 @@ try{
  const at1280=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,document:document.documentElement.scrollWidth,grid:getComputedStyle(document.querySelector('.comparison-grid')).gridTemplateColumns}));
  assert.ok(at1280.document<=at1280.viewport+1,JSON.stringify(at1280));assert.ok(at1280.grid.split(' ').length>=2);
  const meta=page.waitForEvent('download');await page.getByRole('button',{name:'Download comparison metadata'}).click();const metadata=JSON.parse(await readFile(await (await meta).path(),'utf8'));
- assert.equal(metadata.profile,'sutra-comparison-record/v1');assert.equal(metadata.comparable,true);assert.equal(metadata.arms.baseline.route.provider,'nvidia');assert.equal(metadata.arms.peer.route.provider,'nvidia');assert.equal(metadata.arms.baseline.route.model,physicalModel);assert.equal(metadata.arms.peer.route.model,physicalModel);assert.doesNotMatch(JSON.stringify(metadata),/QNX Global Hackathon|qnx\.devpost\.com|SYNTHETIC/);
+ assert.equal(metadata.profile,'sutra-comparison-record/v2');assert.equal(metadata.comparable,true);assert.equal(metadata.arms.direct.route.provider,'nvidia');assert.equal(metadata.arms.baseline.route.provider,'nvidia');assert.equal(metadata.arms.peer.route.provider,'nvidia');assert.equal(metadata.arms.direct.route.model,physicalModel);assert.equal(metadata.arms.baseline.route.model,physicalModel);assert.equal(metadata.arms.peer.route.model,physicalModel);assert.doesNotMatch(JSON.stringify(metadata),/QNX Global Hackathon|qnx\.devpost\.com|SYNTHETIC/);
  const fixture=page.waitForEvent('download');await page.getByRole('button',{name:'Download public fixture pack'}).click();const pack=JSON.parse(await readFile(await (await fixture).path(),'utf8'));
  assert.equal(pack.profile,'sutra-comparison-fixture-pack/v1');assert.match(pack.digest,/^[a-f0-9]{64}$/);assert.equal(pack.fixture.referenceRecords[0].id,'qnx-2026');
  assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);
