@@ -114,7 +114,7 @@ function showFactReview(question,answer){
 function renderEvidenceLedger(value){
  const panel=$('evidence-ledger'),target=$('evidence-ledger-list');target.replaceChildren();panel.hidden=!value;
  if(!value)return;
- for(const row of value.entries){const card=document.createElement('article'),title=document.createElement('h4'),status=document.createElement('p'),body=document.createElement('p');title.textContent=row.label;status.className='muted';status.textContent=row.kind+' · '+row.status+(row.executionOutcome?' · '+row.executionOutcome:'')+(row.origin?' · '+row.origin:'')+(row.authorizationBoundary?' · '+row.authorizationBoundary:'')+(row.artifactDigest?' · artifact '+row.artifactDigest:'')+(row.resultDigest?' · result '+row.resultDigest:'');body.textContent=row.detail;card.append(title,status,body);target.append(card);}
+ for(const row of value.entries){const card=document.createElement('article'),title=document.createElement('h4'),status=document.createElement('p'),body=document.createElement('p');title.textContent=row.label;status.className='muted';status.textContent=row.kind+' · '+row.status+(row.executionOutcome?' · '+row.executionOutcome:'')+(row.origin?' · '+row.origin:'')+(row.authorizationBoundary?' · '+row.authorizationBoundary:'')+(row.artifactDigest?' · artifact '+row.artifactDigest:'')+(row.resultDigest?' · '+(row.resultDigestKind==='peer-read-observation'?'peer read':row.resultDigestKind==='mcp-read-result'?'MCP read result':'result')+' '+row.resultDigest:'');body.textContent=row.detail;card.append(title,status,body);target.append(card);}
 }
 function refreshSuggestion(){
  suggestedCapability=suggestCapability($('question').value,CURATED_PEERS);
