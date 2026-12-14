@@ -103,11 +103,8 @@ function showFactReview(question,answer){
  const review=reviewSourceDetails(question,answer),panel=$('fact-review'),list=$('fact-review-list');
  list.replaceChildren();panel.hidden=!review;
  if(!review)return;
- const messages=[];
- if(review.missing.length)messages.push('Source years not found verbatim: '+review.missing.join(', ')+'. Check for omissions or changes.');
- if(review.additional.length)messages.push('Additional years in answer: '+review.additional.join(', ')+'. Check their relevance.');
- if(!messages.length)messages.push('All source years appear in the answer. Their meaning and other facts were not checked.');
- for(const message of messages){const li=document.createElement('li');li.textContent=message;list.append(li);}
+ if(!review.findings.length){const li=document.createElement('li');li.textContent='No deterministic source-detail discrepancy found. Semantic correctness and external truth were not verified.';list.append(li);return;}
+ for(const finding of review.findings){const li=document.createElement('li');li.textContent=(finding.state==='conflict'?'Possible conflict':'Review')+' · '+finding.label+' · '+finding.value+' — '+finding.reason;list.append(li);}
 }
 function refreshSuggestion(){
  suggestedCapability=suggestCapability($('question').value,CURATED_PEERS);
