@@ -40,10 +40,11 @@ test('credential content in any retained component refuses before fingerprint or
  }finally{await rm(dir,{recursive:true,force:true});}
 });
 
-test('quoted config credential values refuse while ordinary task identifiers remain admissible',()=>{
- const token='A'.repeat(32);
- for(const value of [JSON.stringify({SUTRA_PROVIDER_KEY:token}),JSON.stringify({CLOUDFLARE_API_TOKEN:token}),'GROQ_API_KEY='+token]){
-  assert.throws(()=>assertNoSecret(Buffer.from(value),'ordinary.json'),e=>e.message.includes('literal-secret-assignment')&&!e.message.includes(token));
+test('quoted config credential values and provider-specific token formats refuse while ordinary task identifiers remain admissible',()=>{
+ const token='A'.repeat(32),nvidia='nvapi-'+ 'N'.repeat(40),groq='gsk_'+ 'G'.repeat(40);
+ for(const value of [JSON.stringify({SUTRA_PROVIDER_KEY:token}),JSON.stringify({SUTRA_PROVIDER_KEY_NVIDIA:nvidia}),JSON.stringify({SUTRA_PROVIDER_KEY_GROQ:groq}),JSON.stringify({CLOUDFLARE_API_TOKEN:token}),'GROQ_API_KEY='+token]){
+  assert.throws(()=>assertNoSecret(Buffer.from(value),'ordinary.json'),e=>e.message.includes('potential embedded credential')&&!e.message.includes(token)&&!e.message.includes(nvidia)&&!e.message.includes(groq));
  }
+ for(const value of [nvidia,groq])assert.throws(()=>assertNoSecret(Buffer.from('prefix '+value+' suffix'),'ordinary.txt'),e=>e.message.includes('provider-token')&&!e.message.includes(value));
  assert.doesNotThrow(()=>assertNoSecret(Buffer.from('task-'+token),'ordinary.json'));
 });
