@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {emptyProviderHealth,observeProviderHealth,providerHealthView,routeOrder} from './provider-health.js';
+import {emptyProviderHealth,observeProviderHealth,providerHealthView,routeOrder} from '../provider-health.js';
 test('two operational failures open a bounded circuit and success closes it',()=>{
  const now=1_000_000;let s=emptyProviderHealth('nvidia');
  s=observeProviderHealth(s,{provider:'nvidia',outcome:'UNAVAILABLE',latencyMs:1200},now);
@@ -25,3 +25,16 @@ test('route order preserves NVIDIA preference while excluding open circuits',()=
 
 
 test('first-token and inter-token timeout outcomes are operational failures',()=>{let s=emptyProviderHealth('nvidia'),now=4_000_000;s=observeProviderHealth(s,{provider:'nvidia',outcome:'TTFT_TIMEOUT',latencyMs:15000},now);s=observeProviderHealth(s,{provider:'nvidia',outcome:'IDLE_TIMEOUT',latencyMs:12000,idleGapMs:12000},now+1);const v=providerHealthView(s,'nvidia',now+1);assert.equal(v.circuit,'open');assert.equal(v.lastOutcome,'IDLE_TIMEOUT');});
+
+
+test('caller cancellation is observed without degrading provider availability or latency score',()=>{
+ const now=5_000_000,s=observeProviderHealth(emptyProviderHealth('nvidia'),{provider:'nvidia',outcome:'CANCELLED',latencyMs:300000,ttftMs:200000,idleGapMs:100000},now),v=providerHealthView(s,'nvidia',now);
+ assert.equal(v.circuit,'closed');assert.equal(v.score,100);assert.equal(v.failures,0);assert.equal(v.consecutiveFailures,0);assert.equal(v.cancelled,1);assert.equal(v.samples,0);assert.equal(v.latencyP95Ms,null);
+});
+
+test('max-token and content-filter terminals remain distinct observations, not provider availability failures',()=>{
+ let s=emptyProviderHealth('groq'),now=6_000_000;
+ s=observeProviderHealth(s,{provider:'groq',outcome:'MAX_TOKENS',latencyMs:100},now);
+ s=observeProviderHealth(s,{provider:'groq',outcome:'CONTENT_FILTER',latencyMs:120},now+1);
+ const v=providerHealthView(s,'groq',now+1);assert.equal(v.circuit,'closed');assert.equal(v.failures,0);assert.equal(v.consecutiveFailures,0);assert.equal(v.score,100);assert.equal(s.outcomes.MAX_TOKENS,1);assert.equal(s.outcomes.CONTENT_FILTER,1);
+});
