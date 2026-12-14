@@ -335,5 +335,5 @@ test('public navigation metadata and missing-route fallback are explicit',async(
  const [notFound,robots,sitemap]=await Promise.all(['404.html','robots.txt','sitemap.xml'].map(name=>readFile(resolve(app,'dist',name),'utf8')));
  assert.match(notFound,/404 · Not found/);assert.match(notFound,/href="\.\/"/);
  assert.equal(robots.includes('\\n'),false);assert.deepEqual(robots.trim().split(/\r?\n/),['User-agent: *','Allow: /','','Sitemap: https://sutra-c70.pages.dev/sitemap.xml']);
- assert.equal(sitemap.includes('\\n'),false);assert.match(sitemap,/^<\\?xml version="1\\.0" encoding="UTF-8"\\?>\r?\n<urlset/);assert.match(sitemap,/https:\/\/sutra-c70\.pages\.dev\//);
+ assert.equal(sitemap.includes('\\n'),false);assert.equal(sitemap.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset'),true);assert.match(sitemap,/https:\/\/sutra-c70\.pages\.dev\//);
 });
