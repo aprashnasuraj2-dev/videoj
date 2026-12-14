@@ -17,7 +17,7 @@ export function admitPublicStatus(r,now){
 }
 
 export function publicAvailabilityFromStatus(r,now=Date.now()){
- if(!admitPublicStatus(r,now))return r?.inference==='disabled'?'disabled':'unqualified';
+ if(!admitPublicStatus(r,now))return r?.inference==='disabled'&&r?.inferenceReason==='provider-health-unavailable'?'health-unavailable':r?.inference==='disabled'?'disabled':'unqualified';
  const h=r?.publicIntegrated?.operationalHealth,providers=r?.providers;
  if(h===undefined)return 'admitted';
  if(!Array.isArray(providers)||!Array.isArray(h)||h.length!==providers.length||h.length<1||h.length>4)return 'unqualified';
