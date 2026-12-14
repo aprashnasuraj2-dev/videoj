@@ -913,7 +913,7 @@ test('total deadline during provider dispatch is classified once, releases lease
  const store=storage(),quotaEnv={SUTRA_MAX_DAILY_CALLS:'10',SUTRA_MAX_CLIENT_CALLS:'10',SUTRA_MAX_CONCURRENT:'4',SUTRA_MAX_DAILY_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CLIENT_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CONCURRENT_PROVIDER_ATTEMPTS:'1'},q=new InferenceQuota({storage:store},quotaEnv),binding={idFromName:x=>x,get:()=>({fetch:(url,opts)=>q.fetch(new Request(url,opts))})};
  const env=await qualifiedPool({...environment(),...quotaEnv,SUTRA_QUOTA:binding,SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:'GROQ_TOTAL',SUTRA_PROVIDER_KEY_NVIDIA:'NVIDIA_TOTAL',SUTRA_TOTAL_TIMEOUT_MS:'5000',SUTRA_TTFT_TIMEOUT_MS:'4000',SUTRA_INTER_TOKEN_TIMEOUT_MS:'4000'},'GROQ_TOTAL');
  let contacts=0;const response=await handleInference(request({...payload(),model:'sutra/public-pool'}),env,{fetchImpl:async()=>{contacts++;return new Promise(()=>{});}});
- assert.equal(response.status,503);assert.equal((await response.json()).error.code,'UPSTREAM_TOTAL_TIMEOUT');assert.equal(contacts,1,'total timeout must not trigger fallback');
+ assert.equal(response.status,504);assert.equal((await response.json()).error.code,'UPSTREAM_TOTAL_TIMEOUT');assert.equal(contacts,1,'total timeout must not trigger fallback');
  const health=store.inspect('provider-health:nvidia');assert.equal(health.lastOutcome,'TOTAL_TIMEOUT');assert.equal(health.outcomes.TOTAL_TIMEOUT,1);assert.equal(health.failures,1);
  assert.equal(store.inspect('provider-attempts').total,1);assert.equal(Object.keys(store.inspect('provider-attempts').active).length,0);assert.equal(Object.keys(store.inspect('quota').active).length,0);
 });
