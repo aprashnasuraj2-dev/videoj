@@ -4,7 +4,14 @@ const request=(body=payload(),extra={},path='/api/infer')=>new Request('https://
 let leaseSequence=0;
 const environment=(reserve=async(url,opts)=>{
  const path=new URL(url).pathname;
- if(path==='/release')return Response.json({released:true});
+ if(path==='/release'||path==='/provider-attempt-release')return Response.json({released:true});
+ if(path==='/provider-health-read'){
+  const body=JSON.parse(opts.body),providers=body.providers.map(provider=>({provider,circuit:'closed',cooldownUntil:0}));
+  return Response.json({providers});
+ }
+ if(path==='/provider-health-report'){
+  const body=JSON.parse(opts.body);return Response.json({record:{provider:body.provider,circuit:'closed',cooldownUntil:0}});
+ }
  return Response.json({allowed:true,lease:'00000000-0000-4000-8000-'+String(++leaseSequence).padStart(12,'0')});
 })=>({SUTRA_ENABLE_INFERENCE:'true',SUTRA_INFERENCE_BACKEND:'hosted',SUTRA_PROVIDER_KEY:'SERVER_ONLY_KEY_MARKER',SUTRA_CLIENT_HASH_SECRET:'a'.repeat(32),SUTRA_ALLOWED_ORIGIN:'https://sutra.test',SUTRA_MODELS:'operator-approved',SUTRA_MAX_OUTPUT_TOKENS:'512',SUTRA_MAX_DAILY_CALLS:'100',SUTRA_MAX_CLIENT_CALLS:'8',SUTRA_MAX_CONCURRENT:'2',SUTRA_CONTENT_VERSION:'synthetic-timing-v1',SUTRA_CONTENT_MODE:'synthetic',SUTRA_CATALOG_SHA256:'a12d95aab97bbc047a2b88d73f4814072c48c3f2e55adeb0381a7b8d36c45333',SUTRA_TRANSCRIPT_SHA256:'a1930687d25bfe7fe8f2483c55d1aca83cdc3f4dcc39424dd6569aea9fe9660d',SUTRA_QUOTA:{idFromName:x=>x,get:()=>({fetch:reserve})}});
 const sse=(suffix='data: [DONE]\n\n')=>new Response('data: {"choices":[{"index":0,"delta":{"content":"hello"},"finish_reason":null}],"secret":"PRIVATE_PROVIDER_FIELD"}\n\ndata: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\n'+suffix,{headers:{'Content-Type':'text/event-stream'}});
@@ -666,6 +673,16 @@ async function qualifiedPool(env,groqCredential,{nvidia=true,groq=true}={}){
  return {...env,SUTRA_POOL_FREE_ADMISSION:JSON.stringify(records)};
 }
 const poolSse=()=>new Response('data: '+JSON.stringify({choices:[{index:0,delta:{content:'hello'},finish_reason:'stop'}],usage:{prompt_tokens:1,completion_tokens:1,total_tokens:2}})+'\n\ndata: [DONE]\n\n',{headers:{'Content-Type':'text/event-stream'}});
+
+test('malformed shared provider health fails closed before any physical provider dispatch',async()=>{
+ const store=storage(),quotaEnv={SUTRA_MAX_DAILY_CALLS:'10',SUTRA_MAX_CLIENT_CALLS:'10',SUTRA_MAX_CONCURRENT:'4',SUTRA_MAX_DAILY_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CLIENT_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CONCURRENT_PROVIDER_ATTEMPTS:'1'},q=new InferenceQuota({storage:store},quotaEnv);
+ await store.transaction(tx=>tx.put('provider-health:nvidia',{profile:'sutra-provider-health/v1',provider:'nvidia',successes:0,failures:0,cancelled:0,fallbackSelections:0,reportedTokenTotal:0,consecutiveFailures:0,cooldownUntil:0,updatedAt:0,lastOutcome:null,latencySamples:[-1],ttftSamples:[],idleGapSamples:[],tokenSamples:[],outcomes:{}}));
+ const binding={idFromName:x=>x,get:()=>({fetch:(url,opts)=>q.fetch(new Request(url,opts))})};
+ const env=await qualifiedPool({...environment(),...quotaEnv,SUTRA_QUOTA:binding,SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:'GROQ_BAD_HEALTH',SUTRA_PROVIDER_KEY_NVIDIA:'NVIDIA_BAD_HEALTH'},'GROQ_BAD_HEALTH');
+ let contacts=0;const response=await handleInference(request({...payload(),model:'sutra/public-pool'}),env,{fetchImpl:async()=>{contacts++;return poolSse();}});
+ assert.equal(response.status,503);assert.equal((await response.json()).error.code,'PROVIDER_HEALTH_UNAVAILABLE');assert.equal(contacts,0);
+ assert.equal(Object.keys(store.inspect('quota').active).length,0);assert.equal(store.inspect('provider-attempts'),undefined);
+});
 
 test('publisher pool resolves Secrets Store handles and fails over from NVIDIA to Groq only before streaming starts',async()=>{
  const reads={groq:0,nvidia:0},secret=(name,value)=>({get:async()=>{reads[name]++;return value;}});
