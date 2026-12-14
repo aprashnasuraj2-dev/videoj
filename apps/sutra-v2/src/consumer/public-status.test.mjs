@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {admitPublicStatus,checkPublicAvailability,readPublicStatus} from './public-status.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {admitPublicStatus,publicAvailabilityFromStatus,checkPublicAvailability,readPublicStatus} from './public-status.mjs';
 test('public status requires exact recent operator-attested free route',()=>{
  const now=Date.UTC(2026,11,12,12),p={profile:'sutra-public-free/v1',provider:'groq',model:'fixture',checkedAt:now,expiresAt:now+60000,capabilities:['chat','tools','sse','usage'],qualification:'operator-attested',evidenceDigest:'a'.repeat(64)};
  const r={inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted',provider:'groq',model:'fixture',inferenceContractId:'a'.repeat(64),publicFree:p};
@@ -80,3 +80,15 @@ test('publisher-configured Groq and NVIDIA pool requires the exact routing polic
  const r={inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted_pool',provider:'publisher_pool',model:'sutra/public-pool',inferenceContractId:'e'.repeat(64),providers,publicIntegrated:integrated};
  assert.equal(admitPublicStatus(r,now),true);assert.equal(admitPublicStatus(r,now+60001),false);assert.equal(admitPublicStatus({...r,publicIntegrated:{...integrated,admissions:[]}},now),false);
  });
+
+
+test('operational provider health distinguishes admitted, degraded and all-routes cooldown',()=>{
+ const now=Date.UTC(2026,11,14),modelN='nvidia/nemotron-3.5-lightning-30b-a3b',modelG='openai/gpt-oss-120b',providers=[{provider:'nvidia',model:modelN},{provider:'groq',model:modelG}],comparisonRoute={provider:'nvidia',model:modelN,requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:false};
+ const proof=(provider,model)=>({profile:'sutra-public-free/v1',provider,model,checkedAt:now,expiresAt:now+60000,capabilities:['chat','tools','sse','usage'],qualification:'operator-attested',evidenceDigest:'a'.repeat(64)});
+ const base={inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted_pool',provider:'publisher_pool',model:'sutra/public-pool',inferenceContractId:'e'.repeat(64),providers,publicIntegrated:{profile:'sutra-public-integrated/v1',qualification:'operator-attested-free-pool',routingPolicy:'nvidia-first-bounded-free/v3',providers,admissions:[proof('nvidia',modelN),proof('groq',modelG)],comparisonRoute}};
+ const health=(n,g)=>[{provider:'nvidia',circuit:n,cooldownUntil:n==='open'?now+30000:0,score:n==='open'?40:100},{provider:'groq',circuit:g,cooldownUntil:g==='open'?now+30000:0,score:g==='open'?40:100}];
+ assert.equal(publicAvailabilityFromStatus(base,now),'admitted');
+ assert.equal(publicAvailabilityFromStatus({...base,publicIntegrated:{...base.publicIntegrated,operationalHealth:health('open','closed')}},now),'degraded');
+ assert.equal(publicAvailabilityFromStatus({...base,publicIntegrated:{...base.publicIntegrated,operationalHealth:health('open','open')}},now),'cooldown');
+ assert.equal(publicAvailabilityFromStatus({...base,publicIntegrated:{...base.publicIntegrated,operationalHealth:[{provider:'evil',circuit:'closed',cooldownUntil:0,score:100}]}},now),'unqualified');
+});
