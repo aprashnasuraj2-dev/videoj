@@ -53,5 +53,5 @@ test('provider health transport accepts only bounded envelope shapes',async()=>{
  assert.equal(read.status,200);assert.equal(read.data.providers.length,1);
  const report=await readQuotaReply(quota(async()=>Response.json({record:{provider:'nvidia',circuit:'closed'}})),'/provider-health-report',{provider:'nvidia',outcome:'success'},signal());
  assert.equal(report.status,200);
- for(const [path,bad] of [['/provider-health-read',{providers:'nvidia'}],['/provider-health-read',{providers:[],extra:true}],['/provider-health-report',{record:null}],['/provider-health-report',{record:[],extra:true}]])await assert.rejects(readQuotaReply(quota(async()=>Response.json(bad)),path,{},signal()));
+ for(const [path,bad] of [['/provider-health-read',{providers:'nvidia'}],['/provider-health-read',{providers:[1,2,3,4,5]}],['/provider-health-read',{providers:[],extra:true}],['/provider-health-report',{record:null}],['/provider-health-report',{record:[],extra:true}]])await assert.rejects(readQuotaReply(quota(async()=>Response.json(bad)),path,{},signal()));
 });
