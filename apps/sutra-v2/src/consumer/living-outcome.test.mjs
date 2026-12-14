@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
-import {createLivingOutcome,parseLivingOutcome,reviseLivingOutcome,compareOutcomeRevisions,createOutcomeDependencies,compareOutcomeDependencies} from './living-outcome.mjs';
+import {createLivingOutcome,parseLivingOutcome,reviseLivingOutcome,compareOutcomeRevisions,createOutcomeDependencies,compareOutcomeDependencies,planOutcomeRefresh} from './living-outcome.mjs';
 import {createTaskBrief,formatTaskBrief} from './task-brief.mjs';
 import {createExecutionRecord} from './execution-record.mjs';
 const brief=createTaskBrief({goal:'Plan a club',facts:'Three volunteers',constraints:'No venue budget',outcome:'Schedule'});
@@ -54,4 +54,19 @@ test('artifact-only and result-only dependency changes stay distinguishable',()=
  assert.equal(artifactOnly.needsReview,true);assert.equal(artifactOnly.changed.length,1);assert.equal(artifactOnly.changed[0].artifactChanged,true);assert.equal(artifactOnly.changed[0].resultChanged,false);
  const resultOnly=compareOutcomeDependencies([base],[{...base,capturedAt:2,resultDigest:'d'.repeat(64)}]);
  assert.equal(resultOnly.needsReview,true);assert.equal(resultOnly.changed.length,1);assert.equal(resultOnly.changed[0].artifactChanged,false);assert.equal(resultOnly.changed[0].resultChanged,true);
+});
+
+test('selective refresh only maps changed dependencies to explicitly bound claims',()=>{
+ const base={id:'peer-read:0',kind:'peer-mcp-read',origin:'https://peer.example',network:'deadline_desk',endpoint:'https://peer.example/mcp',tool:'find_open_calls',capturedAt:1,resultDigest:'a'.repeat(64),artifactDigest:'b'.repeat(64),truthStatus:'unverified'},next={...base,capturedAt:2,resultDigest:'c'.repeat(64)};
+ const broad=planOutcomeRefresh([base],[next]);assert.equal(broad.needsReview,true);assert.equal(broad.fullAnswerReview,true);assert.deepEqual(broad.impacts[0].claimIds,[]);assert.equal(broad.impacts[0].change,'result');
+ const selective=planOutcomeRefresh([base],[next],{bindings:[{origin:base.origin,network:base.network,endpoint:base.endpoint,tool:base.tool,claimIds:['deadline-summary','recommendation-1']}]});
+ assert.equal(selective.fullAnswerReview,false);assert.equal(selective.impacts[0].scope,'selective-claims');assert.deepEqual(selective.impacts[0].claimIds,['deadline-summary','recommendation-1']);
+});
+
+test('selective refresh treats artifact changes as recalculation triggers and rejects ambiguous bindings',()=>{
+ const base={id:'peer-read:0',kind:'peer-mcp-read',origin:'https://peer.example',network:'deadline_desk',endpoint:'https://peer.example/mcp',tool:'find_open_calls',capturedAt:1,resultDigest:'a'.repeat(64),artifactDigest:'b'.repeat(64),truthStatus:'unverified'},next={...base,capturedAt:2,artifactDigest:'c'.repeat(64)};
+ const binding={origin:base.origin,network:base.network,endpoint:base.endpoint,tool:base.tool,claimIds:['deadline-summary']},plan=planOutcomeRefresh([base],[next],{bindings:[binding]});
+ assert.equal(plan.impacts[0].change,'artifact');assert.equal(plan.fullAnswerReview,false);
+ assert.throws(()=>planOutcomeRefresh([base],[next],{bindings:[binding,binding]}),/LIVING_OUTCOME_INVALID/);
+ assert.throws(()=>planOutcomeRefresh([base],[next],{bindings:[{...binding,endpoint:'https://evil.example/mcp'}]}),/LIVING_OUTCOME_INVALID/);
 });
