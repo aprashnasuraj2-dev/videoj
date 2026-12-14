@@ -18,7 +18,8 @@ export function normalizeProviderHealth(value,provider){
  if(value===undefined||value===null)return base;
  if(!value||typeof value!=='object'||Array.isArray(value)||value.profile!==PROFILE||value.provider!==provider)throw Error('PROVIDER_HEALTH_STATE');
  const merged={...base,...value};
- for(const key of ['successes','failures','cancelled','fallbackSelections','reportedTokenTotal','consecutiveFailures','cooldownUntil','updatedAt'])if(!integer(merged[key],0,1e12))throw Error('PROVIDER_HEALTH_STATE');
+ for(const key of ['successes','failures','cancelled','fallbackSelections','reportedTokenTotal','consecutiveFailures'])if(!integer(merged[key],0,1e12))throw Error('PROVIDER_HEALTH_STATE');
+ for(const key of ['cooldownUntil','updatedAt'])if(!integer(merged[key],0,Number.MAX_SAFE_INTEGER))throw Error('PROVIDER_HEALTH_STATE');
  if(merged.lastOutcome!==null&&!outcomes.includes(merged.lastOutcome))throw Error('PROVIDER_HEALTH_STATE');
  for(const key of ['latencySamples','ttftSamples','idleGapSamples','tokenSamples']){
   if(!Array.isArray(merged[key])||merged[key].length>32||merged[key].some(v=>!sample(v)))throw Error('PROVIDER_HEALTH_STATE');
@@ -59,7 +60,7 @@ export function routeOrder(routes,views,now=Date.now()){
  if(!Array.isArray(routes)||!Array.isArray(views)||!integer(now,0,Number.MAX_SAFE_INTEGER))throw Error('PROVIDER_HEALTH_ROUTES');
  const seen=new Set();
  for(const v of views){
-  if(!v||typeof v!=='object'||Array.isArray(v)||typeof v.provider!=='string'||!PROVIDER.test(v.provider)||!['open','closed'].includes(v.circuit)||!integer(v.cooldownUntil,0,1e12)||seen.has(v.provider))throw Error('PROVIDER_HEALTH_ROUTES');
+  if(!v||typeof v!=='object'||Array.isArray(v)||typeof v.provider!=='string'||!PROVIDER.test(v.provider)||!['open','closed'].includes(v.circuit)||!integer(v.cooldownUntil,0,Number.MAX_SAFE_INTEGER)||seen.has(v.provider))throw Error('PROVIDER_HEALTH_ROUTES');
   seen.add(v.provider);
  }
  const map=new Map(views.map(v=>[v.provider,v]));
