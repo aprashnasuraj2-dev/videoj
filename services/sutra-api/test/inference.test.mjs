@@ -838,7 +838,7 @@ test('provider attempt accounting charges every physical fallback contact',async
  assert.equal((await q.fetch(body('a'))).status,200);assert.equal((await q.fetch(body('a'))).status,200);assert.equal((await q.fetch(body('a'))).status,429);
  const third=await q.fetch(new Request('https://quota.internal/provider-attempt',{method:'POST',body:JSON.stringify({clientKey:'b'.repeat(64),provider:'groq',...admissionWindow(now)})}));assert.equal(third.status,200);
  assert.equal((await q.fetch(new Request('https://quota.internal/provider-attempt',{method:'POST',body:JSON.stringify({clientKey:'c'.repeat(64),provider:'groq',...admissionWindow(now)})}))).status,429);
- const state=store.inspect('provider-attempts');assert.equal(state.total,3);assert.deepEqual(state.providers,{nvidia:2,groq:1});
+ const state=store.inspect('provider-attempts');assert.equal(state.total,3);assert.deepEqual(state.providers,{nvidia:2,groq:1});assert.equal(Object.keys(state.active).length,3);
 });
 
 test('provider health Durable Object records latency and bounded circuit state',async()=>{
@@ -852,4 +852,18 @@ test('max-token and content-filter finishes have distinct terminal error codes',
  for(const [finish,code] of [['length','MAX_TOKENS'],['content_filter','CONTENT_FILTER']]){
   const a=makeAccumulator();a.accept({choices:[{index:0,delta:{content:'x'},finish_reason:finish}]});assert.throws(()=>a.finish(),e=>e.code===code);
  }
+});
+
+
+test('provider attempt concurrency is per physical provider and release frees the slot',async()=>{
+ const store=storage(),cfg={SUTRA_MAX_DAILY_CALLS:'10',SUTRA_MAX_CLIENT_CALLS:'10',SUTRA_MAX_CONCURRENT:'4',SUTRA_MAX_DAILY_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CLIENT_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CONCURRENT_PROVIDER_ATTEMPTS:'1'},q=new InferenceQuota({storage:store},cfg),now=Date.now(),key='d'.repeat(64);
+ const reserve=provider=>q.fetch(new Request('https://quota.internal/provider-attempt',{method:'POST',body:JSON.stringify({clientKey:key,provider,...admissionWindow(now)})}));
+ const n=await reserve('nvidia');assert.equal(n.status,200);const lease=(await n.json()).lease;assert.equal((await reserve('nvidia')).status,429);assert.equal((await reserve('groq')).status,200);
+ const released=await q.fetch(new Request('https://quota.internal/provider-attempt-release',{method:'POST',body:JSON.stringify({lease})}));assert.equal(released.status,200);assert.equal((await reserve('nvidia')).status,200);
+});
+
+test('invalid stream timeout configuration disables inference rather than silently widening deadlines',()=>{
+ assert.equal(inferenceStatus({...environment(),SUTRA_TTFT_TIMEOUT_MS:'60000'}),false);
+ assert.equal(inferenceStatus({...environment(),SUTRA_INTER_TOKEN_TIMEOUT_MS:'0'}),false);
+ assert.equal(inferenceStatus({...environment(),SUTRA_TOTAL_TIMEOUT_MS:'999999'}),false);
 });
