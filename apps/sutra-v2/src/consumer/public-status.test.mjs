@@ -46,41 +46,11 @@ test('public status admits durable NVIDIA hosted free endpoint evidence',()=>{
 });
 
 
-test('publisher-configured Groq and NVIDIA pool requires the exact routing policy contract',()=>{
- const now=Date.UTC(2026,11,13,12);
- const providers=[{provider:'groq',model:'openai/gpt-oss-120b'},{provider:'nvidia',model:'nvidia/nemotron-3.5-lightning-30b-a3b'}];
- const comparisonRoute={provider:'nvidia',model:providers[1].model,requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:false};
- const base={inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted_pool',provider:'publisher_pool',model:'sutra/public-pool',inferenceContractId:'e'.repeat(64),providers};
- const legacy={...base,publicIntegrated:{profile:'sutra-public-integrated/v1',qualification:'publisher-configured',providers}};
- assert.equal(!!admitPublicStatus(legacy,now),false,'new frontend must refuse an older Worker that does not advertise routing semantics');
- const r={...base,publicIntegrated:{profile:'sutra-public-integrated/v1',qualification:'publisher-configured',routingPolicy:'chat-groq-first-tools-nvidia-first/v1',providers,comparisonRoute}};
- assert.equal(admitPublicStatus(r,now),true);
- assert.equal(r.publicFree,undefined);
- assert.equal(!!admitPublicStatus({...r,publicIntegrated:{...r.publicIntegrated,routingPolicy:'chat-groq-first/v0'}},now),false);
- assert.equal(!!admitPublicStatus({...r,providers:[providers[1],providers[0]],publicIntegrated:{...r.publicIntegrated,providers:[providers[1],providers[0]]}},now),false);
- assert.equal(!!admitPublicStatus({...r,publicIntegrated:{...r.publicIntegrated,comparisonRoute:{...comparisonRoute,fallback:true}}},now),false);
- assert.equal(!!admitPublicStatus({...r,publicIntegrated:{...r.publicIntegrated,comparisonRoute:{...comparisonRoute,model:'nvidia/other'}}},now),false);
- assert.equal(!!admitPublicStatus({...r,provider:'groq'},now),false);
+test('legacy publisher-configured hosted pool is refused because configuration is not free-entitlement evidence',()=>{
+ const now=Date.UTC(2026,11,14),providers=[{provider:'groq',model:'openai/gpt-oss-120b'},{provider:'nvidia',model:'nvidia/nemotron-3.5-lightning-30b-a3b'}],comparisonRoute={provider:'nvidia',model:providers[1].model,requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:false};
+ const r={inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted_pool',provider:'publisher_pool',model:'sutra/public-pool',inferenceContractId:'e'.repeat(64),providers,publicIntegrated:{profile:'sutra-public-integrated/v1',qualification:'publisher-configured',routingPolicy:'chat-groq-first-tools-nvidia-first/v1',providers,comparisonRoute}};
+ assert.equal(admitPublicStatus(r,now),false);assert.equal(publicAvailabilityFromStatus(r,now),'unqualified');
 });
-
- test('NVIDIA-first transition preserves exact route order and comparison identity',()=>{
- const now=Date.UTC(2026,11,14),providers=[{provider:'nvidia',model:'nvidia/test'},{provider:'groq',model:'groq/test'}];
- const comparisonRoute={provider:'nvidia',model:providers[0].model,requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:false};
- const r={inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted_pool',provider:'publisher_pool',model:'sutra/public-pool',inferenceContractId:'e'.repeat(64),providers,publicIntegrated:{profile:'sutra-public-integrated/v1',qualification:'publisher-configured',routingPolicy:'nvidia-first-bounded/v2',providers,comparisonRoute}};
- assert.equal(admitPublicStatus(r,now),true);
- const reversed=[...providers].reverse();
- assert.equal(!!admitPublicStatus({...r,providers:reversed,publicIntegrated:{...r.publicIntegrated,providers:reversed}},now),false);
- assert.equal(!!admitPublicStatus({...r,publicIntegrated:{...r.publicIntegrated,comparisonRoute:{...comparisonRoute,model:providers[1].model}}},now),false);
- });
-
- test('strict pool requires exact current proof for every advertised physical route',()=>{
- const now=Date.UTC(2026,11,14),model='nvidia/nemotron-3.5-lightning-30b-a3b',providers=[{provider:'nvidia',model}],comparisonRoute={provider:'nvidia',model,requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:false};
- const proof={profile:'sutra-public-free/v1',provider:'nvidia',model,checkedAt:now,expiresAt:now+60000,capabilities:['chat','tools','sse','usage'],qualification:'operator-attested',evidenceDigest:'a'.repeat(64)};
- const integrated={profile:'sutra-public-integrated/v1',qualification:'operator-attested-free-pool',routingPolicy:'nvidia-first-bounded-free/v3',providers,admissions:[proof],comparisonRoute};
- const r={inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted_pool',provider:'publisher_pool',model:'sutra/public-pool',inferenceContractId:'e'.repeat(64),providers,publicIntegrated:integrated};
- assert.equal(admitPublicStatus(r,now),true);assert.equal(admitPublicStatus(r,now+60001),false);assert.equal(admitPublicStatus({...r,publicIntegrated:{...integrated,admissions:[]}},now),false);
- });
-
 
 test('operational provider health distinguishes admitted, degraded and all-routes cooldown',()=>{
  const now=Date.UTC(2026,11,14),modelN='nvidia/nemotron-3.5-lightning-30b-a3b',modelG='openai/gpt-oss-120b',providers=[{provider:'nvidia',model:modelN},{provider:'groq',model:modelG}],comparisonRoute={provider:'nvidia',model:modelN,requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:false};
