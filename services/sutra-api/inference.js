@@ -181,10 +181,10 @@ export function inferenceStatus(env={}){
 // Public, opaque configuration version; NOT a credential, model attestation or consent token.
 // Domain-separated from daily client HMACs. No question, client identifier or raw secret leaves this function.
 export async function inferenceContractId(env={},snapshot={backend:inferenceBackend(env),models:configuredModels(env),maxOutput:Number(env.SUTRA_MAX_OUTPUT_TOKENS)}){
- const {backend,models,maxOutput}=snapshot;
+ const {backend,models,maxOutput,poolCredentials}=snapshot;
  if(!backend||typeof env.SUTRA_CLIENT_HASH_SECRET!=='string'||env.SUTRA_CLIENT_HASH_SECRET.length<32)throw Error('CONTRACT_CONFIG');
  const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(env.SUTRA_CLIENT_HASH_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
- const credentialIdentity=backend.mode==='hosted'?await resolveHostedCredential(backend):backend.mode==='hosted_pool'?await Promise.all(backend.routes.map(async r=>[r.provider,r.model,await resolveCredentialReference(r.credentialRef)])):backend.mode==='self_hosted'?backend.credential:backend.bindingIdentity??null;
+ const credentialIdentity=backend.mode==='hosted'?await resolveHostedCredential(backend):backend.mode==='hosted_pool'?await Promise.all(backend.routes.map(async (r,i)=>[r.provider,r.model,poolCredentials?.[i]??await resolveCredentialReference(r.credentialRef)])):backend.mode==='self_hosted'?backend.credential:backend.bindingIdentity??null;
  const destinations=backend.mode==='hosted_pool'?backend.routes.map(r=>[r.provider,r.model,r.url,r.tokenField]):[backend.provider,backend.url??null,backend.tokenField];
  const message=JSON.stringify(['sutra-inference-contract-v8',env.SUTRA_PUBLIC_FREE_ONLY??null,env.SUTRA_FREE_ADMISSION??null,env.SUTRA_POOL_FREE_ADMISSION??null,backend.mode,backend.mode==='hosted_pool'?[PUBLISHER_POOL_ROUTING_POLICY,PUBLISHER_POOL_COMPARISON_PROVIDER]:null,destinations,credentialIdentity,models,maxOutput,env.SUTRA_ALLOWED_ORIGIN,quotaLimits(env),sourceQuotaLimits(env),[env.SUTRA_CONTENT_MODE,env.SUTRA_CONTENT_VERSION,env.SUTRA_CATALOG_SHA256,env.SUTRA_TRANSCRIPT_SHA256]]);
  const signature=await crypto.subtle.sign('HMAC',key,enc.encode(message));
@@ -206,7 +206,9 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   pinnedPoolRoute=matches[0];
  }
  const poolMode=backend.mode==='hosted_pool';
- const poolAdmissions=poolMode?await admitPublicPool(env,backend,models,resolveCredentialReference):null;
+ let poolCredentials=null;
+ if(poolMode){try{poolCredentials=await Promise.all(backend.routes.map(r=>resolveCredentialReference(r.credentialRef)));}catch{return error('CONFIG',503);}}
+ const poolAdmissions=poolMode?await admitPublicPool(env,backend,models,async ref=>poolCredentials[backend.routes.findIndex(r=>r.credentialRef===ref)]):null;
  const standaloneFreeRequired=!poolMode&&(env.SUTRA_PUBLIC_FREE_ONLY!==undefined||request.headers.has('X-Sutra-Public-Free'));
  const freeRequired=poolMode||standaloneFreeRequired;
  const freeAdmission=standaloneFreeRequired?await admitPublicFree(env,backend,models):null;
@@ -219,13 +221,12 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  const expected=request.headers.get('X-Sutra-Inference-Contract');
  if(standaloneFreeRequired||expected!==null||request.headers.has('X-Sutra-Catalog-Sha256')||poolMode&&request.headers.has('X-Sutra-Public-Free')){
   let matches=false;
-  try{matches=/^[a-f0-9]{64}$/.test(expected??'')&&expected===await inferenceContractId(env,{backend,models,maxOutput});}catch{}
+  try{matches=/^[a-f0-9]{64}$/.test(expected??'')&&expected===await inferenceContractId(env,{backend,models,maxOutput,poolCredentials});}catch{}
   if(!matches)return Response.json({error:{code:'INFERENCE_CONTRACT_MISMATCH'}},{status:409,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Sutra-Precondition':'inference'}});
  }
  if(request.signal.aborted)return error('CANCELLED',499);
- let hostedCredential=backend.mode==='self_hosted'?backend.credential:null,poolCredentials=null;
+ let hostedCredential=backend.mode==='self_hosted'?backend.credential:null;
  if(backend.mode==='hosted'){try{hostedCredential=await resolveHostedCredential(backend);}catch{return error('CONFIG',503);}}
- if(backend.mode==='hosted_pool'){try{poolCredentials=await Promise.all(backend.routes.map(r=>resolveCredentialReference(r.credentialRef)));}catch{return error('CONFIG',503);}}
  let body;try{body=validPayload(await readJson(request),models);}catch{return error(request.signal.aborted?'CANCELLED':'PAYLOAD',request.signal.aborted?499:400);}
  if(request.signal.aborted)return error('CANCELLED',499);
  const outputBudget=backend.mode==='hosted_pool'?publisherOutputBudget(body,maxOutput,!!pinnedPoolRoute):maxOutput;
