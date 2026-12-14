@@ -1,7 +1,20 @@
-import {test} from 'node:test';
-import assert from 'node:assert/strict';
-import {reviewSourceDetails} from './fact-preservation.mjs';
-test('detects changed year in literal transformation',()=>{const r=reviewSourceDetails('Translate: deadline 20 December 2026','Deadline 20 December 2024');assert.deepEqual(r.missing,['2026']);assert.deepEqual(r.additional,['2024']);});
-test('year retained across changed date format',()=>{const r=reviewSourceDetails('Rewrite: 20 December 2026','2026-12-20');assert.deepEqual(r.missing,[]);assert.deepEqual(r.additional,[]);});
-test('general questions and unsupported input are not scored',()=>{assert.equal(reviewSourceDetails('Compare 2026 and 2027','2027'),null);assert.equal(reviewSourceDetails('Translate: hello','Bonjour'),null);assert.equal(reviewSourceDetails('Translate 2026','x'.repeat(16001)),null);});
-test('omission is flagged for review rather than a factual verdict',()=>{const r=reviewSourceDetails('Simplify the text from 2026','Simplified text');assert.deepEqual(r.missing,['2026']);assert.equal(r.kind,'literal-year-review');});
+import {test} from 'node:test';import assert from 'node:assert/strict';import {reviewSourceDetails} from './fact-preservation.mjs';
+test('changed year is a conflict while omission without replacement remains review',()=>{
+ const changed=reviewSourceDetails('Translate: deadline 20 December 2026','Deadline 20 December 2024');assert.ok(changed.conflicts.some(x=>x.category==='date'||x.category==='year'));
+ const omitted=reviewSourceDetails('Simplify the text from 2026','Simplified text');assert.equal(omitted.conflicts.length,0);assert.ok(omitted.reviews.some(x=>x.value==='2026'));
+});
+test('equivalent common date formats preserve the normalized date',()=>{
+ const r=reviewSourceDetails('Rewrite: deadline 20 December 2026','Deadline: 2026-12-20.');assert.equal(r.conflicts.filter(x=>x.category==='date').length,0);assert.equal(r.reviews.filter(x=>x.category==='date').length,0);
+});
+test('currency units identifiers and numeric limits are checked locally',()=>{
+ const q='Rewrite: invoice INV-814021 is NPR 11,200, speed 65 Mbps, maximum 10 users.';
+ const good=reviewSourceDetails(q,'Invoice INV-814021: NPR 11200, 65 Mbps, maximum 10 users.');assert.equal(good.conflicts.length,0);
+ const bad=reviewSourceDetails(q,'Invoice INV-999999: NPR 12000, 100 Mbps, maximum 12 users.');for(const category of ['identifier','currencyAmount','unitValue','constraint'])assert.ok(bad.conflicts.some(x=>x.category===category),category);
+});
+test('general questions are ignored unless they contain explicit constraints',()=>{
+ assert.equal(reviewSourceDetails('Compare 2026 and 2027','2027'),null);
+ const r=reviewSourceDetails('Recommend a laptop. Maximum 200000 JPY and at least 16 GB RAM.','A laptop with 8 GB RAM costs 150000 JPY.');assert.ok(r.findings.length);assert.ok(r.conflicts.some(x=>x.category==='constraint'||x.category==='unitValue'));
+});
+test('unsupported sizes and transformations without source details do not create false evidence',()=>{
+ assert.equal(reviewSourceDetails('Translate: hello','Bonjour'),null);assert.equal(reviewSourceDetails('Translate 2026','x'.repeat(16001)),null);
+});
