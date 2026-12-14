@@ -19,6 +19,20 @@ export function admitPublicStatus(r,now){
  return Number.isSafeInteger(now)&&now>=0&&r?.inference==='configured'&&r.routerBase==='/api/v1'&&r.publisherFunded===true&&r.byok===false&&r.provider==='publisher_pool'&&r.backend==='hosted_pool'&&r.model==='sutra/public-pool'&&typeof r.inferenceContractId==='string'&&/^[a-f0-9]{64}$/.test(r.inferenceContractId)&&integrated?.profile==='sutra-public-integrated/v1'&&integrated.qualification==='publisher-configured'&&routingCompatible&&Array.isArray(providers)&&providers.length===2&&Array.isArray(integrated.providers)&&JSON.stringify(providers)===JSON.stringify(integrated.providers)&&providers.map(x=>x?.provider).join(',')===expectedOrder&&providers.every(x=>typeof x.model==='string'&&/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$/.test(x.model))&&comparisonCompatible;
 }
 
+export function publicAvailabilityFromStatus(r,now=Date.now()){
+ if(!admitPublicStatus(r,now))return r?.inference==='disabled'?'disabled':'unqualified';
+ const h=r?.publicIntegrated?.operationalHealth,providers=r?.providers;
+ if(h===undefined)return 'admitted';
+ if(!Array.isArray(providers)||!Array.isArray(h)||h.length!==providers.length||h.length<1||h.length>4)return 'unqualified';
+ const seen=new Set();let open=0;
+ for(let i=0;i<h.length;i++){
+  const row=h[i],provider=providers[i]?.provider;
+  if(!row||row.provider!==provider||seen.has(row.provider)||!['open','closed'].includes(row.circuit)||!Number.isSafeInteger(row.cooldownUntil)||row.cooldownUntil<0||!Number.isSafeInteger(row.score)||row.score<0||row.score>100)return 'unqualified';
+  seen.add(row.provider);if(row.circuit==='open'&&row.cooldownUntil>now)open++;
+ }
+ return open===h.length?'cooldown':open>0?'degraded':'admitted';
+}
+
 export async function readPublicStatus({origin,signal,fetchImpl=fetch,timeoutMs=5000}={}){
  const controller=new AbortController(),abort=()=>controller.abort();signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();const timer=setTimeout(abort,timeoutMs);
  try{
@@ -27,6 +41,6 @@ export async function readPublicStatus({origin,signal,fetchImpl=fetch,timeoutMs=
  }catch{throw Error(signal?.aborted?'CANCELLED':'PUBLIC_ROUTE_UNAVAILABLE');}
  finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);controller.abort();}
 }
-export async function checkPublicAvailability(options){
- try{const r=await readPublicStatus(options);return admitPublicStatus(r,Date.now())?'admitted':r?.inference==='disabled'?'disabled':'unqualified';}catch{return 'unreachable';}
+export async function checkPublicAvailability(options={}){
+ try{const r=await readPublicStatus(options),now=typeof options.now==='function'?options.now():Date.now();return publicAvailabilityFromStatus(r,now);}catch{return 'unreachable';}
 }
