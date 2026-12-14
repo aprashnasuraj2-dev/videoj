@@ -16,3 +16,6 @@ test('runtime provider-prefixed errors keep the correct fixed guidance',()=>{
 });
 
 test('model discovery and routing errors have actionable fixed guidance',()=>{for(const code of ['CATALOG_REFRESH_REQUIRED','NO_ELIGIBLE_MODEL','MODEL_POOL_CONFIG','MODEL_POOL_LIMIT','MODEL_OUTPUT_LIMIT'])assert.equal(failureExplanation(Error(code),'byok').code,code);});
+
+
+test('bounded stream and fixed-route cooldown failures remain distinct',()=>{for(const [code,pattern] of [['TTFT_TIMEOUT',/first-token deadline/],['IDLE_TIMEOUT',/inactivity deadline/],['TOTAL_TIMEOUT',/total request deadline/],['MAX_TOKENS',/output limit/],['CONTENT_FILTER',/content filter/],['INCOMPLETE_STREAM',/valid completion signal/],['COMPARISON_ROUTE_COOLDOWN',/fixed physical comparison route.*cooling down/]])assert.match(failureExplanation({code},'public').message,pattern);});
