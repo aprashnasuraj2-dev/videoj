@@ -97,5 +97,7 @@ export async function runTranslationComparison({origin,mode,question=translation
  const preset=translationPreset,{comparison,route,revision,chosen}=await runThreeArmComparison({origin,mode,question,connections,peer,appRevision,signal,onArmReady,onEvent,dependencies,preset});
  const evaluations=Object.freeze({direct:dateEvaluation(comparison.arms.direct,preset.requiredDate),a:dateEvaluation(comparison.arms.a,preset.requiredDate),b:dateEvaluation(comparison.arms.b,preset.requiredDate)});
  const record=createComparisonRecord({appRevision:revision,taskId:preset.id,rubricVersion:preset.rubricVersion,comparison,checksByArm:{direct:dateCheck(evaluations.direct),a:dateCheck(evaluations.a),b:dateCheck(evaluations.b)}});
- return Object.freeze({preset,route,comparison,evaluations,record,fixturePack:null,referenceState:'deterministic-required-date',peerLabel:chosen.name});
+ const startIso=preset.requiredDateIso+'T00:00:00.000Z',endExclusiveIso=new Date(Date.parse(startIso)+86400000).toISOString();
+ const fixturePack=await sealFixturePack({taskId:preset.id,rubricVersion:preset.rubricVersion,startIso,endExclusiveIso,referenceRecords:[],translationRequiredDate:preset.requiredDate,sourceLabel:'SUTRA deterministic translation-date reference'});
+ return Object.freeze({preset,route,comparison,evaluations,record,fixturePack,referenceState:'deterministic-required-date',peerLabel:chosen.name});
 }
