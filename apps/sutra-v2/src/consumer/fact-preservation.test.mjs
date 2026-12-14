@@ -18,3 +18,20 @@ test('general questions are ignored unless they contain explicit constraints',()
 test('unsupported sizes and transformations without source details do not create false evidence',()=>{
  assert.equal(reviewSourceDetails('Translate: hello','Bonjour'),null);assert.equal(reviewSourceDetails('Translate 2026','x'.repeat(16001)),null);
 });
+
+
+test('currency identity is preserved instead of comparing only the numeric amount',()=>{
+ const wrong=reviewSourceDetails('Rewrite: package price is NPR 11,200.','Package price is USD 11,200.');
+ assert.ok(wrong.conflicts.some(x=>x.category==='currencyAmount'&&x.value==='NPR:11200'));
+ const equivalent=reviewSourceDetails('Rewrite: package price is USD 100.','Package price is $100.');
+ assert.equal(equivalent.conflicts.filter(x=>x.category==='currencyAmount').length,0);
+ assert.equal(equivalent.reviews.filter(x=>x.category==='currencyAmount').length,0);
+ const nepali=reviewSourceDetails('Rewrite: fee is रु. 1,130.','Fee remains NPR 1130.');
+ assert.equal(nepali.conflicts.filter(x=>x.category==='currencyAmount').length,0);
+});
+
+test('impossible calendar dates are not normalized as preserved facts',()=>{
+ const r=reviewSourceDetails('Rewrite: invalid placeholder date 31 February 2026 and valid date 28 February 2026.','Valid date 2026-02-28.');
+ assert.equal(r.findings.some(x=>x.category==='date'&&x.value==='2026-02-31'),false);
+ assert.equal(r.conflicts.filter(x=>x.category==='date').length,0);
+});
