@@ -94,6 +94,7 @@ summary{display:list-item;align-content:center}
 /* First-run choices: proof and live AI remain explicitly distinct. */
 .first-run{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;margin:0 0 .8rem}
 .first-run-card{border:1px solid var(--line);border-radius:15px;padding:1rem;min-width:0;background:#0d1928;text-align:left}
+.first-run-openweb{grid-column:1/-1;border-color:#79a997;background:linear-gradient(120deg,#173b35,#102033 72%)}
 .first-run-proof{border-color:#547b70;background:linear-gradient(135deg,#16332f,#0d1928 78%)}
 .first-run-card>small{color:var(--accent);font-size:.74rem;font-weight:700;letter-spacing:.07em}
 .first-run-card h2{font-size:clamp(1.15rem,2.5vw,1.5rem);line-height:1.2;margin:.5rem 0}

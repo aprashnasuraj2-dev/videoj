@@ -6,7 +6,7 @@ import {createDecisionWorkspace} from './decision.mjs';
 import {executeSession} from './session.mjs';
 import {createActivity,roles} from './activity.mjs';
 import {mountConnections} from './connections.mjs';
-import {mountPeerSelector,CURATED_PEERS} from './peer.mjs';
+import {mountPeerSelector,CURATED_PEERS,INDEPENDENT_CHALLENGE} from './peer.mjs';
 import {suggestCapability} from './capability-suggestions.mjs';
 import {reviewSourceDetails} from './fact-preservation.mjs';
 import {createEvidenceLedger} from './evidence-ledger.mjs';
@@ -92,11 +92,17 @@ $('demo-edit').addEventListener('click',()=>{
  reveal($('compare'));
  void calc();
 });
-for(const button of document.querySelectorAll('[data-start-action]'))button.addEventListener('click',()=>{
+for(const button of document.querySelectorAll('[data-start-action]'))button.addEventListener('click',async()=>{
  if(active)return;
  const action=button.dataset.startAction;
  if(action==='public'){
   comparisonIntent=null;document.querySelector('input[name=mode][value=public]').checked=true;syncMode();showPublicPanel();$('question').focus();status('Developer-provided AI selected. Availability will be checked before a task runs.');void refreshPublicAvailability();
+ }else if(action==='openweb'){
+  comparisonIntent=null;document.querySelector('input[name=mode][value=public]').checked=true;syncMode();showPublicPanel();
+  $('question').value=INDEPENDENT_CHALLENGE.question;refreshSuggestion();$('peer-panel').open=true;reveal($('peer-panel'));
+  status('Preparing two independently operated agentic websites. Approve each live manifest and graph inspection.');
+  try{await peerSelector.prepareIndependentPair();status('Two independent sites are pinned and selected. Press Explore to run both specialists; their live publications will be revalidated before inference.');$('question').focus();void refreshPublicAvailability();}
+  catch(e){const code=/^[A-Z_]{1,80}$/.test(e?.code??e?.message??'')?(e.code??e.message):'PEER_UNAVAILABLE';status('Independent two-site preparation stopped: '+code);}
  }else if(action==='deadlines'){
   document.querySelector('input[name=mode][value=public]').checked=true;syncMode();showPublicPanel();comparisonIntent='deadline';
   $('question').value='Find relevant opportunities that close in the next 28 days. Include explicit deadline dates, record identity and public source links.';refreshSuggestion();
