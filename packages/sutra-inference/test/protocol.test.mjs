@@ -155,3 +155,13 @@ test('clean SSE EOF is an explicit transport opt-in and never dispatches or acce
  await assert.rejects(async()=>{for await(const x of readSse(pending,{allowCleanEof:true}))void x;},e=>e.code==='INCOMPLETE_STREAM');
  await assert.rejects(async()=>{for await(const x of readSse(new Response(complete),{profile:'anthropic',allowCleanEof:true}))void x;},e=>e.code==='STREAM_FORMAT');
 });
+
+
+test('sanitized server stream errors preserve bounded timeout classification',async()=>{
+ for(const code of ['TTFT_TIMEOUT','IDLE_TIMEOUT','TOTAL_TIMEOUT','MAX_TOKENS','CONTENT_FILTER','INCOMPLETE_STREAM']){
+  const response=new Response('data: '+JSON.stringify({error:{code}})+'\n\n',{headers:{'Content-Type':'text/event-stream'}});
+  await assert.rejects(async()=>{for await(const _ of readSse(response,{signal:new AbortController().signal})){}},e=>e?.code===code);
+ }
+ const raw=new Response('data: '+JSON.stringify({error:{code:'PROVIDER_PRIVATE_FAILURE',message:'secret'}})+'\n\n',{headers:{'Content-Type':'text/event-stream'}});
+ await assert.rejects(async()=>{for await(const _ of readSse(raw,{signal:new AbortController().signal})){}},e=>e?.code==='UPSTREAM_STREAM');
+});
