@@ -891,6 +891,21 @@ test('provider attempt concurrency is per physical provider and release frees th
  const released=await q.fetch(new Request('https://quota.internal/provider-attempt-release',{method:'POST',body:JSON.stringify({lease})}));assert.equal(released.status,200);assert.equal((await reserve('nvidia')).status,200);
 });
 
+test('overlapping physical provider dispatches enforce the provider concurrency ceiling end to end',async()=>{
+ const store=storage(),quotaEnv={SUTRA_MAX_DAILY_CALLS:'20',SUTRA_MAX_CLIENT_CALLS:'20',SUTRA_MAX_CONCURRENT:'6',SUTRA_MAX_DAILY_PROVIDER_ATTEMPTS:'20',SUTRA_MAX_CLIENT_PROVIDER_ATTEMPTS:'20',SUTRA_MAX_CONCURRENT_PROVIDER_ATTEMPTS:'2'},q=new InferenceQuota({storage:store},quotaEnv);
+ const binding={idFromName:x=>x,get:()=>({fetch:(url,opts)=>q.fetch(new Request(url,opts))})};
+ const env=await qualifiedPool({...environment(),...quotaEnv,SUTRA_QUOTA:binding,SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:'GROQ_OVERLAP',SUTRA_PROVIDER_KEY_NVIDIA:'NVIDIA_OVERLAP'},'GROQ_OVERLAP');
+ let contacts=0;const fetchImpl=async()=>{contacts++;return new Response(new ReadableStream({start(){}}),{headers:{'Content-Type':'text/event-stream'}});};
+ const first=await handleInference(request({...payload(),model:'sutra/public-pool'}),env,{fetchImpl});
+ const second=await handleInference(request({...payload(),model:'sutra/public-pool'}),env,{fetchImpl});
+ assert.deepEqual([first.status,second.status],[200,200]);assert.equal(contacts,2);assert.equal(Object.keys(store.inspect('provider-attempts').active).length,2);
+ const blocked=await handleInference(request({...payload(),model:'sutra/public-pool'}),env,{fetchImpl});assert.equal(blocked.status,429);assert.equal((await blocked.json()).error.code,'QUOTA');assert.equal(contacts,2,'provider-attempt concurrency denial must happen before a third physical contact');
+ await first.body.cancel();assert.equal(Object.keys(store.inspect('provider-attempts').active).length,1);
+ const admitted=await handleInference(request({...payload(),model:'sutra/public-pool'}),env,{fetchImpl});assert.equal(admitted.status,200);assert.equal(contacts,3,'releasing one physical attempt must restore exactly one provider slot');
+ await second.body.cancel();await admitted.body.cancel();
+ assert.equal(Object.keys(store.inspect('provider-attempts').active).length,0);assert.equal(Object.keys(store.inspect('quota').active).length,0);assert.equal(store.inspect('provider-attempts').total,3);
+});
+
 test('provider attempt lease outlives the maximum stream deadline and expires boundedly',async()=>{
  const started=Date.parse('2026-12-14T03:00:00Z');let now=started,store=storage(),cfg={SUTRA_MAX_DAILY_CALLS:'10',SUTRA_MAX_CLIENT_CALLS:'10',SUTRA_MAX_CONCURRENT:'4',SUTRA_MAX_DAILY_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CLIENT_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CONCURRENT_PROVIDER_ATTEMPTS:'1'},q=new InferenceQuota({storage:store},cfg,{clock:()=>now}),key='e'.repeat(64);
  const reserve=()=>q.fetch(new Request('https://quota.internal/provider-attempt',{method:'POST',body:JSON.stringify({clientKey:key,provider:'nvidia',...admissionWindow(now)})}));
