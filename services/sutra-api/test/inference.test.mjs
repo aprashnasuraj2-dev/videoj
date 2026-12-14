@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {freeCredentialBinding} from '../free-admission.js';import {groqUsageChunk} from '../../../packages/sutra-inference/groq-usage.js';import {handleInference,UPSTREAM,inferenceStatus,inferenceBackend,inferenceContractId,readJson} from '../inference.js';import {InferenceQuota,admissionWindow,ADMISSION_MS,LEASE_MS} from '../quota.js';import worker,{handleSourceTools,securityHeaders,allowedPeerOrigins,withCachePolicy,contentBindingMatches} from '../worker.js';import {createProviderAdapter} from '../../../packages/sutra-inference/client.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {freeCredentialBinding} from '../free-admission.js';import {groqUsageChunk} from '../../../packages/sutra-inference/groq-usage.js';import {handleInference,UPSTREAM,inferenceStatus,inferenceBackend,inferenceContractId,readJson} from '../inference.js';import {InferenceQuota,admissionWindow,ADMISSION_MS,LEASE_MS,PROVIDER_ATTEMPT_LEASE_MS} from '../quota.js';import worker,{handleSourceTools,securityHeaders,allowedPeerOrigins,withCachePolicy,contentBindingMatches} from '../worker.js';import {createProviderAdapter} from '../../../packages/sutra-inference/client.js';
 const payload=()=>({model:'operator-approved',stream:true,messages:[{role:'user',content:'hello'}],tools:[]});
 const request=(body=payload(),extra={},path='/api/infer')=>new Request('https://sutra.test'+path,{method:'POST',headers:{Origin:'https://sutra.test','Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1',...extra},body:JSON.stringify(body)});
 let leaseSequence=0;
@@ -860,6 +860,36 @@ test('provider attempt concurrency is per physical provider and release frees th
  const reserve=provider=>q.fetch(new Request('https://quota.internal/provider-attempt',{method:'POST',body:JSON.stringify({clientKey:key,provider,...admissionWindow(now)})}));
  const n=await reserve('nvidia');assert.equal(n.status,200);const lease=(await n.json()).lease;assert.equal((await reserve('nvidia')).status,429);assert.equal((await reserve('groq')).status,200);
  const released=await q.fetch(new Request('https://quota.internal/provider-attempt-release',{method:'POST',body:JSON.stringify({lease})}));assert.equal(released.status,200);assert.equal((await reserve('nvidia')).status,200);
+});
+
+test('provider attempt lease outlives the maximum stream deadline and expires boundedly',async()=>{
+ const started=Date.parse('2026-12-14T03:00:00Z');let now=started,store=storage(),cfg={SUTRA_MAX_DAILY_CALLS:'10',SUTRA_MAX_CLIENT_CALLS:'10',SUTRA_MAX_CONCURRENT:'4',SUTRA_MAX_DAILY_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CLIENT_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CONCURRENT_PROVIDER_ATTEMPTS:'1'},q=new InferenceQuota({storage:store},cfg,{clock:()=>now}),key='e'.repeat(64);
+ const reserve=()=>q.fetch(new Request('https://quota.internal/provider-attempt',{method:'POST',body:JSON.stringify({clientKey:key,provider:'nvidia',...admissionWindow(now)})}));
+ assert.equal((await reserve()).status,200);
+ now=started+LEASE_MS+1;assert.equal((await reserve()).status,429,'provider concurrency must not reopen at the shorter logical-call lease TTL');
+ now=started+PROVIDER_ATTEMPT_LEASE_MS+1;assert.equal((await reserve()).status,200,'bounded provider-attempt expiry restores capacity');
+ const state=store.inspect('provider-attempts');assert.equal(state.total,2);assert.equal(Object.keys(state.active).length,1);
+});
+
+test('real pool fallback charges both physical attempts and releases both provider and logical leases',async()=>{
+ const store=storage(),quotaEnv={SUTRA_MAX_DAILY_CALLS:'10',SUTRA_MAX_CLIENT_CALLS:'10',SUTRA_MAX_CONCURRENT:'4',SUTRA_MAX_DAILY_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CLIENT_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CONCURRENT_PROVIDER_ATTEMPTS:'1'},q=new InferenceQuota({storage:store},quotaEnv);
+ const binding={idFromName:x=>x,get:()=>({fetch:(url,opts)=>q.fetch(new Request(url,opts))})};
+ const env=await qualifiedPool({...environment(),...quotaEnv,SUTRA_QUOTA:binding,SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:'GROQ_FALLBACK_ACCOUNTING',SUTRA_PROVIDER_KEY_NVIDIA:'NVIDIA_FALLBACK_ACCOUNTING'},'GROQ_FALLBACK_ACCOUNTING');
+ const response=await handleInference(request({...payload(),model:'sutra/public-pool'}),env,{fetchImpl:async url=>url.includes('nvidia.com')?new Response(null,{status:429}):poolSse()});
+ assert.equal(response.status,200);assert.equal(response.headers.get('X-Sutra-Provider'),'groq');assert.match(await response.text(),/\[DONE\]/);
+ const attempts=store.inspect('provider-attempts');assert.equal(attempts.total,2);assert.deepEqual(attempts.providers,{nvidia:1,groq:1});assert.equal(Object.keys(attempts.active).length,0);
+ assert.equal(Object.keys(store.inspect('quota').active).length,0);
+});
+
+test('consumer cancellation releases the active provider-attempt lease without poisoning provider health',async()=>{
+ const store=storage(),quotaEnv={SUTRA_MAX_DAILY_CALLS:'10',SUTRA_MAX_CLIENT_CALLS:'10',SUTRA_MAX_CONCURRENT:'4',SUTRA_MAX_DAILY_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CLIENT_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CONCURRENT_PROVIDER_ATTEMPTS:'1'},q=new InferenceQuota({storage:store},quotaEnv);
+ const binding={idFromName:x=>x,get:()=>({fetch:(url,opts)=>q.fetch(new Request(url,opts))})};
+ const env=await qualifiedPool({...environment(),...quotaEnv,SUTRA_QUOTA:binding,SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:'GROQ_CANCEL_ACCOUNTING',SUTRA_PROVIDER_KEY_NVIDIA:'NVIDIA_CANCEL_ACCOUNTING'},'GROQ_CANCEL_ACCOUNTING');
+ const response=await handleInference(request({...payload(),model:'sutra/public-pool'}),env,{fetchImpl:async()=>new Response(new ReadableStream({start(){}}),{headers:{'Content-Type':'text/event-stream'}})});
+ assert.equal(response.status,200);assert.equal(Object.keys(store.inspect('provider-attempts').active).length,1);
+ await response.body.cancel();
+ assert.equal(Object.keys(store.inspect('provider-attempts').active).length,0);assert.equal(Object.keys(store.inspect('quota').active).length,0);
+ const health=store.inspect('provider-health:nvidia');assert.equal(health.lastOutcome,'CANCELLED');assert.equal(health.cancelled,1);assert.equal(health.failures,0);assert.equal(health.consecutiveFailures,0);assert.equal(health.latencySamples.length,0);
 });
 
 test('invalid stream timeout configuration disables inference rather than silently widening deadlines',()=>{
