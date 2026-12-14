@@ -3,7 +3,7 @@
 import {parseUniqueJson} from '../sutra-runtime/strict-json.js';
 import {parseTaskBrief,formatTaskBrief} from './task-brief.mjs';
 import {createExecutionRecord} from './execution-record.mjs';
-const profile='sutra-living-outcome/v1',fail=()=>{throw Error('LIVING_OUTCOME_INVALID');};
+const profileV1='sutra-living-outcome/v1',profileV2='sutra-living-outcome/v2',fail=()=>{throw Error('LIVING_OUTCOME_INVALID');};
 const exact=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
 const text=(v,max)=>{if(typeof v!=='string'||v.length>max)fail();return v;};
 const digest=async v=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(v)))),b=>b.toString(16).padStart(2,'0')).join('');
@@ -16,14 +16,32 @@ function validateExecution(e){
  if(JSON.stringify(canonical(e))!==JSON.stringify(canonical(normalized)))fail();
  return normalized;
 }
-function validate(v){
- if(!exact(v,['profile','revision','parentDigest','brief','question','modelAnswer','execution','notes'])||v.profile!==profile||!Number.isSafeInteger(v.revision)||v.revision<1||v.revision>1000||!(v.revision===1?v.parentDigest===null:typeof v.parentDigest==='string'&&/^[a-f0-9]{64}$/.test(v.parentDigest)))fail();
- const brief=v.brief===null?null:parseTaskBrief(JSON.stringify(v.brief)),question=v.question===null?null:text(v.question,1000),modelAnswer=v.modelAnswer===null?null:text(v.modelAnswer,16000),execution=validateExecution(v.execution),notes=text(v.notes,2000);
- if(brief&&question!==null&&formatTaskBrief(brief)!==question||!execution&&modelAnswer!==null||!execution&&!brief)fail();
- return {profile,revision:v.revision,parentDigest:v.parentDigest,brief,question,modelAnswer,execution,notes};
+const dependencyKeys=['id','kind','origin','network','endpoint','tool','capturedAt','resultDigest','artifactDigest','truthStatus'];
+const safeOrigin=v=>{if(typeof v!=='string'||v.length>2048)fail();let u;try{u=new URL(v);}catch{fail();}if(u.origin!==v||u.protocol!=='https:')fail();return u.origin;};
+function validateDependencies(value){
+ if(!Array.isArray(value)||value.length>8)fail();const seen=new Set();
+ return value.map(d=>{if(!exact(d,dependencyKeys)||typeof d.id!=='string'||!/^[a-z0-9][a-z0-9:_-]{0,99}$/.test(d.id)||seen.has(d.id)||d.kind!=='peer-mcp-read'||typeof d.network!=='string'||!/^[A-Za-z][A-Za-z0-9_]{0,79}$/.test(d.network)||typeof d.endpoint!=='string'||d.endpoint.length>2048||typeof d.tool!=='string'||!/^[A-Za-z][A-Za-z0-9_]{0,99}$/.test(d.tool)||!Number.isSafeInteger(d.capturedAt)||d.capturedAt<0||typeof d.resultDigest!=='string'||!/^[a-f0-9]{64}$/.test(d.resultDigest)||typeof d.artifactDigest!=='string'||!/^[a-f0-9]{64}$/.test(d.artifactDigest)||d.truthStatus!=='unverified')fail();seen.add(d.id);let endpoint;try{endpoint=new URL(d.endpoint);}catch{fail();}const origin=safeOrigin(d.origin);if(endpoint.origin!==origin||endpoint.username||endpoint.password||endpoint.hash)fail();return {...d,origin,endpoint:endpoint.href};});
 }
-export function createLivingOutcome({brief=null,question=null,modelAnswer=null,execution=null}={}){
- return validate({profile,revision:1,parentDigest:null,brief,question,modelAnswer,execution,notes:''});
+export function createOutcomeDependencies(result){
+ const reads=result?.peerReadReceipts??[];if(!Array.isArray(reads)||reads.length>8)fail();
+ return validateDependencies(reads.map((r,i)=>({id:'peer-read:'+i,kind:'peer-mcp-read',origin:new URL(r.origin).origin,network:r.name,endpoint:r.endpoint,tool:r.tool,capturedAt:r.capturedAt,resultDigest:r.resultDigest,artifactDigest:r.digests?.definition,truthStatus:'unverified'})));
+}
+export function compareOutcomeDependencies(previous,current){
+ const a=validateDependencies(previous),b=validateDependencies(current),key=x=>[x.kind,x.origin,x.network,x.endpoint,x.tool].join('|'),bm=new Map(b.map(x=>[key(x),x])),am=new Map(a.map(x=>[key(x),x]));
+ const unchanged=[],changed=[],missing=[],added=[];
+ for(const x of a){const y=bm.get(key(x));if(!y)missing.push(x);else if(x.resultDigest===y.resultDigest&&x.artifactDigest===y.artifactDigest)unchanged.push({before:x,after:y});else changed.push({before:x,after:y,artifactChanged:x.artifactDigest!==y.artifactDigest,resultChanged:x.resultDigest!==y.resultDigest});}
+ for(const y of b)if(!am.has(key(y)))added.push(y);
+ return Object.freeze({unchanged:Object.freeze(unchanged),changed:Object.freeze(changed),missing:Object.freeze(missing),added:Object.freeze(added),needsReview:changed.length>0||missing.length>0||added.length>0,refreshScope:Object.freeze([...changed.map(x=>x.after),...missing,...added])});
+}
+function validate(v){
+ const isV1=v?.profile===profileV1,isV2=v?.profile===profileV2,keys=isV2?['profile','revision','parentDigest','brief','question','modelAnswer','execution','dependencies','notes']:['profile','revision','parentDigest','brief','question','modelAnswer','execution','notes'];
+ if((!isV1&&!isV2)||!exact(v,keys)||!Number.isSafeInteger(v.revision)||v.revision<1||v.revision>1000||!(v.revision===1?v.parentDigest===null:typeof v.parentDigest==='string'&&/^[a-f0-9]{64}$/.test(v.parentDigest)))fail();
+ const brief=v.brief===null?null:parseTaskBrief(JSON.stringify(v.brief)),question=v.question===null?null:text(v.question,1000),modelAnswer=v.modelAnswer===null?null:text(v.modelAnswer,16000),execution=validateExecution(v.execution),dependencies=isV2?validateDependencies(v.dependencies):[],notes=text(v.notes,2000);
+ if(brief&&question!==null&&formatTaskBrief(brief)!==question||!execution&&modelAnswer!==null||!execution&&!brief)fail();
+ return isV2?{profile:profileV2,revision:v.revision,parentDigest:v.parentDigest,brief,question,modelAnswer,execution,dependencies,notes}:{profile:profileV1,revision:v.revision,parentDigest:v.parentDigest,brief,question,modelAnswer,execution,notes};
+}
+export function createLivingOutcome({brief=null,question=null,modelAnswer=null,execution=null,dependencies=[]}={}){
+ return validate({profile:profileV2,revision:1,parentDigest:null,brief,question,modelAnswer,execution,dependencies,notes:''});
 }
 export function parseLivingOutcome(raw){
  if(typeof raw!=='string'||new TextEncoder().encode(raw).length>262144)fail();
@@ -39,6 +57,6 @@ export async function compareOutcomeRevisions(parent,child){
  const parentDigest=await digest(a);
  const adjacent=b.revision===a.revision+1;
  const parentMatches=b.parentDigest===parentDigest;
- const changedFields=['brief','question','modelAnswer','execution','notes'].filter(k=>JSON.stringify(canonical(a[k]))!==JSON.stringify(canonical(b[k])));
+ const changedFields=['brief','question','modelAnswer','execution',...(a.profile===profileV2||b.profile===profileV2?['dependencies']:[]),'notes'].filter(k=>JSON.stringify(canonical(a[k]))!==JSON.stringify(canonical(b[k])));
  return Object.freeze({parentRevision:a.revision,childRevision:b.revision,parentDigest,adjacent,parentMatches,notesOnly:changedFields.every(k=>k==='notes'),changedFields:Object.freeze(changedFields),validNotesRevision:adjacent&&parentMatches&&changedFields.every(k=>k==='notes')});
 }
