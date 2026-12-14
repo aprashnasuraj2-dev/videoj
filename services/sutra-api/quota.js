@@ -27,8 +27,8 @@ export function browserQuotaLimits(env={}){
 }
 export function providerAttemptLimits(env={}){
  const logical=quotaLimits(env);if(!logical)return null;
- const max=Number(env.SUTRA_MAX_DAILY_PROVIDER_ATTEMPTS??Math.min(2000,logical.max*2)),perClient=Number(env.SUTRA_MAX_CLIENT_PROVIDER_ATTEMPTS??Math.min(2000,logical.perClient*2));
- return safe(max,1,2000)&&safe(perClient,1,max)?{max,perClient}:null;
+ const max=Number(env.SUTRA_MAX_DAILY_PROVIDER_ATTEMPTS??Math.min(2000,logical.max*2)),perClient=Number(env.SUTRA_MAX_CLIENT_PROVIDER_ATTEMPTS??Math.min(2000,logical.perClient*2)),maxConcurrent=Number(env.SUTRA_MAX_CONCURRENT_PROVIDER_ATTEMPTS??logical.maxConcurrent);
+ return safe(max,1,2000)&&safe(perClient,1,max)&&safe(maxConcurrent,1,Math.min(10,max))?{max,perClient,maxConcurrent}:null;
 }
 export function quotaLimits(env={}){
  const max=Number(env.SUTRA_MAX_DAILY_CALLS),perClient=Number(env.SUTRA_MAX_CLIENT_CALLS),maxConcurrent=Number(env.SUTRA_MAX_CONCURRENT);
@@ -41,7 +41,7 @@ export class InferenceQuota{
  async fetch(request){
   if(request.method!=='POST')return new Response('',{status:404});
   const pathname=new URL(request.url).pathname;
-  if(!['/reserve','/release','/source-read','/research-reserve','/research-release','/browser-reserve','/browser-release','/provider-attempt','/provider-health-read','/provider-health-report'].includes(pathname))return new Response('',{status:404});
+  if(!['/reserve','/release','/source-read','/research-reserve','/research-release','/browser-reserve','/browser-release','/provider-attempt','/provider-attempt-release','/provider-health-read','/provider-health-report'].includes(pathname))return new Response('',{status:404});
   let input;try{input=await readQuotaJson(request);}catch{return new Response('',{status:400});}
   if(pathname==='/provider-health-read'){
    if(!map(input)||Object.keys(input).length!==1||!Array.isArray(input.providers)||input.providers.length<1||input.providers.length>4||input.providers.some(p=>typeof p!=='string'||!/^[a-z][a-z0-9_-]{0,31}$/.test(p))||new Set(input.providers).size!==input.providers.length)return new Response('',{status:400});
@@ -55,18 +55,29 @@ export class InferenceQuota{
     return Response.json({record});
    }catch{return new Response('',{status:503});}
   }
+  if(pathname==='/provider-attempt-release'){
+   if(!map(input)||Object.keys(input).length!==1||typeof input.lease!=='string'||!/^[0-9a-f-]{36}$/i.test(input.lease))return new Response('',{status:400});
+   try{await this.ctx.storage.transaction(async tx=>{const state=await tx.get('provider-attempts');if(!map(state?.active))return;if(Object.hasOwn(state.active,input.lease)){delete state.active[input.lease];await tx.put('provider-attempts',state);}});return Response.json({released:true});}catch{return new Response('',{status:503});}
+  }
   if(pathname==='/provider-attempt'){
    const limits=providerAttemptLimits(this.env);
    if(!limits||!map(input)||Object.keys(input).length!==4||typeof input.day!=='string'||!Number.isSafeInteger(input.admitUntil)||typeof input.clientKey!=='string'||!/^[a-f0-9]{64}$/.test(input.clientKey)||typeof input.provider!=='string'||!/^[a-z][a-z0-9_-]{0,31}$/.test(input.provider))return new Response('',{status:limits?400:503});
    try{
     const outcome=await this.ctx.storage.transaction(async tx=>{
-     const now=this.clock();checkWindow(input,now,request.signal);const day=input.day,bucket=input.clientKey.slice(0,2),bucketKey='provider-attempt-client:'+bucket;
+     const now=this.clock();checkWindow(input,now,request.signal);const day=input.day,lease=crypto.randomUUID(),bucket=input.clientKey.slice(0,2),bucketKey='provider-attempt-client:'+bucket;
      let state=await tx.get('provider-attempts'),clients=await tx.get(bucketKey);
-     if(state){if(!map(state)||!/^\d{4}-\d{2}-\d{2}$/.test(state.day??'')||state.day>day||!safe(state.total,0,2000)||!map(state.providers)||Object.keys(state.providers).some(k=>!/^[a-z][a-z0-9_-]{0,31}$/.test(k))||Object.values(state.providers).some(v=>!safe(v,0,2000)))throw Error('Invalid provider attempt state');if(state.day!==day)state={day,total:0,providers:{}};}else state={day,total:0,providers:{}};
+     if(state){
+      if(!map(state)||!/^\d{4}-\d{2}-\d{2}$/.test(state.day??'')||state.day>day||!safe(state.total,0,2000)||!map(state.providers)||Object.keys(state.providers).some(k=>!/^[a-z][a-z0-9_-]{0,31}$/.test(k))||Object.values(state.providers).some(v=>!safe(v,0,2000)))throw Error('Invalid provider attempt state');
+      if(state.active===undefined)state.active={};if(!map(state.active))throw Error('Invalid provider attempt leases');
+      for(const [id,row] of Object.entries(state.active)){if(!/^[0-9a-f-]{36}$/i.test(id)||!map(row)||typeof row.provider!=='string'||!/^[a-z][a-z0-9_-]{0,31}$/.test(row.provider)||!Number.isSafeInteger(row.expires))throw Error('Invalid provider attempt lease');if(row.expires<=now)delete state.active[id];}
+      if(state.day!==day)state={day,total:0,providers:{},active:state.active};
+     }else state={day,total:0,providers:{},active:{}};
      if(clients){if(!map(clients)||!/^\d{4}-\d{2}-\d{2}$/.test(clients.day??'')||clients.day>day||!map(clients.counts))throw Error('Invalid provider attempt client');if(clients.day!==day)clients={day,counts:{}};}else clients={day,counts:{}};
      const used=clients.counts[input.clientKey]??0;if(!safe(used,0,2000))throw Error('Invalid provider attempt count');checkWindow(input,this.clock(),request.signal);
-     if(state.total>=limits.max||used>=limits.perClient){await tx.put('provider-attempts',state);await tx.put(bucketKey,clients);return {allowed:false};}
-     state.total++;state.providers[input.provider]=(state.providers[input.provider]??0)+1;clients.counts[input.clientKey]=used+1;await tx.put('provider-attempts',state);await tx.put(bucketKey,clients);return {allowed:true};
+     const providerActive=Object.values(state.active).filter(row=>row.provider===input.provider).length;let reason=null;
+     if(state.total>=limits.max||used>=limits.perClient)reason='daily';else if(providerActive>=limits.maxConcurrent)reason='concurrency';
+     if(reason){await tx.put('provider-attempts',state);await tx.put(bucketKey,clients);return {allowed:false,reason};}
+     state.total++;state.providers[input.provider]=(state.providers[input.provider]??0)+1;state.active[lease]={provider:input.provider,expires:now+LEASE_MS};clients.counts[input.clientKey]=used+1;await tx.put('provider-attempts',state);await tx.put(bucketKey,clients);return {allowed:true,lease};
     });
     return Response.json(outcome,{status:outcome.allowed?200:429});
    }catch{return new Response('',{status:503});}
