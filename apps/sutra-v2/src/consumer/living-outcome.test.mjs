@@ -47,3 +47,11 @@ test('dependency comparison identifies only changed source observations',()=>{
 test('legacy v1 living outcomes remain readable without inventing dependencies',()=>{
  const v2=createLivingOutcome({brief}),{dependencies,...legacy}=v2;legacy.profile='sutra-living-outcome/v1';assert.deepEqual(parseLivingOutcome(JSON.stringify(legacy)),legacy);
 });
+
+test('artifact-only and result-only dependency changes stay distinguishable',()=>{
+ const base={id:'peer-read:0',kind:'peer-mcp-read',origin:'https://peer.example',network:'deadline_desk',endpoint:'https://peer.example/mcp',tool:'find_open_calls',capturedAt:1,resultDigest:'a'.repeat(64),artifactDigest:'b'.repeat(64),truthStatus:'unverified'};
+ const artifactOnly=compareOutcomeDependencies([base],[{...base,capturedAt:2,artifactDigest:'c'.repeat(64)}]);
+ assert.equal(artifactOnly.needsReview,true);assert.equal(artifactOnly.changed.length,1);assert.equal(artifactOnly.changed[0].artifactChanged,true);assert.equal(artifactOnly.changed[0].resultChanged,false);
+ const resultOnly=compareOutcomeDependencies([base],[{...base,capturedAt:2,resultDigest:'d'.repeat(64)}]);
+ assert.equal(resultOnly.needsReview,true);assert.equal(resultOnly.changed.length,1);assert.equal(resultOnly.changed[0].artifactChanged,false);assert.equal(resultOnly.changed[0].resultChanged,true);
+});
