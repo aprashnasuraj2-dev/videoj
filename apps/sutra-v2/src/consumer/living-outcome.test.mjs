@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
-import {createLivingOutcome,parseLivingOutcome,reviseLivingOutcome,compareOutcomeRevisions} from './living-outcome.mjs';
+import {createLivingOutcome,parseLivingOutcome,reviseLivingOutcome,compareOutcomeRevisions,createOutcomeDependencies,compareOutcomeDependencies} from './living-outcome.mjs';
 import {createTaskBrief,formatTaskBrief} from './task-brief.mjs';
 import {createExecutionRecord} from './execution-record.mjs';
 const brief=createTaskBrief({goal:'Plan a club',facts:'Three volunteers',constraints:'No venue budget',outcome:'Schedule'});
@@ -29,4 +29,21 @@ test('local revision comparison checks adjacency, parent content and historical 
  const changed={...child,brief:{...brief,goal:'Different goal'}};const x=await compareOutcomeRevisions(parent,changed);assert.equal(x.parentMatches,true);assert.equal(x.notesOnly,false);assert.equal(x.validNotesRevision,false);
  const wrong=await compareOutcomeRevisions({...parent,notes:'Changed parent'},child);assert.equal(wrong.parentMatches,false);assert.equal(wrong.validNotesRevision,false);
  const reordered=JSON.parse(JSON.stringify(parent,null,2));assert.equal((await compareOutcomeRevisions(reordered,child)).validNotesRevision,true);
+});
+
+
+test('living outcome records bounded external refresh dependencies without tool arguments',()=>{
+ const result={peerReadReceipts:[{origin:'https://peer.example',name:'deadline_desk',endpoint:'https://peer.example/mcp',tool:'find_open_calls',capturedAt:123,resultDigest:'c'.repeat(64),digests:{definition:'d'.repeat(64)}}]};
+ const dependencies=createOutcomeDependencies(result);assert.equal(dependencies.length,1);assert.equal(JSON.stringify(dependencies).includes('arguments'),false);
+ const v=createLivingOutcome({execution,dependencies});assert.equal(v.profile,'sutra-living-outcome/v2');assert.deepEqual(parseLivingOutcome(JSON.stringify(v)),v);
+});
+
+test('dependency comparison identifies only changed source observations',()=>{
+ const a=[{id:'peer-read:0',kind:'peer-mcp-read',origin:'https://peer.example',network:'deadline_desk',endpoint:'https://peer.example/mcp',tool:'find_open_calls',capturedAt:1,resultDigest:'a'.repeat(64),artifactDigest:'b'.repeat(64),truthStatus:'unverified'}];
+ const unchanged=compareOutcomeDependencies(a,[{...a[0],capturedAt:2}]);assert.equal(unchanged.needsReview,false);
+ const changed=compareOutcomeDependencies(a,[{...a[0],capturedAt:2,resultDigest:'c'.repeat(64)}]);assert.equal(changed.needsReview,true);assert.equal(changed.changed.length,1);assert.equal(changed.refreshScope.length,1);
+});
+
+test('legacy v1 living outcomes remain readable without inventing dependencies',()=>{
+ const v2=createLivingOutcome({brief}),{dependencies,...legacy}=v2;legacy.profile='sutra-living-outcome/v1';assert.deepEqual(parseLivingOutcome(JSON.stringify(legacy)),legacy);
 });
