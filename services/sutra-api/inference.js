@@ -3,7 +3,7 @@ import {checkSchema,validateData} from '../../packages/sutra-runtime/vendor/nsde
 import {parseUniqueJson} from '../../packages/sutra-runtime/strict-json.js';
 import {quotaLimits,sourceQuotaLimits,MAX_INPUT_BYTES,admissionWindow,ADMISSION_MS} from './quota.js';
 import {readQuotaReply} from './quota-transport.js';
-import {admitPublicFree} from './free-admission.js';
+import {admitPublicFree,admitPublicPool} from './free-admission.js';
 import {classifyProviderStatus,retryAfterMillis} from '../../packages/sutra-inference/provider-errors.js';
 import {groqUsageChunk} from '../../packages/sutra-inference/groq-usage.js';
 export const UPSTREAM='https://api.openai.com/v1/chat/completions';
@@ -18,7 +18,7 @@ const HOSTED_PROFILES=Object.freeze({
 const WORKERS_AI_PROVIDER='cloudflare_workers_ai';
 export const PUBLISHER_POOL_MODEL='sutra/public-pool';
 const PUBLISHER_POOL_DEFAULTS=Object.freeze({groq:'openai/gpt-oss-120b',nvidia:'nvidia/nemotron-3.5-lightning-30b-a3b'});
-export const PUBLISHER_POOL_ROUTING_POLICY='nvidia-first-bounded/v2';
+export const PUBLISHER_POOL_ROUTING_POLICY='nvidia-first-bounded-free/v3';
 const PUBLISHER_POOL_COMPARISON_PROVIDER='nvidia';
 // Bounded by operator ceiling; fixed comparisons reserve the same cap for both arms.
 export function publisherOutputBudget(body,ceiling,pinned=false){
@@ -186,7 +186,7 @@ export async function inferenceContractId(env={},snapshot={backend:inferenceBack
  const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(env.SUTRA_CLIENT_HASH_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  const credentialIdentity=backend.mode==='hosted'?await resolveHostedCredential(backend):backend.mode==='hosted_pool'?await Promise.all(backend.routes.map(async r=>[r.provider,r.model,await resolveCredentialReference(r.credentialRef)])):backend.mode==='self_hosted'?backend.credential:backend.bindingIdentity??null;
  const destinations=backend.mode==='hosted_pool'?backend.routes.map(r=>[r.provider,r.model,r.url,r.tokenField]):[backend.provider,backend.url??null,backend.tokenField];
- const message=JSON.stringify(['sutra-inference-contract-v7',env.SUTRA_PUBLIC_FREE_ONLY??null,env.SUTRA_FREE_ADMISSION??null,backend.mode,backend.mode==='hosted_pool'?[PUBLISHER_POOL_ROUTING_POLICY,PUBLISHER_POOL_COMPARISON_PROVIDER]:null,destinations,credentialIdentity,models,maxOutput,env.SUTRA_ALLOWED_ORIGIN,quotaLimits(env),sourceQuotaLimits(env),[env.SUTRA_CONTENT_MODE,env.SUTRA_CONTENT_VERSION,env.SUTRA_CATALOG_SHA256,env.SUTRA_TRANSCRIPT_SHA256]]);
+ const message=JSON.stringify(['sutra-inference-contract-v8',env.SUTRA_PUBLIC_FREE_ONLY??null,env.SUTRA_FREE_ADMISSION??null,env.SUTRA_POOL_FREE_ADMISSION??null,backend.mode,backend.mode==='hosted_pool'?[PUBLISHER_POOL_ROUTING_POLICY,PUBLISHER_POOL_COMPARISON_PROVIDER]:null,destinations,credentialIdentity,models,maxOutput,env.SUTRA_ALLOWED_ORIGIN,quotaLimits(env),sourceQuotaLimits(env),[env.SUTRA_CONTENT_MODE,env.SUTRA_CONTENT_VERSION,env.SUTRA_CATALOG_SHA256,env.SUTRA_TRANSCRIPT_SHA256]]);
  const signature=await crypto.subtle.sign('HMAC',key,enc.encode(message));
  return Array.from(new Uint8Array(signature),b=>b.toString(16).padStart(2,'0')).join('');
 }
@@ -205,14 +205,19 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   if(matches.length!==1)return error('PUBLISHER_ROUTE_MISMATCH',409);
   pinnedPoolRoute=matches[0];
  }
- const freeRequired=env.SUTRA_PUBLIC_FREE_ONLY!==undefined||request.headers.has('X-Sutra-Public-Free');
- const freeAdmission=freeRequired?await admitPublicFree(env,backend,models):null;
- if(freeRequired&&(!freeAdmission||request.headers.get('X-Sutra-Public-Free')!=='v1'))return error('FREE_ADMISSION_REQUIRED',503);
- const freeExpired=()=>freeRequired&&Date.now()>=freeAdmission.expiresAt;
+ const poolMode=backend.mode==='hosted_pool';
+ const poolAdmissions=poolMode?await admitPublicPool(env,backend,models,resolveCredentialReference):null;
+ const standaloneFreeRequired=!poolMode&&(env.SUTRA_PUBLIC_FREE_ONLY!==undefined||request.headers.has('X-Sutra-Public-Free'));
+ const freeRequired=poolMode||standaloneFreeRequired;
+ const freeAdmission=standaloneFreeRequired?await admitPublicFree(env,backend,models):null;
+ if(poolMode&&!poolAdmissions.length||standaloneFreeRequired&&(!freeAdmission||request.headers.get('X-Sutra-Public-Free')!=='v1'))return error('FREE_ADMISSION_REQUIRED',503);
+ const eligiblePoolRoute=(r,now=Date.now())=>poolAdmissions?.some(a=>a.provider===r.provider&&a.model===r.model&&a.expiresAt>now)===true;
+ if(pinnedPoolRoute&&!eligiblePoolRoute(pinnedPoolRoute))return error('PUBLISHER_ROUTE_MISMATCH',409);
+ const freeExpired=()=>poolMode?!backend.routes.some(r=>(!pinnedPoolRoute||r===pinnedPoolRoute)&&eligiblePoolRoute(r)):standaloneFreeRequired&&Date.now()>=freeAdmission.expiresAt;
  // Snapshot-aware requests must pin the exact server configuration before body read,
  // quota or upstream contact. Generic portable callers may omit both preconditions.
  const expected=request.headers.get('X-Sutra-Inference-Contract');
- if(freeRequired||expected!==null||request.headers.has('X-Sutra-Catalog-Sha256')){
+ if(standaloneFreeRequired||expected!==null||request.headers.has('X-Sutra-Catalog-Sha256')||poolMode&&request.headers.has('X-Sutra-Public-Free')){
   let matches=false;
   try{matches=/^[a-f0-9]{64}$/.test(expected??'')&&expected===await inferenceContractId(env,{backend,models,maxOutput});}catch{}
   if(!matches)return Response.json({error:{code:'INFERENCE_CONTRACT_MISMATCH'}},{status:409,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Sutra-Precondition':'inference'}});
@@ -276,10 +281,11 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
     let last=null,lastRoute=null;
     // NVIDIA is the configured primary for all public turns. Fallback remains
     // pre-stream only; pinned comparisons never fail over.
-    const routeIndexes=pinnedPoolRoute?[backend.routes.indexOf(pinnedPoolRoute)]:backend.routes.map((_,i)=>i);
+    const routeIndexes=(pinnedPoolRoute?[backend.routes.indexOf(pinnedPoolRoute)]:backend.routes.map((_,i)=>i)).filter(i=>eligiblePoolRoute(backend.routes[i]));
     for(let position=0;position<routeIndexes.length;position++){
      const i=routeIndexes[position],route=backend.routes[i],credential=poolCredentials[i];
      controller.signal.throwIfAborted();
+     if(!eligiblePoolRoute(route))continue;
      const routePayload={...upstreamPayload,model:route.model,[route.tokenField]:outputBudget,...(route.provider==='nvidia'?{chat_template_kwargs:{enable_thinking:false}}:{})};
      let value;
      try{value=await fetchImpl(route.url,{method:'POST',redirect:'manual',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:`Bearer ${credential}`},body:JSON.stringify(routePayload),signal:controller.signal});}

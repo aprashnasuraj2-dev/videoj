@@ -52,3 +52,22 @@ export async function admitPublicFree(env,backend,models,now=Date.now()){
   return Object.freeze({profile:p.profile,provider:p.provider,model:p.model,checkedAt:p.checkedAt,expiresAt:p.expiresAt,capabilities:Object.freeze([...caps]),qualification:'operator-attested',evidenceDigest:p.evidenceDigest});
  }catch{return null;}
 }
+
+// A publisher pool is not free merely because it is configured. Evaluate each
+// exact physical route using the existing operator-attested free contract.
+// A missing or expired route is excluded; it cannot be a fallback.
+export async function admitPublicPool(env,backend,models,resolveCredential,now=Date.now()){
+ if(backend?.mode!=='hosted_pool'||models.length!==1||models[0]!=='sutra/public-pool'||typeof resolveCredential!=='function'||typeof env.SUTRA_POOL_FREE_ADMISSION!=='string'||env.SUTRA_POOL_FREE_ADMISSION.length>8192)return Object.freeze([]);
+ let records;try{records=parseUniqueJson(env.SUTRA_POOL_FREE_ADMISSION,{maxChars:8192,maxDepth:10});}catch{return Object.freeze([]);}
+ if(!records||typeof records!=='object'||Array.isArray(records)||Object.keys(records).some(k=>!['nvidia','groq'].includes(k)))return Object.freeze([]);
+ const admitted=[];
+ for(const route of backend.routes){
+  if(!Object.hasOwn(records,route.provider))continue;
+  try{
+   const credential=await resolveCredential(route.credentialRef);
+   const proof=await admitPublicFree({...env,SUTRA_PUBLIC_FREE_ONLY:'true',SUTRA_FREE_ADMISSION:JSON.stringify(records[route.provider])},{...route,mode:'hosted',credential},[route.model],now);
+   if(proof)admitted.push(proof);
+  }catch{/* no secret, provider response or unqualified route is exposed */}
+ }
+ return Object.freeze(admitted);
+}

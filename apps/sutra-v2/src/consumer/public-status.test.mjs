@@ -72,3 +72,11 @@ test('publisher-configured Groq and NVIDIA pool requires the exact routing polic
  assert.equal(!!admitPublicStatus({...r,providers:reversed,publicIntegrated:{...r.publicIntegrated,providers:reversed}},now),false);
  assert.equal(!!admitPublicStatus({...r,publicIntegrated:{...r.publicIntegrated,comparisonRoute:{...comparisonRoute,model:providers[1].model}}},now),false);
  });
+
+ test('strict pool requires exact current proof for every advertised physical route',()=>{
+ const now=Date.UTC(2026,11,14),model='nvidia/nemotron-3.5-lightning-30b-a3b',providers=[{provider:'nvidia',model}],comparisonRoute={provider:'nvidia',model,requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:false};
+ const proof={profile:'sutra-public-free/v1',provider:'nvidia',model,checkedAt:now,expiresAt:now+60000,capabilities:['chat','tools','sse','usage'],qualification:'operator-attested',evidenceDigest:'a'.repeat(64)};
+ const integrated={profile:'sutra-public-integrated/v1',qualification:'operator-attested-free-pool',routingPolicy:'nvidia-first-bounded-free/v3',providers,admissions:[proof],comparisonRoute};
+ const r={inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted_pool',provider:'publisher_pool',model:'sutra/public-pool',inferenceContractId:'e'.repeat(64),providers,publicIntegrated:integrated};
+ assert.equal(admitPublicStatus(r,now),true);assert.equal(admitPublicStatus(r,now+60001),false);assert.equal(admitPublicStatus({...r,publicIntegrated:{...integrated,admissions:[]}},now),false);
+ });
