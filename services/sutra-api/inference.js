@@ -429,7 +429,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  };
  const nextFrame=async()=>{
   const code=firstFrameAt===null?'TTFT_TIMEOUT':'IDLE_TIMEOUT',ms=firstFrameAt===null?timeouts.ttft:timeouts.idle,pending=iterator.next();let timerId;
-  const timed=new Promise((_,reject)=>{timerId=setTimeout(()=>{streamExpiredCode=code;reject(new InferenceError(code));},ms);});
+  const timed=new Promise((_,reject)=>{timerId=setTimeout(()=>{streamExpiredCode=code;controller.abort();reject(new InferenceError(code));},ms);});
   try{return await Promise.race([pending,timed]);}finally{clearTimeout(timerId);}
  };
  const stream=new ReadableStream({
