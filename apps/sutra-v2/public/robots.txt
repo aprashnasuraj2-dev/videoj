@@ -1,1 +1,4 @@
-User-agent: *\nAllow: /\n\nSitemap: https://sutra-c70.pages.dev/sitemap.xml\n
+User-agent: *
+Allow: /
+
+Sitemap: https://sutra-c70.pages.dev/sitemap.xml
