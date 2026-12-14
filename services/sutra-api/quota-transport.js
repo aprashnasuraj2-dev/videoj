@@ -3,7 +3,7 @@
 // Ambiguous admissions retain their conservative resource charge and lease TTL.
 import {readBoundedResponse,isFullJson} from '../../packages/sutra-runtime/bounded-response.js';
 export async function readQuotaReply(quota,path,payload,signal){
- if(!['/reserve','/release','/source-read','/research-reserve','/research-release','/browser-reserve','/browser-release','/provider-attempt','/provider-health-read','/provider-health-report'].includes(path))throw Error('Quota path');
+ if(!['/reserve','/release','/source-read','/research-reserve','/research-release','/browser-reserve','/browser-release','/provider-attempt','/provider-attempt-release','/provider-health-read','/provider-health-report'].includes(path))throw Error('Quota path');
  const {response,bytes}=await readBoundedResponse({
   // Workerd does not implement Fetch's redirect:'error'. Manual is the
   // runtime-supported non-following mode; the exact status/URL checks below
@@ -16,12 +16,12 @@ export async function readQuotaReply(quota,path,payload,signal){
  if(response.status!==200)return {status:response.status};
  const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
  if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Quota response');
- if(path==='/reserve'||path==='/research-reserve'||path==='/browser-reserve'){
+ if(path==='/reserve'||path==='/research-reserve'||path==='/browser-reserve'||path==='/provider-attempt'){
   if(Object.keys(data).length!==2||data.allowed!==true||typeof data.lease!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data.lease))throw Error('Quota reservation');
  }else if(path==='/provider-health-read'){
   if(Object.keys(data).length!==1||!Array.isArray(data.providers)||data.providers.length>4)throw Error('Quota response');
  }else if(path==='/provider-health-report'){
   if(Object.keys(data).length!==1||!data.record||typeof data.record!=='object'||Array.isArray(data.record))throw Error('Quota response');
- }else if(Object.keys(data).length!==1||data[path==='/release'||path==='/research-release'||path==='/browser-release'?'released':'allowed']!==true)throw Error('Quota response');
+ }else if(Object.keys(data).length!==1||data[path==='/release'||path==='/research-release'||path==='/browser-release'||path==='/provider-attempt-release'?'released':'allowed']!==true)throw Error('Quota response');
  return {status:200,data};
 }
