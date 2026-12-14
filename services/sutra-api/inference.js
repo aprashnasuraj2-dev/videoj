@@ -265,11 +265,12 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  if(freeExpired()){await releaseQuota();return error('FREE_ADMISSION_EXPIRED',503);}
  const timeouts=streamTimeouts(env),controller=new AbortController();let totalExpired=false,streamExpiredCode=null;const cancel=()=>controller.abort();request.signal.addEventListener('abort',cancel,{once:true});const timer=setTimeout(()=>{totalExpired=true;controller.abort();},timeouts.total);
  const cleanup=()=>{clearTimeout(timer);request.signal.removeEventListener('abort',cancel);};
- let upstream,received,finished=false,selectedProvider=backend.provider,selectedUrl=backend.url??null,selectedAttemptStartedAt=null,firstFrameAt=null,lastFrameAt=null,maxIdleGapMs=0,providerAttemptLease=null;
+ let upstream,received,finished=false,selectedProvider=backend.provider,selectedUrl=backend.url??null,selectedAttemptStartedAt=null,firstFrameAt=null,lastFrameAt=null,maxIdleGapMs=0,providerAttemptLease=null,providerAttemptHealthReported=false;
  let poolHealth=[];
  if(poolMode){try{const signal=AbortSignal.timeout(1000),health=await readQuotaReply(quota,'/provider-health-read',{providers:poolAdmissions.map(x=>x.provider)},signal);if(health.status===200)poolHealth=health.data.providers;}catch{}}
  const reportHealth=async(outcome,{retryAfterMs=null}={})=>{
-  if(!poolMode||!selectedProvider||selectedProvider==='publisher_pool'||selectedAttemptStartedAt===null)return;
+  if(!poolMode||!selectedProvider||selectedProvider==='publisher_pool'||selectedAttemptStartedAt===null||providerAttemptHealthReported)return;
+  providerAttemptHealthReported=true;
   const latencyMs=Math.max(0,Math.min(300000,Date.now()-selectedAttemptStartedAt)),ttftMs=firstFrameAt===null?null:Math.max(0,Math.min(300000,firstFrameAt-selectedAttemptStartedAt));
   try{const signal=AbortSignal.timeout(1000);await readQuotaReply(quota,'/provider-health-report',{provider:selectedProvider,outcome,latencyMs,ttftMs,idleGapMs:maxIdleGapMs||null,retryAfterMs},signal);}catch{}
  };
@@ -312,10 +313,16 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
      controller.signal.throwIfAborted();
      if(!eligiblePoolRoute(route))continue;
      const routePayload={...upstreamPayload,model:route.model,[route.tokenField]:outputBudget,...(route.provider==='nvidia'?{chat_template_kwargs:{enable_thinking:false}}:{})};
-     let value;selectedProvider=route.provider;selectedUrl=route.url;selectedAttemptStartedAt=Date.now();firstFrameAt=null;lastFrameAt=null;maxIdleGapMs=0;
+     let value;selectedProvider=route.provider;selectedUrl=route.url;selectedAttemptStartedAt=null;firstFrameAt=null;lastFrameAt=null;maxIdleGapMs=0;providerAttemptHealthReported=false;
      await chargeAttempt(route.provider);
+     selectedAttemptStartedAt=Date.now();
      try{value=await fetchImpl(route.url,{method:'POST',redirect:'manual',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:`Bearer ${credential}`},body:JSON.stringify(routePayload),signal:controller.signal});}
-     catch(e){await reportHealth(totalExpired?'TOTAL_TIMEOUT':'TRANSPORT');await releaseAttempt();if(position===routeIndexes.length-1)throw e;continue;}
+     catch(e){
+      const outcome=request.signal.aborted?'CANCELLED':totalExpired?'TOTAL_TIMEOUT':'TRANSPORT';
+      await reportHealth(outcome);await releaseAttempt();
+      if(request.signal.aborted||totalExpired||position===routeIndexes.length-1)throw e;
+      continue;
+     }
      const acceptable=!value?.redirected&&(!value?.url||value.url===route.url)&&value?.status===200&&!value.headers.has('content-range')&&/^text\/event-stream(?:\s*;|$)/i.test(value.headers.get('content-type')??'');
      if(acceptable){if(last?.body)dispose(last.body);return value;}
      const category=!value?.redirected&&(!value?.url||value.url===route.url)&&Number.isInteger(value?.status)?classifyProviderStatus(value.status):'UNAVAILABLE';
@@ -335,7 +342,12 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   });
   upstream=await abortable(incoming,controller.signal);
   controller.signal.throwIfAborted();
- }catch(cause){finished=true;dispose((upstream??received)?.body);controller.abort();cleanup();await releaseAttempt();await releaseQuota();
+ }catch(cause){
+  finished=true;dispose((upstream??received)?.body);
+  if(request.signal.aborted)await reportHealth('CANCELLED');
+  else if(totalExpired)await reportHealth('TOTAL_TIMEOUT');
+  controller.abort();cleanup();await releaseAttempt();await releaseQuota();
+  if(request.signal.aborted)return error('CANCELLED',499);
   if(cause instanceof InferenceError&&cause.code==='ATTEMPT_QUOTA')return error('QUOTA',429);
   if(cause instanceof InferenceError&&['ATTEMPT_QUOTA_UNAVAILABLE','PROVIDER_CIRCUIT_OPEN'].includes(cause.code))return error(cause.code,503);
   if(totalExpired)return error('UPSTREAM_TOTAL_TIMEOUT',503);
