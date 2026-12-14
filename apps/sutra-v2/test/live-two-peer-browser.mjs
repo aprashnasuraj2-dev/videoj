@@ -30,7 +30,11 @@ try{
  // No third-party POST is allowed; the independent sites are publication sources only.
  await page.route('**/*',async route=>{
   const req=route.request(),u=new URL(req.url());
-  if(u.origin===origin||u.href==='https://api.openai.com/v1/chat/completions')return route.continue();
+  if(u.origin===origin)return route.continue();
+  if(u.href==='https://api.openai.com/v1/chat/completions'){
+   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST,OPTIONS','Access-Control-Allow-Headers':'authorization,content-type'}});
+   return route.fallback();
+  }
   const p=peers.find(x=>x.origin===u.origin);
   if(p&&['GET','HEAD'].includes(req.method()))return route.continue();
   unexpected.push({url:u.href,method:req.method()});return route.abort();
