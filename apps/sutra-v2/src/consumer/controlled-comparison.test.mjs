@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {runDeadlineComparison,resolveComparisonRoute} from './controlled-comparison.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {runDeadlineComparison,runTranslationComparison,resolveComparisonRoute} from './controlled-comparison.mjs';
 const dig=n=>String(n).repeat(64);
 const peer={selection:[{peerUrl:'https://peer.test/deadline',name:'deadline_desk',front:'reader',origin:'https://peer.test',digests:{manifest:dig(1),definition:dig(2)}}],decide:async()=>true};
 const connections={comparisonRoute:()=>({routeRef:'byok:account-1:groq:model-a',provider:'groq',model:'model-a'}),adapterForRun:async()=>({})};
@@ -26,4 +26,18 @@ test('fixed public comparison refuses NVIDIA while its physical circuit is cooli
  const now=Date.UTC(2026,11,14),model='nvidia/nemotron-3.5-lightning-30b-a3b',providers=[{provider:'nvidia',model}],proof={profile:'sutra-public-free/v1',provider:'nvidia',model,checkedAt:now,expiresAt:now+60000,capabilities:['chat','tools','sse','usage'],qualification:'operator-attested',evidenceDigest:'a'.repeat(64)},comparisonRoute={provider:'nvidia',model,requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:false};
  const status={inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted_pool',provider:'publisher_pool',model:'sutra/public-pool',inferenceContractId:'e'.repeat(64),providers,publicIntegrated:{profile:'sutra-public-integrated/v1',qualification:'operator-attested-free-pool',routingPolicy:'nvidia-first-bounded-free/v3',providers,admissions:[proof],comparisonRoute,operationalHealth:[{provider:'nvidia',circuit:'open',cooldownUntil:now+30000,score:40}]}};
  await assert.rejects(resolveComparisonRoute({origin:'https://sutra.test',mode:'public',readStatus:async()=>status,now:()=>now}),e=>e?.code==='COMPARISON_ROUTE_COOLDOWN');
+});
+
+
+test('translation comparison proves a second task class and detects collaboration degradation',async()=>{
+ const limits=[],translateDirect=async({onReady})=>{ready(onReady);return {text:'Preserve December 20, 2026.',modelCalls:1,toolCalls:0,reportedTokens:40,events:[]};};
+ const translateSession=async args=>{ready(args.onReady);limits.push(args.limits.maxTotalCalls);const withPeer=!!args.peer;return {text:withPeer?'Incorrectly changed to December 20, 2024.':'Preserve Dec 20 2026.',modelCalls:2,toolCalls:0,reportedTokens:withPeer?90:70,events:[],publication:{name:'consumer',digests:{manifest:dig(4),definition:dig(3)}},...(withPeer?{completedPeerInvocations:[{peerUrl:'https://peer.test/deadline',name:'deadline_desk',origin:'https://peer.test',digests:{manifest:dig(1),definition:dig(2)}}]}:{})};};
+ const r=await runTranslationComparison({origin:'https://sutra.test',mode:'byok',question:'Translate this sentence and preserve the date December 20, 2026.',connections,peer,appRevision:'a'.repeat(40),dependencies:{loadLocalNetwork:async()=>root,executeDirectResponse:translateDirect,executeSession:translateSession}});
+ assert.equal(r.comparison.comparable,true);assert.equal(r.evaluations.direct.dateState,'pass');assert.equal(r.evaluations.a.dateState,'pass');assert.equal(r.evaluations.b.dateState,'conflict');assert.equal(r.record.arms.peer.checks[0].state,'conflict');assert.deepEqual(limits,[12,12]);assert.equal(r.record.arms.direct.counts.reportedTokens,40);assert.equal(r.record.arms.peer.counts.reportedTokens,90);
+});
+
+test('translation comparison records a direct-sufficient no-value control without manufacturing a gain',async()=>{
+ const pass='The date remains December 20, 2026.',directPass=async({onReady})=>{ready(onReady);return {text:pass,modelCalls:1,toolCalls:0,reportedTokens:30,events:[]};},sessionPass=async args=>{ready(args.onReady);return {text:pass,modelCalls:2,toolCalls:0,reportedTokens:60,events:[],publication:{name:'consumer',digests:{manifest:dig(4),definition:dig(3)}},...(args.peer?{completedPeerInvocations:[{peerUrl:'https://peer.test/deadline',name:'deadline_desk',origin:'https://peer.test',digests:{manifest:dig(1),definition:dig(2)}}]}:{})};};
+ const r=await runTranslationComparison({origin:'https://sutra.test',mode:'byok',question:'Translate while preserving December 20, 2026.',connections,peer,appRevision:'a'.repeat(40),dependencies:{loadLocalNetwork:async()=>root,executeDirectResponse:directPass,executeSession:sessionPass}});
+ assert.deepEqual([r.evaluations.direct.dateState,r.evaluations.a.dateState,r.evaluations.b.dateState],['pass','pass','pass']);assert.equal(r.referenceState,'deterministic-required-date');
 });
