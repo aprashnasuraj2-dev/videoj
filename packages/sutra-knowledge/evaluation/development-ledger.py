@@ -45,7 +45,7 @@ def main():
             require(o['profile']=='revision-development-independent/v1' and r['accepted']==o['accepted']==32 and r['refused']==8 and o['repinnedTamperRefused']==64,'revision replay mismatch')
             base.update(matchedCases=count,verificationScope='32 accepted artifacts independently reconstructed; eight refusals in JS; 64 separate repinned mutations',metrics={k:r[k] for k in ('accepted','refused','staleCarryForwardWrong','staleUnsupportedDecisive','fullReselection','sourceLocalReselection','sutraReselection')},independentRepinnedTamperRefused=o['repinnedTamperRefused'])
         else:
-            r=report('sutra-v2-'+name+'-development.json');o=report('sutra-v2-'+name+'-independent.json')
+            r=report('sutra-'+name+'-development.json');o=report('sutra-'+name+'-independent.json')
             check_ids(r['results'] if name in ('ancestry','acquisition') else r['rows'],cases)
             require(r['frozenBlob']==blob and o['matched']==count,name+' oracle mismatch')
             if name!='ancestry':require(o['frozenBlob']==blob,name+' oracle manifest mismatch')

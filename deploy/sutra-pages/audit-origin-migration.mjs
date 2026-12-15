@@ -21,7 +21,6 @@ const known=new Set([
  'apps/sutra-v2/test/public-research-production.cjs',
  'apps/sutra-v2/test/peer-consent-browser.cjs',
  'apps/sutra-v2/test/pivot-release-browser.cjs',
- '.github/workflows/sutra-public-research-production.yml'
 ]);
 const refs=[];
 async function walk(dir){
