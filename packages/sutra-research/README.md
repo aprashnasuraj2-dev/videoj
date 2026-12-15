@@ -1,12 +1,12 @@
 # SUTRA standalone autonomous research — experimental vertical slice
 
-## Current integration contract (2026-11-28; PR #66, not released)
+## Integration contract
 
 The primary workspace starts with an investigation objective or a labeled offline worked example. The browser owns its portable declarative graph execution; a publisher-owned, same-origin model route is an optional bounded capability, disabled in the reviewed public candidate until separately authorized. No visitor-controlled arbitrary endpoint or browser key enrollment is exposed by that public candidate. The trusted local research host supports one shared ordered pool of one to three operator-selected model IDs; one model is sufficient. Specialist role mappings are historical/advanced compatibility, not the default. Arbitrary user-operated model/API connectivity remains a longer-term requirement, subject to trusted adapters and egress admission, not a shipped unrestricted relay.
 
 General web research is optional, on demand, and mediated by the separate loopback Node host. Missing search, model or permission is explicit, not simulated. The host's research supervisor is not browser-native graph orchestration; Node DNS/TLS/PDF/PostgreSQL facilities are not browser capabilities. Deterministic/manual investigation and replay do not require web or inference. Model claims are untrusted; exact citation integrity and deterministic replay do not prove empirical truth or independent corroboration.
 
-Browser/peer tests use real Chromium and distinct loopback origins with injected model responses. This establishes candidate behavior, not live commercial inference, deployed HTTPS conformance or public availability of the V2 candidate. The existing public app is legacy and unchanged; no release, merge or deployment is authorized. See [the pre-release checklist](../../docs/sutra-v2/DEVPOST-PRE-RELEASE.md) for unresolved gates.
+Browser/peer tests use real Chromium and distinct loopback origins with injected model responses. They establish only the tested local behavior; current hosted availability and live provider behavior require separate release-bound observation.
 
 This package is separate from the exact-URL, pinned-investigation research operator. The old operator, hosted model policies and deterministic kernel are unchanged.
 
@@ -93,7 +93,7 @@ After building the existing frontend, start `node apps/sutra-v2/research-workspa
 
 ### Optional Obscura Rust browser backend (local experimental)
 
-A pinned Apache-2.0 Obscura Rust source checkout, opt-in JavaScript-rendered HTML enhancement, strict subprocess limits, static fallback and explicit unmetered-subresource caveats are described in [OBSCURA-WEB-ACCESS](../../docs/sutra-v2/OBSCURA-WEB-ACCESS.md). Disabled by default; not enabled for hosted/public deployment. Rendering is a second navigation behind original pinned static retrieval and does not replace native research or any existing capability.
+A pinned Apache-2.0 Obscura Rust source checkout, opt-in JavaScript-rendered HTML enhancement, strict subprocess limits, static fallback and explicit unmetered-subresource caveats are described in [OBSCURA-WEB-ACCESS](../../docs/engineering/OBSCURA-WEB-ACCESS.md). Disabled by default; not enabled for hosted/public deployment. Rendering is a second navigation behind original pinned static retrieval and does not replace native research or any existing capability.
 
 ### Verified PDF host configuration (Ubuntu 24.04)
 

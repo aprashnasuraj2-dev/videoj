@@ -1,6 +1,6 @@
-# SUTRA Open Kit — private engineering candidate
+# SUTRA Open Kit
 
-This is a reproducible source distribution, not an official challenge certification, published package, live provider or final submission archive. MANIFEST.json binds all files to a source commit and records package versions, entry points, SHA-256 and file lengths. It detects byte drift; it is not a cryptographic publisher signature and cannot establish factual truth. The source repository is https://github.com/aprashnasuraj2-dev/videoj.
+This is a reproducible engineering source distribution, not a published package, live provider or third-party certification. MANIFEST.json binds all files to a source commit and records package versions, entry points, SHA-256 and file lengths. It detects byte drift; it is not a cryptographic publisher signature and cannot establish factual truth. The source repository is https://github.com/aprashnasuraj2-dev/videoj.
 
 | Artifact | Purpose | Quickstart from artifact directory |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ All artifacts are Apache-2.0; retain upstream LICENSE.txt, NOTICE.md and UPSTREA
 
 Troubleshooting: schema/receipt errors mean no consistency claim; use the independent expected catalog. Exact-name errors require a unique manifest entry, not a prefix or guessed fallback. CORS failures require correct public JSON headers on an explicitly approved origin, not disabled browser security. Consent denial is terminal for that operation; do not retry automatically. Router failures are incomplete results; scripted fixtures must never impersonate live inference. The profile does not support arbitrary executable peer code, authenticated/session/SSE MCP, remote writes or funded default inference.
 
-Project verification: run the evidence CLI, consent example, starter tests and vendor verification. These are SUTRA project checks, not an official certification suite. The builder rejects untracked source files by design and checks bounded secret patterns, file paths and UTF-8 content; this is not a universal secret detector. Keep the candidate private until actual rights review, participant eligibility, public HTTPS, production interoperability, live budget, human acceptance and release authorization have evidence.
+Project verification: run the evidence CLI, consent example, starter tests and vendor verification. These are SUTRA project checks, not an official certification suite. The builder rejects untracked source files by design and checks bounded secret patterns, file paths and UTF-8 content; this is not a universal secret detector. Publish only after the intended distribution, rights, security and operational boundaries have been reviewed.
 
 ## Open Core detached SDK candidate
 After building apps/sutra-v2, run `node tools/sutra-open-kit/core-kit.mjs NEW_DIRECTORY` to generate the existing SDK's exact transitive JS closure with its contract/types, notices, verification script and executable example. This is separate from the original source kit above and must not be treated as a published npm release. See [CORE-KIT.md](CORE-KIT.md). The clean-room maturity job retains the actual tested distribution.
