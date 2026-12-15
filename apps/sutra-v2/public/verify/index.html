@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="index,follow">
+<title>SUTRA · Live Submission Verification</title>
+<meta name="description" content="Live, judge-facing verification of SUTRA's Open Agentic Web publication artifacts, browser runtime, interaction surface, and current inference route.">
+<style>
+:root{--bg:#07110f;--panel:#0d1b18;--panel2:#10231f;--text:#eef8f4;--muted:#9db7ae;--line:#24443b;--ok:#62e6ad;--warn:#ffd27a;--bad:#ff8f8f;--accent:#98f1cf;--shadow:0 20px 60px rgba(0,0,0,.28)}
+*{box-sizing:border-box}html{background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}body{margin:0;background:radial-gradient(circle at 20% 0%,rgba(65,194,146,.12),transparent 34rem),var(--bg)}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}a:hover{color:#c9ffe9}
+.wrap{width:min(1120px,calc(100% - 32px));margin:auto}.top{padding:72px 0 34px;border-bottom:1px solid var(--line)}
+.eyebrow{display:inline-flex;gap:8px;align-items:center;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);border:1px solid var(--line);border-radius:999px;padding:8px 11px;background:rgba(13,27,24,.72)}
+h1{font-size:clamp(38px,7vw,76px);line-height:.98;letter-spacing:-.055em;margin:22px 0 18px;max-width:900px}.lede{font-size:clamp(17px,2.2vw,22px);line-height:1.55;color:#c7ddd5;max-width:850px}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:750;text-decoration:none}.btn.primary{background:var(--accent);color:#062218;border-color:transparent}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:28px 0 0}.metric{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:17px}.metric b{font-size:27px;display:block}.metric span{color:var(--muted);font-size:13px}
+main{padding:34px 0 70px}.section{margin-top:34px}.section h2{font-size:25px;letter-spacing:-.025em;margin:0 0 8px}.section>p{color:var(--muted);line-height:1.6;max-width:850px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:18px}.check{border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,rgba(16,35,31,.9),rgba(13,27,24,.94));padding:18px;box-shadow:var(--shadow)}.check-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.check h3{font-size:16px;margin:0 0 6px}.check code,.url code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#bfe6d7;overflow-wrap:anywhere}.status{font-size:11px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:6px 8px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}.status.ok{color:#07261a;background:var(--ok);border-color:transparent}.status.warn{color:#382500;background:var(--warn);border-color:transparent}.status.bad{color:#3a0606;background:var(--bad);border-color:transparent}.detail{margin-top:11px;color:var(--muted);font-size:13px;line-height:1.5;min-height:40px}
+.urls{display:grid;gap:10px;margin-top:16px}.url{display:grid;grid-template-columns:190px 1fr auto;gap:12px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:13px;padding:13px 14px}.url strong{font-size:13px}.url a{font-size:13px;font-weight:700}
+.note{margin-top:18px;padding:16px 18px;border:1px solid #5e5130;background:rgba(76,58,17,.22);border-radius:15px;color:#f6e3b5;line-height:1.55}.note strong{color:#ffe39a}
+.release{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}.chip{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid var(--line);border-radius:999px;padding:7px 9px;color:#b8d8cd;background:#0a1714}
+footer{border-top:1px solid var(--line);padding:24px 0 46px;color:var(--muted);font-size:13px;line-height:1.6}
+@media(max-width:760px){.summary{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.url{grid-template-columns:1fr}.top{padding-top:48px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<span class="eyebrow">SUTRA · Open Intelligence Web</span>
+<h1>Live submission verification.</h1>
+<p class="lede">A judge-facing technical check of the exact public website, agent-network publication, browser runtime, cross-origin-readable artifacts, interaction surface and current developer-provided AI route.</p>
+<div class="hero-actions">
+<a class="btn primary" href="/">Open SUTRA</a>
+<a class="btn" href="/agents/agent-manifest.json">Agent manifest</a>
+<a class="btn" href="https://github.com/aprashnasuraj2-dev/videoj">Source repository</a>
+</div>
+<div class="summary">
+<div class="metric"><b id="passed">0</b><span>technical checks passed</span></div>
+<div class="metric"><b id="total">0</b><span>checks executed</span></div>
+<div class="metric"><b id="providers">—</b><span>admitted AI routes</span></div>
+<div class="metric"><b id="release">—</b><span>live release</span></div>
+</div>
+</div></header>
+
+<main class="wrap">
+<section class="section">
+<h2>Open Agentic Web publication</h2>
+<p>These checks run in this browser against the production origin. They validate public reachability and a narrow set of structural invariants; they are not a substitute for the challenge organizer's own validator.</p>
+<div class="grid" id="checks"></div>
+</section>
+
+<section class="section">
+<h2>Judge-friendly URL pack</h2>
+<p>These are the stable production URLs that expose the implementation behind the public interaction surface.</p>
+<div class="urls">
+<div class="url"><strong>Public website</strong><code>https://sutra-c70.pages.dev/</code><a href="/">Open</a></div>
+<div class="url"><strong>Verification page</strong><code>https://sutra-c70.pages.dev/verify/</code><a href="/verify/">Open</a></div>
+<div class="url"><strong>Agent manifest</strong><code>https://sutra-c70.pages.dev/agents/agent-manifest.json</code><a href="/agents/agent-manifest.json">Open</a></div>
+<div class="url"><strong>Primary network JSON</strong><code>https://sutra-c70.pages.dev/agents/consumer.network.json</code><a href="/agents/consumer.network.json">Open</a></div>
+<div class="url"><strong>Browser runtime</strong><code>https://sutra-c70.pages.dev/runtime.js</code><a href="/runtime.js">Open</a></div>
+<div class="url"><strong>Source code</strong><code>github.com/aprashnasuraj2-dev/videoj</code><a href="https://github.com/aprashnasuraj2-dev/videoj">Open</a></div>
+</div>
+<div class="note"><strong>Devpost media requirement:</strong> the challenge separately requires a public YouTube demonstration under two minutes and one or more screenshots. Those submission-form media items are not generated or certified by this technical page.</div>
+</section>
+
+<section class="section">
+<h2>Release identity</h2>
+<p>The live build publishes its own immutable source revision and capability declaration. Current values are loaded below rather than hard-coded into this page.</p>
+<div class="release" id="release-chips"><span class="chip">Loading build identity…</span></div>
+</section>
+
+<section class="section">
+<h2>What this proves—and what it does not</h2>
+<p>Passing checks show that the declared public artifacts are reachable from the production origin, the published networks have expected structural fields, the runtime module exports the browser execution surface, and the current API status is readable. It does not prove factual truth of model outputs, permanent third-party availability, future provider quota, or compliance beyond the checks explicitly shown here.</p>
+</section>
+</main>
+
+<footer><div class="wrap">SUTRA · production verification surface. No credentials are collected, stored or transmitted by this page. All checks use public GET requests to the current production origin.</div></footer>
+<script type="module" src="/verify/verify.js"></script>
+</body>
+</html>
