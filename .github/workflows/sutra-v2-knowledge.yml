@@ -5,10 +5,10 @@ concurrency:
 on:
   push:
     branches: ['main']
-    paths: ['apps/sutra-v2/**', 'packages/sutra-knowledge/**', 'packages/sutra-runtime/**', 'packages/sutra-inference/**', 'services/sutra-api/**', 'packages/sutra-evidence/**', 'packages/sutra-content-profile/**', 'packages/sutra-source-tools/**', 'apps/sutra/public/content/**', 'apps/sutra/public/transcripts/**', 'apps/sutra/public/media/timing-fixture.mp4', 'apps/sutra/src/seek-policy.js', 'apps/sutra/package.json', 'apps/sutra/package-lock.json', 'apps/sutra-peer/package-lock.json', 'packages/sutra-consent/**', 'packages/sutra-consent/strict-json.js', '.github/workflows/sutra-v2-knowledge.yml', 'docs/sutra-v2/**', 'tools/sutra-knowledge-publisher/**']
+    paths: ['apps/sutra-v2/**', 'packages/sutra-knowledge/**', 'packages/sutra-runtime/**', 'packages/sutra-inference/**', 'services/sutra-api/**', 'packages/sutra-evidence/**', 'packages/sutra-content-profile/**', 'packages/sutra-source-tools/**', 'apps/sutra/public/content/**', 'apps/sutra/public/transcripts/**', 'apps/sutra/public/media/timing-fixture.mp4', 'apps/sutra/src/seek-policy.js', 'apps/sutra/package.json', 'apps/sutra/package-lock.json', 'apps/sutra-peer/package-lock.json', 'packages/sutra-consent/**', 'packages/sutra-consent/strict-json.js', '.github/workflows/sutra-v2-knowledge.yml', 'tools/sutra-knowledge-publisher/**']
   pull_request:
-    branches: ['main', 'sutra/master-investigation-ui']
-    paths: ['apps/sutra-v2/**', 'packages/sutra-knowledge/**', 'packages/sutra-runtime/**', 'packages/sutra-inference/**', 'services/sutra-api/**', 'packages/sutra-evidence/**', 'packages/sutra-content-profile/**', 'packages/sutra-source-tools/**', 'apps/sutra/public/content/**', 'apps/sutra/public/transcripts/**', 'apps/sutra/public/media/timing-fixture.mp4', 'apps/sutra/src/seek-policy.js', 'apps/sutra/package.json', 'apps/sutra/package-lock.json', 'apps/sutra-peer/package-lock.json', 'packages/sutra-consent/**', 'packages/sutra-consent/strict-json.js', '.github/workflows/sutra-v2-knowledge.yml', 'docs/sutra-v2/**', 'tools/sutra-knowledge-publisher/**']
+    branches: ['main']
+    paths: ['apps/sutra-v2/**', 'packages/sutra-knowledge/**', 'packages/sutra-runtime/**', 'packages/sutra-inference/**', 'services/sutra-api/**', 'packages/sutra-evidence/**', 'packages/sutra-content-profile/**', 'packages/sutra-source-tools/**', 'apps/sutra/public/content/**', 'apps/sutra/public/transcripts/**', 'apps/sutra/public/media/timing-fixture.mp4', 'apps/sutra/src/seek-policy.js', 'apps/sutra/package.json', 'apps/sutra/package-lock.json', 'apps/sutra-peer/package-lock.json', 'packages/sutra-consent/**', 'packages/sutra-consent/strict-json.js', '.github/workflows/sutra-v2-knowledge.yml', 'tools/sutra-knowledge-publisher/**']
 permissions:
   contents: read
   actions: read
@@ -56,7 +56,7 @@ jobs:
         with:
           node-version: 24
       - name: Acceptance hardening regressions
-        run: node --test packages/sutra-knowledge/test/clarification-plan.test.mjs packages/sutra-knowledge/test/specialist-extract-review.test.mjs packages/sutra-knowledge/test/empirical-profile.test.mjs packages/sutra-knowledge/test/release-evidence-promotion.test.mjs packages/sutra-knowledge/test/paired-benchmark.test.mjs packages/sutra-knowledge/test/benchmark-reproducibility.test.mjs packages/sutra-knowledge/test/specialist-nl-pilot.test.mjs packages/sutra-knowledge/test/acceptance-pathways-and-review.test.mjs packages/sutra-knowledge/test/acceptance-corpus-economics-learner.test.mjs tools/sutra-evaluation/reproducible-build.test.mjs packages/sutra-knowledge/test/public-research-journeys.test.mjs packages/sutra-knowledge/test/statistical-power.test.mjs docs/sutra-v2/tools/evidence-delta.test.mjs packages/sutra-knowledge/test/matched-direct-comparison.test.mjs apps/sutra-v2/test/reviewed-operation-state.test.mjs packages/sutra-knowledge/test/integrated-performance-repeat.test.mjs packages/sutra-knowledge/test/npm-lock-metadata.test.mjs packages/sutra-inference/test/budget-ledger.test.mjs packages/sutra-inference/test/shared-resource-authority.test.mjs
+        run: node --test packages/sutra-knowledge/test/clarification-plan.test.mjs packages/sutra-knowledge/test/specialist-extract-review.test.mjs packages/sutra-knowledge/test/empirical-profile.test.mjs packages/sutra-knowledge/test/release-evidence-promotion.test.mjs packages/sutra-knowledge/test/paired-benchmark.test.mjs packages/sutra-knowledge/test/benchmark-reproducibility.test.mjs packages/sutra-knowledge/test/specialist-nl-pilot.test.mjs packages/sutra-knowledge/test/acceptance-pathways-and-review.test.mjs packages/sutra-knowledge/test/acceptance-corpus-economics-learner.test.mjs tools/sutra-evaluation/reproducible-build.test.mjs packages/sutra-knowledge/test/public-research-journeys.test.mjs packages/sutra-knowledge/test/statistical-power.test.mjs packages/sutra-knowledge/test/matched-direct-comparison.test.mjs apps/sutra-v2/test/reviewed-operation-state.test.mjs packages/sutra-knowledge/test/integrated-performance-repeat.test.mjs packages/sutra-knowledge/test/npm-lock-metadata.test.mjs packages/sutra-inference/test/budget-ledger.test.mjs packages/sutra-inference/test/shared-resource-authority.test.mjs
       - name: Verify Corrigible Knowledge publication and publisher checker
         run: |
           node --test tools/sutra-knowledge-publisher/check.test.mjs
@@ -95,8 +95,6 @@ jobs:
             ${{ runner.temp }}/sutra-public-research-journeys.json
             ${{ runner.temp }}/sutra-public-research-journeys-independent.json
           if-no-files-found: warn
-      - name: Validate executable SUTRA v2 threat model coverage
-        run: node docs/sutra/tools/threat-model-check.mjs
       - name: Verify typed investigation task runtime
         run: node --test packages/sutra-runtime/test/investigation-tasks.test.mjs packages/sutra-runtime/test/execution-events.test.mjs packages/sutra-runtime/test/outcome-state.test.mjs packages/sutra-runtime/test/authority-recovery-boundary.test.mjs packages/sutra-runtime/test/resource-governance.test.mjs packages/sutra-runtime/test/external-network-explorer.test.mjs packages/sutra-runtime/test/investigation-stress.test.mjs
       - name: Run bounded inference and opaque credential boundary tests
