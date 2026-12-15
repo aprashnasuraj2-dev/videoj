@@ -1,0 +1,41 @@
+name: Validate SUTRA provider authorization
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+on:
+  push:
+    branches: ['main']
+    paths: ['apps/sutra-v2/**','packages/sutra-knowledge/**','packages/sutra-inference/**','packages/sutra-consent/**','.github/workflows/sutra-provider-authorization.yml']
+  pull_request:
+    branches: ['main']
+    paths: ['apps/sutra-v2/**','packages/sutra-knowledge/**','packages/sutra-inference/**','packages/sutra-consent/**','.github/workflows/sutra-provider-authorization.yml']
+permissions:
+  contents: read
+jobs:
+  operator-browser:
+    name: Account authorization and lifecycle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Assert exact source revision
+        env:
+          EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test packages/sutra-inference/account-connect.test.mjs packages/sutra-inference/byok-accounts.test.mjs packages/sutra-inference/test/*.test.mjs packages/sutra-consent/test/*.test.mjs
+      - run: npm ci --prefix apps/sutra-v2
+      - name: Build current consumer artifact with pinned WASM toolchain
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
+          RUSTUP_TOOLCHAIN=1.100.0 npm run build --prefix apps/sutra-v2
+          node --test apps/sutra-v2/test/build-contract.test.mjs
+      - run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
+      - run: node apps/sutra-v2/test/connections-browser.mjs
+      - run: node apps/sutra-v2/test/routing-browser.mjs
+      - run: node apps/sutra-v2/test/native-claude-browser.mjs
