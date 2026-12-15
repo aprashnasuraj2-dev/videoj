@@ -71,6 +71,12 @@ jobs:
         run: node apps/sutra-v2/test/native-claude-browser.mjs
       - name: Two independently selected specialist networks
         run: node apps/sutra-v2/test/two-peer-browser.mjs
+      - name: Two live independent published specialist networks
+        run: node apps/sutra-v2/test/live-two-peer-browser.mjs
+      - name: Generic third-party URL interoperability
+        run: node apps/sutra-v2/test/live-generic-third-party-browser.mjs
+      - name: Five independent publisher compatibility matrix
+        run: node apps/sutra-v2/test/live-five-publisher-matrix-browser.mjs
       - name: Credential-free owner qualification harness browser
         run: node apps/sutra-v2/test/qualification-harness-browser.mjs
       - name: Portable developer studio browser export
