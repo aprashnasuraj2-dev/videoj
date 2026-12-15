@@ -1,7 +1,0 @@
-{
-  "protocol": "nsdeploy-agent-mcp/v1",
-  "network": "consumer",
-  "front_man": "planner",
-  "available": false,
-  "reason": "No public server-side MCP facade is enabled."
-}
