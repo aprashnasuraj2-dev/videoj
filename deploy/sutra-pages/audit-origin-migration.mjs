@@ -17,6 +17,7 @@ const known=new Set([
  'apps/sutra-v2/public/robots.txt',
  'apps/sutra-v2/public/sitemap.xml',
  'apps/sutra-v2/test/build-contract.test.mjs',
+ 'apps/sutra-v2/test/current-browser-matrix.mjs',
  'apps/sutra-v2/test/public-research-production.cjs',
  'apps/sutra-v2/test/peer-consent-browser.cjs',
  'apps/sutra-v2/test/pivot-release-browser.cjs',

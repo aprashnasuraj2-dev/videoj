@@ -86,7 +86,7 @@ test('generic manifest capability ranking is local, description-driven and publi
  ]};
  let contacts=0;const directory=await discoverPeerDirectory({url:root+'agent-manifest.json',decide:()=> 'allow',fetchImpl:async()=>{contacts++;return Response.json(described);}});
  const ranked=rankDirectoryCapabilities('Which public opportunities have upcoming deadlines?',directory.networks);
- assert.equal(contacts,1);assert.equal(ranked[0].network.name,'deadline_reader');assert.ok(ranked[0].matches.includes('public'));assert.equal(ranked.some(x=>x.network.name==='document_helper'),false);
+ assert.equal(contacts,1);assert.equal(ranked[0].network.name,'deadline_reader');assert.ok(ranked[0].matches.includes('opportunities'));assert.equal(ranked.some(x=>x.network.name==='document_helper'),false);
  assert.deepEqual(rankDirectoryCapabilities('private unrelated question',directory.networks),[]);
 });
 
