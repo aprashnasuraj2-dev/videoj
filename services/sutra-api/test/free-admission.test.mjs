@@ -39,11 +39,21 @@ test('missing, stale or wrong admission stops before quota or upstream; pin chan
  assert.notEqual(await inferenceContractId({...config,SUTRA_FREE_ADMISSION:JSON.stringify({...p,evidenceDigest:'b'.repeat(64)})}),pin);
 });
 
-test('expiry cannot carry an observed allowance across the local UTC quota reset',async()=>{
+test('generic free-tier expiry cannot carry an observed allowance across the UTC quota reset',async()=>{
  const now=Date.parse('2026-12-11T23:59:30Z');
- const {p,config}=await fixture(now);
- const crossing={...config,SUTRA_FREE_ADMISSION:JSON.stringify({...p,expiresAt:now+60000})};
- assert.equal(await admit(crossing,now),null);
+ const {p}=await fixture(now);
+ const config={...env,SUTRA_HOSTED_PROVIDER:'gemini',SUTRA_MODELS:'fixture-model'};
+ const backend=inferenceBackend(config);
+ const crossing={...p,provider:'gemini',credentialBinding:await freeCredentialBinding(config,backend,'fixture-model'),expiresAt:now+60000};
+ assert.equal(await admit({...config,SUTRA_FREE_ADMISSION:JSON.stringify(crossing)},now),null);
+});
+
+test('verified Groq fallback evidence may cross UTC rollover but remains bounded to 31 days',async()=>{
+ const checkedAt=Date.parse('2026-12-11T12:00:00Z');
+ const {p,config}=await fixture(checkedAt);
+ const record={...p,checkedAt,expiresAt:checkedAt+30*86400000};
+ assert.ok(await admit({...config,SUTRA_FREE_ADMISSION:JSON.stringify(record)},checkedAt+10*86400000));
+ assert.equal(await admit({...config,SUTRA_FREE_ADMISSION:JSON.stringify({...record,expiresAt:checkedAt+31*86400000+1})},checkedAt+1),null);
 });
 
 test('admitted free route sends only the exact model to its fixed endpoint and reports structured failures',async()=>{
