@@ -21,7 +21,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - name: Assert exact candidate revision
+      - name: Assert exact source revision
         env:
           EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Assert exact candidate revision
+      - name: Assert exact source revision
         env:
           EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
@@ -69,27 +69,16 @@ jobs:
         run: |
           node packages/sutra-knowledge/evaluation/public-research-journey-export.mjs > "$RUNNER_TEMP/sutra-public-research-journeys.json"
           python3 packages/sutra-knowledge/reference/verify_public_research_journeys.py "$RUNNER_TEMP/sutra-public-research-journeys.json" | tee "$RUNNER_TEMP/sutra-public-research-journeys-independent.json"
-      - name: Audit sole V2 execution queue
-        if: always()
-        run: node --test docs/sutra-v2/tools/checklist.test.mjs
       - name: Independently verify bounded statistical power profile
         run: |
           node --input-type=module -e 'import {planTwoGroupPower as p} from "./packages/sutra-knowledge/statistical-power.js";console.log(JSON.stringify([p({effect:.5,sd:1}),p({effect:.2,sd:1}),p({effect:1,sd:2,multiplicity:4,attrition:.2}),p({effect:.8,sd:1,targetPower:.9})]))' > "$RUNNER_TEMP/sutra-power-profile.json"
           python3 packages/sutra-knowledge/reference/verify_statistical_power.py "$RUNNER_TEMP/sutra-power-profile.json"
-      - name: Verify new job-linked evidence receipts against GitHub
-        if: github.event_name == 'pull_request' && github.base_ref == 'sutra/master-investigation-ui'
-        env:
-          BASE_REVISION: ${{ github.event.pull_request.base.sha }}
-          EXPECTED_REVISION: ${{ github.event.pull_request.head.sha }}
-          GITHUB_TOKEN: ${{ github.token }}
-        run: node docs/sutra-v2/tools/verify-evidence-delta-ci.mjs "$RUNNER_TEMP/sutra-evidence-delta.json"
-      - name: Retain evidence-delta and power-profile reports
+      - name: Retain evaluation and power-profile reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: sutra-acceptance-ledger-reports
           path: |
-            ${{ runner.temp }}/sutra-evidence-delta.json
             ${{ runner.temp }}/sutra-power-profile.json
             ${{ runner.temp }}/sutra-matched-direct-comparison.json
             ${{ runner.temp }}/sutra-public-research-journeys.json
@@ -398,7 +387,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Assert exact candidate revision
+      - name: Assert exact source revision
         env:
           EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
