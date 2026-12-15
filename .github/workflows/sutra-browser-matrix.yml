@@ -1,106 +1,36 @@
-name: Validate SUTRA browser compatibility matrix
+name: Validate SUTRA browser compatibility
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 on:
   pull_request:
-    paths:
-      - 'apps/sutra/src/**'
-      - 'apps/sutra-v2/**'
-      - 'packages/sutra-knowledge/**'
-      - 'tools/sutra-knowledge-publisher/**'
-      - 'apps/sutra/public/media/**'
-      - 'apps/sutra/public/guides/**'
-      - 'apps/sutra/public/content/**'
-      - 'apps/sutra/public/agents/**'
-      - 'apps/sutra/package.json'
-      - 'apps/sutra/package-lock.json'
-      - 'apps/sutra/vite.config.js'
-      - 'packages/sutra-runtime/**'
-      - 'packages/sutra-evidence/**'
-      - 'packages/sutra-source-tools/**'
-      - 'packages/sutra-consent/**'
-      - 'packages/sutra-actions/**'
-      - 'packages/sutra-content-profile/**'
-      - 'docs/sutra/verification-map.json'
-      - 'docs/sutra/evidence/metrics.json'
-      - 'docs/sutra/tools/impact.mjs'
-      - '.github/workflows/sutra-browser-matrix.yml'
+    branches: [main]
+    paths: ['apps/sutra-v2/**','packages/sutra-runtime/**','packages/sutra-inference/**','packages/sutra-consent/**','packages/sutra-knowledge/**','packages/sutra-workspace/**','deploy/sutra-pages/**','.github/workflows/sutra-browser-matrix.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  freshness:
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    outputs:
-      run_matrix: ${{ steps.gate.outputs.run_matrix }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - id: gate
-        env:
-          TARGET_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          FORCE_RUN: ${{ github.event_name == 'workflow_dispatch' }}
-        run: |
-          node docs/sutra/tools/impact.mjs --metrics "$TARGET_SHA" > "$RUNNER_TEMP/metrics.json"
-          node -e "const fs=require('fs');const d=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/metrics.json'));const m=d.metrics.find(x=>x.id==='desktop_browser_matrix');const force=process.env.FORCE_RUN==='true';fs.appendFileSync(process.env.GITHUB_OUTPUT,'run_matrix='+(force||!m||m.status==='stale')+'\n');"
-          cat "$RUNNER_TEMP/metrics.json"
   browser:
-    needs: freshness
-    if: ${{ github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/sutra-open-core-pivot' || needs.freshness.outputs.run_matrix == 'true' }}
     strategy:
       fail-fast: false
       matrix:
         engine: [chromium, firefox, webkit]
-    # Preserve the browser matrix while avoiding the intermittent Ubuntu 26.04 APT repository failure.
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
-      - working-directory: apps/sutra
-        run: |
-          npm ci
-          npm run build
-          npx playwright install --with-deps ${{ matrix.engine }}
-      - working-directory: apps/sutra
-        env:
+          node-version: 24
+      - run: npm ci --prefix apps/sutra-v2
+      - run: rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
+      - env:
+          RUSTUP_TOOLCHAIN: 1.100.0
+        run: npm run build:consumer
+      - run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps ${{ matrix.engine }}
+      - env:
           SUTRA_BROWSER_ENGINE: ${{ matrix.engine }}
-          SUTRA_SOURCE_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: node test/browser-matrix.cjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: sutra-browser-matrix-${{ matrix.engine }}
-          path: apps/sutra/test-output/browser-matrix-*.json
-          if-no-files-found: error
-      - name: Install and build exact Open Core candidate
-        if: ${{ github.head_ref == 'feat/sutra-open-core-pivot' || github.event_name == 'workflow_dispatch' }}
-        run: |
-          rustup target add wasm32-unknown-unknown
-          npm ci --prefix apps/sutra-v2
-          node apps/sutra-v2/build.mjs
-          node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps ${{ matrix.engine }}
-      - name: Run exact Open Core product maturity shard (36 named first attempts)
-        if: ${{ github.head_ref == 'feat/sutra-open-core-pivot' || github.event_name == 'workflow_dispatch' }}
-        env:
-          SUTRA_BROWSER_ENGINE: ${{ matrix.engine }}
-        run: node apps/sutra-v2/test/product-maturity.cjs
-      - name: Retain exact maturity case receipts and screenshots
-        if: ${{ always() && (github.head_ref == 'feat/sutra-open-core-pivot' || github.event_name == 'workflow_dispatch') }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: sutra-product-maturity-${{ matrix.engine }}
-          path: apps/sutra-v2/test-output/product-maturity/
-          if-no-files-found: error
-          retention-days: 30
+        run: node apps/sutra-v2/test/current-browser-matrix.mjs

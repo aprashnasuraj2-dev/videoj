@@ -1,5 +1,5 @@
 // Clean adaptation of llmwork error-classify.ts and quota/cooldown architecture.
-// MIT Copyright (c) 2026 Tashfeen Ahmed; see docs/sutra-v3/LLMWORK-LICENSE.txt.
+// MIT Copyright (c) 2026 Tashfeen Ahmed; see docs/engineering/LLMWORK-LICENSE.txt.
 // Only actual structured HTTP status determines quota, credit and auth. Do
 // not infer daily exhaustion or retryability from arbitrary provider prose.
 export function classifyProviderStatus(status){

@@ -70,7 +70,7 @@ test('peer compatibility review discloses projection and keeps original pins',as
 });
 
 
-test('curated competition peers remain data-only entries for the generic loader',()=>{
+test('curated independent peers remain data-only entries for the generic loader',()=>{
  const rows=Object.values(CURATED_PEERS);assert.equal(rows.length,5);assert.equal(new Set(rows.map(x=>x.url)).size,5);
  for(const row of rows){const u=new URL(row.url);assert.equal(u.protocol,'https:');assert.ok(row.label&&row.capability);assert.equal(u.search,'');assert.equal(u.hash,'');}
  assert.equal(CURATED_PEERS.plainly.url,'https://sainath998.github.io/plainly-agent/plainly_document_helper');
@@ -81,12 +81,12 @@ test('curated competition peers remain data-only entries for the generic loader'
 
 test('generic manifest capability ranking is local, description-driven and publisher-agnostic',async()=>{
  const described={networks:[
-  {name:'deadline_reader',front_man:'deadline_reader',hocon:'./deadline.network.json',description:'Find current hackathon competition deadlines and open calls'},
+  {name:'deadline_reader',front_man:'deadline_reader',hocon:'./deadline.network.json',description:'Find current public opportunity deadlines and open calls'},
   {name:'document_helper',front_man:'document_helper',hocon:'./doc.network.json',description:'Explain public documents in plain language'}
  ]};
  let contacts=0;const directory=await discoverPeerDirectory({url:root+'agent-manifest.json',decide:()=> 'allow',fetchImpl:async()=>{contacts++;return Response.json(described);}});
- const ranked=rankDirectoryCapabilities('Which hackathon competitions have upcoming deadlines?',directory.networks);
- assert.equal(contacts,1);assert.equal(ranked[0].network.name,'deadline_reader');assert.ok(ranked[0].matches.includes('hackathon')||ranked[0].matches.includes('competition'));assert.equal(ranked.some(x=>x.network.name==='document_helper'),false);
+ const ranked=rankDirectoryCapabilities('Which public opportunities have upcoming deadlines?',directory.networks);
+ assert.equal(contacts,1);assert.equal(ranked[0].network.name,'deadline_reader');assert.ok(ranked[0].matches.includes('deadlines'));assert.equal(ranked.some(x=>x.network.name==='document_helper'),false);
  assert.deepEqual(rankDirectoryCapabilities('private unrelated question',directory.networks),[]);
 });
 

@@ -14,7 +14,7 @@ on:
       - 'packages/sutra-workspace/**'
       - 'deploy/sutra-pages/**'
       - 'package.json'
-      - 'docs/sutra-v3/**'
+      - 'docs/engineering/**'
       - '.github/workflows/sutra-core-plan-matrix.yml'
   workflow_dispatch:
 permissions:
@@ -28,7 +28,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - name: Assert exact candidate revision
+      - name: Assert exact source revision
         env:
           EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
@@ -46,7 +46,7 @@ jobs:
         run: npm run build:pages
       - name: Install Chromium for authoritative browser command
         run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
-      - name: Run authoritative investigation browser command
-        run: npm run test:investigation-browser
+      - name: Run current consumer browser command
+        run: npm run test:consumer
       - name: Run current controlled comparison browser suite
         run: node apps/sutra-v2/test/comparison-browser.mjs

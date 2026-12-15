@@ -1,6 +1,6 @@
 // Clean adaptation of llmwork's registered-provider discovery and error
 // classification, pinned 4df5a26ecdaa7bd598f733a9cc8458f131b6ef33.
-// MIT Copyright (c) 2026 Tashfeen Ahmed; see docs/sutra-v3/LLMWORK-LICENSE.txt.
+// MIT Copyright (c) 2026 Tashfeen Ahmed; see docs/engineering/LLMWORK-LICENSE.txt.
 // Explicitly approved operator or BYOK metadata inspection, not a public relay or entitlement grant.
 import {readBoundedCatalogResponse,isFullJson} from '../sutra-runtime/bounded-response.js';
 import {parseUniqueJson} from '../sutra-runtime/strict-json.js';

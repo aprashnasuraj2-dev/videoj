@@ -184,7 +184,7 @@ test('release inventory pins every distributable byte and bundled license declar
 
 
 test('release pins the observed Open Agentic Web MVP 0.3 basis and required public surfaces',async()=>{
- const pin=JSON.parse(await readFile(resolve(app,'dist/conformance/agentic-web-upstream.json'),'utf8'));
+ const pin=JSON.parse(await readFile(resolve(app,'dist/conformance/open-agentic-web-upstream.json'),'utf8'));
  assert.equal(pin.schema,'sutra-upstream-conformance-pin/v1');assert.equal(pin.upstream.specification.profile,'0.3');
  assert.equal(pin.upstream.commit,'90d561d6185d3b5625f9d8055da4d259074af745');assert.equal(pin.upstream.specification.blobSha,'b72fcdf433e323e30a6052e9e0c0718b835672c1');
  const manifest=JSON.parse(await readFile(resolve(app,'dist/agents/agent-manifest.json'),'utf8'));
@@ -195,18 +195,9 @@ test('release pins the observed Open Agentic Web MVP 0.3 basis and required publ
 });
 
 
-test('release carries machine-readable reconciliation with observed public interop and merge still gated',async()=>{
- const report=JSON.parse(await readFile(resolve(app,'dist/conformance/master-reconciliation.json'),'utf8'));
- assert.equal(report.schema,'sutra-master-reconciliation/v1');assert.equal(report.target.masterPr,76);
- assert.deepEqual(report.sources.map(x=>x.pr),[48,49,63,65,67,71,75]);
- assert.ok(report.sources.every(x=>x.head&&x.changedFiles>0&&x.status==='accounted_exact_head_ci_passed_at_c75a38aa'));
- const unresolved=new Map(report.unresolved.map(x=>[x.id,x.status]));
- assert.equal(unresolved.get('PUBLIC_INTEROP'),'resolved_same_owner_public_browser_observed');
- assert.equal(unresolved.get('BROWSER_PDF'),'not_implemented_on_static_pages');
- assert.equal(unresolved.get('FINAL_MERGE'),'pending_new_exact_head_ci_after_evidence_commit');
- assert.equal(report.publicInteropEvidence.result,'completed');
- assert.equal(report.publicInteropEvidence.peerCredentialHeaders,false);
- assert.deepEqual(report.publicInteropEvidence.peerAgents,['checklist','source_select']);
+test('release carries current machine-readable production baseline',async()=>{
+ const report=JSON.parse(await readFile(resolve(app,'dist/conformance/release-baseline.json'),'utf8'));
+ assert.equal(report.schema,'sutra-release-baseline/v1');assert.equal(report.production.origin,'https://sutra-c70.pages.dev');assert.equal(report.product.application,'apps/sutra-v2');assert.equal(report.interoperability.genericPeerLoader,true);assert.deepEqual(report.interoperability.twoPeerJourney,['BacaJelas','VoiceLoom']);assert.equal(report.interoperability.publishers.length,5);
 });
 
 

@@ -1,4 +1,4 @@
-name: Validate SUTRA Open Kit candidate
+name: Validate SUTRA Open Kit
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -13,7 +13,7 @@ on:
 permissions:
   contents: read
 jobs:
-  candidate:
+  kit:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify candidate, deterministic rebuild and tamper/secret rejection
+      - name: Verify deterministic rebuild and tamper/secret rejection
         run: node --test tools/sutra-open-kit/test.mjs
       - name: Clean source-distribution checks
         shell: bash
@@ -63,26 +63,26 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Qualify detached V3 workspace SDK
+      - name: Qualify detached workspace SDK
         run: node --test tools/sutra-open-kit/workspace-kit.test.mjs
       - name: Materialize and verify exact SDK archive
         shell: bash
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/sutra-v3-workspace-sdk"
+          out="$RUNNER_TEMP/sutra-workspace-sdk"
           node tools/sutra-open-kit/workspace-kit.mjs "$out"
           cd "$out"
           node verify.mjs
           node example.mjs
-          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf "$RUNNER_TEMP/sutra-v3-workspace-sdk.tar" .
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf "$RUNNER_TEMP/sutra-workspace-sdk.tar" .
           mkdir "$RUNNER_TEMP/workspace-sdk-roundtrip"
-          tar -xf "$RUNNER_TEMP/sutra-v3-workspace-sdk.tar" -C "$RUNNER_TEMP/workspace-sdk-roundtrip"
+          tar -xf "$RUNNER_TEMP/sutra-workspace-sdk.tar" -C "$RUNNER_TEMP/workspace-sdk-roundtrip"
           cd "$RUNNER_TEMP/workspace-sdk-roundtrip"
           node verify.mjs
           node example.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: sutra-v3-workspace-sdk
-          path: ${{ runner.temp }}/sutra-v3-workspace-sdk.tar
+          name: sutra-workspace-sdk
+          path: ${{ runner.temp }}/sutra-workspace-sdk.tar
           if-no-files-found: error
           retention-days: 90

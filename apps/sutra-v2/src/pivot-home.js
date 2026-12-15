@@ -67,9 +67,9 @@ export function mountPivotHome(root){
   grid.append(button);
  }
  const developer=E('aside',undefined,'pivot-developer');
- const devCopy=E('div');devCopy.append(E('p','FOR DEVELOPERS','pivot-kicker'),E('h3','Build on the open web'),E('p','Inspect the published agent network and existing runtime. The candidate local Core contract exposes bounded deterministic operations. Public release qualification is tracked in the pivot checklist.'));
+ const devCopy=E('div');devCopy.append(E('p','FOR DEVELOPERS','pivot-kicker'),E('h3','Build on the open web'),E('p','Inspect the published agent network and existing runtime. The candidate local Core contract exposes bounded deterministic operations. Current release boundaries are documented in the engineering status.'));
  const links=E('div',undefined,'pivot-dev-links');
- for(const [label,href] of [['Agent manifest','./agents/agent-manifest.json'],['Browser runtime','./runtime.js'],['Core contract','./sutra-core-contract.json'],['TypeScript SDK declarations','./knowledge-runtime.d.ts'],['Source & pivot checklist','https://github.com/aprashnasuraj2-dev/videoj/blob/main/docs/sutra-v2/PIVOT-CHECKLIST.md']]){
+ for(const [label,href] of [['Agent manifest','./agents/agent-manifest.json'],['Browser runtime','./runtime.js'],['Core contract','./sutra-core-contract.json'],['TypeScript SDK declarations','./knowledge-runtime.d.ts'],['Engineering status','https://github.com/aprashnasuraj2-dev/videoj/blob/main/docs/engineering/ENGINEERING-STATUS.md']]){
   const a=E('a',label);a.href=href;links.append(a);
  }
  const atlas=E('button','Open Agent Atlas','pivot-dev-button');atlas.type='button';atlas.addEventListener('click',()=>{if(!openView(root,'atlas','eh-atlas'))status.textContent='Agent Atlas is not available in this build.';});

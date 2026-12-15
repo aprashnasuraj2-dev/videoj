@@ -38,8 +38,8 @@ for(const name of [
 await copyFile(resolve(installed,'@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz'),resolve(ocr,'lang/eng.traineddata.gz'));
 await copyFile(resolve(here,'_headers'),resolve(here,'dist/_headers'));
 await mkdir(resolve(here,'dist/conformance'),{recursive:true});
-await copyFile(resolve(root,'docs/sutra-v2/agentic-web-upstream.json'),resolve(here,'dist/conformance/agentic-web-upstream.json'));
-await copyFile(resolve(root,'docs/sutra-v2/master-reconciliation.json'),resolve(here,'dist/conformance/master-reconciliation.json'));
+await copyFile(resolve(root,'docs/engineering/open-agentic-web-upstream.json'),resolve(here,'dist/conformance/open-agentic-web-upstream.json'));
+await copyFile(resolve(root,'docs/engineering/release-baseline.json'),resolve(here,'dist/conformance/release-baseline.json'));
 const runtimeMeta=JSON.parse(await readFile(resolve(root,'packages/sutra-runtime/package.json'),'utf8'));
 const publicManifest=JSON.parse(await readFile(resolve(here,'public/agents/agent-manifest.json'),'utf8'));
 // Exclude retired shell and unadvertised legacy networks from V3 distribution.
@@ -117,5 +117,5 @@ await writeFile(resolve(dist,'release-inventory.json'),JSON.stringify(await make
 for(const name of retiredShell)if(existsSync(resolve(dist,name)))throw Error('Retired frontend shell in distribution: '+name);
 const html=await readFile(resolve(here,'dist/index.html'),'utf8');
 if(!html.includes('SUTRA')||!html.includes('The Open Intelligence Web')||!html.includes('consumer-workspace'))throw Error('Built artifact is not the canonical SUTRA consumer workspace entry.');
-for(const file of ['dist/_headers','dist/runtime.js','dist/build-info.json','dist/support-lattice.wasm','dist/sutra-proof-verifier.pyz','dist/sutra-proof-verifier.pyz.sha256','dist/release-inventory.json'])if(!existsSync(resolve(here,file)))throw Error('Missing staged V2 artifact: '+file);
-console.log(JSON.stringify({product:'sutra-v2',entry:'apps/sutra-v2/dist/index.html',ocrAssets:'ocr-assets/v1/',ocrLanguage:'eng',deployment:false}));
+for(const file of ['dist/_headers','dist/runtime.js','dist/build-info.json','dist/support-lattice.wasm','dist/sutra-proof-verifier.pyz','dist/sutra-proof-verifier.pyz.sha256','dist/release-inventory.json'])if(!existsSync(resolve(here,file)))throw Error('Missing staged consumer artifact: '+file);
+console.log(JSON.stringify({product:'sutra-consumer',entry:'apps/sutra-v2/dist/index.html',ocrAssets:'ocr-assets/v1/',ocrLanguage:'eng',deployment:false}));

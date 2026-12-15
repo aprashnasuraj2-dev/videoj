@@ -22,7 +22,7 @@ function taskRun(runId='acceptance',count=2,shared=false){
 }
 
 test('EH-A01 migration inventory is versioned, source-pinned and preserves legacy feature paths',async()=>{
- const raw=JSON.parse(await readFile(new URL('../../../docs/sutra-v2/event-horizon-migration-inventory.json',import.meta.url),'utf8'));
+ const raw=JSON.parse(await readFile(new URL('../../../docs/engineering/event-horizon-migration-inventory.json',import.meta.url),'utf8'));
  assert.equal(raw.schema,'sutra-event-horizon-migration-inventory/v1');
  assert.match(raw.sourceRevision,/^[a-f0-9]{40}$/);
  assert.ok(raw.fixedAssumptions.length>=12);

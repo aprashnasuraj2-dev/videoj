@@ -1,3 +1,18 @@
 # Contributing to SUTRA
 
-Read [AGENTS.md](AGENTS.md), the [living knowledge mandate](docs/sutra-v2/LIVING-KNOWLEDGE.md) and [continuation contract](docs/sutra-v2/CONTINUE.md). Resolve exact remote CI, reuse existing components, add adversarial tests and update affected registers. Preserve old evidence and do not claim correctness beyond the admitted model. Node 24 knowledge tests: `node --test packages/sutra-knowledge/test/*.test.mjs`; full checks are defined in SUTRA workflows. Report unrun checks, failure behavior, scope, security and limits. No deployment, credentials, paid inference or release without authorization. Retain license and attribution for reused components.
+Start from current `main` and keep changes scoped. The production application lives in `apps/sutra-v2`; shared execution, inference, consent, knowledge and workspace behavior belongs in the corresponding package rather than being duplicated in the UI.
+
+For application changes:
+
+```sh
+npm ci --prefix apps/sutra-v2
+RUSTUP_TOOLCHAIN=1.100.0 npm run build:consumer
+npm run test:consumer
+npm run test:pages
+```
+
+For shared knowledge changes, run `npm run test:knowledge`. Provider, runtime and security changes must also run their package/service tests and the relevant exact-head GitHub Actions workflows.
+
+Contributions should include failure behavior and limits, retain license/attribution for reused components, and distinguish deterministic fixtures from observed live behavior. Do not include credentials or private user data in fixtures, logs or artifacts.
+
+Current architecture and release boundaries are documented under [docs/engineering](docs/engineering/ENGINEERING-STATUS.md).

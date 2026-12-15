@@ -1,0 +1,53 @@
+name: Validate SUTRA shared packages
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+on:
+  push:
+    branches: [main]
+    paths: ['packages/sutra-evidence/**','packages/sutra-runtime/**','packages/sutra-source-tools/**','packages/sutra-inference/**','packages/sutra-consent/**','packages/sutra-content-profile/**','packages/sutra-actions/**','services/sutra-api/**','.github/workflows/sutra-shared-packages.yml']
+  pull_request:
+    branches: [main]
+    paths: ['packages/sutra-evidence/**','packages/sutra-runtime/**','packages/sutra-source-tools/**','packages/sutra-inference/**','packages/sutra-consent/**','packages/sutra-content-profile/**','packages/sutra-actions/**','services/sutra-api/**','.github/workflows/sutra-shared-packages.yml']
+permissions:
+  contents: read
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - run: node packages/sutra-runtime/verify-vendor.mjs
+      - run: node --test packages/sutra-runtime/test/*.test.mjs packages/sutra-actions/test/*.test.mjs packages/sutra-inference/test/*.test.mjs packages/sutra-consent/test/*.test.mjs
+  source-content:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - run: node --test packages/sutra-source-tools/test/*.test.mjs packages/sutra-content-profile/test/*.test.mjs
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: Inference, admission and quota
+        run: node --test services/sutra-api/test/inference.test.mjs services/sutra-api/test/free-admission.test.mjs services/sutra-api/test/status-config.test.mjs services/sutra-api/test/browser-quota.test.mjs services/sutra-api/test/quota-transport.test.mjs services/sutra-api/test/quota-wire.test.mjs services/sutra-api/test/nvidia-qualification.test.mjs
+      - name: Research and retrieval
+        run: node --test services/sutra-api/test/research.test.mjs services/sutra-api/test/browser-run-retrieval.test.mjs services/sutra-api/test/worker-public-retrieval.test.mjs services/sutra-api/test/load-lab.test.mjs
+      - name: Self-hosted/runtime integration
+        run: node --test services/sutra-api/test/self-hosted.test.mjs services/sutra-api/test/selfhost-system.test.mjs services/sutra-api/test/runtime-integration.test.mjs services/sutra-api/test/workerd-load-report.test.mjs

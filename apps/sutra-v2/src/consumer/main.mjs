@@ -105,7 +105,7 @@ for(const button of document.querySelectorAll('[data-start-action]'))button.addE
  const action=button.dataset.startAction;
  if(action==='public'){
   comparisonIntent=null;document.querySelector('input[name=mode][value=public]').checked=true;syncMode();showPublicPanel();$('question').focus();status('Developer-provided AI selected. Availability will be checked before a task runs.');void refreshPublicAvailability();
- }else if(action==='openweb'||action==='openweb-judge'){
+ }else if(action==='openweb'||action==='openweb-evidence'){
   comparisonIntent=null;document.querySelector('input[name=mode][value=public]').checked=true;syncMode();showPublicPanel();
   $('question').value=INDEPENDENT_CHALLENGE.question;refreshSuggestion();$('peer-panel').open=true;reveal($('peer-panel'));
   status('Preparing two independently operated agentic websites. Approve each live manifest and graph inspection.');

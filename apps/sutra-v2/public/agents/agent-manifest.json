@@ -4,7 +4,7 @@
       "name": "consumer",
       "front_man": "planner",
       "hocon": "./consumer.network.json",
-      "description": "Everyday candidate answers with optional bounded analyst and critic delegation. No external source verification."
+      "description": "Everyday responses with optional bounded analyst and critic delegation. No external source verification."
     },
     {
       "name": "consumer_decision",
