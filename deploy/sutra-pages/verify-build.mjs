@@ -159,7 +159,7 @@ assert.match((await read(guide,'index.html')).toString(),/Engineering fixture\./
 const peerConfig=await json(guide,'peer.config.json');
 assert.equal(peerConfig.production_status,'public_https_browser_verified');
 assert.equal(peerConfig.production_origin,GUIDE_ORIGIN);
-assert.equal(peerConfig.caller_production_origin,'https://sutra-c70.pages.dev');
+assert.equal(peerConfig.caller_production_origin,'https://sutra-agentic-web.pages.dev');
 assert.match(peerConfig.production_evidence,/Cloudflare Browser Run/);
 assert.equal(peerConfig.ownership,'same_project_owner_not_independent_adoption');
 console.log('PASS: closed public file inventory, bounded file/byte count, nine redacted credential-canary controls, and explicit fixture qualification.');

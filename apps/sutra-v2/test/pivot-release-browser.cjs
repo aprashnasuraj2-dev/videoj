@@ -47,7 +47,7 @@ function replay(id,pair,expected=true){
   const manifest=JSON.parse(inventory);for(const e of manifest.files){const actual=p.get(e.path);assert.ok(actual);assert.equal(actual.sha256,e.sha256.slice(7));assert.equal(actual.bytes,e.bytes);}
   const required=['index.html','build-info.json','release-inventory.json','runtime.js','knowledge-runtime.js','knowledge-runtime.d.ts','sutra-core-contract.json','agents/agent-manifest.json','agents/sutra.network.json','agents/links.json','agents/site-actions.js','agents/knowledge-actions.js'];
   for(const n of required)assert.ok(p.has(n),'Missing candidate '+n);for(const n of guideArtifacts)assert.ok(g.has(n.slice(1)));
-  let origin='https://sutra-c70.pages.dev',peer='https://sutra-guide-hul.pages.dev';
+  let origin='https://sutra-agentic-web.pages.dev',peer='https://sutra-guide-hul.pages.dev';
   if(!isPublic){const a=await serve(p,false),b=await serve(g,true);servers=[a.server,b.server];origin=a.origin;peer=b.origin;}
   report.origins={caller:origin,guide:peer};
   // Check current deployed identity before opening any public browser UI.

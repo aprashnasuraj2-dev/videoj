@@ -33,7 +33,7 @@ async function run(){
  if(manifestData){
   const declared=manifestData.networks?.map(n=>n.hocon).filter(Boolean)||[];
   const declaredCard=card('Manifest-declared network targets','agent-manifest.json → *.network.json');
-  try{const results=await Promise.all(declared.map(async p=>{const url=new URL(p,'/agents/').pathname;const x=await get(url,{json:true});return {url,ok:Array.isArray(x.data.tools)&&x.data.tools.length>0}}));finish(declaredCard,results.every(x=>x.ok)?'ok':'warn',results.map(x=>x.url).join(' · ')+' are all reachable and parse as non-empty networks.')}catch(e){finish(declaredCard,'bad',e.message)}
+  try{const results=await Promise.all(declared.map(async p=>{const url=new URL(p,new URL('/agents/',location.origin)).pathname;const x=await get(url,{json:true});return {url,ok:Array.isArray(x.data.tools)&&x.data.tools.length>0}}));finish(declaredCard,results.every(x=>x.ok)?'ok':'warn',results.map(x=>x.url).join(' · ')+' are all reachable and parse as non-empty networks.')}catch(e){finish(declaredCard,'bad',e.message)}
  }
 }
 run().catch(()=>{});

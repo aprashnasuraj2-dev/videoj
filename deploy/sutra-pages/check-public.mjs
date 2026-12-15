@@ -8,7 +8,7 @@ import {createHash} from 'node:crypto';
 import {V2_STATIC_CSP,GUIDE_ORIGIN} from '../../apps/sutra-v2/static-headers.mjs';
 import {parseUniqueJson} from '../../packages/sutra-consent/strict-json.js';
 import {admitPublicStatus} from '../../apps/sutra-v2/src/consumer/public-status.mjs';
-const PUBLIC='https://sutra-c70.pages.dev',PROBE_ORIGIN='https://neutral-check.invalid',MAX=1024*1024;
+const PUBLIC='https://sutra-agentic-web.pages.dev',PROBE_ORIGIN='https://neutral-check.invalid',MAX=1024*1024;
 const root=dirname(fileURLToPath(import.meta.url));
 const artifacts=['agents/agent-manifest.json','agents/consumer.network.json','agents/links.json'];
 const guideArtifacts=['agents/agent-manifest.json','agents/checklist.network.json','agents/links.json'];

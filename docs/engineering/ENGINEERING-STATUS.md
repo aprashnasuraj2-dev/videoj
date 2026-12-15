@@ -3,8 +3,8 @@
 ## Production
 
 - Application: `apps/sutra-v2`
-- Cloudflare Pages project: `sutra`
-- Canonical origin: https://sutra-c70.pages.dev
+- Cloudflare Pages project: `sutra-agentic-web`
+- Canonical origin: https://sutra-agentic-web.pages.dev
 - Production branch: `main`
 - `/api/status` is authoritative for publisher-provided inference admission and capacity.
 - `/build-info.json` identifies the exact source revision used for each deployment.

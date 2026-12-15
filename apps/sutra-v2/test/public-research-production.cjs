@@ -2,7 +2,7 @@
 // The original clean-browser Crossref-only baseline remains available explicitly.
 if(process.env.SUTRA_PROVIDER_SMOKE==='1'){
  const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
- const origin=process.env.SUTRA_PUBLIC_URL||'https://sutra-c70.pages.dev';
+ const origin=process.env.SUTRA_PUBLIC_URL||'https://sutra-agentic-web.pages.dev';
  const expected=process.env.SUTRA_EXPECTED_DEPLOYED_SHA||'a7000ace191c2e364ceee3e461c08f59da2aa4ce';
  const output=process.env.SUTRA_PUBLIC_RESEARCH_EVIDENCE||path.resolve(__dirname,'../test-output/public-research-production.json');
  const receipt={schema:'sutra-live-provider-smoke/v1',observedAt:new Date().toISOString(),origin,expectedSourceCommit:expected,authority:'NONE',tests:{}};
@@ -34,8 +34,9 @@ const {createRequire}=require('node:module');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium}=createRequire(path.resolve(__dirname,'../package.json'))('playwright');
 
-const production=process.env.SUTRA_PUBLIC_URL||'https://sutra-c70.pages.dev';
-const baseline=process.env.SUTRA_BASELINE_URL||'https://83ccd5ba.sutra-c70.pages.dev';
+const production=process.env.SUTRA_PUBLIC_URL||'https://sutra-agentic-web.pages.dev';
+const baseline=process.env.SUTRA_BASELINE_URL;
+if(!baseline)throw new Error('SUTRA_BASELINE_URL must name an explicitly approved immutable historical baseline');
 const expected=process.env.SUTRA_EXPECTED_DEPLOYED_SHA||'a7000ace191c2e364ceee3e461c08f59da2aa4ce';
 const outFile=process.env.SUTRA_PUBLIC_RESEARCH_EVIDENCE||path.resolve(__dirname,'../test-output/public-research-production.json');
 

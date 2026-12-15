@@ -7,8 +7,8 @@
     "entry": "index.html"
   },
   "production": {
-    "pagesProject": "sutra",
-    "origin": "https://sutra-c70.pages.dev"
+    "pagesProject": "sutra-agentic-web",
+    "origin": "https://sutra-agentic-web.pages.dev"
   },
   "interoperability": {
     "genericPeerLoader": true,

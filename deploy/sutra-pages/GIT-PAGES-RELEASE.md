@@ -2,8 +2,8 @@
 
 ## Production target
 
-- Pages project: `sutra`
-- Canonical origin: https://sutra-c70.pages.dev
+- Pages project: `sutra-agentic-web`
+- Canonical origin: https://sutra-agentic-web.pages.dev
 - Production branch: `main`
 - Build command: `npm run build:pages`
 - Output: `apps/sutra-v2/dist`

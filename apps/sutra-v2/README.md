@@ -1,6 +1,6 @@
 # SUTRA consumer application
 
-`apps/sutra-v2` is the production browser application published at https://sutra-c70.pages.dev/.
+`apps/sutra-v2` is the production browser application published at https://sutra-agentic-web.pages.dev/.
 
 ## Responsibilities
 

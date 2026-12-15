@@ -2,7 +2,7 @@
 
 SUTRA is a browser-based open-agent workspace for composing local and independently published specialist networks with explicit consent, bounded inference, inspectable provenance and deterministic replay.
 
-**Production:** https://sutra-c70.pages.dev/
+**Production:** https://sutra-agentic-web.pages.dev/
 
 ## Product surface
 

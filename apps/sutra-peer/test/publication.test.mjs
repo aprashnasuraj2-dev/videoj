@@ -17,7 +17,7 @@ test('build output is a self-contained static publication',()=>{
  const built=read('dist/agents/agent-manifest.json');assert.equal(built.networks[0].name,'checklist');
 });
 test('origin configuration records observed public browser interoperability without claiming independent adoption',()=>{
- const c=read('peer.config.json');assert.equal(c.preview_origin,'http://127.0.0.1:4185');assert.equal(c.production_status,'public_https_browser_verified');assert.equal(c.production_origin,'https://sutra-guide-hul.pages.dev');assert.match(c.production_evidence,/Cloudflare Browser Run/i);assert.equal(c.caller_production_origin,'https://sutra-c70.pages.dev');assert.equal(c.caller_pages_candidate,'https://sutra-c70.pages.dev');assert.equal(c.ownership,'same_project_owner_not_independent_adoption');
+ const c=read('peer.config.json');assert.equal(c.preview_origin,'http://127.0.0.1:4185');assert.equal(c.production_status,'public_https_browser_verified');assert.equal(c.production_origin,'https://sutra-guide-hul.pages.dev');assert.match(c.production_evidence,/Cloudflare Browser Run/i);assert.equal(c.caller_production_origin,'https://sutra-agentic-web.pages.dev');assert.equal(c.caller_pages_candidate,'https://sutra-agentic-web.pages.dev');assert.equal(c.ownership,'same_project_owner_not_independent_adoption');
 });
 
 test('Pages guide candidate has scoped public JSON CORS and no functions',()=>{

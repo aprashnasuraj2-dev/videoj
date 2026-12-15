@@ -197,7 +197,7 @@ test('release pins the observed Open Agentic Web MVP 0.3 basis and required publ
 
 test('release carries current machine-readable production baseline',async()=>{
  const report=JSON.parse(await readFile(resolve(app,'dist/conformance/release-baseline.json'),'utf8'));
- assert.equal(report.schema,'sutra-release-baseline/v1');assert.equal(report.production.origin,'https://sutra-c70.pages.dev');assert.equal(report.product.application,'apps/sutra-v2');assert.equal(report.interoperability.genericPeerLoader,true);assert.deepEqual(report.interoperability.twoPeerJourney,['BacaJelas','VoiceLoom']);assert.equal(report.interoperability.publishers.length,5);
+ assert.equal(report.schema,'sutra-release-baseline/v1');assert.equal(report.production.origin,'https://sutra-agentic-web.pages.dev');assert.equal(report.product.application,'apps/sutra-v2');assert.equal(report.interoperability.genericPeerLoader,true);assert.deepEqual(report.interoperability.twoPeerJourney,['BacaJelas','VoiceLoom']);assert.equal(report.interoperability.publishers.length,5);
 });
 
 
@@ -325,6 +325,6 @@ test('runtime notices retain exact installed notice bytes and native source blob
 test('public navigation metadata and missing-route fallback are explicit',async()=>{
  const [notFound,robots,sitemap]=await Promise.all(['404.html','robots.txt','sitemap.xml'].map(name=>readFile(resolve(app,'dist',name),'utf8')));
  assert.match(notFound,/404 · Not found/);assert.match(notFound,/href="\.\/"/);
- assert.equal(robots.includes('\\n'),false);assert.deepEqual(robots.trim().split(/\r?\n/),['User-agent: *','Allow: /','','Sitemap: https://sutra-c70.pages.dev/sitemap.xml']);
- assert.equal(sitemap.includes('\\n'),false);assert.equal(sitemap.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset'),true);assert.match(sitemap,/https:\/\/sutra-c70\.pages\.dev\//);
+ assert.equal(robots.includes('\\n'),false);assert.deepEqual(robots.trim().split(/\r?\n/),['User-agent: *','Allow: /','','Sitemap: https://sutra-agentic-web.pages.dev/sitemap.xml']);
+ assert.equal(sitemap.includes('\\n'),false);assert.equal(sitemap.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset'),true);assert.match(sitemap,/https:\/\/sutra-agentic-web\.pages\.dev\//);
 });

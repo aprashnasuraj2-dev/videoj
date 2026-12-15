@@ -1,48 +1,22 @@
 import {readdir,readFile} from 'node:fs/promises';
-import {join,relative,extname} from 'node:path';
-const root=new URL('../../',import.meta.url),current='https://sutra-c70.pages.dev';
+import {join,extname} from 'node:path';
+const root=new URL('../../',import.meta.url);
+const canonical='https://sutra-agentic-web.pages.dev',retired='sutra-c70.pages.dev';
+// The private same-account service binding still uses a synthetic transport origin.
+// This is not a public network fetch; the retired Pages project serves redirects only.
+const transportOnly=new Set(['deploy/sutra-pages/functions/api/[[path]].js','deploy/sutra-pages/ingress.test.mjs','services/sutra-api/wrangler.jsonc','services/sutra-api/wrangler.private.jsonc','deploy/sutra-pages/audit-origin-migration.mjs']);
 const roots=['deploy/sutra-pages','services/sutra-api','apps/sutra-v2','apps/sutra-peer','.github/workflows','tools'];
-const extensions=new Set(['.js','.mjs','.cjs','.json','.jsonc','.yml','.yaml','.txt','.xml']);
-const known=new Set([
- 'deploy/sutra-pages/audit-origin-migration.mjs',
- 'deploy/sutra-pages/functions/api/[[path]].js',
- 'deploy/sutra-pages/check-public.mjs',
- 'deploy/sutra-pages/check-public.test.mjs',
- 'deploy/sutra-pages/ingress.test.mjs',
- 'deploy/sutra-pages/verify-build.mjs',
- 'services/sutra-api/wrangler.jsonc',
- 'services/sutra-api/wrangler.private.jsonc',
- 'apps/sutra-peer/peer.config.json',
- 'apps/sutra-peer/test/publication.test.mjs',
- 'apps/sutra-v2/public/robots.txt',
- 'apps/sutra-v2/public/sitemap.xml',
- 'apps/sutra-v2/test/build-contract.test.mjs',
- 'apps/sutra-v2/test/current-browser-matrix.mjs',
- 'apps/sutra-v2/test/public-research-production.cjs',
- 'apps/sutra-v2/test/peer-consent-browser.cjs',
- 'apps/sutra-v2/test/pivot-release-browser.cjs',
-]);
-const refs=[];
+const extensions=new Set(['.js','.mjs','.cjs','.json','.jsonc','.yml','.yaml','.txt','.xml','.html','.md']);
+const unexpected=[],transportReferences=[];
 async function walk(dir){
  for(const entry of await readdir(new URL(dir+'/',root),{withFileTypes:true})){
   const path=join(dir,entry.name).replaceAll('\\','/');
-  if(entry.isDirectory()){if(!['node_modules','dist','.git'].includes(entry.name))await walk(path);continue;}
+  if(entry.isDirectory()){if(!['node_modules','dist','.git','test-output'].includes(entry.name))await walk(path);continue;}
   if(!entry.isFile()||!extensions.has(extname(entry.name)))continue;
-  const text=await readFile(new URL(path,root),'utf8');if(text.includes(current))refs.push(path);
+  const content=await readFile(new URL(path,root),'utf8');
+  if(content.includes(retired)||content.includes(retired.replaceAll('.','\\.')))(transportOnly.has(path)?transportReferences:unexpected).push(path);
  }
 }
 for(const dir of roots)await walk(dir);
-refs.sort();const unknown=refs.filter(x=>!known.has(x)),staleKnown=[...known].filter(x=>!refs.includes(x));
-const target=process.argv.find(x=>x.startsWith('--target='))?.slice(9)??null;
-if(target){let u;try{u=new URL(target);}catch{throw Error('TARGET_ORIGIN');}if(u.origin!==target||u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('TARGET_ORIGIN');}
-const report={schema:'sutra-origin-audit/v1',currentOrigin:current,targetOrigin:target,activeReferences:refs,unknownReferences:unknown,staleKnownReferences:staleKnown,migrationSurfaces:{
- ingress:['deploy/sutra-pages/functions/api/[[path]].js','services/sutra-api/wrangler.private.jsonc'],
- preview:['deploy/sutra-pages/generate-preview-origin.mjs'],
- publicVerification:['deploy/sutra-pages/check-public.mjs','deploy/sutra-pages/verify-build.mjs','apps/sutra-v2/public/robots.txt','apps/sutra-v2/public/sitemap.xml'],
- peerCompatibility:['apps/sutra-peer/peer.config.json'],
- browserQualification:['apps/sutra-v2/test/public-research-production.cjs','apps/sutra-v2/test/peer-consent-browser.cjs','apps/sutra-v2/test/pivot-release-browser.cjs'],
- releaseTooling:[]
-},requirements:['Preserve the current production origin as a compatibility endpoint during any authorized domain migration.','Add the authorized new origin explicitly; never accept caller-supplied origins.','Requalify Worker allowed-origin, Pages ingress, CSP/CORS, OAuth callbacks, service-worker/cache scope and machine-readable agent URLs.','Do not rewrite digest-pinned evidence or machine identities merely for branding.']};
-if(unknown.length)throw Error('Unregistered canonical-origin reference: '+unknown.join(', '));
-if(staleKnown.length)throw Error('Origin audit inventory drift: '+staleKnown.join(', '));
-console.log(JSON.stringify(report,null,2));
+if(unexpected.length)throw Error('Retired public origin reference: '+unexpected.sort().join(', '));
+console.log(JSON.stringify({schema:'sutra-origin-audit/v2',currentOrigin:canonical,retiredPublicOrigin:'https://'+retired,transportOnlyReferences:transportReferences.sort(),unexpectedPublicReferences:unexpected,requirements:['Retired Pages host redirects public navigation only.','Do not rewrite immutable historical evidence.','Private binding transport is not a public website dependency.']},null,2));

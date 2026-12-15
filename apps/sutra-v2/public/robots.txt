@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://sutra-c70.pages.dev/sitemap.xml
+Sitemap: https://sutra-agentic-web.pages.dev/sitemap.xml

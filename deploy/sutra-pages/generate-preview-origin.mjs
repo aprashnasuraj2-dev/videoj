@@ -1,7 +1,7 @@
 import {writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 
-const projectHost='sutra-c70.pages.dev';
+const projectHost='sutra-agentic-web.pages.dev';
 const productionSourceBranches=new Set(['main','feat/sutra-excellence-2026-12-14']);
 export function derivePreviewOrigin(env={}){
  // Production and preview Pages deployments have separate project variables.

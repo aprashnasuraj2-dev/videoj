@@ -6,7 +6,7 @@ import worker from '../../services/sutra-api/worker.js';
 const base='https://sutra-c70.pages.dev', req=(path,init)=>new Request(base+path,init);
 test('Pages build derives preview authorization only from an immutable non-main deployment URL',()=>{
  const revision='a'.repeat(40);
- const preview='https://deadbeef.sutra-c70.pages.dev';
+ const preview='https://deadbeef.sutra-agentic-web.pages.dev';
  assert.equal(derivePreviewOrigin({CF_PAGES_BRANCH:'release/x',CF_PAGES_URL:preview,CF_PAGES_COMMIT_SHA:revision}),preview);
  assert.equal(derivePreviewOrigin({CF_PAGES_BRANCH:'main',CF_PAGES_URL:preview,CF_PAGES_COMMIT_SHA:revision}),null);
  assert.equal(derivePreviewOrigin({CF_PAGES_BRANCH:'feat/sutra-excellence-2026-12-14',CF_PAGES_URL:preview,CF_PAGES_COMMIT_SHA:revision}),null,'the authorized PR106 release branch is production-safe and therefore preview inference fails closed');
@@ -36,7 +36,7 @@ test('status and synthetic MCP use real Worker handler with original URL and hea
  assert.equal(calls,3);
 });
 test('exact opt-in preview rewrites only its own same-origin service request to canonical Worker origin',async()=>{
- const preview='https://deadbeef.sutra-c70.pages.dev';
+ const preview='https://deadbeef.sutra-agentic-web.pages.dev';
  let calls=0;
  const seen=[];
  const env={SUTRA_PREVIEW_SOURCE_ORIGIN:preview,SUTRA_API:{fetch:r=>{calls++;seen.push(r);return Response.json({ok:true});}}};

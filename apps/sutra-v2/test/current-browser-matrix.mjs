@@ -15,7 +15,7 @@ try{
  await page.route(origin+'/api/status',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({inference:'disabled'})}));
  await page.goto(origin);
  assert.equal(await page.title(),'SUTRA | The Open Intelligence Web');
- assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),'https://sutra-c70.pages.dev/');
+ assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),'https://sutra-agentic-web.pages.dev/');
  assert.match(await page.locator('h1').innerText(),/One question/);
  assert.match(await page.locator('.audience-line').innerText(),/analysts, researchers and decision-makers/i);
  assert.equal(await page.locator('[data-start-action=openweb]').count(),1);

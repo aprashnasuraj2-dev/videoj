@@ -4,8 +4,8 @@ This directory builds and verifies the production Pages artifact and its same-or
 
 ## Topology
 
-- Pages project: `sutra`
-- Production origin: https://sutra-c70.pages.dev
+- Pages project: `sutra-agentic-web`
+- Production origin: https://sutra-agentic-web.pages.dev
 - Static source: `apps/sutra-v2/dist`
 - Pages Function scope: `/api/*` only
 - Private service binding: `sutra-api-private`

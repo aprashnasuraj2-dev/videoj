@@ -5,7 +5,7 @@ const dist=path.resolve(__dirname,'../dist'),peer=path.resolve(__dirname,'../../
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.wasm':'application/wasm','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.gz':'application/gzip','.pyz':'application/zip','.sha256':'text/plain','.txt':'text/plain'};
 const json=(res,status=200)=>({status,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'content-type,authorization'},body:JSON.stringify(res)});
 let seq=0;
-const publicProbe=process.env.SUTRA_READONLY_PUBLIC_PROBE==='1',production='https://sutra-c70.pages.dev',expectedCommit='70f3d0ebe312bb1d8b22537722791bdc031d5ecb';
+const publicProbe=process.env.SUTRA_READONLY_PUBLIC_PROBE==='1',production='https://sutra-agentic-web.pages.dev',expectedCommit=process.env.SUTRA_EXPECTED_DEPLOYED_SHA||'70f3d0ebe312bb1d8b22537722791bdc031d5ecb';
 const crypto=require('node:crypto'),{execFileSync}=require('node:child_process');
 const toolCall=(name,args={})=>({id:'ui-peer-'+(++seq),type:'function',function:{name,arguments:JSON.stringify(args)}});
 function modelReply(body){
