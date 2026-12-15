@@ -4,37 +4,33 @@ concurrency:
   cancel-in-progress: true
 on:
   pull_request:
-    paths:
-      - 'tools/sutra-neutral-consumer/**'
-      - 'apps/sutra-peer/**'
-      - 'apps/sutra/package.json'
-      - 'apps/sutra/package-lock.json'
-      - 'packages/sutra-runtime/**'
-      - '.github/workflows/sutra-neutral-consumer.yml'
+    branches: [main]
+    paths: ['tools/sutra-neutral-consumer/**','apps/sutra-v2/**','apps/sutra-peer/**','packages/sutra-runtime/**','.github/workflows/sutra-neutral-consumer.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   neutral:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
+        with: {node-version: 24}
       - run: node packages/sutra-runtime/verify-vendor.mjs
-      - working-directory: apps/sutra
-        run: |
-          npm ci --ignore-scripts
-          npx playwright install --with-deps chromium
-      - run: node tools/sutra-neutral-consumer/browser.cjs
-      - name: Retain neutral conformance report and network trace
+      - run: npm ci --prefix apps/sutra-v2
+      - run: rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
+      - env:
+          RUSTUP_TOOLCHAIN: 1.100.0
+        run: npm run build:consumer
+      - run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
+      - run: node tools/sutra-neutral-consumer/browser.cjs --v2-dist | tee "$RUNNER_TEMP/sutra-neutral-consumer.log"
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
-          name: sutra-neutral-reference-conformance
-          path: apps/sutra/test-output/neutral-conformance.json
+          name: sutra-neutral-consumer
+          path: ${{ runner.temp }}/sutra-neutral-consumer.log
           if-no-files-found: error
