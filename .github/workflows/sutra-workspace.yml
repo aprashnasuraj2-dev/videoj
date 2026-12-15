@@ -5,10 +5,10 @@ concurrency:
 on:
   push:
     branches: [main]
-    paths: ['apps/sutra-v2/**','apps/sutra-peer/**','packages/sutra-runtime/**','packages/sutra-workspace/**','packages/sutra-inference/**','packages/sutra-consent/**','tools/sutra-neutral-consumer/**','.github/workflows/sutra-v2-workspace-browser.yml']
+    paths: ['apps/sutra-v2/**','apps/sutra-peer/**','packages/sutra-runtime/**','packages/sutra-workspace/**','packages/sutra-inference/**','packages/sutra-consent/**','tools/sutra-neutral-consumer/**','.github/workflows/sutra-workspace.yml']
   pull_request:
     branches: [main]
-    paths: ['apps/sutra-v2/**','apps/sutra-peer/**','packages/sutra-runtime/**','packages/sutra-workspace/**','packages/sutra-inference/**','packages/sutra-consent/**','tools/sutra-neutral-consumer/**','.github/workflows/sutra-v2-workspace-browser.yml']
+    paths: ['apps/sutra-v2/**','apps/sutra-peer/**','packages/sutra-runtime/**','packages/sutra-workspace/**','packages/sutra-inference/**','packages/sutra-consent/**','tools/sutra-neutral-consumer/**','.github/workflows/sutra-workspace.yml']
 permissions:
   contents: read
 jobs:

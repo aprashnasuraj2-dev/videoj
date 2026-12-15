@@ -21,7 +21,7 @@ on:
       - 'packages/sutra-knowledge/test/ambient-human-ambiguity.test.mjs'
       - 'packages/sutra-knowledge/test/clarification-*.test.mjs'
       - 'docs/evaluation/research/third-party/AmbiEnt-ATTRIBUTION.md'
-      - '.github/workflows/sutra-v2-semantic.yml'
+      - '.github/workflows/sutra-semantic.yml'
   push:
     branches: ['main']
     paths:
@@ -43,7 +43,7 @@ on:
       - 'packages/sutra-knowledge/test/ambient-human-ambiguity.test.mjs'
       - 'packages/sutra-knowledge/test/clarification-*.test.mjs'
       - 'docs/evaluation/research/third-party/AmbiEnt-ATTRIBUTION.md'
-      - '.github/workflows/sutra-v2-semantic.yml'
+      - '.github/workflows/sutra-semantic.yml'
 permissions:
   contents: read
 jobs:
@@ -54,7 +54,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Assert exact semantic candidate revision
+      - name: Assert exact semantic source revision
         env:
           EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
