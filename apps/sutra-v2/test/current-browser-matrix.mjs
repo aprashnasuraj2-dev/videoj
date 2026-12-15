@@ -21,6 +21,32 @@ try{
  assert.equal(await page.locator('[data-start-action=openweb]').count(),1);
  assert.equal(await page.locator('[data-start-action=openweb-evidence]').count(),1);
  assert.match(await page.locator('.release-evidence-strip').innerText(),/5 publishers/);
+ // Featured publishers and open-ended discovery are visible before any expansion or network contact.
+ const featured=page.locator('#network-hub [data-peer-example]');
+ assert.equal(await featured.count(),5);
+ assert.equal(await page.locator('#peer-panel').evaluate(el=>el.open),false);
+ assert.equal(await page.locator('#network-hub').isVisible(),true);
+ assert.match(await page.locator('#network-hub').innerText(),/examples, not an allowlist/);
+ for(const [id,url] of Object.entries({plainly:'https://sainath998.github.io/plainly-agent/plainly_document_helper',bacajelas:'https://bacajelas-agentic.web.app/bacajelas',voiceloom:'https://linhnguyen-gt.github.io/voiceloom/voiceloom',briefdesk:'https://agenticsystemcore.com/desk/brief_desk',deadlinedesk:'https://deadline-desk-agent.pages.dev/deadline_desk'})){
+  const button=page.locator('#network-hub [data-peer-example='+id+']');assert.equal(await button.isVisible(),true);await button.click();
+  assert.equal(await page.locator('#peer-panel').evaluate(el=>el.open),true);
+  assert.equal(await page.locator('#peer-url').inputValue(),url);
+  assert.equal(await page.locator('#peer-use').isEnabled(),false);
+  assert.equal(await page.locator('#contact-approval').isVisible(),false);
+ }
+ await page.locator('#peer-panel summary').click();
+ await page.locator('#discover-other-manifest').click();
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'peer-directory-url');
+ assert.equal(await page.locator('#peer-panel').evaluate(el=>el.open),true);
+ await page.locator('#discover-other-network').click();
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'peer-url');
+ await page.locator('#peer-url').fill('https://new-publisher.example/agents/specialist');
+ assert.equal(await page.locator('#peer-inspect').isEnabled(),true);
+ assert.equal(await page.locator('#peer-use').isEnabled(),false);
+ await page.locator('#peer-clear').click();
+ await page.locator('#peer-panel summary').click();
+ assert.deepEqual(external,[],'selection and discovery UI must not fetch before approval');
+
  await page.locator('#question').fill('125 * 8');await page.locator('#submit').click();
  await page.waitForFunction(()=>document.getElementById('status')?.textContent==='Completed locally.');
  assert.equal(await page.locator('#answer').textContent(),'1000.00');

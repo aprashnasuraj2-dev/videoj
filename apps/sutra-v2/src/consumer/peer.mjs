@@ -102,6 +102,8 @@ export function mountPeerSelector({onBusy=()=>false,decide,getQuestion=()=>''}={
   const example=CURATED_PEERS[button.dataset.peerExample];if(!example)return;
   clear();$('peer-url').value=example.url;
   report(example.label+' selected from the official Open Agentic Web directory. Inspect its exact public graph before linking; SUTRA uses the same generic peer loader for every site.');
+  $('peer-panel').open=true;
+  $('peer-inspect').focus();
  });
  $('peer-directory-list').addEventListener('click',async()=>{
   if(directoryController||controller||onBusy())return;clearDirectory();const c=new AbortController();directoryController=c;$('peer-directory-list').disabled=true;
