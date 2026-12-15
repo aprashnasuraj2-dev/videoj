@@ -20,7 +20,7 @@ on:
       - 'packages/sutra-knowledge/test/controlled-intent-roundtrip.test.mjs'
       - 'packages/sutra-knowledge/test/ambient-human-ambiguity.test.mjs'
       - 'packages/sutra-knowledge/test/clarification-*.test.mjs'
-      - 'docs/sutra-v2/evaluation/third-party/AmbiEnt-ATTRIBUTION.md'
+      - 'docs/evaluation/research/third-party/AmbiEnt-ATTRIBUTION.md'
       - '.github/workflows/sutra-v2-semantic.yml'
   push:
     branches: ['main']
@@ -42,7 +42,7 @@ on:
       - 'packages/sutra-knowledge/test/controlled-intent-roundtrip.test.mjs'
       - 'packages/sutra-knowledge/test/ambient-human-ambiguity.test.mjs'
       - 'packages/sutra-knowledge/test/clarification-*.test.mjs'
-      - 'docs/sutra-v2/evaluation/third-party/AmbiEnt-ATTRIBUTION.md'
+      - 'docs/evaluation/research/third-party/AmbiEnt-ATTRIBUTION.md'
       - '.github/workflows/sutra-v2-semantic.yml'
 permissions:
   contents: read

@@ -7,7 +7,7 @@ trap 'rm -f "$JAR"; rm -rf "$WORK"' EXIT
 curl --fail --silent --show-error --location --max-time 60 --max-filesize 2274532 https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar -o "$JAR"
 # Stable release selected after repeated mutation of the rolling v1.8.0
 # prerelease. Independently corroborated upstream identity, SHA-256 and
-# SHA-1: docs/sutra-v2/TLC-PROVENANCE.md. No fallback or dynamic pin.
+# SHA-1: docs/engineering/TLC-PROVENANCE.md. No fallback or dynamic pin.
 actual_size="$(wc -c < "$JAR" | tr -d '[:space:]')"
 if [ "$actual_size" != 2274532 ]; then
  printf 'TLC artifact size mismatch: expected 2274532 bytes, received %s bytes; refusing execution\n' "$actual_size" >&2

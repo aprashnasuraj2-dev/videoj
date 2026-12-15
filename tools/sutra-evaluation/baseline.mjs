@@ -9,7 +9,7 @@ import {compareClaimPair,syntheticComparison} from '../../apps/sutra/src/compari
 import {buildUncertaintyGuidance} from '../../apps/sutra/src/uncertainty-guidance.js';
 
 const readJson=async path=>JSON.parse(await readFile(new URL(path,import.meta.url),'utf8'));
-export const cases=await readJson('../../docs/sutra/evaluation/engineering-cases-v1.json');
+export const cases=await readJson('../../docs/evaluation/engineering-cases-v1.json');
 const fixture=await readJson('../../apps/sutra/src/fixtures/timing-source.json');
 const graph=await readJson('../../apps/sutra/public/agents/source_learner.network.json');
 const sources=[fixture.source],origin='https://sutra.test';

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-const root=new URL('../../../docs/sutra-v2/evaluation/',import.meta.url);
+const root=new URL('../../../docs/evaluation/research/',import.meta.url);
 test('research register preserves all mandated references, evidence scope and falsification targets',async()=>{
  const r=JSON.parse(await readFile(new URL('prior-art.json',root),'utf8')),md=await readFile(new URL('PRIOR_ART.md',root),'utf8');
  assert.equal(r.schemaVersion,1);assert.match(r.scope,/not exhaustive/);assert.match(r.claimPolicy,/No comparative superiority/);
