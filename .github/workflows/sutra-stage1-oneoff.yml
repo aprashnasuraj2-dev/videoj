@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 986330b52fce8eb4c458737683bf58089934720f
+          ref: 52d8f8192a03742ab51d18c7d42f030454cb15bf
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with: {node-version: 24}
@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 986330b52fce8eb4c458737683bf58089934720f
+          ref: 52d8f8192a03742ab51d18c7d42f030454cb15bf
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with: {node-version: 24}
@@ -42,7 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 986330b52fce8eb4c458737683bf58089934720f
+          ref: 52d8f8192a03742ab51d18c7d42f030454cb15bf
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with: {node-version: 24}
@@ -50,3 +50,8 @@ jobs:
       - run: rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
       - run: npm run build:consumer && npm run test:pages
         env: {RUSTUP_TOOLCHAIN: 1.100.0}
+      - name: Browser closes on throttle, then recovers the completed Workerd job
+        shell: bash
+        run: |
+          export CHROME="$(command -v google-chrome || command -v google-chrome-stable)"
+          node apps/sutra-v2/test/durable-review-browser.mjs
