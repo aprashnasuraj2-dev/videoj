@@ -1079,8 +1079,8 @@ test('both throttled routes honor their own clocks; an already-cooling pool does
  assert.deepEqual(nextNotes[0].providers,['nvidia','groq']);
 });
 test('a confirmed site daily cap is distinguished from provider cooldown without a provider request',async()=>{
- const f=await durableRetryFixture({limits:{SUTRA_MAX_DAILY_CALLS:'1',SUTRA_MAX_CLIENT_CALLS:'1'}}),notes=[];
- const first=await f.call(async()=>poolSse());await first.text();
+ const f=await durableRetryFixture({limits:{SUTRA_MAX_DAILY_CALLS:'1',SUTRA_MAX_CLIENT_CALLS:'1',SUTRA_MAX_CONCURRENT:'1'}}),notes=[];
+ const first=await f.call(async()=>poolSse());assert.equal(first.status,200);await first.text();
  const r=await f.call(async()=>{throw Error('No provider call on site quota denial');},notes);
  assert.equal(r.status,429);assert.equal(r.headers.get('X-Sutra-Quota-Scope'),'daily');
  assert.deepEqual(notes,[{kind:'sutra-limit',scope:'daily'}]);
