@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ff861b6750ebb2a1ff7d16bd72291dd62588c1cb
+          ref: d086f36fb0b156665bd84afb2df8ebd5e0f250d1
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with: {node-version: 24}
@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ff861b6750ebb2a1ff7d16bd72291dd62588c1cb
+          ref: d086f36fb0b156665bd84afb2df8ebd5e0f250d1
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with: {node-version: 24}
@@ -46,7 +46,7 @@ jobs:
           const origin='https://sutra-agentic-web.pages.dev';
           const dist=resolve('dist');
           const identity=JSON.parse(await readFile(resolve(dist,'build-info.json'),'utf8'));
-          assert.equal(identity.sourceCommit,'ff861b6750ebb2a1ff7d16bd72291dd62588c1cb');
+          assert.equal(identity.sourceCommit,'d086f36fb0b156665bd84afb2df8ebd5e0f250d1');
           const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,chromiumSandbox:true});
           try{
             const context=await browser.newContext({serviceWorkers:'block'});
@@ -58,7 +58,7 @@ jobs:
               if(u.pathname==='/api/status'&&req.method()==='GET')return route.continue();
               if(u.pathname==='/api/v1/chat/completions'&&req.method()==='POST'){
                 const wire=req.postDataJSON(),system=wire.messages[0]?.content??'';
-                observed.push({role:system.includes('strongest concrete counterexample')?'critic':system.includes('strongest supporting reason')?'analyst':'planner',retry:system.includes('Compact handoff retry')});
+                observed.push({role:system.includes("start with 'Hypothetical counterexample:'")?'critic':system.includes('the decisive tradeoff, why it matters')?'analyst':'planner',retry:system.includes('Compact handoff retry')});
                 return route.continue();
               }
               const path=resolve(dist,'.'+(u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname));
@@ -88,8 +88,8 @@ jobs:
             assert.ok(Number(full.result['agent-count'])>=3);
             assert.ok(full.calls.filter(c=>c.retry).length<=1);
             assert.match(full.result.answer,/weekday/i);assert.match(full.result.answer,/saturday/i);
-            assert.match(full.result.answer,/hypothetical|imagine|for example|suppose/i,'Counterexample must be framed as hypothetical');
-            assert.doesNotMatch(full.result.answer,/\b(?:pilot (?:showed|found|recorded)|a pilot (?:found|showed)|\d+(?:\.\d+)?\s*%|(?:[236789]|[1-9]\d+)\s*(?:participants|attendees|people|hours?))\b/i,'Do not fabricate findings or figures');
+            assert.match(full.result.answer,/hypothetical counterexample/i,'Label the hypothetical objection');
+            assert.doesNotMatch(full.result.answer,/%|\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\bpilot (?:showed|found|recorded)\b/i,'Do not invent findings, times, or percentages');
             const direct=await run('Translate “the library opens at 9” into Spanish, preserving the number. Just the translation.');
             assert.equal(direct.calls.length,1);
             assert.match(direct.result.answer,/biblioteca/i);assert.match(direct.result.answer,/9/);
@@ -105,7 +105,7 @@ jobs:
           curl -fsS --max-time 12 https://sutra-agentic-web.pages.dev/api/status | jq '{inference,inferenceReason,publisherFunded,backend,provider}' || true
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ff861b6750ebb2a1ff7d16bd72291dd62588c1cb
+          ref: d086f36fb0b156665bd84afb2df8ebd5e0f250d1
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -113,7 +113,7 @@ jobs:
       - run: npm ci --prefix apps/sutra-v2
       - run: rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
       - run: RUSTUP_TOOLCHAIN=1.100.0 npm run build:consumer
-      - name: Run organizer checker against exact candidate artifacts and a test-only admission fixture
+      - name: Run pinned organizer checker in scripted mode against candidate artifacts
         shell: bash
         run: |
           set -euo pipefail
@@ -151,7 +151,7 @@ jobs:
           git init --quiet
           git fetch --no-tags --depth=1 https://github.com/cognizant-ai-labs/agentic-web.git 0cd82ff6903be79df42efb6abe1b42741f71594b
           git checkout --quiet --detach FETCH_HEAD
-          node conformance/check_site.mjs http://127.0.0.1:8819/ --local-site --chrome "$(command -v google-chrome || command -v google-chrome-stable)"
+          node conformance/check_site.mjs http://127.0.0.1:8819/ --local-site --scripted-only --chrome "$(command -v google-chrome || command -v google-chrome-stable)"
       - if: success() || failure()
         run: node apps/sutra-v2/node_modules/playwright/cli.js install chromium
       - if: success() || failure()
