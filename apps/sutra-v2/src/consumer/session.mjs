@@ -20,7 +20,7 @@ async function publicAdapter(origin,signal,routePin=null){const r=await readPubl
  const providerLabel=fixed?.provider??(r.provider==='publisher_pool'?r.providers.map(x=>x.provider+' / '+x.model).join(' → '):r.provider);
  return {...adapter,...(fixed?{approvedModel:fixed.model}:{}),providerLabel,routeRef:fixed?'public:'+r.inferenceContractId+':'+fixed.provider+':'+fixed.model:'public:'+r.inferenceContractId};
 }
-export async function executeSession({origin,mode,question,byok,approvedInputs,peer,workspaceTool=false,mcp,includePeerContributions=false,includePeerReadEvaluation=false,includeLocalContributions=false,localSelection=null,publicRoutePin=null,limits=null,signal,onEvent,onReady}){
+export async function executeSession({origin,mode,question,byok,approvedInputs,peer,workspaceTool=false,offerWorkspaceTool=false,mcp,includePeerContributions=false,includePeerReadEvaluation=false,includeLocalContributions=false,localSelection=null,publicRoutePin=null,limits=null,signal,onEvent,onReady}){
  if(!['public','byok'].includes(mode)||typeof question!=='string'||!question.trim()||question.length>1000||publicRoutePin!==null&&mode!=='public')throw Error('SESSION_INPUT');
  if(localSelection&&(mode!=='byok'||approvedInputs!==undefined||workspaceTool||mcp))throw Error('STUDIO_RUN_COMBINATION');
  if(limits!==null&&(!limits||typeof limits!=='object'||Array.isArray(limits)||Object.keys(limits).some(k=>!['maxModelCalls','maxToolCalls','maxTotalCalls'].includes(k))||!Number.isSafeInteger(limits.maxModelCalls??8)||!Number.isSafeInteger(limits.maxToolCalls??6)||!Number.isSafeInteger(limits.maxTotalCalls??14)||limits.maxModelCalls<1||limits.maxModelCalls>8||limits.maxToolCalls<1||limits.maxToolCalls>6||limits.maxTotalCalls<1||limits.maxTotalCalls>14))throw Error('SESSION_LIMITS');
@@ -36,8 +36,8 @@ export async function executeSession({origin,mode,question,byok,approvedInputs,p
  if(controller.signal.aborted)throw Error('CANCELLED');
  onReady?.({model:adapter.approvedModel,provider:adapter.providerLabel,routeRef:adapter.routeRef??(mode+':'+adapter.providerLabel+':'+adapter.approvedModel),roles:graph.definition.tools.map(t=>t.name),localComposition:graph.identity??null});
  const connected=peer?linkPeer(graph.definition,selectedPeers,{name:graph.name,local:!!localSelection}):graph.definition;
- const workspace=workspaceTool&&!decision?createWorkspaceTools(graph,controller.signal):null;
- const withWorkspace=workspace?bindWorkspaceTool(connected):connected;
+ const workspace=!decision&&(workspaceTool||offerWorkspaceTool&&!localSelection&&!peer&&!mcp)?createWorkspaceTools(graph,controller.signal):null;
+ const withWorkspace=workspace?bindWorkspaceTool(connected,{required:workspaceTool}):connected;
  const definition=mcpSession?bindMcp(withWorkspace,mcpSession.options.url,mcpSession.options.toolProfile):withWorkspace;
  // Hash the actual root JSON passed to the runtime, not the original public artifact.
  const boundRootGraphDigest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(definition)))),b=>b.toString(16).padStart(2,'0')).join('');
@@ -45,11 +45,12 @@ export async function executeSession({origin,mode,question,byok,approvedInputs,p
  const peerRuntime=peer?peerInvocation(selectedPeers,peer.decide):undefined;
  const result=await runNetwork({definition,name:graph.name,frontMan:graph.frontMan,request:question,model:adapter,signal:controller.signal,onEvent,includePeerContributions:!!peer&&includePeerContributions===true,includePeerReadEvaluation:!!peer&&includePeerReadEvaluation===true,includeLocalContributions:!!localSelection&&includeLocalContributions===true,includeMcpObservations:!!mcp&&mcp.includeObservations===true,...(decision?{siteTools:decision.siteTools}:workspace?{siteTools:workspace.siteTools}:{}),...(peerRuntime?{peerRuntime,requiredPeerUrls:selectedPeers.map(s=>s.peerUrl)}:{}),...(mcpSession?{thirdPartyMcp:mcpSession.options}:{}),limits:runLimits});
  if(peer&&(result.completedPeerInvocations?.length!==selectedPeers.length||selectedPeers.some(s=>!result.completedPeerInvocations.some(r=>r.peerUrl===s.peerUrl&&r.digests.manifest===s.digests.manifest&&r.digests.definition===s.digests.definition))))throw Error('PEER_INVOCATION_REQUIRED');
- if(workspace&&!workspace.getResult())throw Error('WORKSPACE_TOOL_REQUIRED');
+ const workspaceMetadata=workspace?.getResult();
+ if(workspaceTool&&workspace&&!workspaceMetadata)throw Error('WORKSPACE_TOOL_REQUIRED');
  const mcpRead=mcpSession?.completed();if(mcpSession&&!mcpRead)throw Error('MCP_INVOCATION_REQUIRED');
  const publication=localSelection?null:Object.freeze({name:graph.name,front:graph.frontMan,digests:graph.artifactDigests});
  if(localSelection){const completedRoles=graph.identity.roles.filter(role=>result.events.some(e=>e.kind==='agent'&&e.phase==='end'&&e.status==='ok'&&e.agent===role&&e.origin==='sutra-local'&&e.network===graph.name));if(completedRoles.length!==graph.identity.roles.length)throw Error('STUDIO_CONTRIBUTION_REQUIRED');return {...result,publication,boundRootGraphDigest,localComposition:{...graph.identity,completedRoles}};}
- if(!decision)return {...result,publication,boundRootGraphDigest,...(workspace?{workspaceMetadata:workspace.getResult()}:{}),...(mcpRead?{mcpRead}:{})};
+ if(!decision)return {...result,publication,boundRootGraphDigest,...(workspaceMetadata?{workspaceMetadata}:{}),...(mcpRead?{mcpRead}:{})};
  const groundedDecision=decision.getResult();
  if(!groundedDecision)throw Error('DECISION_TOOL_REQUIRED');
  // The exact local read is the grounding requirement. Analyst/critic remain

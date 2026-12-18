@@ -4,10 +4,10 @@ import {createLocalActionRegistry} from '../../../../packages/sutra-actions/inde
 const name='website_read_workspace',description='Read the public SUTRA network identity, published agents and action names, and exact publication digests. No private workspace, user history, provider credentials or external retrieval.';
 const schema={type:'object',properties:{},required:[],additionalProperties:false};
 const empty=x=>x&&typeof x==='object'&&!Array.isArray(x)&&Reflect.ownKeys(x).length===0;
-export function bindWorkspaceTool(definition){
+export function bindWorkspaceTool(definition,{required=true}={}){
  const result=structuredClone(definition),front=result.tools.find(x=>x.name==='planner');if(!front)throw Error('NETWORK_FRONT');
  front.tools.push({url:'/local/sutra-site'});
- front.instructions+=' The visitor explicitly allowed a public workspace information action. Use website_read_workspace once to ground any description of this platform in its actual publication metadata. Separate public metadata from your interpretation.';
+ front.instructions+=required?' The visitor explicitly requested a public workspace metadata read. Use website_read_workspace once and distinguish observed facts from interpretation.':' Use website_read_workspace when the user asks about SUTRA, its agents or its tools, or asks to use one of your tools without specifying which. It returns only published capability metadata. Do not use it for unrelated tasks or treat it as external evidence.';
  return result;
 }
 export function createWorkspaceTools(graph,signal){

@@ -162,7 +162,7 @@ try{
  // Only this isolated browser fixture supplies a scripted same-origin SSE endpoint.
  // No live provider, external contact, keys or public availability are claimed.
  const contract='a'.repeat(64);
- let modelCalls=0,plannerCalls=0,skipTool=false,admission=true,directGrounded=false;
+ let modelCalls=0,plannerCalls=0,skipTool=false,admission=true,directGrounded=false,publicWorkspaceProbe=false;
  await page.route(origin+'/api/status',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted',provider:'groq',model:'fixture-agent',inferenceContractId:contract,...(admission?{publicFree:{profile:'sutra-public-free/v1',provider:'groq',model:'fixture-agent',checkedAt:Date.now(),expiresAt:Date.now()+60000,capabilities:['chat','tools','sse','usage'],qualification:'operator-attested',evidenceDigest:'b'.repeat(64)}}:{})})}));
  const sse=(delta,finish)=>'data: '+JSON.stringify({choices:[{index:0,delta,finish_reason:finish}]})+'\n\ndata: [DONE]\n\n';
  const tool=(id,name,args)=>sse({tool_calls:[{index:0,id,type:'function',function:{name,arguments:JSON.stringify(args)}}]},'tool_calls');
@@ -174,7 +174,12 @@ try{
   modelCalls++;
   const names=body.tools.map(t=>t.function.name);
   let reply;
-  if(skipTool)reply=sse({content:'Unverified fixture response'},'stop');
+  if(publicWorkspaceProbe){
+   assert.ok(names.includes('website_read_workspace'));
+   const observation=body.messages.find(m=>m.role==='tool');
+   if(!observation)reply=tool('metadata-1','website_read_workspace',{});
+   else {const data=JSON.parse(observation.content);assert.equal(data.profile,'sutra-public-workspace/v1');assert.equal(data.network,'consumer');assert.ok(data.agents.includes('planner'));reply=sse({content:'This answer used public network metadata.'},'stop');}
+  }else if(skipTool)reply=sse({content:'Unverified fixture response'},'stop');
   else if(!names.length){
    assert.ok(body.messages.some(m=>String(m.content).includes('38400.00')));
    reply=sse({content:'Fixture specialist: check the renewal cost.'},'stop');
@@ -224,6 +229,13 @@ try{
  await submit('Review my approved plan comparison.');await started;
  await page.locator('input[name=mode][value=byok]').check();release();await status('Ready to explore.');
  assert.equal(await page.locator('#answer').textContent(),'');assert.equal(await page.locator('#model-count').textContent(),'0');assert.equal(await page.locator('#events li').count(),0);assert.equal(await page.locator('#execution-record').isVisible(),false);
+ await page.locator('input[name=mode][value=public]').check();
+ publicWorkspaceProbe=true;
+ await submit('What tools does SUTRA publish?');
+ await page.waitForFunction(()=>document.getElementById('grounded-result').textContent.includes('Observed public workspace action'));
+ assert.match(await page.locator('#answer').textContent(),/used public network metadata/);
+ publicWorkspaceProbe=false;
+ await page.locator('input[name=mode][value=byok]').check();
  await page.unroute(origin+'/api/status');
  await page.unroute(origin+'/api/v1/chat/completions');
  assert.equal(await page.locator('#review-context').isVisible(),false);
