@@ -1085,3 +1085,15 @@ test('a confirmed site daily cap is distinguished from provider cooldown without
  assert.equal(r.status,429);assert.equal(r.headers.get('X-Sutra-Quota-Scope'),'daily');
  assert.deepEqual(notes,[{kind:'sutra-limit',scope:'daily'}]);
 });
+
+test('provider-attempt concurrency can use a free alternate lane and is not mislabeled as upstream throttling',async()=>{
+ const f=await durableRetryFixture({limits:{SUTRA_MAX_CONCURRENT_PROVIDER_ATTEMPTS:'1'}}),notes=[],contacts=[];
+ const hold=provider=>f.q.fetch(new Request('https://quota.internal/provider-attempt',{method:'POST',body:JSON.stringify({clientKey:'b'.repeat(64),provider,...admissionWindow()})}));
+ assert.equal((await hold('nvidia')).status,200);
+ const fallback=await f.call(async url=>{contacts.push(url);return poolSse();},notes);
+ assert.equal(fallback.status,200);await fallback.text();assert.deepEqual(contacts,['https://api.groq.com/openai/v1/chat/completions']);
+ assert.ok(notes.some(x=>x.kind==='sutra-limit'&&x.provider==='nvidia'&&x.scope==='attempt-concurrency'));
+ assert.equal((await hold('groq')).status,200);
+ const r=await f.call(async()=>{throw Error('No provider contact');});
+ assert.equal(r.status,429);assert.equal(r.headers.get('X-Sutra-Quota-Scope'),'attempt-concurrency');
+});

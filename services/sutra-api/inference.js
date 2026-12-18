@@ -368,7 +368,7 @@ export async function handleInference(request,env,{fetchImpl=fetch,trustedReview
        if(trustedReview&&error.scope==='attempt-concurrency'){
         routeRetryAt.set(route.provider,Date.now()+30000);softAttemptRefusal=error;
         if(position<routeIndexes.length-1)continue;
-        if(routeRetryAt.size>1)return waitForPool();
+        if(routeRetryAt.size>1&&last)return waitForPool();
        }
       }
       if(last?.body)dispose(last.body);
