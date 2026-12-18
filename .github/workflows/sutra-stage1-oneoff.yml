@@ -1,4 +1,4 @@
-name: Verify SUTRA provider window boundaries
+name: Verify live SUTRA provider approvals
 on:
   push:
     branches: [verify/stage1-browser-20261218]
@@ -10,14 +10,19 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: f0d5146493b6dca7728267e8bce3adb2a169c266
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with: {node-version: 24}
-      - run: node --test services/sutra-api/test/free-admission.test.mjs services/sutra-api/test/inference.test.mjs services/sutra-api/test/status-config.test.mjs services/sutra-api/test/nvidia-qualification.test.mjs apps/sutra-v2/test/browser-provider-plan.test.mjs
-      - run: npm ci --prefix apps/sutra-v2
-      - run: rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
-      - run: npm run build:consumer && npm run test:pages
-        env: {RUSTUP_TOOLCHAIN: 1.100.0}
+      - name: Verify public browser build and both active 60-day admissions without consuming inference
+        shell: bash
+        run: |
+          set -euo pipefail
+          origin=https://sutra-agentic-web.pages.dev
+          for attempt in $(seq 1 40); do
+            if curl -fsS --max-time 8 "$origin/build-info.json" | jq -e '.sourceCommit=="f0d5146493b6dca7728267e8bce3adb2a169c266"' >/dev/null &&
+               curl -fsS --max-time 8 "$origin/api/status" > "$RUNNER_TEMP/status.json" &&
+               jq -e '(.inference=="configured" and .provider=="publisher_pool" and .publisherFunded==true and .byok==false) and (.providers|map(.provider)==["nvidia","groq"]) and (.publicIntegrated.admissions|length==2 and all(.[]; .expiresAt-.checkedAt==5184000000)) and (.publicIntegrated.comparisonRoute.provider=="nvidia")' "$RUNNER_TEMP/status.json" >/dev/null; then
+              jq '{inference,provider,providers,approvals:[.publicIntegrated.admissions[]|{provider,checkedAt,expiresAt}]}' "$RUNNER_TEMP/status.json"
+              exit 0
+            fi
+            sleep 8
+          done
+          echo '60-day public status did not become active'
+          exit 1
