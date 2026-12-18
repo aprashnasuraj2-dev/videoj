@@ -1,4 +1,4 @@
-name: SUTRA Stage 1 handoff regression candidate
+name: SUTRA candidate handoff verification
 on:
   push:
     branches: [verify/stage1-browser-20261218]
@@ -6,6 +6,96 @@ on:
 permissions:
   contents: read
 jobs:
+  runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ff861b6750ebb2a1ff7d16bd72291dd62588c1cb
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: {node-version: 24}
+      - run: node --test packages/sutra-runtime/test/*.test.mjs packages/sutra-inference/test/*.test.mjs
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ff861b6750ebb2a1ff7d16bd72291dd62588c1cb
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: {node-version: 24}
+      - run: npm ci --prefix apps/sutra-v2
+      - run: rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
+      - run: npm run build:consumer
+        env: {RUSTUP_TOOLCHAIN: 1.100.0}
+      - run: npm run test:pages
+      - name: Browser test on candidate bundle with real public inference
+        shell: bash
+        run: |
+          set -euo pipefail
+          export CHROME="$(command -v google-chrome || command -v google-chrome-stable)"
+          cd apps/sutra-v2
+          node --input-type=module <<'NODE'
+          import {chromium} from 'playwright';
+          import assert from 'node:assert/strict';
+          import {readFile} from 'node:fs/promises';
+          import {resolve,extname} from 'node:path';
+          const origin='https://sutra-agentic-web.pages.dev';
+          const dist=resolve('dist');
+          const identity=JSON.parse(await readFile(resolve(dist,'build-info.json'),'utf8'));
+          assert.equal(identity.sourceCommit,'ff861b6750ebb2a1ff7d16bd72291dd62588c1cb');
+          const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,chromiumSandbox:true});
+          try{
+            const context=await browser.newContext({serviceWorkers:'block'});
+            const observed=[];
+            const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.css':'text/css','.svg':'image/svg+xml','.wasm':'application/wasm'};
+            await context.route('**/*',async route=>{
+              const req=route.request(),u=new URL(req.url());
+              if(u.origin!==origin)return route.abort();
+              if(u.pathname==='/api/status'&&req.method()==='GET')return route.continue();
+              if(u.pathname==='/api/v1/chat/completions'&&req.method()==='POST'){
+                const wire=req.postDataJSON(),system=wire.messages[0]?.content??'';
+                observed.push({role:system.includes('strongest concrete counterexample')?'critic':system.includes('strongest supporting reason')?'analyst':'planner',retry:system.includes('Compact handoff retry')});
+                return route.continue();
+              }
+              const path=resolve(dist,'.'+(u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname));
+              if(!path.startsWith(dist+'/'))return route.abort();
+              try{return await route.fulfill({body:await readFile(path),contentType:types[extname(path)]??'application/octet-stream'});}
+              catch{return route.fulfill({status:404,body:''});}
+            });
+            async function run(question){
+              const page=await context.newPage();
+              const start=observed.length;
+              try{
+                await page.goto(origin,{waitUntil:'domcontentloaded',timeout:25000});
+                await page.locator('input[name=mode][value=public]').check();
+                await page.locator('#question').fill(question);
+                await page.locator('#submit').click();
+                await page.waitForFunction(()=>/^(Completed|Unable to complete|Cancelled)/.test(document.querySelector('#status').textContent),{},{timeout:85000}).catch(()=>{});
+                const result=await page.evaluate(()=>Object.fromEntries(['status','answer','agent-count','model-count','tool-count','handoffs'].map(id=>[id,document.getElementById(id)?.innerText])));
+                const calls=observed.slice(start);
+                console.log(JSON.stringify({commit:identity.sourceCommit,calls,result},null,2));
+                assert.match(result.status,/^Completed/);
+                return {calls,result};
+              }finally{await page.close();}
+            }
+            const full=await run('A library must choose between five weekday evenings and one Saturday session for an adult reading program. Weekday regulars can attend more often, but Saturday might reach people with evening shifts. Have your analyst compare the two options under those different attendance patterns, then have your critic challenge the analyst’s preferred option with a counterexample. Give a short conditional recommendation and say what one measurement could reverse it.');
+            const roles=full.calls.map(c=>c.role);
+            assert.ok(roles.indexOf('analyst')>0&&roles.indexOf('critic')>roles.indexOf('analyst')&&roles.at(-1)==='planner','Both real local specialists must run in order');
+            assert.ok(Number(full.result['agent-count'])>=3);
+            assert.ok(full.calls.filter(c=>c.retry).length<=1);
+            assert.match(full.result.answer,/weekday/i);assert.match(full.result.answer,/saturday/i);
+            assert.match(full.result.answer,/hypothetical|imagine|for example|suppose/i,'Counterexample must be framed as hypothetical');
+            assert.doesNotMatch(full.result.answer,/\b(?:pilot (?:showed|found|recorded)|a pilot (?:found|showed)|\d+(?:\.\d+)?\s*%|(?:[236789]|[1-9]\d+)\s*(?:participants|attendees|people|hours?))\b/i,'Do not fabricate findings or figures');
+            const direct=await run('Translate “the library opens at 9” into Spanish, preserving the number. Just the translation.');
+            assert.equal(direct.calls.length,1);
+            assert.match(direct.result.answer,/biblioteca/i);assert.match(direct.result.answer,/9/);
+          }finally{await browser.close();}
+          NODE
+
   candidate:
     runs-on: ubuntu-24.04
     timeout-minutes: 14
@@ -15,7 +105,7 @@ jobs:
           curl -fsS --max-time 12 https://sutra-agentic-web.pages.dev/api/status | jq '{inference,inferenceReason,publisherFunded,backend,provider}' || true
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 0ad4a1530559c25c981c0174cb5ca0fa1010f3f6
+          ref: ff861b6750ebb2a1ff7d16bd72291dd62588c1cb
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
