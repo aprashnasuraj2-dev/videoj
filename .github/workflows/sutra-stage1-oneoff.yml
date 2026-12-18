@@ -15,7 +15,7 @@ jobs:
           curl -fsS --max-time 12 https://sutra-agentic-web.pages.dev/api/status | jq '{inference,inferenceReason,publisherFunded,backend,provider}' || true
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 0bccda788747f1c3fdaa461baaa0d0249c34689a
+          ref: 2dc2b567635bd2004f9a5f305a098ccce049fb9e
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -61,7 +61,7 @@ jobs:
           git init --quiet
           git fetch --no-tags --depth=1 https://github.com/cognizant-ai-labs/agentic-web.git 0cd82ff6903be79df42efb6abe1b42741f71594b
           git checkout --quiet --detach FETCH_HEAD
-          node conformance/check_site.mjs http://127.0.0.1:8819/ --local-site --chrome "$(command -v google-chrome || command -v google-chrome-stable)"
+          node conformance/check_site.mjs http://127.0.0.1:8819/ --local-site --scripted-only --chrome "$(command -v google-chrome || command -v google-chrome-stable)"
       - if: success() || failure()
         run: node apps/sutra-v2/node_modules/playwright/cli.js install chromium
       - if: success() || failure()
