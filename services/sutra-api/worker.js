@@ -1,3 +1,4 @@
+import {reviewEnabled,reviewRoute,serveDurableReview} from './durable-review.js';
 import {handleInference,inferenceStatus,inferenceBackend,configuredModels,inferenceContractId,readJson,isJsonRequest,clientKeyForRequest,resolvePoolCredentials,PUBLISHER_POOL_ROUTING_POLICY} from './inference.js';
 import {createSourceTools} from '../../packages/sutra-source-tools/index.js';
 import {admitPublicFree,admitPublicPool} from './free-admission.js';
@@ -140,6 +141,7 @@ export default {async fetch(request,env){
  else if((inferencePath||path==='/api/source-tools')&&request.method==='POST'&&request.headers.get('Origin')===new URL(request.url).origin&&catalogPrecondition!==null&&catalogPrecondition!==activeContent.profile.catalog.sha256){
   response=json({error:{code:'CONTENT_VERSION_MISMATCH'}},409);
  }
+ else if(reviewRoute(path))response=await serveDurableReview(request,env,path);
  else if(path.startsWith('/api/research/web/'))response=await handleResearchWeb(request,env,path);
  else if(inferencePath)response=await handleInference(request,env);
  else if(path==='/api/source-tools')response=await handleSourceTools(request,env);
@@ -166,7 +168,7 @@ export default {async fetch(request,env){
   const configured=!!contractId;
   const inferenceReason=configured?null:providerHealthUnavailable&&poolAdmissions.length?'provider-health-unavailable':
    backend?.mode==='hosted_pool'&&inferenceStatus(env)&&!poolAdmissions.length?poolRefusal:null;
-  response=json({inference:configured?'configured':'disabled',...(inferenceReason?{inferenceReason}:{}),...(configured?{model:models[0],routerBase:'/api/v1',publisherFunded:true,byok:false,backend:backend.mode,provider:backend.provider,inferenceContractId:contractId,...(publicFree?{publicFree}:{}),...(publicIntegrated?{publicIntegrated,providers:publicIntegrated.providers}:{})}:{}),sourceTools:'catalog',content:{mode:activeContent.profile.mode,contentVersion:activeContent.profile.contentVersion,catalogSha256:activeContent.profile.catalog.sha256,primarySourceId:activeContent.profile.primarySourceId},factualTruth:'unverified'});
+  response=json({inference:configured?'configured':'disabled',...(inferenceReason?{inferenceReason}:{}),...(configured?{model:models[0],routerBase:'/api/v1',publisherFunded:true,byok:false,backend:backend.mode,provider:backend.provider,inferenceContractId:contractId,...(publicFree?{publicFree}:{}),...(publicIntegrated?{publicIntegrated,providers:publicIntegrated.providers}:{})}:{}),sourceTools:'catalog',...(reviewEnabled(env)&&configured&&backend?.mode==='hosted_pool'?{durableReview:true}:{}),content:{mode:activeContent.profile.mode,contentVersion:activeContent.profile.contentVersion,catalogSha256:activeContent.profile.catalog.sha256,primarySourceId:activeContent.profile.primarySourceId},factualTruth:'unverified'});
  }
  else if(path.startsWith('/api/'))response=json({error:{code:'NOT_FOUND'}},404);
  else response=await (env.ASSETS?.fetch(request)??new Response('Not found',{status:404}));

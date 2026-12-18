@@ -1,3 +1,4 @@
+import {mountDurableReview} from './durable-review.mjs';
 import './style.css';
 import {mountGuidedDemo} from './guided-demo.mjs';
 import {mountDiscoveryDemo} from './discovery-demo.mjs';
@@ -276,3 +277,5 @@ $('ask').addEventListener('submit',async e=>{e.preventDefault();if(active)return
  try{showExecutionRecord(createExecutionRecord({mode:selected,graph:result.publication,result,activity:finalActivity}));completedTask=Object.freeze({question,brief:submittedBrief,answer:result.text,record:executionRecord,dependencies:createOutcomeDependencies(result)});$('outcome-capture').disabled=false;}catch{clearExecutionRecord();}
  }catch(err){activity.finish(controller.signal.aborted?'cancelled':'error');if(revision===modeRevision)render();if(!controller.signal.aborted){if(selected==='local'){reveal($('status'));showNodes(names,[['local','error']]);status('Local calculation could not complete.');answer(err instanceof Error&&err.message==='Division by zero is undefined.'?err.message:'Check the calculation and use a supported expression.');return;}const code=typeof err?.code==='string'?err.code:typeof err?.message==='string'&&/^[A-Z_]{1,80}$/.test(err.message)?err.message:'RUN_FAILED';status('Unable to complete: '+code);if(selected==='public'&&code==='PUBLIC_ROUTE_UNAVAILABLE'){showPublicAvailability('unqualified');}answer(failureExplanation(err,selected).message+' No simulated answer was generated.');}}
  finally{clearInterval(timer);tick();if(id===sequence){if(controller.signal.aborted){activity.finish('cancelled');if(revision===modeRevision){render();status('Cancelled.');}else status('Ready to explore.');}active=null;connections.refresh();$('submit').disabled=false;$('cancel').disabled=true;}}});
+
+mountDurableReview(document);

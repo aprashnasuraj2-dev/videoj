@@ -1,3 +1,4 @@
+import {durableReviewAlarm,durableReviewRequest} from './durable-review.js';
 import {readQuotaJson} from './quota-wire.js';
 import {normalizeProviderHealth,observeProviderHealth,providerHealthView,providerHealthOutcomes} from './provider-health.js';
 // Internal Durable Object: atomic daily/client/resource admission and active leases.
@@ -38,9 +39,11 @@ export function quotaLimits(env={}){
 }
 export class InferenceQuota{
  constructor(ctx,env,{clock=Date.now}={}){this.ctx=ctx;this.env=env;this.clock=clock;}
+ async alarm(){return durableReviewAlarm(this);}
  async fetch(request){
   if(request.method!=='POST')return new Response('',{status:404});
   const pathname=new URL(request.url).pathname;
+  if(pathname.startsWith('/durable-review/'))return durableReviewRequest(this,request,pathname);
   if(!['/reserve','/release','/source-read','/research-reserve','/research-release','/browser-reserve','/browser-release','/provider-attempt','/provider-attempt-release','/provider-health-read','/provider-health-report'].includes(pathname))return new Response('',{status:404});
   let input;try{input=await readQuotaJson(request);}catch{return new Response('',{status:400});}
   if(pathname==='/provider-health-read'){

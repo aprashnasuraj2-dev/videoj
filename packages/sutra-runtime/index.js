@@ -1,3 +1,4 @@
+import {qualitativeRecommendation,hasUnsupportedFigure} from './recommendation-evidence.js';
 import {WORKSPACE_EVIDENCE_REF,prepareWorkspaceEvidence,createWorkspaceEvidenceClient} from './workspace-evidence.js';
 import {SITE_TOOLS_REF,SITE_TOOL_NAMES} from './site-tools.js';
 import {createSourceMcp,admitSourceConfig} from './source-mcp.js';
@@ -18,20 +19,6 @@ export class RuntimeError extends Error {
 const fail=(code,message)=>{throw new RuntimeError(code,message);};
 const plain=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const allowed=(object,keys,where)=>{for(const key of Object.keys(object))if(!keys.includes(key))fail('UNSUPPORTED_FIELD',`Unsupported ${where} field.`);};
-// Protect qualitative, ungrounded recommendations without blocking calculations,
- // sourced answers, or hypothetical numbers the user expressly asked for.
- const qualitativeRecommendation=request=>typeof request==='string'&&
-  /\b(?:recommend(?:ation)?|what (?:would|could) (?:change|reverse)|which (?:option|would)|what (?:to|one) measure(?:ment)?)\b/i.test(request)&&
-  !/\b(?:calculate|computation|compute|quantif\w*|estimate|how (?:much|many)|forecast|probabilit\w*|simulate|hypothetical figures?|give (?:a |the )?(?:number|percentage|threshold|numerical|statistic)|(?:estimate|find|determine) the (?:number|rate|cost|price))\b/i.test(request);
- const figureText=value=>String(value).normalize('NFKC').toLowerCase().replace(/\u066b/g,'.').replace(/[٠-٩۰-۹०-९]/g,ch=>String(ch.charCodeAt(0)>=0x966?ch.charCodeAt(0)-0x966:ch.charCodeAt(0)&15));
- const firmFigures=/(?:\d[\d,.]*\s*(?:%|\u066a|percent(?:age)?(?: points?)?\b|(?:x|×|times)\b|\b(?:attendees|registrants|participants|respondents|people)\b)|\b\d{1,2}:\d{2}\b|\b\d{1,2}(?:[\s.:]+\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)\b)/gi;
- const normalizedFigure=figure=>figure.replace(/\s+/g,'').replace(/percent(?:age)?(?:points?)?$/,'%' );
- function hasUnsupportedFigure(text,request){
-  const known=new Set(Array.from(figureText(request).matchAll(firmFigures),m=>normalizedFigure(m[0])));
-  return Array.from(figureText(text).matchAll(firmFigures),m=>normalizedFigure(m[0])).some(figure=>!known.has(figure))||
-   /\b(?:in (?:a|our|the) pilot|(?:a|our|the) (?:pilot|survey|study|trial) (?:showed|found|recorded|measured|reported))\b/i.test(text)&&
-   !/\b(?:pilot|survey|study|trial)\b/i.test(request);
- }
  const idPattern=/^[A-Za-z][A-Za-z0-9_]{0,59}$/;
 const validId=value=>typeof value==='string'&&idPattern.test(value);
 const defaults=Object.freeze({maxDepth:3,maxAgents:12,maxModelCalls:16,maxSteps:8,concurrency:2,timeoutMs:60000,maxOutputChars:16000,maxToolCalls:20,maxTotalCalls:36,maxContextBytes:65536});

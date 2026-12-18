@@ -1,5 +1,5 @@
 // Same-account service binding only. No public URL proxy, fallback or automatic retry.
-const methods = new Map([['/api/status','GET'],['/api/infer','POST'],['/api/v1/chat/completions','POST'],['/api/source-tools','POST'],['/api/research/web/capabilities','GET'],['/api/research/web/auto/start','POST'],['/api/research/web/preview','POST'],['/api/research/web/start','POST']]);
+const methods = new Map([['/api/status','GET'],['/api/reviews/start','POST'],['/api/reviews/status','POST'],['/api/reviews/delete','POST'],['/api/infer','POST'],['/api/v1/chat/completions','POST'],['/api/source-tools','POST'],['/api/research/web/capabilities','GET'],['/api/research/web/auto/start','POST'],['/api/research/web/preview','POST'],['/api/research/web/start','POST']]);
 const canonicalOrigin='https://sutra-c70.pages.dev';
 const publicOrigin='https://sutra-agentic-web.pages.dev';
 const exactOrigin=value=>typeof value==='string'&&/^https:\/\/[^/]+$/.test(value)?value:null;

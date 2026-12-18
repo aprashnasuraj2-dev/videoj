@@ -203,7 +203,8 @@ export async function inferenceContractId(env={},snapshot={backend:inferenceBack
  const signature=await crypto.subtle.sign('HMAC',key,enc.encode(message));
  return Array.from(new Uint8Array(signature),b=>b.toString(16).padStart(2,'0')).join('');
 }
-export async function handleInference(request,env,{fetchImpl=fetch}={}){
+const intReview=n=>Number.isSafeInteger(n)&&n>=64&&n<=512;
+export async function handleInference(request,env,{fetchImpl=fetch,trustedReview=null}={}){
  if(request.method!=='POST')return error('METHOD',405);
  if(request.signal.aborted)return error('CANCELLED',499);
  if(!inferenceStatus(env))return error('DISABLED',503);
@@ -242,7 +243,8 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  if(backend.mode==='hosted'){try{hostedCredential=await resolveHostedCredential(backend);}catch{return error('CONFIG',503);}}
  let body;try{body=validPayload(await readJson(request),models);}catch{return error(request.signal.aborted?'CANCELLED':'PAYLOAD',request.signal.aborted?499:400);}
  if(request.signal.aborted)return error('CANCELLED',499);
- const outputBudget=backend.mode==='hosted_pool'?publisherOutputBudget(body,maxOutput,!!pinnedPoolRoute):maxOutput;
+ let outputBudget=backend.mode==='hosted_pool'?publisherOutputBudget(body,maxOutput,!!pinnedPoolRoute):maxOutput;
+ if(trustedReview!==null){if(!intReview(trustedReview.outputCeiling)||backend.mode!=='hosted_pool'||body.tools.length||body.messages.some(m=>m.role==='tool'||m.tool_calls))return error('REVIEW_INFERENCE',400);outputBudget=Math.min(outputBudget,trustedReview.outputCeiling);}
  const upstreamPayload={...body,
   [backend.tokenField]:outputBudget,
   stream_options:{include_usage:true},
@@ -260,12 +262,13 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  };
  try{
   const window=admissionWindow(),quotaSignal=AbortSignal.any([request.signal,AbortSignal.timeout(ADMISSION_MS)]);
-  clientKey=await clientKeyForRequest(request,env.SUTRA_CLIENT_HASH_SECRET,window.day);
+  clientKey=trustedReview===null?await clientKeyForRequest(request,env.SUTRA_CLIENT_HASH_SECRET,window.day):trustedReview.clientKeys?.[window.day];
+  if(typeof clientKey!=='string'||! /^[a-f0-9]{64}$/.test(clientKey))return error('REVIEW_AGE',403);
   quotaSignal.throwIfAborted();
   if(freeExpired())return error('FREE_ADMISSION_EXPIRED',503);
   quota=env.SUTRA_QUOTA.get(env.SUTRA_QUOTA.idFromName('sutra-inference-global-v1'));
-  const reservation=await readQuotaReply(quota,'/reserve',{clientKey,inputBytes,outputTokens:outputBudget,...window},quotaSignal);
-  if(reservation.status!==200)return error(reservation.status===429?'QUOTA':'QUOTA_UNAVAILABLE',reservation.status===429?429:503);
+  const reservation=await readQuotaReply(quota,'/reserve',{clientKey,inputBytes,outputTokens:outputBudget,...window},quotaSignal,{includeDenial:trustedReview!==null});
+  if(reservation.status!==200){const r=error(reservation.status===429?'QUOTA':'QUOTA_UNAVAILABLE',reservation.status===429?429:503);if(reservation.reason)r.headers.set('X-Sutra-Quota-Scope',reservation.reason);return r;}
   lease=reservation.data.lease;
   if(Date.now()>=window.admitUntil){await releaseQuota();return error('QUOTA_UNAVAILABLE',503);}
  }catch{return error(request.signal.aborted?'CANCELLED':'QUOTA_UNAVAILABLE',request.signal.aborted?499:503);}
@@ -293,8 +296,8 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
  const chargeAttempt=async provider=>{
   if(!poolMode)return;
   const window=admissionWindow(),signal=AbortSignal.any([controller.signal,AbortSignal.timeout(ADMISSION_MS)]);
-  const admission=await readQuotaReply(quota,'/provider-attempt',{clientKey,provider,...window},signal);
-  if(admission.status===429)throw new InferenceError('ATTEMPT_QUOTA');
+  const admission=await readQuotaReply(quota,'/provider-attempt',{clientKey,provider,...window},signal,{includeDenial:trustedReview!==null});
+  if(admission.status===429){const e=new InferenceError('ATTEMPT_QUOTA');if(admission.reason)e.scope='attempt-'+admission.reason;throw e;}
   if(admission.status!==200||Date.now()>=window.admitUntil)throw new InferenceError('ATTEMPT_QUOTA_UNAVAILABLE');
   providerAttemptLease=admission.data.lease;
  };
@@ -363,7 +366,7 @@ export async function handleInference(request,env,{fetchImpl=fetch}={}){
   else if(totalExpired)await reportHealth('TOTAL_TIMEOUT');
   controller.abort();cleanup();await releaseAttempt();await releaseQuota();
   if(request.signal.aborted)return error('CANCELLED',499);
-  if(cause instanceof InferenceError&&cause.code==='ATTEMPT_QUOTA')return error('QUOTA',429);
+  if(cause instanceof InferenceError&&cause.code==='ATTEMPT_QUOTA'){const r=error('QUOTA',429);if(cause.scope)r.headers.set('X-Sutra-Quota-Scope',cause.scope);return r;}
   if(cause instanceof InferenceError&&['ATTEMPT_QUOTA_UNAVAILABLE','PROVIDER_CIRCUIT_OPEN'].includes(cause.code))return error(cause.code,503);
   if(totalExpired)return error('UPSTREAM_TOTAL_TIMEOUT',504);
   return error('UPSTREAM_UNAVAILABLE',502);

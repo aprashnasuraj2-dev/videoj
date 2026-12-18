@@ -2,7 +2,7 @@
 // Own bounded replies even when an injected transport ignores cancellation.
 // Ambiguous admissions retain their conservative resource charge and lease TTL.
 import {readBoundedResponse,isFullJson} from '../../packages/sutra-runtime/bounded-response.js';
-export async function readQuotaReply(quota,path,payload,signal){
+export async function readQuotaReply(quota,path,payload,signal,{includeDenial=false}={}){
  if(!['/reserve','/release','/source-read','/research-reserve','/research-release','/browser-reserve','/browser-release','/provider-attempt','/provider-attempt-release','/provider-health-read','/provider-health-report'].includes(path))throw Error('Quota path');
  const {response,bytes}=await readBoundedResponse({
   // Workerd does not implement Fetch's redirect:'error'. Manual is the
@@ -10,9 +10,10 @@ export async function readQuotaReply(quota,path,payload,signal){
   // still reject every redirect without contacting its Location.
   url:'https://quota.internal'+path,fetchImpl:(url,{referrer,referrerPolicy,...init})=>quota.fetch(url,{...init,redirect:'manual'}),signal,maxBytes:path.startsWith('/provider-health')?4096:512,
   init:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)},
-  inspect:response=>{if(response.status!==200)return false;if(!isFullJson(response))throw Error('Quota response');return true;}
+  inspect:response=>{if(response.status!==200&&!(includeDenial&&response.status===429&&['/reserve','/provider-attempt'].includes(path)))return false;if(!isFullJson(response))throw Error('Quota response');return true;}
  });
  signal?.throwIfAborted();
+ if(response.status===429&&includeDenial&&bytes?.length){const denial=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));return {status:429,...(denial?.allowed===false&&['daily','resource','concurrency'].includes(denial.reason)?{reason:denial.reason}:{})};}
  if(response.status!==200)return {status:response.status};
  const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
  if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Quota response');
