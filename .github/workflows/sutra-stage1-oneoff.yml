@@ -36,29 +36,37 @@ jobs:
                 if(u.origin!==origin) return route.abort();
                 return route.continue();
               });
-              page.on('response',r=>{
-                if(r.url()!==origin+'/api/v1/chat/completions')return;
-                requests.push(r.status());
-                const q=r.request().postDataJSON();
-                wire.push((async()=>{
-                  const safe=x=>typeof x==='string'&&/^[a-z0-9_:/.-]{1,115}$/i.test(x)?x:null;
-                  const record={status:r.status(),providerError:safe(await r.headerValue('x-sutra-provider-error')),offeredTools:q.tools?.map(x=>safe(x.function?.name)),messageRoles:q.messages?.map(x=>x.role),models:[],finish:[],errors:[],textChars:0,reasoningChars:0,toolFragments:0,done:false};
-                  try{
-                    const body=await r.text();
-                    for(const line of body.split(/\r?\n/)){
-                      if(!line.startsWith('data:'))continue;
-                      const payload=line.slice(5).trim();if(payload==='[DONE]'){record.done=true;continue;}
-                      let x;try{x=JSON.parse(payload);}catch{record.errors.push('invalid_json');continue;}
-                      const model=safe(x.model);if(model&&!record.models.includes(model))record.models.push(model);
-                      if(x.error)record.errors.push(safe(x.error.code)||safe(x.error.type)||'provider_error');
-                      for(const c of x.choices??[]){if(c.finish_reason)record.finish.push(safe(c.finish_reason));
-                        record.textChars+=(c.delta?.content??'').length;record.reasoningChars+=(c.delta?.reasoning_content??'').length;
-                        record.toolFragments+=(c.delta?.tool_calls??[]).length;
+              await page.addInitScript(()=>{
+                const original=window.fetch.bind(window);
+                window.__sutraWire=[];
+                window.fetch=async (...args)=>{
+                  const r=await original(...args);
+                  if(!r.url.endsWith('/api/v1/chat/completions')||!r.body)return r;
+                  const row={status:r.status,model:null,finish:[],errors:[],chars:0,tools:0,done:false,eof:false};
+                  window.__sutraWire.push(row);
+                  const reader=r.clone().body.getReader(),decoder=new TextDecoder();
+                  let backlog='';
+                  void (async()=>{
+                    try{
+                      for(;;){
+                        const next=await reader.read();
+                        if(next.done){row.eof=true;break;}
+                        backlog+=decoder.decode(next.value,{stream:true});
+                        const lines=backlog.split('\n');backlog=lines.pop();
+                        for(const l of lines){
+                          if(!l.startsWith('data:'))continue;
+                          const raw=l.slice(5).trim();
+                          if(raw==='[DONE]'){row.done=true;continue;}
+                          let v;try{v=JSON.parse(raw);}catch{row.errors.push('BAD_JSON');continue;}
+                          if(typeof v.model==='string'&&/^[a-z0-9:_./-]{1,120}$/i.test(v.model))row.model=v.model;
+                          if(v.error){const code=v.error.code??v.error.type;row.errors.push(typeof code==='string'&&/^[A-Z0-9_-]{1,64}$/i.test(code)?code:'STREAM_ERROR');}
+                          for(const c of v.choices??[]){if(c.finish_reason)row.finish.push(c.finish_reason);row.chars+=(c.delta?.content??'').length;row.tools+=(c.delta?.tool_calls??[]).length;}
+                        }
                       }
-                    }
-                  }catch(e){record.errors.push('body_unavailable');}
-                  return record;
-                })());
+                    }catch(e){row.errors.push(e?.name==='AbortError'?'ABORTED':'STREAM_READ_FAILED');}
+                  })();
+                  return r;
+                };
               });
               await page.goto(origin,{waitUntil:'domcontentloaded',timeout:25000});
               await page.locator('input[name=mode][value=public]').check();
@@ -66,9 +74,9 @@ jobs:
               await page.locator('#submit').click();
               await page.waitForFunction(()=>/^(Completed|Unable to complete|Cancelled)/.test(document.querySelector('#status').textContent),{},{timeout:85000}).catch(()=>{});
               const result=await page.evaluate(()=>Object.fromEntries(['status','answer','run-mode','agent-count','model-count','tool-count','nodes','handoffs','events'].map(id=>[id,document.getElementById(id)?.innerText])));
-              console.log(JSON.stringify({sourceCommit:v.sourceCommit,responses:requests,wire:await Promise.all(wire),result},null,2));
+              console.log(JSON.stringify({sourceCommit:v.sourceCommit,wire:await page.evaluate(()=>window.__sutraWire),result},null,2));
               assert.match(result.status,/^Completed/);
-              assert.ok(requests.includes(200));
+              assert.ok((await page.evaluate(()=>window.__sutraWire)).some(r=>r.status===200));
               assert.ok(Number(result['agent-count'])>=2,'No specialist handoff completed in the trace');
             }finally{await browser.close();}
           })().catch(e=>{console.error(e);process.exitCode=1;});
