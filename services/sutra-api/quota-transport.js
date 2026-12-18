@@ -10,10 +10,22 @@ export async function readQuotaReply(quota,path,payload,signal,{includeDenial=fa
   // still reject every redirect without contacting its Location.
   url:'https://quota.internal'+path,fetchImpl:(url,{referrer,referrerPolicy,...init})=>quota.fetch(url,{...init,redirect:'manual'}),signal,maxBytes:path.startsWith('/provider-health')?4096:512,
   init:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)},
-  inspect:response=>{if(response.status!==200&&!(includeDenial&&response.status===429&&['/reserve','/provider-attempt'].includes(path)))return false;if(!isFullJson(response))throw Error('Quota response');return true;}
+  inspect:response=>{
+   if(response.status===429&&includeDenial&&['/reserve','/provider-attempt'].includes(path)){
+    // isFullJson intentionally requires HTTP 200. A complete trusted
+    // denial also carries bounded JSON, but never receives a lease.
+    return !response.headers.has('content-range')&&/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type')??'');
+   }
+   if(response.status!==200)return false;
+   if(!isFullJson(response))throw Error('Quota response');
+   return true;
+  }
  });
  signal?.throwIfAborted();
- if(response.status===429&&includeDenial&&bytes?.length){const denial=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));return {status:429,...(denial?.allowed===false&&['daily','resource','concurrency'].includes(denial.reason)?{reason:denial.reason}:{})};}
+ if(response.status===429&&includeDenial&&bytes?.length){
+  let denial;try{denial=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{return {status:429};}
+  return {status:429,...(denial?.allowed===false&&['daily','resource','concurrency'].includes(denial.reason)?{reason:denial.reason}:{})};
+ }
  if(response.status!==200)return {status:response.status};
  const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
  if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Quota response');
