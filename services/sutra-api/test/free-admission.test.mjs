@@ -48,12 +48,12 @@ test('generic free-tier expiry cannot carry an observed allowance across the UTC
  assert.equal(await admit({...config,SUTRA_FREE_ADMISSION:JSON.stringify(crossing)},now),null);
 });
 
-test('verified Groq fallback evidence may cross UTC rollover but remains bounded to 31 days',async()=>{
+test('verified Groq fallback evidence may cross UTC rollover but remains bounded to 60 days',async()=>{
  const checkedAt=Date.parse('2026-12-11T12:00:00Z');
  const {p,config}=await fixture(checkedAt);
- const record={...p,checkedAt,expiresAt:checkedAt+30*86400000};
- assert.ok(await admit({...config,SUTRA_FREE_ADMISSION:JSON.stringify(record)},checkedAt+10*86400000));
- assert.equal(await admit({...config,SUTRA_FREE_ADMISSION:JSON.stringify({...record,expiresAt:checkedAt+31*86400000+1})},checkedAt+1),null);
+ const record={...p,checkedAt,expiresAt:checkedAt+60*86400000};
+ assert.ok(await admit({...config,SUTRA_FREE_ADMISSION:JSON.stringify(record)},checkedAt+59*86400000));
+ assert.equal(await admit({...config,SUTRA_FREE_ADMISSION:JSON.stringify({...record,expiresAt:checkedAt+60*86400000+1})},checkedAt+1),null);
 });
 
 test('admitted free route sends only the exact model to its fixed endpoint and reports structured failures',async()=>{
@@ -175,14 +175,14 @@ test('NVIDIA hosted route stays fixed to integrate API and reuses bounded SSE us
  const text=await response.text();assert.equal(contacts,1);assert.match(text,/nvidia answer/);assert.match(text,/\[DONE\]/);assert.match(text,/"total_tokens":6/);
 });
 
-test('NVIDIA free endpoint evidence survives hourly and UTC rollover but is bounded to 31 days; credential rotation invalidates admission and contract',async()=>{
+test('NVIDIA free endpoint evidence survives hourly and UTC rollover but is bounded to 60 days; credential rotation invalidates admission and contract',async()=>{
  const model='nvidia/nemotron-3.5-lightning-30b-a3b',checkedAt=Date.parse('2026-12-13T00:00:00Z');
  const config={...env,SUTRA_HOSTED_PROVIDER:'nvidia',SUTRA_MODELS:model,SUTRA_MAX_DAILY_CALLS:'10',SUTRA_MAX_CLIENT_CALLS:'4'};
  const record={profile:'sutra-public-free/v1',provider:'nvidia',model,credentialBinding:await freeCredentialBinding(config,inferenceBackend(config),model),operatorApproved:true,
   entitlement:'nvidia-build-free-endpoint',pricing:'free-hosted-prototype-endpoint',spendCap:'provider-free-endpoint-no-paid-fallback',
-  capabilities:['chat','tools','sse','usage'],checkedAt,expiresAt:checkedAt+30*86400000,remainingCalls:10,maxConcurrent:1,evidenceDigest:'f'.repeat(64)};
- assert.ok(await admit({...config,SUTRA_FREE_ADMISSION:JSON.stringify(record)},checkedAt+10*86400000));
- assert.equal(await admit({...config,SUTRA_FREE_ADMISSION:JSON.stringify({...record,expiresAt:checkedAt+31*86400000+1})},checkedAt+1),null);
+  capabilities:['chat','tools','sse','usage'],checkedAt,expiresAt:checkedAt+60*86400000,remainingCalls:10,maxConcurrent:1,evidenceDigest:'f'.repeat(64)};
+ assert.ok(await admit({...config,SUTRA_FREE_ADMISSION:JSON.stringify(record)},checkedAt+59*86400000));
+ assert.equal(await admit({...config,SUTRA_FREE_ADMISSION:JSON.stringify({...record,expiresAt:checkedAt+60*86400000+1})},checkedAt+1),null);
  const a={...config,SUTRA_FREE_ADMISSION:JSON.stringify(record)},b={...a,SUTRA_PROVIDER_KEY:'ROTATED_NVIDIA_FIXTURE_KEY'};
  assert.equal(await admit(b,checkedAt+10*86400000),null,'credential rotation must invalidate the existing NVIDIA admission');
  assert.notEqual(await inferenceContractId(a),await inferenceContractId(b));
@@ -214,4 +214,17 @@ test('sealed NVIDIA credential decrypts only in Worker memory and overrides reta
  const broken=inferenceBackend({...base,SUTRA_NVIDIA_DECRYPT_KEY:wrong.privateKey});
  await assert.rejects(resolveHostedCredential(broken),/SEALED_CREDENTIAL/);
  await assert.rejects(inferenceContractId({...e,SUTRA_NVIDIA_DECRYPT_KEY:wrong.privateKey}),/SEALED_CREDENTIAL/);
+});
+
+test('browser and Worker agree at the 60-day NVIDIA-first pool boundary',async()=>{
+ const {admitPublicStatus}=await import('../../../apps/sutra-v2/src/consumer/public-status.mjs');
+ const checkedAt=Date.parse('2026-12-18T09:00:00Z'),expiresAt=checkedAt+60*86400000;
+ const providers=[{provider:'nvidia',model:'nvidia/nemotron-3.5-lightning-30b-a3b'},{provider:'groq',model:'openai/gpt-oss-120b'}];
+ const admissions=providers.map(x=>({...x,profile:'sutra-public-free/v1',qualification:'operator-attested',evidenceDigest:'f'.repeat(64),checkedAt,expiresAt,capabilities:['chat','tools','sse','usage']}));
+ const status={inference:'configured',routerBase:'/api/v1',publisherFunded:true,byok:false,backend:'hosted_pool',provider:'publisher_pool',model:'sutra/public-pool',inferenceContractId:'a'.repeat(64),providers,publicIntegrated:{profile:'sutra-public-integrated/v1',qualification:'operator-attested-free-pool',routingPolicy:'nvidia-first-bounded-free/v3',providers,admissions,operationalHealth:providers.map(x=>({provider:x.provider,circuit:'closed',cooldownUntil:0,score:100})),comparisonRoute:{...providers[0],requestHeader:'X-Sutra-Publisher-Route',requestValue:'nvidia',fallback:false}}};
+ assert.equal(admitPublicStatus(status,expiresAt-1),true);
+ assert.equal(admitPublicStatus(status,expiresAt),false);
+ admissions[1].expiresAt++;
+ assert.equal(admitPublicStatus(status,checkedAt+1),false);
+ assert.equal(admitPublicStatus({...status,backend:'hosted',provider:'groq',model:providers[1].model,publicFree:{...admissions[1],expiresAt}},checkedAt+1),false,'standalone browser Groq stays hourly');
 });

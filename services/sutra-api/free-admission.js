@@ -8,8 +8,8 @@ const int=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
 const allowed=new Set(['gemini','groq','openrouter','cloudflare_workers_ai','nvidia']);
 const nvidiaFreeEndpoints=new Set(['nvidia/nemotron-3.5-super-vl-120b-a12b','nvidia/nemotron-3.5-lightning-30b-a3b']);
 const MAX_AGE=60*60*1000;
-const GROQ_MAX_AGE=31*24*60*60*1000;
-const NVIDIA_MAX_AGE=31*24*60*60*1000;
+const GROQ_MAX_AGE=60*24*60*60*1000;
+const NVIDIA_MAX_AGE=60*24*60*60*1000;
 const caps=['chat','tools','sse','usage'];
 // Credential-backed hosted routes use the provider credential itself as the
 // HMAC key over a public, domain-separated provider/model message. The
@@ -52,7 +52,7 @@ export async function admitPublicFree(env,backend,models,now=Date.now(),onRefusa
   const age=nvidia?NVIDIA_MAX_AGE:groq?GROQ_MAX_AGE:MAX_AGE;
   if(!int(p.checkedAt,now-age,now)||!int(p.expiresAt,now+1,p.checkedAt+age)||!int(p.remainingCalls,1,1000)||!int(p.maxConcurrent,1,10))return null;
   // NVIDIA Build and an operator-verified Groq Free account may carry a
-  // credential-bound attestation across UTC rollover for at most 31 days.
+  // credential-bound attestation across UTC rollover for at most 60 days.
   // Other generic free-tier proofs remain same-day to minimize stale billing risk.
   if(!nvidia&&!groq&&new Date(p.checkedAt).toISOString().slice(0,10)!==new Date(p.expiresAt-1).toISOString().slice(0,10))return null;
   const limits=quotaLimits(env);

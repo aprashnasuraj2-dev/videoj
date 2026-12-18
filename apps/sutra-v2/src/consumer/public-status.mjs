@@ -2,7 +2,7 @@ import {readBoundedResponse,isFullJson} from '../../../../packages/sutra-runtime
 import {parseUniqueJson} from '../../../../packages/sutra-runtime/strict-json.js';
 // A status declaration is an operator attestation, not independent provider proof.
 const HOUR_MS=60*60*1000;
-const HOSTED_ATTESTATION_MS=31*24*HOUR_MS;
+const HOSTED_ATTESTATION_MS=60*24*HOUR_MS;
 export function admitPublicStatus(r,now){return admitStatus(r,now,false);}
 function admitStatus(r,now,poolMember){
  const p=r?.publicFree;
