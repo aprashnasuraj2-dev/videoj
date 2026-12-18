@@ -1,35 +1,57 @@
-name: SUTRA Stage 1 scripted production regression
+name: SUTRA provider-aware recovery candidate
 on:
   push:
-    branches:
-      - verify/stage1-browser-20261218
-    paths:
-      - .github/workflows/sutra-stage1-oneoff.yml
+    branches: [verify/stage1-browser-20261218]
+    paths: [.github/workflows/sutra-stage1-oneoff.yml]
 permissions:
   contents: read
 jobs:
-  conformance:
+  runtime:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 8
     steps:
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          node-version: '24'
-      - name: Run the official scripted browser and file checks without consuming inference
-        shell: bash
+          ref: dc0083a702f8881657e219c15f8984c70ab738a8
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: {node-version: 24}
+      - run: node --test services/sutra-api/test/durable-review.test.mjs services/sutra-api/test/provider-health.test.mjs services/sutra-api/test/quota-wire.test.mjs services/sutra-api/test/quota-transport.test.mjs services/sutra-api/test/inference.test.mjs services/sutra-api/test/free-admission.test.mjs services/sutra-api/test/status-config.test.mjs packages/sutra-runtime/test/consumer-handoff-retry.test.mjs deploy/sutra-pages/ingress.test.mjs
+  bundle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: dc0083a702f8881657e219c15f8984c70ab738a8
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: {node-version: 24}
+      - run: npx --yes wrangler@4.166.0 deploy --dry-run --config services/sutra-api/wrangler.private.jsonc --outdir "$RUNNER_TEMP/sutra-private-worker"
+      - name: Record exact Worker bundle for release
         run: |
           set -euo pipefail
-          chrome="$(command -v google-chrome || command -v google-chrome-stable)"
-          "$chrome" --version
-          node --version
-          mkdir "$RUNNER_TEMP/agentic-web-checker"
-          cd "$RUNNER_TEMP/agentic-web-checker"
-          git init --quiet
-          git fetch --no-tags --depth=1 https://github.com/cognizant-ai-labs/agentic-web.git 0cd82ff6903be79df42efb6abe1b42741f71594b
-          git checkout --quiet --detach FETCH_HEAD
-          for attempt in $(seq 1 46); do
-            if curl -fsS --max-time 8 https://sutra-agentic-web.pages.dev/build-info.json | jq -e '.sourceCommit=="52d8f8192a03742ab51d18c7d42f030454cb15bf"' >/dev/null; then break; fi
-            test "$attempt" -lt 46
-            sleep 10
-          done
-          node conformance/check_site.mjs https://sutra-agentic-web.pages.dev/ --scripted-only --chrome "$chrome"
+          f="$RUNNER_TEMP/sutra-private-worker/worker.js"
+          test -s "$f"
+          printf 'SUTRA_BUNDLE_SHA256='
+          sha256sum "$f" | cut -d' ' -f1
+          gzip -cn "$f" | base64 -w0 | fold -w3000 | awk '{print "SUTRA_BUNDLE_PART:" NR ":" $0}'
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: dc0083a702f8881657e219c15f8984c70ab738a8
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: {node-version: 24}
+      - run: npm ci --prefix apps/sutra-v2
+      - run: rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
+      - run: npm run build:consumer && npm run test:pages
+        env: {RUSTUP_TOOLCHAIN: 1.100.0}
+      - name: Browser closes on throttle, then recovers the completed Workerd job
+        shell: bash
+        run: |
+          export CHROME="$(command -v google-chrome || command -v google-chrome-stable)"
+          node apps/sutra-v2/test/durable-review-browser.mjs
