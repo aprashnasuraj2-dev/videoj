@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {durableReviewAlarm,durableReviewRequest,serveDurableReview,reviewClockPolicy} from '../durable-review.js';
+import {durableReviewAlarm,durableReviewRequest,serveDurableReview,reviewClockPolicy,reviewRetryDecision} from '../durable-review.js';
 
 const mockStorage=()=>{
  let data=new Map(),alarm=null,tail=Promise.resolve();
@@ -61,4 +61,21 @@ test('shared conservative minute budget refuses excess without changing public i
  const pay=cost=>global.fetch(new Request('https://review.internal/durable-review/pace',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cost})}));
  assert.equal((await pay(8000)).status,200);assert.equal((await pay(8000)).status,200);assert.equal((await pay(1)).status,429);
  assert.equal(reviewClockPolicy.jobTtl,28*3600000);
+});
+
+test('provider Retry-After may cross midnight, while a confirmed SUTRA daily cap uses UTC rollover',()=>{
+ const now=Date.parse('2026-12-18T23:58:00Z'),retryAfter=now+7200000;
+ assert.deepEqual(reviewRetryDecision({now,attempts:2,retryAfter}),{wait:'PROVIDER',nextAt:retryAfter});
+ assert.deepEqual(reviewRetryDecision({now,quotaScope:'attempt-daily',retryAfter}),{wait:'DAILY',nextAt:Date.parse('2026-12-19T00:01:00Z')});
+ assert.deepEqual(reviewRetryDecision({now,quotaScope:'concurrency'}),{wait:'CAPACITY',nextAt:now+60000});
+ assert.deepEqual(reviewRetryDecision({now,attempts:2}),{wait:'PROVIDER',nextAt:now+1800000});
+});
+test('a resumed critic keeps the analyst and publishes only bounded route facts',async()=>{
+ const h=init();const reply=await h.send('start',{token,question});const {handle}=await reply.json();
+ const read=()=>h.send('status',{token,handle}).then(r=>r.json());
+ await h.tick(async()=>({text:'analyst checkpoint',routing:{stage:'analyst',observations:[{kind:'provider-attempt',provider:'nvidia',fallback:false}]}}));
+ await h.tick(async(_,s,now)=>({wait:'PROVIDER',nextAt:now+60000,routing:{stage:'critic',observations:[{kind:'provider-result',provider:'nvidia',outcome:'QUOTA'},{kind:'provider-result',provider:'groq',outcome:'QUOTA'}]}}));
+ const prior=await read();assert.equal(prior.routing.stage,'critic');assert.deepEqual(prior.completed,['analyst']);assert.doesNotMatch(JSON.stringify(prior),/analyst checkpoint/);
+ await h.tick(async(_,s)=>{assert.equal(s.notes[0].text,'analyst checkpoint');return {text:'critic checkpoint',routing:{stage:'critic',observations:[{kind:'provider-attempt',provider:'groq',fallback:true}]}};});
+ const resumed=await read();assert.deepEqual(resumed.completed,['analyst','critic']);assert.equal(resumed.routeHistory.length,2);
 });

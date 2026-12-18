@@ -1,3 +1,4 @@
+import {retryAfterMillis} from '../../packages/sutra-inference/provider-errors.js';
 // Opt-in qualitative review. Tool-free and independent of the interactive network.
 import {createProviderAdapter} from '../../packages/sutra-inference/client.js';
 import {hasUnsupportedFigure,qualitativeRecommendation} from '../../packages/sutra-runtime/recommendation-evidence.js';
@@ -14,7 +15,7 @@ export const reviewEnabled=env=>env.SUTRA_DURABLE_REVIEW==='true'&&typeof env.SU
 export const reviewRoute=path=>['/api/reviews/start','/api/reviews/status','/api/reviews/delete'].includes(path);
 const recent=(s,now)=>s&&now<s.expiresAt;
 function shown(s){
- return {stage:stages[s.step]??null,completed:stages.slice(0,s.step),state:s.state,nextAt:s.nextAt??null,expiresAt:s.expiresAt,reason:s.reason??null,...(s.state==='completed'?{answer:s.answer}:{})};
+ return {stage:stages[s.step]??null,completed:stages.slice(0,s.step),state:s.state,nextAt:s.nextAt??null,expiresAt:s.expiresAt,reason:s.reason??null,...(s.routing?{routing:s.routing}:{}),...(s.routeHistory?.length?{routeHistory:s.routeHistory}:{}),...(s.state==='completed'?{answer:s.answer}:{})};
 }
 async function digest(s){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),b=>b.toString(16).padStart(2,'0')).join('');}
 async function readSmall(request,max=8192){
@@ -118,18 +119,22 @@ async function limitStep(env,messages,cap){
  if(!r.ok)throw Error('REVIEW_PACE');
  return null;
 }
-export async function runReviewModel(env,s,now){
+export async function runReviewModel(env,s,now,{infer=handleInference}={}){
  const backend=inferenceBackend(env),models=configuredModels(env);
  if(!reviewEnabled(env)||backend?.mode!=='hosted_pool'||models.length!==1)return {wait:'ROUTE',nextAt:now+15*60000};
  const origin=env.SUTRA_ALLOWED_ORIGIN,cap=s.step===2?480:320,messages=scope(s,now);
  const nextAt=await limitStep(env,messages,cap);
  if(nextAt)return {wait:'PACE',nextAt};
  let retryAfter=null,quotaScope=null;
+ const observations=[];
+ const onDiagnostic=event=>{if(observations.length<9)observations.push(event);};
+ const withRouting=result=>({...result,routing:{stage:stages[s.step],observations}});
  const adapter=createProviderAdapter({origin,model:models[0],fetchImpl:async(url,init)=>{
   const inbound=new Request(url,{...init,headers:{...init.headers,Origin:origin},redirect:'manual'});
-  const r=await handleInference(inbound,env,{trustedReview:{clientKeys:s.keys,outputCeiling:cap}});
+  const r=await infer(inbound,env,{trustedReview:{clientKeys:s.keys,outputCeiling:cap,onDiagnostic}});
   const wait=r.headers.get('Retry-After');
-  if(wait&&/^\d{1,5}$/.test(wait))retryAfter=Number(wait)*1000;
+  const observedAt=Date.now(),interval=retryAfterMillis(wait,observedAt);
+  if(interval!==null)retryAfter=observedAt+interval;
   quotaScope=r.headers.get('X-Sutra-Quota-Scope');
   return r;
  }});
@@ -137,19 +142,23 @@ export async function runReviewModel(env,s,now){
   const response=await adapter.chat({messages,tools:[]});
   const text=response.content.trim();
   if(response.toolCalls.length||!text||text.length>3000||hasUnsupportedFigure(text,s.question)||
-     s.step===2&&!/hypothetical counterexample/i.test(text))return {repair:true};
-  return {text};
+     s.step===2&&!/hypothetical counterexample/i.test(text))return withRouting({repair:true});
+  return withRouting({text});
  }catch(error){
-  if(error?.code==='MAX_TOKENS')return {repair:true};
-  if(error?.code==='QUOTA'){
-   const rollover=Date.parse(stamp(now)+'T00:00:00Z')+DAY+60000;
-   if(quotaScope==='daily'||quotaScope==='resource'||quotaScope==='attempt-daily')return {wait:'DAILY',nextAt:rollover};
-   if(quotaScope==='concurrency'||quotaScope==='attempt-concurrency')return {wait:'CAPACITY',nextAt:now+SLOT};
-   return {wait:'PROVIDER',nextAt:Math.min(rollover,now+Math.max(retryAfter??0,[60000,300000,1800000,3600000][Math.min(s.attempts,3)]))};
+  if(error?.code==='MAX_TOKENS')return withRouting({repair:true});
+  if(['QUOTA','UNAVAILABLE','TRANSPORT','INCOMPLETE_STREAM','TOTAL_TIMEOUT','CANCELLED'].includes(error?.code)){
+   return withRouting(reviewRetryDecision({now,attempts:s.attempts,quotaScope,retryAfter}));
   }
-  if(['UNAVAILABLE','TRANSPORT','INCOMPLETE_STREAM','TOTAL_TIMEOUT','CANCELLED'].includes(error?.code))return {wait:'PROVIDER',nextAt:now+Math.min(3600000,60000*2**Math.min(s.attempts,6))};
-  return {stop:'REVIEW_REFUSED'};
+  return withRouting({stop:'REVIEW_REFUSED'});
  }
+}
+// Only a confirmed SUTRA local budget uses UTC. Provider clocks are independent.
+export function reviewRetryDecision({now,attempts=0,quotaScope=null,retryAfter=null}){
+ const rollover=Date.parse(stamp(now)+'T00:00:00Z')+DAY+60000;
+ if(['daily','resource','attempt-daily'].includes(quotaScope))return {wait:'DAILY',nextAt:rollover};
+ if(['concurrency','attempt-concurrency'].includes(quotaScope))return {wait:'CAPACITY',nextAt:now+SLOT};
+ const backoff=now+[60000,300000,1800000,3600000][Math.min(attempts,3)];
+ return {wait:'PROVIDER',nextAt:Number.isSafeInteger(retryAfter)?Math.max(backoff,retryAfter):backoff};
 }
 export async function durableReviewAlarm(owner,perform=runReviewModel){
  const storage=owner.ctx.storage,now=owner.clock();
@@ -171,6 +180,7 @@ export async function durableReviewAlarm(owner,perform=runReviewModel){
   let s=await tx.get(taskKey);if(!s||s.lease!==claim.lease||s.tokenHash!==claim.tokenHash)return;
   const current=owner.clock();if(!recent(s,current)){await tx.delete(taskKey);return;}
   delete s.lease;
+  if(result.routing){s.routing=result.routing;if(result.text){s.routeHistory=[...(s.routeHistory??[]),result.routing].slice(-3);}}
   if(result.text){
    const stage=stages[s.step];s.notes.push({stage,text:result.text});s.step++;s.repair=false;s.attempts=0;delete s.reason;
    if(s.step===stages.length){s.state='completed';s.answer=result.text;s.nextAt=null;delete s.question;delete s.notes;delete s.keys;}

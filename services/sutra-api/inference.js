@@ -211,6 +211,7 @@ export async function handleInference(request,env,{fetchImpl=fetch,trustedReview
  const origin=new URL(request.url).origin;if(request.headers.get('Origin')!==origin||origin!==env.SUTRA_ALLOWED_ORIGIN||request.headers.has('Authorization')||!isJsonRequest(request))return error('ORIGIN_OR_HEADERS',403);
  const models=configuredModels(env),backend=inferenceBackend(env);const maxOutput=Number(env.SUTRA_MAX_OUTPUT_TOKENS);
  if(!models.length||models.length>3||models.some(m=>!m||m.length>100)||!Number.isInteger(maxOutput)||maxOutput<64||maxOutput>1024)return error('CONFIG',503);
+ const notify=entry=>{if(trustedReview?.onDiagnostic)try{trustedReview.onDiagnostic(entry);}catch{/* diagnostics are never on the critical path */}};
  const requestedPublisherRoute=request.headers.get('X-Sutra-Publisher-Route');
  let pinnedPoolRoute=null;
  if(requestedPublisherRoute!==null){
@@ -255,7 +256,7 @@ export async function handleInference(request,env,{fetchImpl=fetch,trustedReview
  const inputBytes=new TextEncoder().encode(upstreamBody).byteLength;
  if(inputBytes<1||inputBytes>MAX_INPUT_BYTES)return error('PAYLOAD',400);
  if(freeExpired())return error('FREE_ADMISSION_EXPIRED',503);
- let quota,lease,released=false,clientKey=null;
+ let quota,lease,released=false,clientKey=null,poolHealth=[];
  const releaseQuota=async()=>{
   if(released||!quota||!lease)return;released=true;
   try{const signal=AbortSignal.timeout(ADMISSION_MS);await readQuotaReply(quota,'/release',{lease},signal);}catch{}
@@ -267,8 +268,25 @@ export async function handleInference(request,env,{fetchImpl=fetch,trustedReview
   quotaSignal.throwIfAborted();
   if(freeExpired())return error('FREE_ADMISSION_EXPIRED',503);
   quota=env.SUTRA_QUOTA.get(env.SUTRA_QUOTA.idFromName('sutra-inference-global-v1'));
+  // Durable jobs can wait without spending a logical call on a pool that
+  // already knows all admitted routes are cooling down.
+  if(trustedReview&&poolMode){
+   const routes=backend.routes.filter(r=>(!pinnedPoolRoute||r===pinnedPoolRoute)&&eligiblePoolRoute(r));
+   const providers=[...new Set(poolAdmissions.map(x=>x.provider))];
+   const probe=await readQuotaReply(quota,'/provider-health-read',{providers},quotaSignal);
+   if(probe.status!==200||probe.data.providers.length!==providers.length||providers.some(provider=>!probe.data.providers.some(x=>x.provider===provider)))throw Error('PROVIDER_HEALTH_UNAVAILABLE');
+   poolHealth=probe.data.providers;
+   const now=Date.now();
+   if(routes.length&&!routeOrder(routes,poolHealth,now).length){
+    const retryAt=Math.min(...poolHealth.filter(h=>routes.some(r=>r.provider===h.provider)&&h.cooldownUntil>now).map(h=>h.cooldownUntil));
+    notify({kind:'pool-cooldown',retryAt,providers:routes.map(x=>x.provider),routes:poolHealth.filter(h=>routes.some(r=>r.provider===h.provider)).map(h=>({provider:h.provider,outcome:h.lastOutcome??null,retryAt:h.cooldownUntil}))});
+    const r=error('PROVIDER_CIRCUIT_OPEN',503);
+    if(Number.isSafeInteger(retryAt))r.headers.set('Retry-After',String(Math.ceil((retryAt-now)/1000)));
+    return r;
+   }
+  }
   const reservation=await readQuotaReply(quota,'/reserve',{clientKey,inputBytes,outputTokens:outputBudget,...window},quotaSignal,{includeDenial:trustedReview!==null});
-  if(reservation.status!==200){const r=error(reservation.status===429?'QUOTA':'QUOTA_UNAVAILABLE',reservation.status===429?429:503);if(reservation.reason)r.headers.set('X-Sutra-Quota-Scope',reservation.reason);return r;}
+  if(reservation.status!==200){const r=error(reservation.status===429?'QUOTA':'QUOTA_UNAVAILABLE',reservation.status===429?429:503);if(reservation.reason)r.headers.set('X-Sutra-Quota-Scope',reservation.reason);notify({kind:'sutra-limit',scope:reservation.reason??'admission'});return r;}
   lease=reservation.data.lease;
   if(Date.now()>=window.admitUntil){await releaseQuota();return error('QUOTA_UNAVAILABLE',503);}
  }catch{return error(request.signal.aborted?'CANCELLED':'QUOTA_UNAVAILABLE',request.signal.aborted?499:503);}
@@ -276,9 +294,9 @@ export async function handleInference(request,env,{fetchImpl=fetch,trustedReview
  if(freeExpired()){await releaseQuota();return error('FREE_ADMISSION_EXPIRED',503);}
  const timeouts=streamTimeouts(env),controller=new AbortController();let totalExpired=false,streamExpiredCode=null;const cancel=()=>controller.abort();request.signal.addEventListener('abort',cancel,{once:true});const timer=setTimeout(()=>{totalExpired=true;controller.abort();},timeouts.total);
  const cleanup=()=>{clearTimeout(timer);request.signal.removeEventListener('abort',cancel);};
+ let syntheticPoolResponse=null;
  let upstream,received,finished=false,selectedProvider=backend.provider,selectedUrl=backend.url??null,selectedAttemptStartedAt=null,firstFrameAt=null,lastFrameAt=null,maxIdleGapMs=0,providerAttemptLease=null,providerAttemptHealthReported=false,selectedWasFallback=false;
- let poolHealth=[];
- if(poolMode){
+ if(poolMode&&!poolHealth.length){
   try{
    const providers=[...new Set(poolAdmissions.map(x=>x.provider))],signal=AbortSignal.timeout(1000),health=await readQuotaReply(quota,'/provider-health-read',{providers},signal);
    if(health.status!==200||health.data.providers.length!==providers.length||new Set(health.data.providers.map(x=>x.provider)).size!==providers.length||providers.some(provider=>!health.data.providers.some(x=>x.provider===provider)))throw Error('PROVIDER_HEALTH_UNAVAILABLE');
@@ -319,12 +337,23 @@ export async function handleInference(request,env,{fetchImpl=fetch,trustedReview
     });
    }
    if(backend.mode==='hosted_pool'){
-    let last=null,lastRoute=null;
+    let last=null,lastRoute=null,softAttemptRefusal=null;
+    const routeRetryAt=new Map();
+    const waitForPool=()=>{
+     const retryAt=Math.min(...routeRetryAt.values());
+     notify({kind:'retry-window',retryAt});
+     dispose(last?.body);
+     syntheticPoolResponse=error('UPSTREAM_QUOTA_OR_COOLDOWN',429);
+     syntheticPoolResponse.headers.set('Retry-After',String(Math.max(1,Math.ceil((retryAt-Date.now())/1000))));
+     syntheticPoolResponse.headers.set('X-Sutra-Provider-Error','QUOTA');
+     return syntheticPoolResponse;
+    };
     // NVIDIA is the configured primary for all public turns. Fallback remains
     // pre-stream only; pinned comparisons never fail over.
     const baseRoutes=(pinnedPoolRoute?[pinnedPoolRoute]:backend.routes).filter(r=>eligiblePoolRoute(r));
     const ordered=routeOrder(baseRoutes,poolHealth,Date.now());
-    if(!ordered.length)throw new InferenceError('PROVIDER_CIRCUIT_OPEN');
+    for(const r of baseRoutes){const h=poolHealth.find(v=>v.provider===r.provider);if(h?.cooldownUntil>Date.now())routeRetryAt.set(r.provider,h.cooldownUntil);}
+    if(!ordered.length){const e=new InferenceError('PROVIDER_CIRCUIT_OPEN');e.retryAt=Math.min(...routeRetryAt.values());throw e;}
     const routeIndexes=ordered.map(route=>backend.routes.indexOf(route));
     for(let position=0;position<routeIndexes.length;position++){
      const i=routeIndexes[position],route=backend.routes[i],credential=poolCredentials[i];
@@ -332,23 +361,43 @@ export async function handleInference(request,env,{fetchImpl=fetch,trustedReview
      if(!eligiblePoolRoute(route))continue;
      const routePayload={...upstreamPayload,model:route.model,[route.tokenField]:outputBudget,...(route.provider==='nvidia'?{chat_template_kwargs:{enable_thinking:false}}:{})};
      let value;selectedProvider=route.provider;selectedUrl=route.url;selectedAttemptStartedAt=null;firstFrameAt=null;lastFrameAt=null;maxIdleGapMs=0;providerAttemptHealthReported=false;selectedWasFallback=route.provider!==PUBLISHER_POOL_COMPARISON_PROVIDER;
-     await chargeAttempt(route.provider);
+     try{await chargeAttempt(route.provider);}
+     catch(error){
+      if(error instanceof InferenceError&&error.code==='ATTEMPT_QUOTA'){
+       notify({kind:'sutra-limit',provider:route.provider,scope:error.scope??'provider-attempt'});
+       if(trustedReview&&error.scope==='attempt-concurrency'){
+        routeRetryAt.set(route.provider,Date.now()+30000);softAttemptRefusal=error;
+        if(position<routeIndexes.length-1)continue;
+        if(routeRetryAt.size>1)return waitForPool();
+       }
+      }
+      if(last?.body)dispose(last.body);
+      throw error;
+     }
      selectedAttemptStartedAt=Date.now();
+     notify({kind:'provider-attempt',provider:route.provider,fallback:selectedWasFallback});
      try{value=await fetchImpl(route.url,{method:'POST',redirect:'manual',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:`Bearer ${credential}`},body:JSON.stringify(routePayload),signal:controller.signal});}
      catch(e){
       const outcome=request.signal.aborted?'CANCELLED':totalExpired?'TOTAL_TIMEOUT':'TRANSPORT';
+      notify({kind:'provider-result',provider:route.provider,outcome});
+      if(outcome==='TRANSPORT')routeRetryAt.set(route.provider,Date.now()+30000);
       await reportHealth(outcome);await releaseAttempt();
-      if(request.signal.aborted||totalExpired||position===routeIndexes.length-1)throw e;
+      if(request.signal.aborted||totalExpired||position===routeIndexes.length-1){if(trustedReview&&!request.signal.aborted&&!totalExpired&&routeRetryAt.size)return waitForPool();throw e;}
       continue;
      }
      const acceptable=!value?.redirected&&(!value?.url||value.url===route.url)&&value?.status===200&&!value.headers.has('content-range')&&/^text\/event-stream(?:\s*;|$)/i.test(value.headers.get('content-type')??'');
-     if(acceptable){if(last?.body)dispose(last.body);return value;}
+     if(acceptable){notify({kind:'provider-result',provider:route.provider,outcome:'STREAM_ACCEPTED'});if(last?.body)dispose(last.body);return value;}
      const category=!value?.redirected&&(!value?.url||value.url===route.url)&&Number.isInteger(value?.status)?classifyProviderStatus(value.status):'UNAVAILABLE';
-     const retry=category==='QUOTA'?retryAfterMillis(value.headers?.get?.('Retry-After'),Date.now()):null;
+     const observedAt=Date.now();
+     const retry=['QUOTA','UNAVAILABLE'].includes(category)?retryAfterMillis(value.headers?.get?.('Retry-After'),observedAt):null;
+     if(['QUOTA','UNAVAILABLE'].includes(category))routeRetryAt.set(route.provider,observedAt+(retry??30000));
+     notify({kind:'provider-result',provider:route.provider,outcome:category,...(retry!==null?{retryAt:observedAt+retry}:{})});
      await reportHealth(category,{retryAfterMs:retry});await releaseAttempt();
      if(last?.body)dispose(last.body);last=value;lastRoute=route;
     }
     if(lastRoute){selectedProvider=lastRoute.provider;selectedUrl=lastRoute.url;}
+    if(trustedReview&&routeRetryAt.size)return waitForPool();
+    if(softAttemptRefusal&&!last)throw softAttemptRefusal;
     return last??new Response(null,{status:503});
    }
    // Cloudflare Workers supports manual, not redirect:'error'. Never follow
@@ -367,11 +416,19 @@ export async function handleInference(request,env,{fetchImpl=fetch,trustedReview
   controller.abort();cleanup();await releaseAttempt();await releaseQuota();
   if(request.signal.aborted)return error('CANCELLED',499);
   if(cause instanceof InferenceError&&cause.code==='ATTEMPT_QUOTA'){const r=error('QUOTA',429);if(cause.scope)r.headers.set('X-Sutra-Quota-Scope',cause.scope);return r;}
-  if(cause instanceof InferenceError&&['ATTEMPT_QUOTA_UNAVAILABLE','PROVIDER_CIRCUIT_OPEN'].includes(cause.code))return error(cause.code,503);
+  if(cause instanceof InferenceError&&['ATTEMPT_QUOTA_UNAVAILABLE','PROVIDER_CIRCUIT_OPEN'].includes(cause.code)){
+   const r=error(cause.code,503);
+   if(trustedReview&&Number.isSafeInteger(cause.retryAt)&&cause.retryAt>Date.now())r.headers.set('Retry-After',String(Math.ceil((cause.retryAt-Date.now())/1000)));
+   return r;
+  }
   if(totalExpired)return error('UPSTREAM_TOTAL_TIMEOUT',504);
   return error('UPSTREAM_UNAVAILABLE',502);
  }
  finally{finished=true;}
+ if(syntheticPoolResponse&&upstream===syntheticPoolResponse){
+  // This response was synthesized by the bounded pool loop above.
+  controller.abort();cleanup();await releaseAttempt();await releaseQuota();return upstream;
+ }
  if(upstream?.redirected||upstream?.url&&selectedUrl&&upstream.url!==selectedUrl||upstream?.status!==200||upstream.headers.has('content-range')||
     !/^text\/event-stream(?:\s*;|$)/i.test(upstream.headers.get('content-type')??'')){
   // New free-only caller gets a narrow structured category, never the upstream

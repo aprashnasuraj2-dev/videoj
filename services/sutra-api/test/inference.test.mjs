@@ -1044,3 +1044,44 @@ test('a failed Groq binding leaves NVIDIA available, but never permits unapprove
  const broken={...recovered,SUTRA_PROVIDER_KEY_NVIDIA:{get:async()=>{throw Error('private');}}};
  assert.equal((await (await worker.fetch(new Request('https://sutra.test/api/status'),broken)).json()).inference,'disabled');
 });
+
+async function durableRetryFixture({limits={},at=Date.now()}={}){
+ const store=storage(),quotaEnv={SUTRA_MAX_DAILY_CALLS:'10',SUTRA_MAX_CLIENT_CALLS:'8',SUTRA_MAX_CONCURRENT:'2',SUTRA_MAX_DAILY_PROVIDER_ATTEMPTS:'10',SUTRA_MAX_CLIENT_PROVIDER_ATTEMPTS:'8',...limits};
+ let clock=at;
+ const q=new InferenceQuota({storage:store},quotaEnv,{clock:()=>clock});
+ const binding={idFromName:x=>x,get:()=>({fetch:(url,opts)=>q.fetch(new Request(url,opts))})};
+ const env=await qualifiedPool({...environment(),...quotaEnv,SUTRA_QUOTA:binding,SUTRA_INFERENCE_BACKEND:'hosted_pool',SUTRA_MODELS:'sutra/public-pool',SUTRA_PROVIDER_KEY_GROQ:'GROQ_DURABLE_RETRY',SUTRA_PROVIDER_KEY_NVIDIA:'NVIDIA_DURABLE_RETRY'},'GROQ_DURABLE_RETRY');
+ const call=(fetchImpl,observations=[])=>{ clock=Date.now();return handleInference(request({...payload(),model:'sutra/public-pool'}),env,{fetchImpl,trustedReview:{clientKeys:{[new Date().toISOString().slice(0,10)]:'a'.repeat(64)},outputCeiling:320,onDiagnostic:v=>observations.push(v)}});};
+ return {store,q,call,env};
+}
+test('durable critic can fall back to verified Groq with exact compact cap after NVIDIA 429',async()=>{
+ const f=await durableRetryFixture(),notes=[];
+ const r=await f.call(async(url,opts)=>{
+  const body=JSON.parse(opts.body);
+  assert.equal(body.max_tokens??body.max_completion_tokens,320);
+  return url.includes('nvidia.com')?new Response('PRIVATE_UPSTREAM',{status:429,headers:{'Retry-After':'7200'}}):poolSse();
+ },notes);
+ assert.equal(r.status,200);assert.equal(r.headers.get('X-Sutra-Provider'),'groq');
+ assert.match(await r.text(),/\[DONE\]/);
+ assert.deepEqual(notes.filter(x=>x.kind==='provider-attempt').map(x=>[x.provider,x.fallback]),[['nvidia',false],['groq',true]]);
+ assert.ok(notes.some(x=>x.kind==='provider-result'&&x.provider==='nvidia'&&x.outcome==='QUOTA'));
+ assert.ok(f.store.inspect('provider-health:nvidia').cooldownUntil>Date.now()+7100000);
+});
+test('both throttled routes honor their own clocks; an already-cooling pool does not spend another logical call',async()=>{
+ const f=await durableRetryFixture(),calls=[],notes=[];
+ const r=await f.call(async url=>{calls.push(url);return new Response('PRIVATE_UPSTREAM',{status:429,headers:{'Retry-After':url.includes('nvidia.com')?'7200':'1800','X-Sutra-Provider-Error':'QUOTA'}});},notes);
+ assert.equal(r.status,429);assert.ok(Number(r.headers.get('Retry-After'))>=1798&&Number(r.headers.get('Retry-After'))<=1801);
+ assert.doesNotMatch(await r.text(),/PRIVATE_UPSTREAM/);assert.equal(calls.length,2);assert.equal(f.store.inspect('quota').total,1);
+ const nextNotes=[];
+ const second=await f.call(async()=>{throw Error('Must not contact cooling routes');},nextNotes);
+ assert.equal(second.status,503);assert.ok(Number(second.headers.get('Retry-After'))>=1790);
+ assert.equal(f.store.inspect('quota').total,1);assert.equal(nextNotes[0].kind,'pool-cooldown');
+ assert.deepEqual(nextNotes[0].providers,['nvidia','groq']);
+});
+test('a confirmed site daily cap is distinguished from provider cooldown without a provider request',async()=>{
+ const f=await durableRetryFixture({limits:{SUTRA_MAX_DAILY_CALLS:'1',SUTRA_MAX_CLIENT_CALLS:'1'}}),notes=[];
+ const first=await f.call(async()=>poolSse());await first.text();
+ const r=await f.call(async()=>{throw Error('No provider call on site quota denial');},notes);
+ assert.equal(r.status,429);assert.equal(r.headers.get('X-Sutra-Quota-Scope'),'daily');
+ assert.deepEqual(notes,[{kind:'sutra-limit',scope:'daily'}]);
+});

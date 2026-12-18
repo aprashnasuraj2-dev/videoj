@@ -31,7 +31,8 @@ export function normalizeProviderHealth(value,provider){
 }
 const append=(a,v)=>{if(v===null||v===undefined)return a;const out=[...a,v];return out.length>32?out.slice(out.length-32):out;};
 const cooldownFor=(outcome,consecutive,retryAfterMs)=>{
- if(outcome==='QUOTA')return Math.min(300000,Math.max(5000,retryAfterMs??30000));
+ if(outcome==='QUOTA')return Math.max(5000,retryAfterMs??30000);
+ if(outcome==='UNAVAILABLE'&&retryAfterMs!==null)return Math.max(5000,retryAfterMs);
  if(['AUTHENTICATION','PAYMENT_REQUIRED','FORBIDDEN','MODEL_OR_ENDPOINT_NOT_FOUND'].includes(outcome))return 300000;
  if(['UNAVAILABLE','TRANSPORT','TTFT_TIMEOUT','IDLE_TIMEOUT','TOTAL_TIMEOUT','STREAM_INCOMPLETE'].includes(outcome)&&consecutive>=2)return Math.min(60000,5000*(2**Math.min(4,consecutive-2)));
  return 0;
