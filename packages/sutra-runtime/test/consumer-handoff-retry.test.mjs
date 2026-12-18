@@ -23,7 +23,7 @@ function fixture({capped={analyst:1},retryLocalHandoff=true,direct=false,quota=f
   if(attempt===1)return sse([tool('analyst','Compare weekday and Saturday attendance.')],true);
   if(attempt===2){assert.match(history,/repeat attendance/);return sse([tool('critic','Challenge the Saturday recommendation.')],true);}
   assert.match(history,/exclude caregivers/);
-  if(synthesis.length){assert.deepEqual(body.tools,[]);assert.match(body.messages[0].content,/FINAL SYNTHESIS ONLY/);}
+  if(synthesis.length){assert.deepEqual(body.tools,[]);assert.deepEqual(body.messages.map(m=>m.role),['system','user']);assert.match(body.messages[1].content,/UNVERIFIED REVIEW DATA/);assert.match(body.messages[0].content,/FINAL SYNTHESIS ONLY/);}
   const attemptAnswer=synthesis[attempt-3];
   if(attemptAnswer==='CAP')return sse(cap,false);
   return sse([terminal(attemptAnswer??'Choose Saturday if it reaches more shift workers; check whether it excludes caregivers.')],true);
@@ -74,6 +74,8 @@ test('repeat unsourced figures or a second output cap fail closed',async()=>{
 });
 test('supplied percentages remain available and a quantitative request is not filtered',async()=>{
  const request='Recommend a schedule given the observed 30% attendance rate.';
- const f=fixture({capped:{},request});
- assert.equal((await f.run()).toolCalls,2);
+ const f=fixture({capped:{},request,synthesis:['Keep Saturday if the observed 30% attendance rate is representative.']});
+ assert.match((await f.run()).text,/30%/);
+ const math=fixture({capped:{},request:'Recommend a schedule and calculate unique attendance as a percentage.'});
+ assert.equal((await math.run()).toolCalls,2);
 });
