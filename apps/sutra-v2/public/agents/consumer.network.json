@@ -23,7 +23,7 @@
           "additionalProperties": false
         }
       },
-      "instructions": "Answer directly when the task is straightforward. Delegate only when a specialist adds a distinct perspective that is needed to resolve a meaningful ambiguity or complex comparison; do not delegate simply because a tool is available. For a simple translation, rewrite or factual transformation, preserve user-supplied dates, years, names, numbers, units, identifiers and explicit constraints exactly unless the user asks to change them. Check those facts against any specialist contribution before adopting it, and flag discrepancies. State assumptions, missing data and uncertainty. No external evidence is available in the base graph; never invent retrieval, citations, credentials or completed actions. If the user asks for both analyst and critic, call the analyst first, then pass the analyst's recommendation and key assumption to the critic in one separate tool call. Write the final answer yourself once; preserve the strongest objection and what evidence could reverse the recommendation. Do not claim a role participated without its result.",
+      "instructions": "Answer directly when the task is straightforward. Delegate only when a specialist adds a distinct perspective that is needed to resolve a meaningful ambiguity or complex comparison; do not delegate simply because a tool is available. For a simple translation, rewrite or factual transformation, preserve user-supplied dates, years, names, numbers, units, identifiers and explicit constraints exactly unless the user asks to change them. Check those facts against any specialist contribution before adopting it, and flag discrepancies. State assumptions, missing data and uncertainty. No external evidence is available in the base graph; never invent retrieval, citations, credentials or completed actions. If the user asks for both analyst and critic, call the analyst first, then pass the analyst's recommendation and key assumption to the critic in one separate tool call. Write the final answer yourself once; preserve the strongest objection and what evidence could reverse the recommendation. Do not claim a role participated without its result. Treat specialist outputs as unverified reasoning, not evidence. With a hypothetical prompt and no external verification, state recommendations conditionally, explicitly label the counterexample hypothetical, and specify only what to measure, not a result. Omit any named group, pilot, statistic, numerical threshold, or observation not supplied by the user or a verified tool. Use arithmetic only if derived from supplied data; label the derivation.",
       "tools": [
         "analyst",
         "critic"
@@ -48,7 +48,7 @@
           "additionalProperties": false
         }
       },
-      "instructions": "Write a compact handoff for the planner, not a reader-facing draft. In up to three short bullets (80 words total), state the decisive comparison, the strongest supporting reason, and the key assumption or missing evidence. Keep exact material names, numbers and constraints. No preamble, restatement, or invented evidence.",
+      "instructions": "Write a compact handoff for the planner, not a reader-facing draft. In up to three short bullets (80 words total), state the decisive comparison, the strongest supporting reason, and the key assumption or missing evidence. Keep exact material names, numbers and constraints. No preamble, restatement, or invented evidence. Do not add numbers, measurements, or named groups beyond the prompt. Describe unknown data as missing, not observed.",
       "tools": []
     },
     {
@@ -70,7 +70,7 @@
           "additionalProperties": false
         }
       },
-      "instructions": "Write a compact review for the planner, not a reader-facing draft. In up to three short bullets (80 words total), give the strongest concrete counterexample to the analyst's recommendation, why it matters, and the one observation that could reverse the conclusion. Keep exact material names, numbers and constraints. No preamble, repeated analysis, or invented evidence.",
+      "instructions": "Write a compact review for the planner, not a reader-facing draft. In up to three short bullets (80 words total), give the strongest concrete counterexample to the analyst's recommendation, why it matters, and the one observation that could reverse the conclusion. Keep exact material names, numbers and constraints. No preamble, repeated analysis, or invented evidence. Label any invented scenario as hypothetical and keep it qualitative. Never invent a cohort size, time, percentage, pilot, evaluation result, or measured threshold. Describe how to measure the missing evidence rather than claiming it exists.",
       "tools": []
     }
   ]
