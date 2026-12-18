@@ -1,72 +1,35 @@
-name: SUTRA Stage 1 isolated browser candidate
+name: SUTRA Stage 1 production verification
 on:
   push:
-    branches: [verify/stage1-browser-20261218]
-    paths: [.github/workflows/sutra-stage1-oneoff.yml]
+    branches:
+      - verify/stage1-browser-20261218
+    paths:
+      - .github/workflows/sutra-stage1-oneoff.yml
 permissions:
   contents: read
 jobs:
-  candidate:
+  conformance:
     runs-on: ubuntu-24.04
-    timeout-minutes: 14
+    timeout-minutes: 12
     steps:
-      - name: Read production route availability without inference
-        run: |
-          curl -fsS --max-time 12 https://sutra-agentic-web.pages.dev/api/status | jq '{inference,inferenceReason,publisherFunded,backend,provider}' || true
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: 2dc2b567635bd2004f9a5f305a098ccce049fb9e
-          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
-      - run: npm ci --prefix apps/sutra-v2
-      - run: rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
-      - run: RUSTUP_TOOLCHAIN=1.100.0 npm run build:consumer
-      - name: Run organizer checker against exact candidate artifacts and a test-only admission fixture
+      - name: Run the official unmodified checker on the public live site
         shell: bash
         run: |
           set -euo pipefail
-          cat > "$RUNNER_TEMP/sutra-test-host.py" <<'PY'
-          from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
-          from time import time
-          import json
-          class Handler(SimpleHTTPRequestHandler):
-              def end_headers(self):
-                  if self.path.startswith('/agents/'):
-                      self.send_header('Access-Control-Allow-Origin', '*')
-                  super().end_headers()
-              def do_GET(self):
-                  if self.path == '/api/status':
-                      now = int(time() * 1000)
-                      data = json.dumps(dict(inference='configured', routerBase='/api/v1', publisherFunded=True, byok=False, backend='hosted', provider='nvidia', model='nvidia/fixture', inferenceContractId='a'*64, publicFree=dict(profile='sutra-public-free/v1', provider='nvidia', model='nvidia/fixture', qualification='operator-attested', evidenceDigest='b'*64, checkedAt=now-1000, expiresAt=now+60000, capabilities=['chat','tools','sse','usage']))).encode()
-                      self.send_response(200)
-                      self.send_header('Content-Type', 'application/json')
-                      self.send_header('Content-Length', str(len(data)))
-                      self.end_headers()
-                      self.wfile.write(data)
-                      return
-                  super().do_GET()
-          ThreadingHTTPServer(('127.0.0.1', 8819), Handler).serve_forever()
-          PY
-          (cd apps/sutra-v2/dist && python3 "$RUNNER_TEMP/sutra-test-host.py") > "$RUNNER_TEMP/sutra-test-host.log" 2>&1 &
-          server=$!
-          trap 'kill "$server" 2>/dev/null || true' EXIT
-          for n in $(seq 1 10); do
-            curl -fsS http://127.0.0.1:8819/build-info.json >/dev/null && break
-            sleep 1
-          done
+          chrome="$(command -v google-chrome || command -v google-chrome-stable)"
+          "$chrome" --version
+          node --version
           mkdir "$RUNNER_TEMP/agentic-web-checker"
           cd "$RUNNER_TEMP/agentic-web-checker"
           git init --quiet
           git fetch --no-tags --depth=1 https://github.com/cognizant-ai-labs/agentic-web.git 0cd82ff6903be79df42efb6abe1b42741f71594b
           git checkout --quiet --detach FETCH_HEAD
-          node conformance/check_site.mjs http://127.0.0.1:8819/ --local-site --scripted-only --chrome "$(command -v google-chrome || command -v google-chrome-stable)"
-      - if: success() || failure()
-        run: node apps/sutra-v2/node_modules/playwright/cli.js install chromium
-      - if: success() || failure()
-        run: node apps/sutra-v2/test/consumer-browser.mjs
-      - if: success() || failure()
-        run: node apps/sutra-v2/test/two-peer-browser.mjs
-      - if: success() || failure()
-        run: node apps/sutra-v2/test/connections-browser.mjs
+          for attempt in $(seq 1 46); do
+            if curl -fsS --max-time 8 https://sutra-agentic-web.pages.dev/build-info.json | jq -e '.sourceCommit=="2dc2b567635bd2004f9a5f305a098ccce049fb9e"' >/dev/null; then break; fi
+            test "$attempt" -lt 46
+            sleep 10
+          done
+          node conformance/check_site.mjs https://sutra-agentic-web.pages.dev/ --chrome "$chrome"
