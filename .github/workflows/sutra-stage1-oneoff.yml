@@ -1,0 +1,30 @@
+name: SUTRA Stage 1 browser conformance
+on:
+  push:
+    branches:
+      - verify/stage1-browser-20261218
+    paths:
+      - .github/workflows/sutra-stage1-oneoff.yml
+permissions:
+  contents: read
+jobs:
+  conformance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Run the official unmodified checker on the public live site
+        shell: bash
+        run: |
+          set -euo pipefail
+          chrome="$(command -v google-chrome || command -v google-chrome-stable)"
+          "$chrome" --version
+          node --version
+          mkdir "$RUNNER_TEMP/agentic-web-checker"
+          cd "$RUNNER_TEMP/agentic-web-checker"
+          git init --quiet
+          git fetch --no-tags --depth=1 https://github.com/cognizant-ai-labs/agentic-web.git 0cd82ff6903be79df42efb6abe1b42741f71594b
+          git checkout --quiet --detach FETCH_HEAD
+          node conformance/check_site.mjs https://sutra-agentic-web.pages.dev/ --chrome "$chrome"
