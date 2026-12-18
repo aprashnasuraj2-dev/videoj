@@ -1,78 +1,35 @@
-name: Verify live SUTRA background review
+name: SUTRA Stage 1 scripted production regression
 on:
   push:
-    branches: [verify/stage1-browser-20261218]
-    paths: [.github/workflows/sutra-stage1-oneoff.yml]
+    branches:
+      - verify/stage1-browser-20261218
+    paths:
+      - .github/workflows/sutra-stage1-oneoff.yml
 permissions:
   contents: read
 jobs:
-  live:
+  conformance:
     runs-on: ubuntu-24.04
-    timeout-minutes: 9
+    timeout-minutes: 12
     steps:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with: {node-version: 24}
-      - shell: bash
+        with:
+          node-version: '24'
+      - name: Run the official scripted browser and file checks without consuming inference
+        shell: bash
         run: |
           set -euo pipefail
-          cd "$RUNNER_TEMP"
-          mkdir sutra-background-review
-          cd sutra-background-review
-          npm install --silent --ignore-scripts --no-audit --no-fund playwright@1.62.1
-          export CHROME="$(command -v google-chrome || command -v google-chrome-stable)"
-          node --input-type=module <<'NODE'
-          import {chromium} from 'playwright';
-          import assert from 'node:assert/strict';
-          import {setTimeout as sleep} from 'node:timers/promises';
-          const origin='https://sutra-agentic-web.pages.dev',commit='52d8f8192a03742ab51d18c7d42f030454cb15bf';
-          let ready=false;
-          for(let i=0;i<32;i++){
-            try{const b=await (await fetch(origin+'/build-info.json',{signal:AbortSignal.timeout(5000)})).json();
-              const s=await (await fetch(origin+'/api/status',{signal:AbortSignal.timeout(5000)})).json();
-              if(b.sourceCommit===commit&&s.durableReview===true&&s.inference==='configured'){ready=true;break;}
-            }catch{}
-            await sleep(8000);
-          }
-          assert.ok(ready,'Exact deployment and background admission not confirmed');
-          const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,chromiumSandbox:true});
-          let auth;
-          async function check(action,input){
-            const r=await fetch(origin+'/api/reviews/'+action,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(input),signal:AbortSignal.timeout(10000)});
-            const body=await r.json();
-            if(!r.ok)throw Error('Review '+action+' returned '+r.status+' / '+(body.error?.code??'unknown'));
-            return body;
-          }
-          try{
-            const context=await browser.newContext({serviceWorkers:'block'});
-            const page=await context.newPage();
-            await page.goto(origin,{waitUntil:'domcontentloaded'});
-            await page.locator('#question').fill('A library must choose between five weekday evenings and one Saturday session. Weekdays favor regulars; Saturday may reach shift workers. Give a conditional recommendation, a counterexample, and what to measure.');
-            await page.locator('#background-review summary').click();
-            await page.locator('#background-review-consent').check();
-            await page.locator('#background-review-start').click();
-            await page.waitForFunction(()=>localStorage.getItem('sutra-background-review/v1')?.includes('handle'),{},{timeout:20000}).catch(async e=>{console.log('START_STATUS',await page.locator('#background-review-status').innerText());throw e;});
-            auth=JSON.parse(await page.evaluate(()=>localStorage.getItem('sutra-background-review/v1')));
-            await page.close();
-            const deadline=Date.now()+210000;
-            let latest;
-            for(;;){
-              latest=await check('status',auth);
-              const {state,stage,completed,reason,nextAt}=latest;
-              console.log('REVIEW_STATE',JSON.stringify({state,stage,completed,reason,nextAt}));
-              if(state==='completed'||state==='incomplete'||Date.now()>=deadline||state==='queued'&&nextAt>deadline)break;
-              await sleep(9000);
-            }
-            const p=await context.newPage();await p.goto(origin,{waitUntil:'domcontentloaded'});
-            await p.waitForFunction(()=>document.getElementById('background-review-steps').children.length===3,{},{timeout:18000});
-            console.log('BROWSER_RECOVERED',await p.locator('#background-review-status').innerText());
-            if(latest.state==='completed'){
-              assert.deepEqual(latest.completed,['analyst','critic','synthesis']);
-              assert.match(latest.answer,/Hypothetical counterexample/i);
-              console.log('LIVE_RESULT=COMPLETED');
-            }else{
-              assert.equal(latest.state,'queued','Expected an actual completed or durably queued review');
-              assert.ok(latest.nextAt>0);
-              console.log('LIVE_RESULT=QUEUED_NOT_COMPLETE');
-            }
-          }finally{if(auth)await check('delete',auth);await browser.close();}
-          NODE
+          chrome="$(command -v google-chrome || command -v google-chrome-stable)"
+          "$chrome" --version
+          node --version
+          mkdir "$RUNNER_TEMP/agentic-web-checker"
+          cd "$RUNNER_TEMP/agentic-web-checker"
+          git init --quiet
+          git fetch --no-tags --depth=1 https://github.com/cognizant-ai-labs/agentic-web.git 0cd82ff6903be79df42efb6abe1b42741f71594b
+          git checkout --quiet --detach FETCH_HEAD
+          for attempt in $(seq 1 46); do
+            if curl -fsS --max-time 8 https://sutra-agentic-web.pages.dev/build-info.json | jq -e '.sourceCommit=="52d8f8192a03742ab51d18c7d42f030454cb15bf"' >/dev/null; then break; fi
+            test "$attempt" -lt 46
+            sleep 10
+          done
+          node conformance/check_site.mjs https://sutra-agentic-web.pages.dev/ --scripted-only --chrome "$chrome"
