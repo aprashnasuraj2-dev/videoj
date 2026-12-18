@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: d086f36fb0b156665bd84afb2df8ebd5e0f250d1
+          ref: 6e94f2bb2efb3e00358969d01cdc1522d54f40d4
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with: {node-version: 24}
@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: d086f36fb0b156665bd84afb2df8ebd5e0f250d1
+          ref: 6e94f2bb2efb3e00358969d01cdc1522d54f40d4
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with: {node-version: 24}
@@ -46,7 +46,7 @@ jobs:
           const origin='https://sutra-agentic-web.pages.dev';
           const dist=resolve('dist');
           const identity=JSON.parse(await readFile(resolve(dist,'build-info.json'),'utf8'));
-          assert.equal(identity.sourceCommit,'d086f36fb0b156665bd84afb2df8ebd5e0f250d1');
+          assert.equal(identity.sourceCommit,'6e94f2bb2efb3e00358969d01cdc1522d54f40d4');
           const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,chromiumSandbox:true});
           try{
             const context=await browser.newContext({serviceWorkers:'block'});
@@ -105,7 +105,7 @@ jobs:
           curl -fsS --max-time 12 https://sutra-agentic-web.pages.dev/api/status | jq '{inference,inferenceReason,publisherFunded,backend,provider}' || true
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: d086f36fb0b156665bd84afb2df8ebd5e0f250d1
+          ref: 6e94f2bb2efb3e00358969d01cdc1522d54f40d4
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
