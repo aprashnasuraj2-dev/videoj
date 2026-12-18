@@ -37,29 +37,29 @@ jobs:
                 return route.continue();
               });
               page.on('response',r=>{
-      if(r.url()!==origin+'/api/v1/chat/completions')return;
-      requests.push(r.status());
-      const q=r.request().postDataJSON();
-      wire.push((async()=>{
-        const safe=x=>typeof x==='string'&&/^[a-z0-9_:/.-]{1,115}$/i.test(x)?x:null;
-        const record={status:r.status(),providerError:safe(await r.headerValue('x-sutra-provider-error')),offeredTools:q.tools?.map(x=>safe(x.function?.name)),messageRoles:q.messages?.map(x=>x.role),models:[],finish:[],errors:[],textChars:0,reasoningChars:0,toolFragments:0,done:false};
-        try{
-          const body=await r.text();
-          for(const line of body.split(/\r?\n/)){
-            if(!line.startsWith('data:'))continue;
-            const payload=line.slice(5).trim();if(payload==='[DONE]'){record.done=true;continue;}
-            let x;try{x=JSON.parse(payload);}catch{record.errors.push('invalid_json');continue;}
-            const model=safe(x.model);if(model&&!record.models.includes(model))record.models.push(model);
-            if(x.error)record.errors.push(safe(x.error.code)||safe(x.error.type)||'provider_error');
-            for(const c of x.choices??[]){if(c.finish_reason)record.finish.push(safe(c.finish_reason));
-              record.textChars+=(c.delta?.content??'').length;record.reasoningChars+=(c.delta?.reasoning_content??'').length;
-              record.toolFragments+=(c.delta?.tool_calls??[]).length;
-            }
-          }
-        }catch(e){record.errors.push('body_unavailable');}
-        return record;
-      })());
-    });
+                if(r.url()!==origin+'/api/v1/chat/completions')return;
+                requests.push(r.status());
+                const q=r.request().postDataJSON();
+                wire.push((async()=>{
+                  const safe=x=>typeof x==='string'&&/^[a-z0-9_:/.-]{1,115}$/i.test(x)?x:null;
+                  const record={status:r.status(),providerError:safe(await r.headerValue('x-sutra-provider-error')),offeredTools:q.tools?.map(x=>safe(x.function?.name)),messageRoles:q.messages?.map(x=>x.role),models:[],finish:[],errors:[],textChars:0,reasoningChars:0,toolFragments:0,done:false};
+                  try{
+                    const body=await r.text();
+                    for(const line of body.split(/\r?\n/)){
+                      if(!line.startsWith('data:'))continue;
+                      const payload=line.slice(5).trim();if(payload==='[DONE]'){record.done=true;continue;}
+                      let x;try{x=JSON.parse(payload);}catch{record.errors.push('invalid_json');continue;}
+                      const model=safe(x.model);if(model&&!record.models.includes(model))record.models.push(model);
+                      if(x.error)record.errors.push(safe(x.error.code)||safe(x.error.type)||'provider_error');
+                      for(const c of x.choices??[]){if(c.finish_reason)record.finish.push(safe(c.finish_reason));
+                        record.textChars+=(c.delta?.content??'').length;record.reasoningChars+=(c.delta?.reasoning_content??'').length;
+                        record.toolFragments+=(c.delta?.tool_calls??[]).length;
+                      }
+                    }
+                  }catch(e){record.errors.push('body_unavailable');}
+                  return record;
+                })());
+              });
               await page.goto(origin,{waitUntil:'domcontentloaded',timeout:25000});
               await page.locator('input[name=mode][value=public]').check();
               await page.locator('#question').fill('A library must choose between five weekday evenings and one Saturday session for an adult reading program. Weekday regulars can attend more often, but Saturday might reach people with evening shifts. Have your analyst compare the two options under those different attendance patterns, then have your critic challenge the analyst’s preferred option with a counterexample. Give a short conditional recommendation and say what one measurement could reverse it.');
