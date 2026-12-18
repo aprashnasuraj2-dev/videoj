@@ -190,7 +190,8 @@ export function compileNetwork(definition,{name='learner',frontMan='learner',lim
 
 // Model adapters are explicitly injected; there is no keyless automatic mock fallback.
 // A scripted-test adapter is only a test driver, not a live inference service.
-export async function runNetwork({definition,name='learner',frontMan='learner',request,model,limits={},signal,onEvent,sourceTools,webTools,workspaceEvidence,siteTools,peerRuntime,requiredPeerUrls=[],thirdPartyMcp,privateContext,peerContextGrants,includePeerContributions=false,includePeerReadEvaluation=false,includeMcpObservations=false,includeLocalContributions=false}={}){
+export async function runNetwork({definition,name='learner',frontMan='learner',request,model,limits={},signal,onEvent,sourceTools,webTools,workspaceEvidence,siteTools,peerRuntime,requiredPeerUrls=[],thirdPartyMcp,privateContext,peerContextGrants,includePeerContributions=false,includePeerReadEvaluation=false,includeMcpObservations=false,includeLocalContributions=false,retryLocalHandoff=false}={}){
+ if(typeof retryLocalHandoff!=='boolean')fail('HANDOFF_CONFIG','Local specialist retry requires an explicit host boolean.');
  if(typeof includeLocalContributions!=='boolean'||includeLocalContributions&&(privateContext!==undefined||peerContextGrants!==undefined))fail('LOCAL_CONTRIBUTION_CONFIG','Local contribution excerpts require explicit opt-in without private context.');
  if(typeof includePeerContributions!=='boolean')fail('PEER_CONFIG','Peer contribution display requires a host boolean.');
  if(typeof includeMcpObservations!=='boolean')fail('MCP_CONFIG','MCP observation display requires a host boolean.');
@@ -291,10 +292,21 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
  // An abort may precede the first awaited race; retain an observer to avoid unhandled rejection.
  stopped.catch(()=>{});
  const stopRun=(error)=>{if(!failure)failure=error;if(!controller.signal.aborted)controller.abort(error);throw error;};
+ // Public consumer only: retry one tool-free local specialist, never a planner or peer.
+ let handoffRetryUsed=false;
+ const cappedHandoff=Symbol('cappedHandoff');
+ const isOutputCap=error=>error?.name==='InferenceError'&&error.code==='MAX_TOKENS';
  const guardedModel={chat:async args=>{
+  try{return await attemptModel(args,false);}
+  catch(error){if(error!==cappedHandoff)throw error;return attemptModel(args,true);}
+ }};
+ const attemptModel=async(args,retry)=>{
   check();if(modelCalls>=bounds.maxModelCalls)stopRun(new RuntimeError('MODEL_LIMIT','Model-call budget exceeded.'));if(modelCalls+toolCalls>=bounds.maxTotalCalls)stopRun(new RuntimeError('TOTAL_CALL_LIMIT','Run-wide model plus tool call budget exceeded.'));modelCalls++;
   while(active>=bounds.concurrency){await new Promise(resolve=>waiters.push(resolve));check();}
   active++;const span=trace.start('model_call',{mode:adapterMode,parent:args.parentSpan});
+  const invocation=trace.spans.get(args.parentSpan);
+  const routeContext=Object.freeze({role:invocation?.kind==='agent'&&typeof invocation.agent==='string'?invocation.agent:'unknown',local:invocation?.kind==='agent'&&invocation.origin==='sutra-local'&&args.origin==='sutra-local'});
+  const isLocalHandoff=retryLocalHandoff&&adapterMode==='provider'&&name==='consumer'&&frontMan==='planner'&&routeContext.local&&['analyst','critic'].includes(routeContext.role)&&args.tools.length===0;
   try{
    check();
    // The runner owns its history and callable schemas. An adapter receives
@@ -302,6 +314,11 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
    // Keep the original dispatch contract independent from adapter mutations.
    let offeredTools,offeredMessages;
    try{const snapshot=snapshotJsonData({tools:args.tools,messages:args.messages},bounds.maxContextBytes,'CONTEXT_LIMIT');offeredTools=snapshot.tools;offeredMessages=snapshot.messages;}catch(error){if(error instanceof RuntimeError&&error.code==='CONTEXT_LIMIT')throw error;fail('MODEL_INPUT','Model input could not be isolated.');}
+   if(retry){
+    if(offeredMessages[0]?.role!=='system'||typeof offeredMessages[0].content!=='string')fail('MODEL_INPUT','Missing specialist system instructions.');
+    offeredMessages[0].content+='\nCompact handoff retry: stop after two short bullets (50 words total). Keep the decisive tradeoff or counterexample and one uncertainty or reversal condition. Do not preface, repeat the task, or write the final answer.';
+    snapshotJsonData({tools:offeredTools,messages:offeredMessages},bounds.maxContextBytes,'CONTEXT_LIMIT');
+   }
    const rawToPublic=new Map(),publicToRaw=new Map();
    for(const tool of args.tools){
     const raw=tool.function.name,shown=raw.startsWith('mcp_website_')?raw.slice(4):raw;
@@ -320,8 +337,6 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
     schemaByName.set(name,structuredClone(tool.function.parameters));
    }
    startedModelCalls++;
-   const invocation=trace.spans.get(args.parentSpan);
-   const routeContext=Object.freeze({role:invocation?.kind==='agent'&&typeof invocation.agent==='string'?invocation.agent:'unknown',local:invocation?.kind==='agent'&&invocation.origin==='sutra-local'&&args.origin==='sutra-local'});
    // A host adapter may report accepted stream counters, never unvalidated text.
    // Throttle viewer updates while preserving a final exact observation.
    let progress=null,lastProgressAt=-Infinity,acceptProgress=true;
@@ -360,9 +375,20 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
    toolCalls+=response.toolCalls.length;
    for(const call of response.toolCalls)call.function.name=publicToRaw.get(call.function.name)??call.function.name;
    completedModelCalls++;trace.end(span,{status:'ok'});return response;
-  }catch(error){if(!failure)failure=error;controller.abort(error);trace.fail(span,new Error('Model or tool boundary failed.'));throw error;}
+  }catch(error){
+   trace.fail(span,new Error('Model or tool boundary failed.'));
+   if(isLocalHandoff&&isOutputCap(error)&&!controller.signal.aborted){
+    usageComplete=false; // The rejected partial completion has no verified usage report.
+    if(!retry&&!handoffRetryUsed&&modelCalls<bounds.maxModelCalls&&modelCalls+toolCalls<bounds.maxTotalCalls){
+     handoffRetryUsed=true;
+     throw cappedHandoff;
+    }
+    error=new RuntimeError(routeContext.role==='analyst'?'ANALYST_OUTPUT_LIMIT':'CRITIC_OUTPUT_LIMIT','Local specialist could not finish within the output limit.');
+   }
+   if(!failure)failure=error;controller.abort(error);throw error;
+  }
   finally{active--;waiters.shift()?.();}
- }};
+ };
  const composition={remoteCalls:0,peerCalls:new Map(),maxRemoteCalls:admittedPeer?2:0,maxCallsPerPeer:admittedPeer?1:0,agentCalls:0,maxAgentCalls:bounds.maxAgents,deadlineSeconds:bounds.timeoutMs/1000,deadline:Date.now()+bounds.timeoutMs};
  const unavailable=()=>fail('CAPABILITY_UNAVAILABLE','External capabilities are disabled in this local runtime profile.');
  try{
@@ -517,7 +543,7 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
  }catch(error){
   // Expose bounded counters and sanitized reason only; never return partial model text or arbitrary error details.
   const source=failure??(controller.signal.aborted?controller.signal.reason:error);
-  const code=signal?.aborted?'CANCELLED':source instanceof RuntimeError?source.code:source?.name==='InferenceError'&&['QUOTA','UNAVAILABLE','REQUEST_REJECTED','STREAM_TYPE','INCOMPLETE_STREAM','CANCELLED','TRANSPORT','AUTHENTICATION','PAYMENT_REQUIRED','FORBIDDEN','MODEL_OR_ENDPOINT_NOT_FOUND'].includes(source.code)?'PROVIDER_'+source.code:'RUN_FAILED';
+  const code=signal?.aborted?'CANCELLED':source instanceof RuntimeError?source.code:source?.name==='InferenceError'&&['QUOTA','UNAVAILABLE','REQUEST_REJECTED','STREAM_TYPE','INCOMPLETE_STREAM','MAX_TOKENS','CANCELLED','TRANSPORT','AUTHENTICATION','PAYMENT_REQUIRED','FORBIDDEN','MODEL_OR_ENDPOINT_NOT_FOUND'].includes(source.code)?'PROVIDER_'+source.code:'RUN_FAILED';
   const safe=new RuntimeError(code,'Run stopped ('+code+'); no completed answer is claimed.');
   safe.diagnostics=Object.freeze({agentCalls:composition.agentCalls,modelCalls:startedModelCalls,completedModelCalls,toolCalls,totalCalls:startedModelCalls+toolCalls,remoteCalls:composition.remoteCalls,maxAgents:bounds.maxAgents,maxModelCalls:bounds.maxModelCalls,maxToolCalls:bounds.maxToolCalls,maxTotalCalls:bounds.maxTotalCalls,reason:code});
   throw safe;

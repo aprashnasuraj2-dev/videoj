@@ -21,6 +21,8 @@ const messages=Object.freeze({
  TTFT_TIMEOUT:'The selected provider opened a stream but did not deliver the first response event within SUTRA’s bounded first-token deadline. Retry later or choose another approved route.',
  IDLE_TIMEOUT:'The selected provider began responding but then stopped producing stream events within SUTRA’s inactivity deadline. No partial answer was accepted.',
  TOTAL_TIMEOUT:'The selected provider did not complete within SUTRA’s total request deadline. No completed answer was accepted.',
+ ANALYST_OUTPUT_LIMIT:'The analyst could not finish its handoff within the output limit. The collaboration is incomplete.',
+ CRITIC_OUTPUT_LIMIT:'The critic could not finish its review within the output limit. The collaboration is incomplete.',
  MAX_TOKENS:'The provider reached the bounded output limit before establishing a complete answer. Reduce the task scope or use an approved route with a suitable output limit.',
  CONTENT_FILTER:'The provider terminated the response through its content filter. No completed answer was accepted.',
  INCOMPLETE_STREAM:'The response stream ended without a valid completion signal. No partial answer was accepted.',
@@ -41,7 +43,7 @@ const messages=Object.freeze({
 export function failureExplanation(error,mode){
  const candidate=typeof error?.code==='string'?error.code:typeof error?.message==='string'?error.message:'';
  const providerCode=candidate.startsWith('PROVIDER_')?candidate.slice(9):'';
- const knownProviderCodes=['AUTHENTICATION','FORBIDDEN','PAYMENT_REQUIRED','QUOTA','MODEL_OR_ENDPOINT_NOT_FOUND','UNAVAILABLE','TRANSPORT','REQUEST_REJECTED','CANCELLED'];
+ const knownProviderCodes=['AUTHENTICATION','FORBIDDEN','PAYMENT_REQUIRED','QUOTA','MODEL_OR_ENDPOINT_NOT_FOUND','UNAVAILABLE','TRANSPORT','REQUEST_REJECTED','MAX_TOKENS','CANCELLED'];
  const code=Object.hasOwn(messages,candidate)||knownProviderCodes.includes(providerCode)?candidate:'RUN_FAILED';
  const message=(knownProviderCodes.includes(providerCode)?messages[providerCode]:messages[code])??(mode==='public'?'Developer-provided AI could not complete the request. Choose Your keys or Local tools.':'The selected route did not complete. Check the connection or explicitly choose No provider.');
  return Object.freeze({code,message});
