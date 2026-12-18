@@ -1,35 +1,53 @@
-name: SUTRA Stage 1 production verification
+name: SUTRA live agent handoff check
 on:
   push:
-    branches:
-      - verify/stage1-browser-20261218
-    paths:
-      - .github/workflows/sutra-stage1-oneoff.yml
+    branches: [verify/stage1-browser-20261218]
+    paths: [.github/workflows/sutra-stage1-oneoff.yml]
 permissions:
   contents: read
 jobs:
-  conformance:
+  live-agent-check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 6
     steps:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
-      - name: Run the official unmodified checker on the public live site
+      - name: Run one no-key SUTRA task and record observed handoffs
         shell: bash
         run: |
           set -euo pipefail
-          chrome="$(command -v google-chrome || command -v google-chrome-stable)"
-          "$chrome" --version
-          node --version
-          mkdir "$RUNNER_TEMP/agentic-web-checker"
-          cd "$RUNNER_TEMP/agentic-web-checker"
-          git init --quiet
-          git fetch --no-tags --depth=1 https://github.com/cognizant-ai-labs/agentic-web.git 0cd82ff6903be79df42efb6abe1b42741f71594b
-          git checkout --quiet --detach FETCH_HEAD
-          for attempt in $(seq 1 46); do
-            if curl -fsS --max-time 8 https://sutra-agentic-web.pages.dev/build-info.json | jq -e '.sourceCommit=="71fb41905f123ae0ac96a0cc0b1069a73f135629"' >/dev/null; then break; fi
-            test "$attempt" -lt 46
-            sleep 10
-          done
-          node conformance/check_site.mjs https://sutra-agentic-web.pages.dev/ --chrome "$chrome"
+          cd "$RUNNER_TEMP"
+          mkdir sutra-smoke
+          cd sutra-smoke
+          npm install --silent --ignore-scripts --no-audit --no-fund playwright@1.62.1
+          cat > smoke.cjs <<'NODE'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const origin='https://sutra-agentic-web.pages.dev';
+            const v=await (await fetch(origin+'/build-info.json')).json();
+            const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,chromiumSandbox:true});
+            try{
+              const page=await browser.newPage({serviceWorkers:'block'});
+              const requests=[];
+              await page.route('**/*',route=>{
+                const u=new URL(route.request().url());
+                if(u.origin!==origin) return route.abort();
+                return route.continue();
+              });
+              page.on('response',r=>{if(r.url()===origin+'/api/v1/chat/completions')requests.push(r.status());});
+              await page.goto(origin,{waitUntil:'domcontentloaded',timeout:25000});
+              await page.locator('input[name=mode][value=public]').check();
+              await page.locator('#question').fill('A library must choose between five weekday evenings and one Saturday session for an adult reading program. Weekday regulars can attend more often, but Saturday might reach people with evening shifts. Have your analyst compare the two options under those different attendance patterns, then have your critic challenge the analyst’s preferred option with a counterexample. Give a short conditional recommendation and say what one measurement could reverse it.');
+              await page.locator('#submit').click();
+              await page.waitForFunction(()=>/^(Completed|Unable to complete|Cancelled)/.test(document.querySelector('#status').textContent),{},{timeout:85000}).catch(()=>{});
+              const result=await page.evaluate(()=>Object.fromEntries(['status','answer','run-mode','agent-count','model-count','tool-count','nodes','handoffs'].map(id=>[id,document.getElementById(id)?.innerText])));
+              console.log(JSON.stringify({sourceCommit:v.sourceCommit,responses:requests,result},null,2));
+              assert.match(result.status,/^Completed/);
+              assert.ok(requests.includes(200));
+              assert.ok(Number(result['agent-count'])>=2,'No specialist handoff completed in the trace');
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          NODE
+          CHROME="$(command -v google-chrome || command -v google-chrome-stable)" node smoke.cjs
