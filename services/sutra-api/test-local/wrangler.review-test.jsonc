@@ -1,0 +1,22 @@
+{
+  "name": "sutra-review-fixture",
+  "main": "durable-review-fixture.mjs",
+  "compatibility_date": "2026-11-23",
+  "workers_dev": false,
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "SUTRA_QUOTA",
+        "class_name": "ReviewFixture"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "review-fixture-v1",
+      "new_sqlite_classes": [
+        "ReviewFixture"
+      ]
+    }
+  ]
+}
