@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 375c9e7cec74983965392e0519a38e9cc45f3336
+          ref: 52c4059c1e00437edea5c4a02829cbe0d002ba09
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with: {node-version: 24}
@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 375c9e7cec74983965392e0519a38e9cc45f3336
+          ref: 52c4059c1e00437edea5c4a02829cbe0d002ba09
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with: {node-version: 24}
@@ -46,7 +46,7 @@ jobs:
           const origin='https://sutra-agentic-web.pages.dev';
           const dist=resolve('dist');
           const identity=JSON.parse(await readFile(resolve(dist,'build-info.json'),'utf8'));
-          assert.equal(identity.sourceCommit,'375c9e7cec74983965392e0519a38e9cc45f3336');
+          assert.equal(identity.sourceCommit,'52c4059c1e00437edea5c4a02829cbe0d002ba09');
           const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,chromiumSandbox:true});
           try{
             const context=await browser.newContext({serviceWorkers:'block'});
@@ -89,6 +89,8 @@ jobs:
             assert.ok(full.calls.filter(c=>c.retry).length<=1);
             assert.match(full.result.answer,/weekday/i);assert.match(full.result.answer,/saturday/i);
             assert.match(full.result.answer,/hypothetical counterexample/i,'Label the hypothetical objection');
+            const recommendation=full.result.answer.split(/hypothetical counterexample/i)[0];
+            assert.doesNotMatch(recommendation,/\b(?:both schedules|mixed (?:approach|schedule)|hybrid|supplement(?:al)?|combin(?:e|ing) the schedules)\b/i,'Keep the decision to one of the two choices');
             assert.doesNotMatch(full.result.answer,/%|\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\bpilot (?:showed|found|recorded)\b/i,'Do not invent findings, times, or percentages');
             const direct=await run('Translate “the library opens at 9” into Spanish, preserving the number. Just the translation.');
             assert.equal(direct.calls.length,1);
@@ -105,7 +107,7 @@ jobs:
           curl -fsS --max-time 12 https://sutra-agentic-web.pages.dev/api/status | jq '{inference,inferenceReason,publisherFunded,backend,provider}' || true
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 375c9e7cec74983965392e0519a38e9cc45f3336
+          ref: 52c4059c1e00437edea5c4a02829cbe0d002ba09
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
