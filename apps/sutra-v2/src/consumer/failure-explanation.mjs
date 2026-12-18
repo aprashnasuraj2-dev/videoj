@@ -21,6 +21,7 @@ const messages=Object.freeze({
  TTFT_TIMEOUT:'The selected provider opened a stream but did not deliver the first response event within SUTRA’s bounded first-token deadline. Retry later or choose another approved route.',
  IDLE_TIMEOUT:'The selected provider began responding but then stopped producing stream events within SUTRA’s inactivity deadline. No partial answer was accepted.',
  TOTAL_TIMEOUT:'The selected provider did not complete within SUTRA’s total request deadline. No completed answer was accepted.',
+ RECOMMENDATION_INCOMPLETE:'The analyst and critic finished, but the final recommendation did not pass the output check. No unverified recommendation was shown.',
  ANALYST_OUTPUT_LIMIT:'The analyst could not finish its handoff within the output limit. The collaboration is incomplete.',
  CRITIC_OUTPUT_LIMIT:'The critic could not finish its review within the output limit. The collaboration is incomplete.',
  MAX_TOKENS:'The provider reached the bounded output limit before establishing a complete answer. Reduce the task scope or use an approved route with a suitable output limit.',

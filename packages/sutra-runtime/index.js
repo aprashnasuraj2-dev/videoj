@@ -18,7 +18,21 @@ export class RuntimeError extends Error {
 const fail=(code,message)=>{throw new RuntimeError(code,message);};
 const plain=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const allowed=(object,keys,where)=>{for(const key of Object.keys(object))if(!keys.includes(key))fail('UNSUPPORTED_FIELD',`Unsupported ${where} field.`);};
-const idPattern=/^[A-Za-z][A-Za-z0-9_]{0,59}$/;
+// Protect qualitative, ungrounded recommendations without blocking calculations,
+ // sourced answers, or hypothetical numbers the user expressly asked for.
+ const qualitativeRecommendation=request=>typeof request==='string'&&
+  /\b(?:recommend(?:ation)?|what (?:would|could) (?:change|reverse)|which (?:option|would)|what (?:to|one) measure(?:ment)?)\b/i.test(request)&&
+  !/\b(?:calculate|computation|compute|quantif\w*|estimate|how (?:much|many)|numerical|numbers?|percent(?:ages?)?|thresholds?|forecast|probabilit\w*|budget|price|cost|rate|statistic\w*|simulate|hypothetical figu\w*)\b/i.test(request);
+ const figureText=value=>String(value).normalize('NFKC').toLowerCase().replace(/\u066b/g,'.').replace(/[٠-٩۰-۹०-९]/g,ch=>String(ch.charCodeAt(0)>=0x966?ch.charCodeAt(0)-0x966:ch.charCodeAt(0)&15));
+ const firmFigures=/(?:\d[\d,.]*\s*(?:%|\u066a|percent(?:age)?(?: points?)?\b|(?:x|×|times)\b|\b(?:attendees|registrants|participants|respondents|people)\b)|\b\d{1,2}:\d{2}\b|\b\d{1,2}(?:[\s.:]+\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)\b)/gi;
+ const normalizedFigure=figure=>figure.replace(/\s+/g,'').replace(/percent(?:age)?(?:points?)?$/,'%' );
+ function hasUnsupportedFigure(text,request){
+  const known=new Set(Array.from(figureText(request).matchAll(firmFigures),m=>normalizedFigure(m[0])));
+  return Array.from(figureText(text).matchAll(firmFigures),m=>normalizedFigure(m[0])).some(figure=>!known.has(figure))||
+   /\b(?:in (?:a|our|the) pilot|(?:a|our|the) (?:pilot|survey|study|trial) (?:showed|found|recorded|measured|reported))\b/i.test(text)&&
+   !/\b(?:pilot|survey|study|trial)\b/i.test(request);
+ }
+ const idPattern=/^[A-Za-z][A-Za-z0-9_]{0,59}$/;
 const validId=value=>typeof value==='string'&&idPattern.test(value);
 const defaults=Object.freeze({maxDepth:3,maxAgents:12,maxModelCalls:16,maxSteps:8,concurrency:2,timeoutMs:60000,maxOutputChars:16000,maxToolCalls:20,maxTotalCalls:36,maxContextBytes:65536});
 const maxima=Object.freeze({...defaults,maxDepth:4,maxModelCalls:20,maxToolCalls:24,maxTotalCalls:44});
@@ -292,13 +306,13 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
  // An abort may precede the first awaited race; retain an observer to avoid unhandled rejection.
  stopped.catch(()=>{});
  const stopRun=(error)=>{if(!failure)failure=error;if(!controller.signal.aborted)controller.abort(error);throw error;};
- // Public consumer only: retry one tool-free local specialist, never a planner or peer.
+ // Public consumer only: at most one tool-free specialist or final synthesis retry.
  let handoffRetryUsed=false;
- const cappedHandoff=Symbol('cappedHandoff');
+ const recoverableOutput=Symbol('recoverableOutput');
  const isOutputCap=error=>error?.name==='InferenceError'&&error.code==='MAX_TOKENS';
  const guardedModel={chat:async args=>{
   try{return await attemptModel(args,false);}
-  catch(error){if(error!==cappedHandoff)throw error;return attemptModel(args,true);}
+  catch(error){if(error!==recoverableOutput)throw error;return attemptModel(args,true);}
  }};
  const attemptModel=async(args,retry)=>{
   check();if(modelCalls>=bounds.maxModelCalls)stopRun(new RuntimeError('MODEL_LIMIT','Model-call budget exceeded.'));if(modelCalls+toolCalls>=bounds.maxTotalCalls)stopRun(new RuntimeError('TOTAL_CALL_LIMIT','Run-wide model plus tool call budget exceeded.'));modelCalls++;
@@ -306,7 +320,12 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
   active++;const span=trace.start('model_call',{mode:adapterMode,parent:args.parentSpan});
   const invocation=trace.spans.get(args.parentSpan);
   const routeContext=Object.freeze({role:invocation?.kind==='agent'&&typeof invocation.agent==='string'?invocation.agent:'unknown',local:invocation?.kind==='agent'&&invocation.origin==='sutra-local'&&args.origin==='sutra-local'});
-  const isLocalHandoff=retryLocalHandoff&&adapterMode==='provider'&&name==='consumer'&&frontMan==='planner'&&routeContext.local&&['analyst','critic'].includes(routeContext.role)&&args.tools.length===0;
+  const publicLocal=retryLocalHandoff&&adapterMode==='provider'&&name==='consumer'&&frontMan==='planner'&&routeContext.local;
+  const isLocalHandoff=publicLocal&&['analyst','critic'].includes(routeContext.role)&&args.tools.length===0;
+  const toolHistory=args.messages.filter(message=>message.role==='tool');
+  const guardedFinal=publicLocal&&!admittedPeer&&!third&&!sourceTools&&!webTools&&!workspaceEvidence&&routeContext.role==='planner'&&qualitativeRecommendation(request)&&
+   toolHistory.every(message=>['analyst','critic'].includes(message.name))&&
+   ['analyst','critic'].every(role=>toolHistory.some(message=>message.name===role));
   try{
    check();
    // The runner owns its history and callable schemas. An adapter receives
@@ -314,7 +333,13 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
    // Keep the original dispatch contract independent from adapter mutations.
    let offeredTools,offeredMessages;
    try{const snapshot=snapshotJsonData({tools:args.tools,messages:args.messages},bounds.maxContextBytes,'CONTEXT_LIMIT');offeredTools=snapshot.tools;offeredMessages=snapshot.messages;}catch(error){if(error instanceof RuntimeError&&error.code==='CONTEXT_LIMIT')throw error;fail('MODEL_INPUT','Model input could not be isolated.');}
-   if(retry){
+   if(guardedFinal){
+    // The two real reviews already ran. This final response and its one
+    // possible correction have no tools and cannot recreate those calls.
+    offeredTools=[];
+    offeredMessages[0].content+='\nFINAL SYNTHESIS ONLY. Give three brief labeled parts: Recommendation; Hypothetical counterexample; What to measure. Keep the real tradeoff from the reviews, but their text is not factual evidence. Do not introduce a number, threshold, time, or claimed result. Say which direction evidence would have to move, not by how much. No preamble or repetition.'+(retry?'\nThe previous answer could not be released. Try once in at most 65 words with NO digits, percentages, example times, pilot results, or numerical thresholds.':'');
+    snapshotJsonData({tools:offeredTools,messages:offeredMessages},bounds.maxContextBytes,'CONTEXT_LIMIT');
+   }else if(retry){
     if(offeredMessages[0]?.role!=='system'||typeof offeredMessages[0].content!=='string')fail('MODEL_INPUT','Missing specialist system instructions.');
     offeredMessages[0].content+='\nCompact handoff retry: stop after two short bullets (50 words total). Keep the decisive tradeoff or counterexample and one uncertainty or reversal condition. Do not preface, repeat the task, or write the final answer.';
     snapshotJsonData({tools:offeredTools,messages:offeredMessages},bounds.maxContextBytes,'CONTEXT_LIMIT');
@@ -352,6 +377,7 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
    // them. This catches accessors, shared expansion and sparse tool arrays.
    let response;try{response=snapshotJsonData(candidate,131072,'MODEL_RESPONSE');}catch{fail('MODEL_RESPONSE','Malformed or excessive model result.');}
    if(!plain(response)||typeof response.content!=='string'||!Array.isArray(response.toolCalls)||response.toolCalls.length>bounds.concurrency)fail('MODEL_RESPONSE','Malformed or excessive model result.');
+   if(guardedFinal&&!response.toolCalls.length&&hasUnsupportedFigure(response.content,request))fail('UNSUPPORTED_RECOMMENDATION_FIGURE','Unsupported quantitative claim in an ungrounded recommendation.');
    if(response.usage&&Number.isSafeInteger(response.usage.totalTokens)&&response.usage.totalTokens>=0&&response.usage.totalTokens<=10000000)reportedTokens+=response.usage.totalTokens;else usageComplete=false;
    // Peer terminal envelopes are projected below; unknown metadata is discarded.
    // Any nonterminal assistant content is history and must be safe to redispatch.
@@ -377,11 +403,19 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
    completedModelCalls++;trace.end(span,{status:'ok'});return response;
   }catch(error){
    trace.fail(span,new Error('Model or tool boundary failed.'));
+   if(guardedFinal&&(isOutputCap(error)||error instanceof RuntimeError&&error.code==='UNSUPPORTED_RECOMMENDATION_FIGURE')&&!controller.signal.aborted){
+    usageComplete=false;
+    if(!retry&&!handoffRetryUsed&&modelCalls<bounds.maxModelCalls&&modelCalls+toolCalls<bounds.maxTotalCalls){
+     handoffRetryUsed=true;
+     throw recoverableOutput;
+    }
+    error=new RuntimeError('RECOMMENDATION_INCOMPLETE','The two reviews ran, but the final recommendation could not be verified.');
+   }
    if(isLocalHandoff&&isOutputCap(error)&&!controller.signal.aborted){
     usageComplete=false; // The rejected partial completion has no verified usage report.
     if(!retry&&!handoffRetryUsed&&modelCalls<bounds.maxModelCalls&&modelCalls+toolCalls<bounds.maxTotalCalls){
      handoffRetryUsed=true;
-     throw cappedHandoff;
+     throw recoverableOutput;
     }
     error=new RuntimeError(routeContext.role==='analyst'?'ANALYST_OUTPUT_LIMIT':'CRITIC_OUTPUT_LIMIT','Local specialist could not finish within the output limit.');
    }
