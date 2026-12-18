@@ -23,12 +23,18 @@ try{
   if(new URL(route.request().url()).origin!==origin){external.push(route.request().url());return route.abort();}
   return route.continue();
  });
- await page.route(origin+'/api/status',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({inference:'disabled'})}));
+ let initialStatusReads=0;
+ await page.route(origin+'/api/status',route=>{initialStatusReads++;return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({inference:'disabled'})});});
  await page.goto(origin,{waitUntil:'networkidle'});
  assert.match(await page.locator('#modes').innerText(),/Developer-provided AI/);
  assert.doesNotMatch(await page.locator('body').textContent(),/public ai/i);
- assert.equal(await page.locator('input[name=mode][value=local]').isChecked(),true);assert.equal(await page.locator('#public-route-panel').isVisible(),false);assert.match(await page.locator('#mode-note').textContent(),/No model inference/);
- await page.locator('#question').fill('Preserve this question');await page.locator('input[name=mode][value=public]').check();await page.waitForFunction(()=>document.getElementById('public-availability').textContent.includes('disabled on this deployment'));assert.equal(await page.locator('#question').inputValue(),'Preserve this question');
+ assert.equal(await page.locator('input[name=mode][value=public]').isChecked(),true);
+ assert.equal(initialStatusReads,0,'landing must not consume a status request');
+ assert.equal(await page.locator('[data-agent-check=input]').getAttribute('id'),'question');
+ assert.equal(await page.locator('[data-agent-check=send]').getAttribute('id'),'submit');
+ assert.equal(await page.locator('#public-route-panel').isVisible(),true);
+ assert.match(await page.locator('#mode-note').textContent(),/Avoid sensitive information/);
+ await page.locator('#question').fill('Preserve this question');await page.locator('#public-check').click();await page.waitForFunction(()=>document.getElementById('public-availability').textContent.includes('disabled on this deployment'));assert.equal(await page.locator('#question').inputValue(),'Preserve this question');
  await page.locator('[data-start-action=deadlines]').click();assert.match(await page.locator('#question').inputValue(),/next 28 days/);assert.equal(await page.locator('#peer-url').inputValue(),'https://deadline-desk-agent.pages.dev/deadline_desk');assert.equal(await page.locator('#peer-use').isDisabled(),true);assert.equal(await page.locator('#peer-panel').getAttribute('open'),'');
  await page.locator('input[name=mode][value=local]').check();assert.equal(await page.locator('#public-route-panel').isVisible(),false);
  const replayPath=fileURLToPath(new URL('../../../tools/sutra-open-kit/examples/deadline-fixture-pack.json',import.meta.url));await page.locator('#comparison-replay>summary').click();assert.equal(await page.locator('#comparison-replay').getAttribute('open'),'');await page.locator('#comparison-replay-file').setInputFiles(replayPath);await page.locator('#comparison-replay-answer').fill('sample-2026 closes Dec 20 2026 — https://example.com/opportunity');await page.locator('#comparison-replay-run').click();await page.waitForFunction(()=>document.getElementById('comparison-replay-result').textContent.includes('"integrity": "verified"'));assert.match(await page.locator('#comparison-replay-result').textContent(),/"networkCalls": 0/);

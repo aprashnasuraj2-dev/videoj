@@ -27,7 +27,7 @@ import {renderComparisonView} from './comparison-view.mjs';
 import {reevaluateFixturePack} from '../../../../packages/sutra-workspace/offline-evaluation.mjs';
 const $=id=>document.getElementById(id);let active=null,sequence=0,modeRevision=0;
 let executionRecord=null,completedTask=null,composerBrief=null,publicCheck=null;
-let routeState=createRouteState({selected:'local'}),comparisonIntent=null,comparisonArtifacts=null;
+let routeState=createRouteState({selected:'public'}),comparisonIntent=null,comparisonArtifacts=null;
 function clearExecutionRecord(){executionRecord=null;completedTask=null;$('sutra-receipt').hidden=true;$('sutra-receipt-sites').replaceChildren();$('sutra-receipt-summary').textContent='';$('outcome-capture').disabled=true;$('outcome-keep-question').checked=false;$('outcome-keep-answer').checked=false;$('execution-record').hidden=true;$('execution-record-summary').textContent='';$('export-execution').disabled=true;}
 function showExecutionRecord(record){
  executionRecord=record;
@@ -68,7 +68,7 @@ const mode=()=>document.querySelector('input[name=mode]:checked').value;
 const status=t=>$('status').textContent=t,answer=t=>$('answer').textContent=t;
 function syncMode(){
  $('question').placeholder=mode()==='local'?'Try 125 * 8 or “Compare two plans”':'What would you like to understand or decide?';
- $('submit').textContent=mode()==='local'?'Run locally':'Explore';
+ $('submit').textContent=mode()==='local'?'Run locally':'Run agents';
  modeRevision++;routeState=reduceRouteState(routeState,{type:'select',mode:mode()});if(mode()==='local')comparisonIntent=null;publicCheck?.abort();active?.controller.abort();clearReview();clearGroundedResult();answer('');status(active?'Cancelling previous task…':'Ready to explore.');$('run-mode').textContent='No run yet';$('route-observation').textContent='';$('stream-progress').textContent='';$('elapsed').textContent='0.0s';for(const key of ['agent-count','model-count','tool-count'])$(key).textContent='0';$('events').replaceChildren();showHandoffs([]);showNodes(mode()==='local'?['local']:['planner','analyst','critic']);$('key').value='';resetDecision();$('compare').hidden=true;$('byok').hidden=mode()!=='byok';$('public-route-panel').hidden=mode()!=='public';$('mode-note').textContent=mode()==='local'?'No model inference. Calculate, compare plans or prepare a task brief here. Choose an AI mode for other questions.':mode()==='byok'?'Your question goes directly to the selected provider.':'The developer supplies the AI connection. Your question goes to the selected provider. Avoid sensitive information.';}
 $('modes').addEventListener('change',syncMode);syncMode();
 const publicMessages={'setup-required':'Developer-provided AI needs a configuration update. You can use Your keys or try the local demo.',admitted:'Developer-provided AI is available. No personal key is needed.',degraded:'Developer-provided AI is available with limited capacity.',cooldown:'Developer-provided AI routes are temporarily cooling down. Use your own account or Local tools, or check again later.','health-unavailable':'Developer-provided AI is temporarily unavailable because shared provider health could not be verified. No provider request will be sent. Use your own account or Local tools, or check again later.',disabled:'Developer-provided AI is disabled on this deployment. Use your own account or Local tools below.',unqualified:'Developer-provided AI is unavailable until the developer verifies the provider configuration. Use your own account or Local tools.',unreachable:'Developer-provided AI status could not be reached. Retry the check or choose another mode.'};
@@ -78,7 +78,7 @@ $('public-check').addEventListener('click',refreshPublicAvailability);
 function showPublicPanel(){const selected=mode();$('public-route-panel').hidden=selected!=='public';if(selected!=='public')publicCheck?.abort();}
 $('modes').addEventListener('change',()=>{showPublicPanel();if(mode()==='public')void refreshPublicAvailability();});
 for(const button of document.querySelectorAll('[data-public-alternative]'))button.addEventListener('click',()=>{if(active)return;if(button.dataset.publicAlternative==='local'){startLocalDemo();return;}document.querySelector('input[name=mode][value='+button.dataset.publicAlternative+']').checked=true;syncMode();showPublicPanel();$(button.dataset.publicAlternative==='byok'?'connect-otari':'question').focus();});
-showPublicPanel();void refreshPublicAvailability();
+showPublicPanel();
 function reveal(target){
  target.focus({preventScroll:true});
  target.scrollIntoView({block:'start'});
@@ -109,7 +109,7 @@ for(const button of document.querySelectorAll('[data-start-action]'))button.addE
   comparisonIntent=null;document.querySelector('input[name=mode][value=public]').checked=true;syncMode();showPublicPanel();
   $('question').value=INDEPENDENT_CHALLENGE.question;refreshSuggestion();$('peer-panel').open=true;reveal($('peer-panel'));
   status('Preparing two independently operated agentic websites. Approve each live manifest and graph inspection.');
-  try{await peerSelector.prepareIndependentPair();status('Two independent sites are pinned and selected. Press Explore to run both specialists; their live publications will be revalidated before inference.');$('question').focus();void refreshPublicAvailability();}
+  try{await peerSelector.prepareIndependentPair();status('Two independent sites are pinned and selected. Press Run agents to run both specialists; their live publications will be revalidated before inference.');$('question').focus();void refreshPublicAvailability();}
   catch(e){const code=/^[A-Z_]{1,80}$/.test(e?.code??e?.message??'')?(e.code??e.message):'PEER_UNAVAILABLE';status('Independent two-site preparation stopped: '+code);}
  }else if(action==='deadlines'){
   document.querySelector('input[name=mode][value=public]').checked=true;syncMode();showPublicPanel();comparisonIntent='deadline';
