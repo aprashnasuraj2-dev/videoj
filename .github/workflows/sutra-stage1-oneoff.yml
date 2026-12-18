@@ -1,4 +1,4 @@
-name: SUTRA Stage 1 browser conformance
+name: SUTRA Stage 1 candidate verification
 on:
   push:
     branches:
@@ -27,4 +27,29 @@ jobs:
           git init --quiet
           git fetch --no-tags --depth=1 https://github.com/cognizant-ai-labs/agentic-web.git 0cd82ff6903be79df42efb6abe1b42741f71594b
           git checkout --quiet --detach FETCH_HEAD
-          node conformance/check_site.mjs https://sutra-agentic-web.pages.dev/ --chrome "$chrome"
+          for attempt in $(seq 1 45); do
+            if curl -fsS --max-time 6 'https://688b6646.sutra-agentic-web.pages.dev/build-info.json' | jq -e '.sourceCommit=="0bccda788747f1c3fdaa461baaa0d0249c34689a"' >/dev/null; then break; fi
+            test "$attempt" -lt 45
+            sleep 8
+          done
+          curl -sS --max-time 8 'https://688b6646.sutra-agentic-web.pages.dev/api/status' | jq '{inference,backend,publisherFunded,routerBase,reason,error}' || true
+          node conformance/check_site.mjs 'https://688b6646.sutra-agentic-web.pages.dev/' --chrome "$chrome"
+  product-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 0bccda788747f1c3fdaa461baaa0d0249c34689a
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: npm ci --prefix apps/sutra-v2
+      - run: rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
+      - run: RUSTUP_TOOLCHAIN=1.100.0 npm run build:consumer
+      - run: node apps/sutra-v2/node_modules/playwright/cli.js install chromium
+      - run: node apps/sutra-v2/test/consumer-browser.mjs
+      - run: node apps/sutra-v2/test/two-peer-browser.mjs
+      - run: node apps/sutra-v2/test/connections-browser.mjs
+      - run: node apps/sutra-v2/test/consumer-accessibility.mjs
