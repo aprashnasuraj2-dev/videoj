@@ -1,4 +1,4 @@
-name: Verify provider-aware SUTRA retry on production
+name: Verify SUTRA background completion after Dec 19 rollover
 on:
   push:
     branches: [verify/stage1-browser-20261218]
