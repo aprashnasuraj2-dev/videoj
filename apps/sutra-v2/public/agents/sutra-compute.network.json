@@ -1,0 +1,30 @@
+{
+  "metadata": {
+    "description": "Explain a calculation using declared assumptions, units and input values."
+  },
+  "max_steps": 4,
+  "tools": [
+    {
+      "name": "calculator",
+      "function": {
+        "description": "Explain a calculation using declared assumptions, units and input values.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "required": [
+            "request"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "instructions": "State input and assumptions, derive a candidate result step by step, and disclose uncertainty. Model arithmetic is not deterministic computation; where exact Core is available to the caller, request independent replay using the published execute_core read-only action. Never invent a computed receipt or claim a tool ran.",
+      "tools": []
+    }
+  ]
+}

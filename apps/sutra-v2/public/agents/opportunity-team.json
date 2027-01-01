@@ -1,0 +1,20 @@
+{
+  "profile": "sutra-team/v1",
+  "peers": [
+    {
+      "peerUrl": "https://deadline-desk-agent.pages.dev/deadline_desk",
+      "manifest": "1d7a1c3a5781a7445ca7903c95be9bdcc2ecd228be96f6fdebd0800f3cfb18ad",
+      "definition": "6c299b916b2b7fd79fb303451f255f9192704d2ba58f14bafba8ce24fccd5f92"
+    },
+    {
+      "peerUrl": "https://grantmesh-hub.pages.dev/grantmesh_hub",
+      "manifest": "196773563d1ffd522179a7e78ef511c88bd50d6a447480c0afb7cb4385215847",
+      "definition": "f3cd32eed45cb3dcd6c0a052cef4dd42fdc7a0cc73b2d68216544e63273eec8e"
+    },
+    {
+      "peerUrl": "https://agenticsystemcore.com/desk/brief_desk",
+      "manifest": "055443ee88d8d5c1850a6d4013fc330cc2f744363833cab42fd622a6c80fb117",
+      "definition": "c6b62eaa88add5e157d1fa35da2c8fd4d3da05ff2563321932b99e0901d96515"
+    }
+  ]
+}

@@ -28,3 +28,23 @@ Five independently operated publications are release-gated through the generic p
 ## Documentation policy
 
 Current engineering documentation lives in this directory. Superseded plans, scorecards, event-specific material and session logs are kept in Git history rather than the active tree.
+
+## Open Web expansion candidate (2027-01-01)
+
+The directory snapshot covers 65 organizer-listed sites (63 readable manifests,
+20 with at least one compatible graph). The separately retained live-GET and
+scripted-adapter audit completed 15 distinct single-site runs and one three-site
+run (Deadline Desk, GrantMesh, Brief Desk); five single-site runs stopped and
+remain recorded. This is transport, schema, pin and dispatch evidence, not
+live-provider research or third-party truth. Listings are not a permission
+grant, and the browser re-inspects selected publications before inference.
+
+The optional opportunity graph declares those three exact external URLs;
+the base consumer remains closed. Two additional portable reasoning graphs
+expose verification and computation roles; the separate public review module
+and existing exact Core contract supply deterministic operations. The consumer
+can select up to three external networks under unchanged 8-model-call,
+6-tool-call, 14-total-call and 60-second ceilings. Recipes export only public
+URLs and digest pins; restoration requires fresh explicit approval. This
+candidate does not change provider secrets, order, quota or free-only admission.
+Production claims require exact-head deployment and post-deployment checks.

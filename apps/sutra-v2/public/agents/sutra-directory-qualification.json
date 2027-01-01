@@ -1,0 +1,330 @@
+{
+  "profile": "sutra-directory-qualification/v1",
+  "checkedAt": "2027-01-01T10:29:45.804Z",
+  "qualification": "Live manifest/graph GETs and exact pins with SCRIPTED adapter, no provider inference, no external tool calls, no research claims.",
+  "results": [
+    {
+      "team": [
+        "https://agent-atlas-phi.vercel.app/agent_atlas"
+      ],
+      "status": "stopped",
+      "reason": "PEER_MANIFEST_UNAVAILABLE"
+    },
+    {
+      "team": [
+        "https://agenticsystemcore.com/desk/brief_desk"
+      ],
+      "status": "stopped",
+      "reason": "PEER_MANIFEST_UNAVAILABLE"
+    },
+    {
+      "team": [
+        "https://andipangeranm142.github.io/evidence-desk/evidence_desk"
+      ],
+      "status": "scripted-completed",
+      "modelCalls": 2,
+      "toolCalls": 0,
+      "receipts": [
+        {
+          "peerUrl": "https://andipangeranm142.github.io/evidence-desk/evidence_desk",
+          "digests": {
+            "manifest": "9306dc0102700260125cbb3e44b0afd5d9adf9a10cf4a62ad299a15b2c6fe5d3",
+            "definition": "6072d9c101e61d8688061c440d04472a02e6dd51dc5b874164b97aed8e730549"
+          }
+        }
+      ]
+    },
+    {
+      "team": [
+        "https://aya71404.github.io/leaselight-agentic-web/leaselight_desk"
+      ],
+      "status": "scripted-completed",
+      "modelCalls": 2,
+      "toolCalls": 0,
+      "receipts": [
+        {
+          "peerUrl": "https://aya71404.github.io/leaselight-agentic-web/leaselight_desk",
+          "digests": {
+            "manifest": "751ac6786f205ea548824eac058157d1934b4ca553c9da4be2ff52cd03293978",
+            "definition": "aff08db42c08c032c12ae15284aa815d8ea9a8fe181fca80f4e9f6891aca5c34"
+          }
+        }
+      ]
+    },
+    {
+      "team": [
+        "https://citation-mirror.vercel.app/citation_mirror"
+      ],
+      "status": "stopped",
+      "reason": "PEER_MANIFEST_UNAVAILABLE"
+    },
+    {
+      "team": [
+        "https://citeguard-desk.netlify.app/citeguard_desk"
+      ],
+      "status": "scripted-completed",
+      "modelCalls": 2,
+      "toolCalls": 0,
+      "receipts": [
+        {
+          "peerUrl": "https://citeguard-desk.netlify.app/citeguard_desk",
+          "digests": {
+            "manifest": "39c2c2327a591cbb282ac4605a9e44eeb890b667c5af953c751cd08cf2cdaf34",
+            "definition": "88afaff1d985a8a62a3bc679e9eea7b3ea0fc87834acb8176e74c3a91e16211c"
+          }
+        }
+      ]
+    },
+    {
+      "team": [
+        "https://conveyor-pizza.pages.dev/little_oven_pizza"
+      ],
+      "status": "scripted-completed",
+      "modelCalls": 2,
+      "toolCalls": 0,
+      "receipts": [
+        {
+          "peerUrl": "https://conveyor-pizza.pages.dev/little_oven_pizza",
+          "digests": {
+            "manifest": "71bca396eb7cf8b54c6d0a1eaa127fbbe4ff00a830897b2bf605c230d4ec0cf1",
+            "definition": "efdbf1b6e73b69a43c68cb16cac88f8853c01d50a737c57b59cb553568d92101"
+          }
+        }
+      ]
+    },
+    {
+      "team": [
+        "https://deadline-desk-agent.pages.dev/deadline_desk"
+      ],
+      "status": "scripted-completed",
+      "modelCalls": 2,
+      "toolCalls": 0,
+      "receipts": [
+        {
+          "peerUrl": "https://deadline-desk-agent.pages.dev/deadline_desk",
+          "digests": {
+            "manifest": "1d7a1c3a5781a7445ca7903c95be9bdcc2ecd228be96f6fdebd0800f3cfb18ad",
+            "definition": "6c299b916b2b7fd79fb303451f255f9192704d2ba58f14bafba8ce24fccd5f92"
+          }
+        }
+      ]
+    },
+    {
+      "team": [
+        "https://deadline-desk-agent.pages.dev/deadline_desk",
+        "https://grantmesh-hub.pages.dev/grantmesh_hub",
+        "https://agenticsystemcore.com/desk/brief_desk"
+      ],
+      "status": "scripted-completed",
+      "modelCalls": 4,
+      "toolCalls": 0,
+      "receipts": [
+        {
+          "peerUrl": "https://deadline-desk-agent.pages.dev/deadline_desk",
+          "digests": {
+            "manifest": "1d7a1c3a5781a7445ca7903c95be9bdcc2ecd228be96f6fdebd0800f3cfb18ad",
+            "definition": "6c299b916b2b7fd79fb303451f255f9192704d2ba58f14bafba8ce24fccd5f92"
+          }
+        },
+        {
+          "peerUrl": "https://grantmesh-hub.pages.dev/grantmesh_hub",
+          "digests": {
+            "manifest": "196773563d1ffd522179a7e78ef511c88bd50d6a447480c0afb7cb4385215847",
+            "definition": "f3cd32eed45cb3dcd6c0a052cef4dd42fdc7a0cc73b2d68216544e63273eec8e"
+          }
+        },
+        {
+          "peerUrl": "https://agenticsystemcore.com/desk/brief_desk",
+          "digests": {
+            "manifest": "055443ee88d8d5c1850a6d4013fc330cc2f744363833cab42fd622a6c80fb117",
+            "definition": "c6b62eaa88add5e157d1fa35da2c8fd4d3da05ff2563321932b99e0901d96515"
+          }
+        }
+      ]
+    },
+    {
+      "team": [
+        "https://gepewe1.github.io/agentwork-agents/agentwork"
+      ],
+      "status": "stopped",
+      "reason": "PEER_MANIFEST_UNAVAILABLE"
+    },
+    {
+      "team": [
+        "https://grantmesh-hub.pages.dev/grantmesh_hub"
+      ],
+      "status": "scripted-completed",
+      "modelCalls": 2,
+      "toolCalls": 0,
+      "receipts": [
+        {
+          "peerUrl": "https://grantmesh-hub.pages.dev/grantmesh_hub",
+          "digests": {
+            "manifest": "196773563d1ffd522179a7e78ef511c88bd50d6a447480c0afb7cb4385215847",
+            "definition": "f3cd32eed45cb3dcd6c0a052cef4dd42fdc7a0cc73b2d68216544e63273eec8e"
+          }
+        }
+      ]
+    },
+    {
+      "team": [
+        "https://gridshift-desk-262249810904.us-central1.run.app/gridshift_desk"
+      ],
+      "status": "scripted-completed",
+      "modelCalls": 2,
+      "toolCalls": 0,
+      "receipts": [
+        {
+          "peerUrl": "https://gridshift-desk-262249810904.us-central1.run.app/gridshift_desk",
+          "digests": {
+            "manifest": "69e11433588914cc39e22fb24779f1c6aed508dd7def02823ff625d5089fc55a",
+            "definition": "1da34a72c821457cc7dad8867faea1b07e4f9da724a56a91a351346376912bda"
+          }
+        }
+      ]
+    },
+    {
+      "team": [
+        "https://guildstreet.site/guild_desk"
+      ],
+      "status": "scripted-completed",
+      "modelCalls": 2,
+      "toolCalls": 0,
+      "receipts": [
+        {
+          "peerUrl": "https://guildstreet.site/guild_desk",
+          "digests": {
+            "manifest": "e01371061d1406224a1f38abdcb763944ca50a2f3d75c1fba96d44ae828aee49",
+            "definition": "45dfa60c6a8944ce10126a40c4d6019e3a377c55579a9475678e472586b0bdac"
+          }
+        }
+      ]
+    },
+    {
+      "team": [
+        "https://hackon-host-desk.tree8727.workers.dev/hackon_host_desk"
+      ],
+      "status": "scripted-completed",
+      "modelCalls": 2,
+      "toolCalls": 0,
+      "receipts": [
+        {
+          "peerUrl": "https://hackon-host-desk.tree8727.workers.dev/hackon_host_desk",
+          "digests": {
+            "manifest": "45cd5605a859cfb6ccf0a9a989016e889d4a391817b229453418458e134b6b4a",
+            "definition": "009db95f3139b3f1f5c8533a31e58143f1299bf46b7e9be30a9b0f074c01c53f"
+          }
+        }
+      ]
+    },
+    {
+      "team": [
+        "https://kaushik-srinivasan.github.io/pinned/pinned_index"
+      ],
+      "status": "stopped",
+      "reason": "PEER_MANIFEST_UNAVAILABLE"
+    },
+    {
+      "team": [
+        "https://lingo-bridge-271272218381.us-central1.run.app/lingo_bridge"
+      ],
+      "status": "scripted-completed",
+      "modelCalls": 2,
+      "toolCalls": 0,
+      "receipts": [
+        {
+          "peerUrl": "https://lingo-bridge-271272218381.us-central1.run.app/lingo_bridge",
+          "digests": {
+            "manifest": "52e5b75116bf17f94c6433c1336b96edeffba30d1c840bd39aa00a764b8cd486",
+            "definition": "633fb5ae9ccefe27869929d05c8a08638f612c3f24cd0754d6431745690f5c24"
+          }
+        }
+      ]
+    },
+    {
+      "team": [
+        "https://linhnguyen-gt.github.io/voiceloom/voiceloom"
+      ],
+      "status": "scripted-completed",
+      "modelCalls": 2,
+      "toolCalls": 0,
+      "receipts": [
+        {
+          "peerUrl": "https://linhnguyen-gt.github.io/voiceloom/voiceloom",
+          "digests": {
+            "manifest": "aa258f9f8875b3ac3a3fafa4b5c3997c0c6174fcbc0560310aa447519cd0fc60",
+            "definition": "fdd6fa2b126ebc624d4cd284f09cacb6e3e2ba5272fec79b87004871789bbd99"
+          }
+        }
+      ]
+    },
+    {
+      "team": [
+        "https://m1vj.github.io/agentic-proof-web/veriweb_verification"
+      ],
+      "status": "scripted-completed",
+      "modelCalls": 2,
+      "toolCalls": 0,
+      "receipts": [
+        {
+          "peerUrl": "https://m1vj.github.io/agentic-proof-web/veriweb_verification",
+          "digests": {
+            "manifest": "7638f2133eb681bc73c227dc463c841533905ea2afdce77f823755d8de16e6a8",
+            "definition": "44e3e7107ff594d185ebdbe0b4c3da7426dd190f07f2b0415726fe5e61dce1fb"
+          }
+        }
+      ]
+    },
+    {
+      "team": [
+        "https://recalldesk-webin.pages.dev/recall_desk"
+      ],
+      "status": "scripted-completed",
+      "modelCalls": 2,
+      "toolCalls": 0,
+      "receipts": [
+        {
+          "peerUrl": "https://recalldesk-webin.pages.dev/recall_desk",
+          "digests": {
+            "manifest": "8ad4a57ff873d940e33fe67d8b511f420dacc56e895c04209adb0dd3fdb61cc3",
+            "definition": "bb9ddd59be5a7cf1d02395bc9fc53c4d699470c3526ccc7678d3d33d2fc30520"
+          }
+        }
+      ]
+    },
+    {
+      "team": [
+        "https://servicebridge-zeta.vercel.app/service_broker"
+      ],
+      "status": "scripted-completed",
+      "modelCalls": 2,
+      "toolCalls": 0,
+      "receipts": [
+        {
+          "peerUrl": "https://servicebridge-zeta.vercel.app/service_broker",
+          "digests": {
+            "manifest": "9cd6c4922a2df0028a12712a3415daf972d4c42da079a2129d8a0ad69eae2cf3",
+            "definition": "19a4f50621e066470cb700fdd1f769afd3ea00b11ec18dac920b1ce6803df879"
+          }
+        }
+      ]
+    },
+    {
+      "team": [
+        "https://trial-readout.pages.dev/drug_catalyst_explainer"
+      ],
+      "status": "scripted-completed",
+      "modelCalls": 2,
+      "toolCalls": 0,
+      "receipts": [
+        {
+          "peerUrl": "https://trial-readout.pages.dev/drug_catalyst_explainer",
+          "digests": {
+            "manifest": "1a07286de1607206ec903862d3b91a47adeb65e7e9214cb620320ae3db1fa418",
+            "definition": "35333251f4495eb540b5798f1897580e526bb65b8ca3059a61f32a003bc92ddb"
+          }
+        }
+      ]
+    }
+  ]
+}

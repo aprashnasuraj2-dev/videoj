@@ -41,7 +41,7 @@ export async function build(destination){
  if(!rel||(!rel.startsWith('..'+sep)&&rel!=='..'&&!isAbsolute(rel)))throw Error('Output must be outside source repository');
  const revision=execFileSync('git',['rev-parse','HEAD'],{cwd:repo,encoding:'utf8'}).trim();
  if(!/^[a-f0-9]{40}$/.test(revision))throw Error('Invalid source revision');
- const dirty=execFileSync('git',['status','--porcelain','--untracked-files=no','--','tools/sutra-starter','tools/sutra-open-kit','packages/sutra-runtime','packages/sutra-actions','packages/sutra-consent','packages/sutra-source-tools','packages/sutra-evidence','LICENSE'],{cwd:repo,encoding:'utf8'}).trim();
+ const dirty=execFileSync('git',['status','--porcelain','--untracked-files=no','--','tools/sutra-starter','tools/sutra-open-kit','packages/sutra-runtime','packages/sutra-actions','packages/sutra-consent','packages/sutra-source-tools','packages/sutra-evidence','apps/sutra-v2/public/agents/workflow-kit.mjs','apps/sutra-v2/public/agents/verification-kit.mjs','LICENSE'],{cwd:repo,encoding:'utf8'}).trim();
  if(dirty)throw Error('Tracked candidate inputs differ from recorded source revision');
  await mkdir(target);
  try{
@@ -51,6 +51,7 @@ export async function build(destination){
    await copyFile(join(repo,'LICENSE'),join(dir,'LICENSE'));
   }
   await copyFile(join(repo,'LICENSE'),join(target,'LICENSE'));
+  for(const file of ['workflow-kit.mjs','verification-kit.mjs'])await copyFile(join(repo,'apps/sutra-v2/public/agents',file),join(target,file));
   await copyFile(join(repo,'tools/sutra-open-kit/README.md'),join(target,'README.md'));
   const artifacts=[['evidence-validator','@sutra/evidence','index.js','cli.mjs'],['consent-inspector','@sutra/consent','index.js','examples/'],['publisher-starter','sutra-agentic-site-starter','app.js','starter.test.mjs']];
   const metadata=[];

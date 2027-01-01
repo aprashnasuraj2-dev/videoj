@@ -105,3 +105,27 @@
 
 /agents/consumer-decision.network.json
   Access-Control-Allow-Origin: *
+
+/agents/sutra-verify.network.json
+  Access-Control-Allow-Origin: *
+
+/agents/sutra-compute.network.json
+  Access-Control-Allow-Origin: *
+
+/agents/sutra-opportunities.network.json
+  Access-Control-Allow-Origin: *
+
+/agents/sutra-directory.json
+  Access-Control-Allow-Origin: *
+
+/agents/workflow-kit.mjs
+  Access-Control-Allow-Origin: *
+
+/agents/verification-kit.mjs
+  Access-Control-Allow-Origin: *
+
+/agents/sutra-directory-qualification.json
+  Access-Control-Allow-Origin: *
+
+/agents/opportunity-team.json
+  Access-Control-Allow-Origin: *

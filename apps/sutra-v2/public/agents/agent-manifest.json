@@ -11,13 +11,31 @@
       "front_man": "planner",
       "hocon": "./consumer-decision.network.json",
       "description": "Read-only review of explicitly approved structured plan inputs using the caller-registered local site capability and exact SUTRA Core; no external tariff verification."
+    },
+    {
+      "name": "sutra_verify",
+      "front_man": "verifier",
+      "hocon": "./sutra-verify.network.json",
+      "description": "Compare supplied claims with supplied evidence; identify unsupported claims and conflicting values."
+    },
+    {
+      "name": "sutra_compute",
+      "front_man": "calculator",
+      "hocon": "./sutra-compute.network.json",
+      "description": "Explain a calculation using declared assumptions, units and input values."
+    },
+    {
+      "name": "sutra_opportunities",
+      "front_man": "opportunity_planner",
+      "hocon": "./sutra-opportunities.network.json",
+      "description": "Optional opportunity research team: deadline discovery, grants, and source critique. Caller must approve exact external destinations before any contact."
     }
   ],
   "allowed_peers": [],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Published graphs declare no automatic peer bindings. The consumer interface supports explicitly selected, inspected and pinned external graphs under caller-owned inference. Release-bound interoperability evidence exists for explicitly approved peers; current peer reachability and task completion remain per-run observations.",
+    "note": "The default consumer and decision graphs are closed. Optional sutra_opportunities declares exact external references; caller runtimes must separately admit, inspect, pin and obtain explicit contact consent. No automatic binding or permission follows from publication.",
     "verification": "release-bound-observed"
   },
   "deployment": {
@@ -55,6 +73,30 @@
           "consumer"
         ],
         "url": "consumer"
+      },
+      {
+        "network": "sutra_verify",
+        "front_man": "verifier",
+        "aliases": [
+          "sutra_verify"
+        ],
+        "url": "sutra_verify"
+      },
+      {
+        "network": "sutra_compute",
+        "front_man": "calculator",
+        "aliases": [
+          "sutra_compute"
+        ],
+        "url": "sutra_compute"
+      },
+      {
+        "network": "sutra_opportunities",
+        "front_man": "opportunity_planner",
+        "aliases": [
+          "sutra_opportunities"
+        ],
+        "url": "sutra_opportunities"
       }
     ],
     "imports": [],

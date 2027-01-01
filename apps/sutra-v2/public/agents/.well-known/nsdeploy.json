@@ -8,6 +8,30 @@
         "consumer"
       ],
       "url": "consumer"
+    },
+    {
+      "network": "sutra_verify",
+      "front_man": "verifier",
+      "aliases": [
+        "sutra_verify"
+      ],
+      "url": "sutra_verify"
+    },
+    {
+      "network": "sutra_compute",
+      "front_man": "calculator",
+      "aliases": [
+        "sutra_compute"
+      ],
+      "url": "sutra_compute"
+    },
+    {
+      "network": "sutra_opportunities",
+      "front_man": "opportunity_planner",
+      "aliases": [
+        "sutra_opportunities"
+      ],
+      "url": "sutra_opportunities"
     }
   ],
   "imports": [],

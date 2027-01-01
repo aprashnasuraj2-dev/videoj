@@ -17,3 +17,19 @@ Use the artifact-specific verifier after generation and retain included LICENSE/
 The generic starter is intentionally data-only. It does not support arbitrary executable peer code, authenticated/session MCP, remote writes or hidden provider credentials.
 
 See [CORE-KIT.md](CORE-KIT.md) for the detached Core workflow and the generated workspace-kit README for workspace-specific limits.
+
+### SUTRA team recipes and deterministic reviews
+
+`workflow-kit.mjs` supports `serializeWorkflow(selections)` and
+`parseWorkflow(json)` for the bounded `sutra-team/v1` profile (1–3 distinct
+public HTTPS graph references with exact manifest and definition SHA-256 pins).
+Use the parsed recipe as a review proposal only; the consumer re-inspects each
+artifact with separate approval and checks the exact digests before selecting
+the team. Neither a recipe nor a graph declaration grants permission.
+`verification-kit.mjs` exposes source-detail preservation and pairwise
+specialist-value review. They compare supplied text only; agreement is not
+evidence of truth.
+
+The public directory snapshot and its separate scripted qualification receipts
+live in `apps/sutra-v2/public/agents/`. The explicit operator refresh scripts
+in this directory use public GETs; do not run them on visitors' behalf.

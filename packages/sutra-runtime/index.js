@@ -221,10 +221,10 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
  catch(error){fail(error?.code??'PRIVATE_CONTEXT_POLICY','Private context policy is invalid.');}
  let requiredPeers;
  try{
-  if(!Array.isArray(requiredPeerUrls)||requiredPeerUrls.length>2||new Set(requiredPeerUrls).size!==requiredPeerUrls.length||requiredPeerUrls.some(url=>typeof url!=='string'))throw Error();
+  if(!Array.isArray(requiredPeerUrls)||requiredPeerUrls.length>3||new Set(requiredPeerUrls).size!==requiredPeerUrls.length||requiredPeerUrls.some(url=>typeof url!=='string'))throw Error();
   requiredPeers=requiredPeerUrls.map(url=>parsePeerNetworkReference(url).target.href);
   if(requiredPeers.some((url,i)=>url!==requiredPeerUrls[i])||requiredPeers.length&&!admittedPeer)throw Error();
- }catch{fail('REQUIRED_PEER_CONFIG','Required peers must be one or two exact inspected peer URLs.');}
+ }catch{fail('REQUIRED_PEER_CONFIG','Required peers must be up to three exact inspected peer URLs.');}
  let executionDefinition=definition;
  if(requiredPeers.length){
   try{
@@ -415,7 +415,7 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
   }
   finally{active--;waiters.shift()?.();}
  };
- const composition={remoteCalls:0,peerCalls:new Map(),maxRemoteCalls:admittedPeer?2:0,maxCallsPerPeer:admittedPeer?1:0,agentCalls:0,maxAgentCalls:bounds.maxAgents,deadlineSeconds:bounds.timeoutMs/1000,deadline:Date.now()+bounds.timeoutMs};
+ const composition={remoteCalls:0,peerCalls:new Map(),maxRemoteCalls:admittedPeer?Math.max(2,requiredPeers.length):0,maxCallsPerPeer:admittedPeer?1:0,agentCalls:0,maxAgentCalls:bounds.maxAgents,deadlineSeconds:bounds.timeoutMs/1000,deadline:Date.now()+bounds.timeoutMs};
  const unavailable=()=>fail('CAPABILITY_UNAVAILABLE','External capabilities are disabled in this local runtime profile.');
  try{
  const localEvidence=evidence?createWorkspaceEvidenceClient({evidence,assertCurrent:evidenceCurrent,signal:controller.signal}):null;

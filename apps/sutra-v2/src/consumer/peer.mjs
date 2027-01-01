@@ -58,7 +58,7 @@ export function rankDirectoryCapabilities(question,networks){
 }
 export function peerSelections(input){
  const rows=Array.isArray(input)?input:[input];
- if(!rows.length||rows.length>2||rows.some(s=>!s||typeof s.peerUrl!=='string'||!s.digests||!['manifest','definition'].every(k=>typeof s.digests[k]==='string'&&/^[a-f0-9]{64}$/.test(s.digests[k])))||new Set(rows.map(s=>s.peerUrl)).size!==rows.length)throw Error('PEER_REQUIRED');
+ if(!rows.length||rows.length>3||rows.some(s=>!s||typeof s.peerUrl!=='string'||!s.digests||!['manifest','definition'].every(k=>typeof s.digests[k]==='string'&&/^[a-f0-9]{64}$/.test(s.digests[k])))||new Set(rows.map(s=>s.peerUrl)).size!==rows.length)throw Error('PEER_REQUIRED');
  return rows;
 }
 export function admitComposedPeer(selection){
@@ -85,15 +85,15 @@ export function describeInspectedPeer(p){
  return [p.name+' @ '+p.origin,'Entry agent: '+p.front,p.description,'Inspected: '+new Date(p.inspectedAt).toISOString(),'Manifest SHA-256: '+p.digests.manifest,'Graph SHA-256: '+p.digests.definition,...(p.compatibility?.length?['Caller compatibility projection: '+p.compatibility.join(', ')+'. Original public bytes pinned; site actions and private context unavailable.']:[]),'Declared agent topology (not executed):',...p.agents.map(a=>a.name+(a.delegates.length?' → '+a.delegates.join(', '):a.otherDeclarations?' · no string delegations':' · leaf')+'\nDescription: '+a.description+'\nPublic instructions: '+a.instructions+(a.otherDeclarations?'\nOther tool declarations: '+a.otherDeclarations+' (not execution permission)':''))].join('\n');
 }
 export function mountPeerSelector({onBusy=()=>false,decide,getQuestion=()=>''}={}){
- const $=id=>document.getElementById(id);let selection=null,saved=null,controller=null,directory=null,directoryController=null;
+ const $=id=>document.getElementById(id);let selection=null,saved=null,extra=null,controller=null,directory=null,directoryController=null;
  const report=text=>$('peer-status').textContent=text;
  function renderTeam(){
-  const rows=[...($('peer-saved-use').checked&&saved?[saved]:[]),...($('peer-use').checked&&selection?[selection]:[])];
+  const rows=[...($('peer-saved-use').checked&&saved?[saved]:[]),...($('peer-extra-use').checked&&extra?[extra]:[]),...($('peer-use').checked&&selection?[selection]:[])];
   const target=$('peer-team-preview');target.replaceChildren();
   for(const p of rows){const li=document.createElement('li');li.textContent=p.front+' @ '+p.origin+' / '+p.name+' · selected, not invoked';target.append(li);}
   $('peer-team-status').textContent=rows.length?rows.length+' selected external specialist(s). Public graphs are rechecked against their inspected digests. Inference uses the caller-selected route; each contact still requires approval.':'No external specialists selected.';
  }
- $('peer-use').addEventListener('change',renderTeam);$('peer-saved-use').addEventListener('change',renderTeam);renderTeam();
+ $('peer-extra-use').addEventListener('change',renderTeam);$('peer-use').addEventListener('change',renderTeam);$('peer-saved-use').addEventListener('change',renderTeam);renderTeam();
  if(typeof decide!=='function')throw Error('APPROVAL_HANDLER_REQUIRED');
  function clearDirectory(){directory=null;$('peer-directory-select').replaceChildren(new Option('List networks first',''));$('peer-directory-pick').disabled=true;$('peer-directory-result').textContent='';}
  $('peer-directory-url').addEventListener('input',()=>{directoryController?.abort();clearDirectory();});
@@ -112,6 +112,7 @@ export function mountPeerSelector({onBusy=()=>false,decide,getQuestion=()=>''}={
   finally{directoryController=null;$('peer-directory-list').disabled=false;}
  });
  $('peer-directory-pick').addEventListener('click',()=>{if(onBusy()||!directory)return;const n=directory.networks.find(n=>n.name===$('peer-directory-select').value);if(!n)return;controller?.abort();clear();$('peer-url').value=n.peerUrl;report('Directory selection only. Inspect the exact network before linking.');});
+ function clearExtra(){extra=null;$('peer-extra-use').checked=false;$('peer-extra-panel').hidden=true;$('peer-extra-identity').textContent='';}
  function clear(){selection=null;$('peer-use').checked=false;$('peer-use').disabled=true;$('peer-save').disabled=true;$('peer-identity').textContent='';renderTeam();}
  async function inspectChallengePeer(example){
   if(controller||directoryController||onBusy())throw Error('PEER_INSPECTION_BUSY');
@@ -122,7 +123,7 @@ export function mountPeerSelector({onBusy=()=>false,decide,getQuestion=()=>''}={
  async function prepareIndependentPair(keys=INDEPENDENT_CHALLENGE.peers){
   if(!Array.isArray(keys)||keys.length!==2||keys.some(k=>!CURATED_PEERS[k])||keys[0]===keys[1])throw Error('PEER_REQUIRED');
   if(controller||directoryController||onBusy())throw Error('PEER_INSPECTION_BUSY');
-  saved=null;$('peer-saved-use').checked=false;$('peer-saved-panel').hidden=true;$('peer-saved-identity').textContent='';clear();$('peer-url').value='';
+  clearExtra();saved=null;$('peer-saved-use').checked=false;$('peer-saved-panel').hidden=true;$('peer-saved-identity').textContent='';clear();$('peer-url').value='';
   try{
    const firstConfig=CURATED_PEERS[keys[0]],secondConfig=CURATED_PEERS[keys[1]],first=await inspectChallengePeer(firstConfig);
    saved=first;$('peer-saved-identity').textContent=describeInspectedPeer(first);$('peer-saved-use').checked=true;$('peer-saved-panel').hidden=false;renderTeam();
@@ -132,10 +133,11 @@ export function mountPeerSelector({onBusy=()=>false,decide,getQuestion=()=>''}={
    report('Independent pair ready: '+firstConfig.label+' + '+secondConfig.label+'. Both live graphs are digest-pinned. No inference has run yet; press Explore to run the task and approve each revalidated contact.');
    return Object.freeze([first,second]);
   }catch(e){
-   saved=null;$('peer-saved-use').checked=false;$('peer-saved-panel').hidden=true;$('peer-saved-identity').textContent='';clear();renderTeam();throw e;
+   clearExtra();saved=null;$('peer-saved-use').checked=false;$('peer-saved-panel').hidden=true;$('peer-saved-identity').textContent='';clear();renderTeam();throw e;
   }
  }
- $('peer-save').addEventListener('click',()=>{if(onBusy()||controller||!selection||saved)return;saved=selection;$('peer-saved-identity').textContent=describeInspectedPeer(saved);$('peer-saved-use').checked=true;$('peer-saved-panel').hidden=false;clear();$('peer-url').value='';report('First specialist linked for next task. Inspect a second network or continue with this one.');});
+ $('peer-save').addEventListener('click',()=>{if(onBusy()||controller||!selection||saved&&extra)return;if(!saved){saved=selection;$('peer-saved-identity').textContent=describeInspectedPeer(saved);$('peer-saved-use').checked=true;$('peer-saved-panel').hidden=false;}else{extra=selection;$('peer-extra-identity').textContent=describeInspectedPeer(extra);$('peer-extra-use').checked=true;$('peer-extra-panel').hidden=false;}clear();$('peer-url').value='';report('Specialist kept for next task. Inspect another network or continue with this team (maximum three).');});
+ $('peer-extra-remove').addEventListener('click',()=>{if(onBusy()||controller)return;clearExtra();$('peer-save').disabled=!selection;renderTeam();report('Additional specialist removed.');});
  $('peer-saved-remove').addEventListener('click',()=>{if(onBusy())return;saved=null;$('peer-saved-use').checked=false;$('peer-saved-panel').hidden=true;$('peer-saved-identity').textContent='';$('peer-save').disabled=!selection;renderTeam();report('Saved specialist removed.');});
  $('peer-url').addEventListener('input',()=>{controller?.abort();clear();report('Inspect the exact network URL before linking.');});
  $('peer-clear').addEventListener('click',()=>{if(onBusy())return;controller?.abort();clear();$('peer-url').value='';report('External network removed.');});
@@ -143,11 +145,19 @@ export function mountPeerSelector({onBusy=()=>false,decide,getQuestion=()=>''}={
   if(controller||directoryController||onBusy())return;clear();const c=new AbortController();controller=c;$('peer-inspect').disabled=true;
   try{
    const url=$('peer-url').value.trim();report('Inspecting approved publication…');
-   const r=await inspectPeer({url,decide,signal:c.signal});if(c.signal.aborted)return;if(saved?.peerUrl===r.peerUrl)throw Error('PEER_DUPLICATE');selection=r;
+   const r=await inspectPeer({url,decide,signal:c.signal});if(c.signal.aborted)return;if(saved?.peerUrl===r.peerUrl||extra?.peerUrl===r.peerUrl)throw Error('PEER_DUPLICATE');selection=r;
    $('peer-identity').textContent=describeInspectedPeer(r);
-   $('peer-use').disabled=false;$('peer-save').disabled=!!saved;report('Inspected public graph. No inference or peer tool action has run.');
+   $('peer-use').disabled=false;$('peer-save').disabled=!!saved&&!!extra;report('Inspected public graph. No inference or peer tool action has run.');
   }catch(e){report('Inspection stopped: '+(/^[A-Z_]{1,80}$/.test(e?.code??e?.message??'')?(e.code??e.message):'PEER_UNAVAILABLE'));}
   finally{controller=null;$('peer-inspect').disabled=false;}
  });
- return Object.freeze({prepareIndependentPair,forRun(){if(controller||directoryController)throw Error('PEER_INSPECTION_BUSY');const selections=[];if($('peer-saved-use').checked){if(!saved)throw Error('PEER_REQUIRED');selections.push(saved);}if($('peer-use').checked){if(!selection)throw Error('PEER_REQUIRED');selections.push(selection);}return selections.length?{selection:peerSelections(selections),decide}:null;}});
+ return Object.freeze({prepareIndependentPair,choose(url){if(onBusy()||controller||directoryController)return;clear();$('peer-url').value=url;$('peer-panel').open=true;report('Selected declaration only. Inspect the live graph before linking.');$('peer-inspect').focus();},async restoreTeam(pins){
+  if(onBusy()||controller||directoryController)throw Error('PEER_INSPECTION_BUSY');
+  const staged=[];
+  for(const pin of pins){const p=await inspectChallengePeer({label:pin.peerUrl,url:pin.peerUrl});if(p.digests.manifest!==pin.manifest||p.digests.definition!==pin.definition)throw Error('ARTIFACT_CHANGED');staged.push(p);}
+  clearExtra();saved=null;$('peer-saved-use').checked=false;$('peer-saved-panel').hidden=true;$('peer-saved-identity').textContent='';clear();
+  if(staged.length>=2){saved=staged.shift();$('peer-saved-identity').textContent=describeInspectedPeer(saved);$('peer-saved-use').checked=true;$('peer-saved-panel').hidden=false;}
+  if(staged.length===2){extra=staged.shift();$('peer-extra-identity').textContent=describeInspectedPeer(extra);$('peer-extra-use').checked=true;$('peer-extra-panel').hidden=false;}
+  selection=staged[0];$('peer-url').value=selection.peerUrl;$('peer-identity').textContent=describeInspectedPeer(selection);$('peer-use').checked=true;$('peer-use').disabled=false;$('peer-save').disabled=!!saved&&!!extra;renderTeam();report('Workflow restored after fresh inspection and exact digest matching. Review the team; no inference has run.');
+ },forRun(){if(controller||directoryController)throw Error('PEER_INSPECTION_BUSY');const selections=[];if($('peer-saved-use').checked){if(!saved)throw Error('PEER_REQUIRED');selections.push(saved);}if($('peer-extra-use').checked){if(!extra)throw Error('PEER_REQUIRED');selections.push(extra);}if($('peer-use').checked){if(!selection)throw Error('PEER_REQUIRED');selections.push(selection);}return selections.length?{selection:peerSelections(selections),decide}:null;}});
 }

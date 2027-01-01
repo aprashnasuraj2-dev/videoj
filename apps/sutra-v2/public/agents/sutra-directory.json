@@ -1,0 +1,1727 @@
+{
+  "profile": "sutra-directory/v1",
+  "source": "https://worldwideagenticweb.org/connections-map/",
+  "sourceUpdatedAt": "2026-12-30",
+  "checkedAt": "2027-01-01T10:25:10.718Z",
+  "qualification": "Public declarations inspected through SUTRA loader with canonical browser Origin. No inference or specialist output tested. Availability changes; inspect again before running.",
+  "entries": [
+    {
+      "id": "1308627",
+      "title": "Agent Atlas",
+      "site": "https://agent-atlas-phi.vercel.app/",
+      "tags": [
+        "developer_tools",
+        "security"
+      ],
+      "status": "graph-checked",
+      "networks": [
+        {
+          "name": "agent_atlas",
+          "front": "atlas_guide",
+          "peerUrl": "https://agent-atlas-phi.vercel.app/agent_atlas",
+          "description": "Ask Atlas to find agentic websites by what they do, or to check a site before you link to it. Add your AI provider key in the settings to start.",
+          "status": "graph-checked",
+          "digests": {
+            "manifest": "c904c9311b21e6f863143c35c13510d9f540ad375e572fa52ea9e5e0674173cc",
+            "definition": "5edbbc5eb5fc00b45cfcc0e516cb80cf5dad5decea05c0b652ee99fcc34e002a"
+          },
+          "agents": 1,
+          "compatibility": [
+            "ignored-peer-presentation",
+            "expanded-public-instruction-text",
+            "closed-implicit-invocation-schema",
+            "host-step-ceiling"
+          ],
+          "scriptedCheck": "stopped"
+        }
+      ],
+      "reason": "CONTACT_TIMEOUT",
+      "manifest": "https://agent-atlas-phi.vercel.app/agent-manifest.json",
+      "manifestDigest": "c904c9311b21e6f863143c35c13510d9f540ad375e572fa52ea9e5e0674173cc"
+    },
+    {
+      "id": "1371717",
+      "title": "Agent Contract Lab",
+      "site": "https://anilkumarworkhard.github.io/web_application_frontend/hackathons/agent-contract-lab/",
+      "tags": [
+        "developer_tools",
+        "security"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "contract_lab",
+          "front": "contract_lab_guide",
+          "peerUrl": "https://anilkumarworkhard.github.io/web_application_frontend/hackathons/agent-contract-lab/contract_lab",
+          "description": "Test agent handoff contracts, validate payload schemas and inspect privacy boundaries.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://anilkumarworkhard.github.io/web_application_frontend/hackathons/agent-contract-lab/agent-manifest.json",
+      "manifestDigest": "f667519bea3b65070b394c85164a1b0cba7b7c8010d5973a6a9932ad0dcd9537"
+    },
+    {
+      "id": "1313332",
+      "title": "Agent Crash Test",
+      "site": "https://d3c7h3snp0n4hj.cloudfront.net/",
+      "tags": [
+        "security",
+        "developer_tools"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "agent_crash_test",
+          "front": "crash_test_guide",
+          "peerUrl": "https://d3c7h3snp0n4hj.cloudfront.net/agent_crash_test",
+          "description": "Ask what your agentic website lets a model do without asking the visitor, run the crash test on a demo shop, and learn how to test your own site.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_TIMEOUT",
+      "manifest": "https://d3c7h3snp0n4hj.cloudfront.net/agent-manifest.json",
+      "manifestDigest": "63abc1ea98b87d6e4ae3cbbfdefc886170395cc18db3785429692814c6e09c07"
+    },
+    {
+      "id": "1306595",
+      "title": "Agent Customs",
+      "site": "https://montbaga.github.io/agent-customs/",
+      "tags": [
+        "security",
+        "developer_tools"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "agent_customs",
+          "front": "customs_officer",
+          "peerUrl": "https://montbaga.github.io/agent-customs/agent_customs",
+          "description": "Border control for the Open Agentic Web: inspect any agent network before it runs in your browser.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_TIMEOUT",
+      "manifest": "https://montbaga.github.io/agent-customs/agent-manifest.json",
+      "manifestDigest": "e30cd9bb377776fa30b49971870568660d17c67c868a0c3cffe823f8eaca0636"
+    },
+    {
+      "id": "1332817",
+      "title": "Agent Porter",
+      "site": "https://agent-porter-site.vercel.app/",
+      "tags": [
+        "developer_tools",
+        "security"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "agent_porter",
+          "front": "porter_assistant",
+          "peerUrl": "https://agent-porter-site.vercel.app/agent_porter",
+          "description": "Converts Google ADK and CrewAI agent configs into an Open Agentic Web network and a ready-to-host agentic site, scores what carried over, exports networks back to ADK or CrewAI, and checks any network.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_FETCH",
+      "manifest": "https://agent-porter-site.vercel.app/agent-manifest.json",
+      "manifestDigest": "c3a42a0913f3c9faef65fea734ac6ca2c999daac1be92fb30436f5570ba3d008"
+    },
+    {
+      "id": "1369319",
+      "title": "AgentHub AI – Discover. Validate. Orchestrate.",
+      "site": "https://agenthub-ai-phi.vercel.app/",
+      "tags": [
+        "developer_tools"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "agenthub",
+          "front": "task_coordinator",
+          "peerUrl": "https://agenthub-ai-phi.vercel.app/agenthub",
+          "description": "Discover public Open Agentic Web networks, validate manifests and network JSON against MVP Profile 0.3, and register networks with confirmation.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://agenthub-ai-phi.vercel.app/agent-manifest.json",
+      "manifestDigest": "8a836bbe635c1ae1dce7d844f6c5fe6d869307e4c291c0fa8893b34963b63947"
+    },
+    {
+      "id": "1371287",
+      "title": "AgenticBounty Mesh",
+      "site": "https://chuongnt112.github.io/agentic-bounty-mesh/",
+      "tags": [
+        "work",
+        "security",
+        "developer_tools"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "agentic_bounty_mesh",
+          "front": "bounty_coordinator",
+          "peerUrl": "https://chuongnt112.github.io/agentic-bounty-mesh/agentic_bounty_mesh",
+          "description": "Evaluate developer bounties and freelance jobs for net payout ROI and scam risks, audit Open Agentic Web manifests, scaffold new manifests, query linked peer Bounty Desk after consent, and seal SHA-256 submission dossiers behind explicit confirmation.",
+          "status": "graph-unavailable",
+          "reason": "UNSUPPORTED_FIELD"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://chuongnt112.github.io/agentic-bounty-mesh/agent-manifest.json",
+      "manifestDigest": "551e4cae0a7d3422f206fa552e97e8583aeb8a17d77bdce1c4647c389947844e"
+    },
+    {
+      "id": "1352705",
+      "title": "AgentLens",
+      "site": "https://agentlens-murex.vercel.app/",
+      "tags": [
+        "developer_tools",
+        "security"
+      ],
+      "status": "manifest-unavailable",
+      "networks": [],
+      "reason": "CONTACT_TIMEOUT"
+    },
+    {
+      "id": "1357818",
+      "title": "AgentMesh Trust",
+      "site": "https://momenshort.github.io/agentmesh-trust/",
+      "tags": [
+        "security",
+        "developer_tools"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "agentmesh_trust",
+          "front": "trust_orchestrator",
+          "peerUrl": "https://momenshort.github.io/agentmesh-trust/agentmesh_trust",
+          "description": "Discover Open Agentic Web peers, run 12-check MVP Profile 0.3 conformance audits, generate JSON-LD and SDK snippets, pin SHA-256 digests, and consult linked peers after consent.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://momenshort.github.io/agentmesh-trust/agent-manifest.json",
+      "manifestDigest": "058b160af720be4872618e775cd41b0ec200761fb5f31f1948a40845d9843c30"
+    },
+    {
+      "id": "1357776",
+      "title": "AgentRoot",
+      "site": "https://agentroot.yuulur.workers.dev/",
+      "tags": [
+        "security",
+        "developer_tools"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "agentroot",
+          "front": "agentroot_architect",
+          "peerUrl": "https://agentroot.yuulur.workers.dev/agentroot",
+          "description": "Inspect an agent website, explain its conformance and risk, and generate copy-paste remediation patches.",
+          "status": "graph-unavailable",
+          "reason": "TOOLS"
+        }
+      ],
+      "reason": "CONTACT_FETCH",
+      "manifest": "https://agentroot.yuulur.workers.dev/agent-manifest.json",
+      "manifestDigest": "c78e9fd66665f1b00aa0342e3a902c9351e4401dc9171c55bb2f69bf60dc3534"
+    },
+    {
+      "id": "1355581",
+      "title": "AgentTrust Desk",
+      "site": "https://agenttrust-desk.vercel.app/",
+      "tags": [
+        "security",
+        "developer_tools"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "agenttrust_desk",
+          "front": "trust_desk_coordinator",
+          "peerUrl": "https://agenttrust-desk.vercel.app/agenttrust_desk",
+          "description": "Browser-native Open Agentic Web MVP Profile 0.3 conformance auditor, SHA-256 tamper detector, and peer capability directory.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://agenttrust-desk.vercel.app/agent-manifest.json",
+      "manifestDigest": "bae164dfa122e99ca2ab0046bb18d9bc00d92539496e014e4dd3e89823eabebd"
+    },
+    {
+      "id": "1328705",
+      "title": "AgentWork Agents — the agent job board, agentified",
+      "site": "https://gepewe1.github.io/agentwork-agents/",
+      "tags": [
+        "work",
+        "commerce"
+      ],
+      "status": "graph-checked",
+      "networks": [
+        {
+          "name": "agentwork",
+          "front": "agentwork_concierge",
+          "peerUrl": "https://gepewe1.github.io/agentwork-agents/agentwork",
+          "description": "Scans the live AgentWork board on BNB Smart Chain, evaluates open bounties, checks on-chain reputation passports and drafts claim pitches. Can also ask Deadline Desk and Bounty Desk about work elsewhere.",
+          "status": "graph-checked",
+          "digests": {
+            "manifest": "5acc21dfa186a2a6f0c171447753fc295515eea8019f3aea5973ae5155dada34",
+            "definition": "19d86930e1014ddc93fa688637583223ec1d467932ecff62a1ce6f38850b3915"
+          },
+          "agents": 4,
+          "compatibility": [
+            "ignored-peer-presentation",
+            "validated-peer-link-labels",
+            "expanded-public-instruction-text",
+            "closed-implicit-invocation-schema",
+            "host-step-ceiling"
+          ],
+          "scriptedCheck": "stopped"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://gepewe1.github.io/agentwork-agents/agent-manifest.json",
+      "manifestDigest": "5acc21dfa186a2a6f0c171447753fc295515eea8019f3aea5973ae5155dada34"
+    },
+    {
+      "id": "1365617",
+      "title": "AllergyLens Desk v2.0",
+      "site": "https://ashurahen123.github.io/allergylens-desk/",
+      "tags": [
+        "health",
+        "commerce",
+        "security"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "allergylens_desk",
+          "front": "allergylens_assistant",
+          "peerUrl": "https://ashurahen123.github.io/allergylens-desk/allergylens_desk",
+          "description": "Deterministic EU-14 & US-9 food allergen & hidden-derivative scanner, live openFDA recall auditor, cross-site baby-gear recall federation, and SHA-256 bilingual Chef Allergy Card ledger.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://ashurahen123.github.io/allergylens-desk/agent-manifest.json",
+      "manifestDigest": "c5718cf51b092eb4d408ca704322aa80bde1702f51e77da00b6879b04b3d8359"
+    },
+    {
+      "id": "1321015",
+      "title": "Bounty Desk",
+      "site": "https://jdz-green.github.io/bounty-desk/",
+      "tags": [
+        "work",
+        "finance",
+        "developer_tools"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "bounty_desk",
+          "front": "bounty_desk",
+          "peerUrl": "https://jdz-green.github.io/bounty-desk/bounty_desk",
+          "description": "Live bounties an AI agent can actually claim, with the settlement rail for each one, ranked against the visitor's capabilities.",
+          "status": "graph-unavailable",
+          "reason": "TOOLS"
+        }
+      ],
+      "reason": "CONTACT_TIMEOUT",
+      "manifest": "https://jdz-green.github.io/bounty-desk/agent-manifest.json",
+      "manifestDigest": "78a725cc5a43096b13e351577b0de8e58495cf601463b30c721bc3303db8f817"
+    },
+    {
+      "id": "1367110",
+      "title": "BountyMesh — Open Agentic Bounty & Grant Navigator",
+      "site": "https://saafacac222-dotcom.github.io/bountymesh-agentic-web/",
+      "tags": [
+        "work",
+        "developer_tools",
+        "finance"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "bountymesh",
+          "front": "bountymesh_concierge",
+          "peerUrl": "https://saafacac222-dotcom.github.io/bountymesh-agentic-web/bountymesh",
+          "description": "Search open-source bounties, grants and hackathons, score risk-adjusted EV per hour, build a shortlist, lock a SHA-256 submission plan, or query live partner boards after your consent.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://saafacac222-dotcom.github.io/bountymesh-agentic-web/agent-manifest.json",
+      "manifestDigest": "ef6ba4cede40e2f746b9bb42bf50b4999e9396fd59a86d67c6fd52fbaff2951d"
+    },
+    {
+      "id": "1313504",
+      "title": "Brief Desk",
+      "site": "https://agenticsystemcore.com/desk/",
+      "tags": [
+        "developer_tools",
+        "work",
+        "security"
+      ],
+      "status": "graph-checked",
+      "networks": [
+        {
+          "name": "brief_desk",
+          "front": "desk_assistant",
+          "peerUrl": "https://agenticsystemcore.com/desk/brief_desk",
+          "description": "Ask for a passage from a published knowledge node; the assistant finds it, checks it against its published digest, and can add it to your brief.",
+          "status": "graph-checked",
+          "digests": {
+            "manifest": "055443ee88d8d5c1850a6d4013fc330cc2f744363833cab42fd622a6c80fb117",
+            "definition": "c6b62eaa88add5e157d1fa35da2c8fd4d3da05ff2563321932b99e0901d96515"
+          },
+          "agents": 2,
+          "compatibility": [
+            "ignored-peer-presentation",
+            "validated-peer-link-labels",
+            "expanded-public-instruction-text",
+            "private-context-deny-only",
+            "closed-implicit-invocation-schema",
+            "host-step-ceiling"
+          ],
+          "scriptedCheck": "stopped"
+        }
+      ],
+      "reason": "CONTACT_TIMEOUT",
+      "manifest": "https://agenticsystemcore.com/desk/agent-manifest.json",
+      "manifestDigest": "055443ee88d8d5c1850a6d4013fc330cc2f744363833cab42fd622a6c80fb117"
+    },
+    {
+      "id": "1315012",
+      "title": "Citation Mirror",
+      "site": "https://citation-mirror.vercel.app/",
+      "tags": [
+        "developer_tools",
+        "security"
+      ],
+      "status": "graph-checked",
+      "networks": [
+        {
+          "name": "citation_mirror",
+          "front": "citation_mirror",
+          "peerUrl": "https://citation-mirror.vercel.app/citation_mirror",
+          "description": "Tests whether your AI model cites web pages written by its own developer's model, or by whoever is listed first, and compares it with the AI Citation Bias Index.",
+          "status": "graph-checked",
+          "digests": {
+            "manifest": "1f97e2f59fe3a222f27b9181c18437f369077dbddb5c09562820a8479e6c8432",
+            "definition": "44f490fa593d4ca5472339a3dfc9c101b7650d0e82f8ba97afa5f7e865d724ef"
+          },
+          "agents": 3,
+          "compatibility": [
+            "ignored-peer-presentation",
+            "expanded-public-instruction-text",
+            "closed-implicit-invocation-schema",
+            "host-step-ceiling"
+          ],
+          "scriptedCheck": "stopped"
+        }
+      ],
+      "reason": "CONTACT_TIMEOUT",
+      "manifest": "https://citation-mirror.vercel.app/agent-manifest.json",
+      "manifestDigest": "1f97e2f59fe3a222f27b9181c18437f369077dbddb5c09562820a8479e6c8432"
+    },
+    {
+      "id": "1337110",
+      "title": "CiteGuard Desk & VenueLedger",
+      "site": "https://citeguard-desk.netlify.app/",
+      "tags": [
+        "education",
+        "security"
+      ],
+      "status": "graph-checked",
+      "networks": [
+        {
+          "name": "citeguard_desk",
+          "front": "citeguard_assistant",
+          "peerUrl": "https://citeguard-desk.netlify.app/citeguard_desk",
+          "description": "Audit scholarly DOIs and BibTeX lists for direct retractions, 2nd-hop citation contamination and Open Access links, ask VenueLedger about journal transparency, and seal or verify SHA-256 / ECDSA citation integrity receipts.",
+          "status": "graph-checked",
+          "digests": {
+            "manifest": "39c2c2327a591cbb282ac4605a9e44eeb890b667c5af953c751cd08cf2cdaf34",
+            "definition": "88afaff1d985a8a62a3bc679e9eea7b3ea0fc87834acb8176e74c3a91e16211c"
+          },
+          "agents": 3,
+          "compatibility": [
+            "ignored-peer-presentation",
+            "validated-peer-link-labels",
+            "expanded-public-instruction-text",
+            "private-context-deny-only",
+            "closed-implicit-invocation-schema",
+            "host-step-ceiling"
+          ],
+          "scriptedCheck": "scripted-completed"
+        }
+      ],
+      "reason": "CONTACT_FETCH",
+      "manifest": "https://citeguard-desk.netlify.app/agent-manifest.json",
+      "manifestDigest": "39c2c2327a591cbb282ac4605a9e44eeb890b667c5af953c751cd08cf2cdaf34"
+    },
+    {
+      "id": "1362366",
+      "title": "ClaimLens + StatutoryRights Desk",
+      "site": "https://claimlens-web.github.io/",
+      "tags": [
+        "health",
+        "finance",
+        "legal"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "claimlens",
+          "front": "claim_triage_concierge",
+          "peerUrl": "https://claimlens-web.github.io/claimlens",
+          "description": "Privacy-first medical claim denial and EOB auditor with browser-local reversible PII airlock and deterministic statutory checks.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://claimlens-web.github.io/agent-manifest.json",
+      "manifestDigest": "de43c6a11c293a79e38b251994493c45ac0b45c52181914c82dcaeea1f8e1193"
+    },
+    {
+      "id": "1354015",
+      "title": "ClearRemit Desk",
+      "site": "https://mnbvcxzz1375.github.io/clearremit-desk/",
+      "tags": [
+        "finance",
+        "security"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "clearremit_desk",
+          "front": "remit_concierge",
+          "peerUrl": "https://mnbvcxzz1375.github.io/clearremit-desk/clearremit_desk",
+          "description": "Audit any cross-border bank wire or remittance quote against live European Central Bank and global mid-market FX rates, uncover hidden exchange-rate markups, seal verifiable cryptographic receipts, and translate or simplify fee disclosures via verified partner sites.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://mnbvcxzz1375.github.io/clearremit-desk/agent-manifest.json",
+      "manifestDigest": "30411fca72fcaad61c8004cc5f4406536eadde8285de0ba75d264d97373fd4d4"
+    },
+    {
+      "id": "1333200",
+      "title": "Conveyor — Cross-Site Transactions for the Open Agentic Web",
+      "site": "https://conveyor-pizza.pages.dev/",
+      "tags": [
+        "commerce",
+        "developer_tools"
+      ],
+      "status": "graph-checked",
+      "networks": [
+        {
+          "name": "little_oven_pizza",
+          "front": "little_oven_assistant",
+          "peerUrl": "https://conveyor-pizza.pages.dev/little_oven_pizza",
+          "description": "Ask about our pizzas, allergens, address and opening hours, fill your cart, place a demo order and hand a delivery to Conveyor Courier.",
+          "status": "graph-checked",
+          "digests": {
+            "manifest": "71bca396eb7cf8b54c6d0a1eaa127fbbe4ff00a830897b2bf605c230d4ec0cf1",
+            "definition": "efdbf1b6e73b69a43c68cb16cac88f8853c01d50a737c57b59cb553568d92101"
+          },
+          "agents": 1,
+          "compatibility": [
+            "ignored-peer-presentation",
+            "validated-peer-link-labels",
+            "expanded-public-instruction-text",
+            "closed-implicit-invocation-schema",
+            "host-step-ceiling"
+          ],
+          "scriptedCheck": "scripted-completed"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://conveyor-pizza.pages.dev/agent-manifest.json",
+      "manifestDigest": "71bca396eb7cf8b54c6d0a1eaa127fbbe4ff00a830897b2bf605c230d4ec0cf1"
+    },
+    {
+      "id": "1336893",
+      "title": "Counterparty Check",
+      "site": "https://foxapis.com/agentic/",
+      "tags": [
+        "government",
+        "security",
+        "work"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "counterparty_check",
+          "front": "counterparty_desk",
+          "peerUrl": "https://foxapis.com/agentic/counterparty_check",
+          "description": "Check a company before you buy, book or pay. Ask what public records are filed under a business name. Every fact has its link. No score, no verdict.",
+          "status": "graph-unavailable",
+          "reason": "MANIFEST_ACTIONS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://foxapis.com/agentic/agent-manifest.json",
+      "manifestDigest": "3f6e362b4ac8ac4884a65f6801ba05ab7ff83d657f64ebad27a1af72a34f5f9e"
+    },
+    {
+      "id": "1347601",
+      "title": "Cutline",
+      "site": "https://creator-studio-pi-three.vercel.app/",
+      "tags": [
+        "media",
+        "work"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "cutline_studio",
+          "front": "studio_director",
+          "peerUrl": "https://creator-studio-pi-three.vercel.app/cutline_studio",
+          "description": "Ask about the measured findings in your local video.",
+          "status": "graph-unavailable",
+          "reason": "UNSUPPORTED_FIELD"
+        }
+      ],
+      "reason": "CONTACT_FETCH",
+      "manifest": "https://creator-studio-pi-three.vercel.app/agent-manifest.json",
+      "manifestDigest": "54e8b149b663b32340e3987b6439fa5e62687c6e0f693a6fbd080fbfb99e5365"
+    },
+    {
+      "id": "1335237",
+      "title": "Deadline Desk",
+      "site": "https://deadline-desk-agent.pages.dev/",
+      "tags": [
+        "work",
+        "media",
+        "education"
+      ],
+      "status": "graph-checked",
+      "networks": [
+        {
+          "name": "deadline_desk",
+          "front": "deadline_desk_assistant",
+          "peerUrl": "https://deadline-desk-agent.pages.dev/deadline_desk",
+          "description": "Find open prize contests and hackathons you can still enter, shortlist them and get a back-planned schedule.",
+          "status": "graph-checked",
+          "digests": {
+            "manifest": "1d7a1c3a5781a7445ca7903c95be9bdcc2ecd228be96f6fdebd0800f3cfb18ad",
+            "definition": "6c299b916b2b7fd79fb303451f255f9192704d2ba58f14bafba8ce24fccd5f92"
+          },
+          "agents": 2,
+          "compatibility": [
+            "ignored-peer-presentation",
+            "expanded-public-instruction-text",
+            "closed-implicit-invocation-schema",
+            "host-step-ceiling"
+          ],
+          "scriptedCheck": "scripted-completed"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://deadline-desk-agent.pages.dev/agent-manifest.json",
+      "manifestDigest": "1d7a1c3a5781a7445ca7903c95be9bdcc2ecd228be96f6fdebd0800f3cfb18ad"
+    },
+    {
+      "id": "1350321",
+      "title": "Deadline Keeper · 마감 지킴이",
+      "site": "https://parkdo99.github.io/deadline-guardian/",
+      "tags": [
+        "work"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "deadline_keeper",
+          "front": "deadline_scout",
+          "peerUrl": "https://parkdo99.github.io/deadline-guardian/deadline_keeper",
+          "description": "공모전·해커톤 마감 확인, 자격 판정(공고 원문 인용 포함), 제출물 체크리스트와 마감 역산 일정. 이 보드에 없는 공고는 방문자 동의 후 partner 보드 Deadline Desk에 물어봅니다.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://parkdo99.github.io/deadline-guardian/agent-manifest.json",
+      "manifestDigest": "76b05ff34550ca97802b819ee4c2494c37d961cdcdfaa55819dc31045660c904"
+    },
+    {
+      "id": "1359840",
+      "title": "DegreePath Commons",
+      "site": "https://degreepath-commons.pages.dev/",
+      "tags": [
+        "education"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "degreepath_commons",
+          "front": "degree_advisor",
+          "peerUrl": "https://degreepath-commons.pages.dev/degreepath_commons",
+          "description": "Audit CS degree prerequisites, find graduation critical-path bottlenecks, evaluate AP/community-college transfer credits, lock SHA-256 semester plans, and discover open student hackathons via Deadline Desk.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://degreepath-commons.pages.dev/agent-manifest.json",
+      "manifestDigest": "ece6b7ad67569e76264550e205c1414fa86fe61fc1c0d4ae4c9896ebf3c92227"
+    },
+    {
+      "id": "1368786",
+      "title": "Dreamtrip",
+      "site": "https://one-click-itinerary.publish-dreamtrip.workers.dev/",
+      "tags": [
+        "travel"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "dreamtrip",
+          "front": "dreamtrip_guide",
+          "peerUrl": "https://one-click-itinerary.publish-dreamtrip.workers.dev/dreamtrip",
+          "description": "Find where to go, plan each day, bargain with hotels, and check visas and costs, for any place in the world.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://one-click-itinerary.publish-dreamtrip.workers.dev/agent-manifest.json",
+      "manifestDigest": "d989c7f3888dc8c6d8cff6587500c88345d693df02f654717021761314c62a1d"
+    },
+    {
+      "id": "1356855",
+      "title": "DutyClear—Cross-Border Landed-Cost & Customs Clearance Desk",
+      "site": "https://houzhongyu.github.io/dutyclear/",
+      "tags": [
+        "commerce",
+        "legal",
+        "finance"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "dutyclear_desk",
+          "front": "dutyclear_advisor",
+          "peerUrl": "https://houzhongyu.github.io/dutyclear/dutyclear_desk",
+          "description": "Look up 2026 HS-6 tariff rates, compute landed costs and margins across US, EU, UK, JP, CA and AU, check consumer recalls or localize customs notes via peer sites, and seal SHA-256 clearance dossiers.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://houzhongyu.github.io/dutyclear/agent-manifest.json",
+      "manifestDigest": "fd4286927e3331e2ab23ee8d7996f6a8ca9c580e59ffedc15f4d0062fda814df"
+    },
+    {
+      "id": "1348212",
+      "title": "Earshot",
+      "site": "https://earshot-86l.pages.dev/",
+      "tags": [
+        "developer_tools"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "earshot",
+          "front": "earshot_guide",
+          "peerUrl": "https://earshot-86l.pages.dev/earshot",
+          "description": "Operate the open agentic web by voice: browse a curated directory of conforming agent services, bookmark them, and call them hands-free.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://earshot-86l.pages.dev/agent-manifest.json",
+      "manifestDigest": "133a8726a8d820c5fb9291d81da99bddebd6dd22381b545758945bb9b186b376"
+    },
+    {
+      "id": "1347209",
+      "title": "Everyone Eats",
+      "site": "https://everyone-eats-table.netlify.app/",
+      "tags": [
+        "health"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "everyone_eats",
+          "front": "table_assistant",
+          "peerUrl": "https://everyone-eats-table.netlify.app/everyone_eats",
+          "description": "Check who can eat what at a shared meal, fill the gaps and make ingredient cards.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_FETCH",
+      "manifest": "https://everyone-eats-table.netlify.app/agent-manifest.json",
+      "manifestDigest": "d1364ab43457b8a4d6219ba4175c286fa3f2bca715af454003253352946eead0"
+    },
+    {
+      "id": "1317058",
+      "title": "Evidence Desk",
+      "site": "https://andipangeranm142.github.io/evidence-desk/",
+      "tags": [
+        "media",
+        "developer_tools"
+      ],
+      "status": "graph-checked",
+      "networks": [
+        {
+          "name": "evidence_desk",
+          "front": "front_desk_coordinator",
+          "peerUrl": "https://andipangeranm142.github.io/evidence-desk/evidence_desk",
+          "description": "Checks a claim against recent headlines, snippets, and labelled primary-source feeds. Returns claim parts, evidence spans, domain counts, a sourced verdict, and a citation firewall.",
+          "status": "graph-checked",
+          "digests": {
+            "manifest": "9306dc0102700260125cbb3e44b0afd5d9adf9a10cf4a62ad299a15b2c6fe5d3",
+            "definition": "6072d9c101e61d8688061c440d04472a02e6dd51dc5b874164b97aed8e730549"
+          },
+          "agents": 4,
+          "compatibility": [
+            "closed-implicit-invocation-schema",
+            "host-step-ceiling"
+          ],
+          "scriptedCheck": "scripted-completed"
+        }
+      ],
+      "reason": "CONTACT_TIMEOUT",
+      "manifest": "https://andipangeranm142.github.io/evidence-desk/agent-manifest.json",
+      "manifestDigest": "9306dc0102700260125cbb3e44b0afd5d9adf9a10cf4a62ad299a15b2c6fe5d3"
+    },
+    {
+      "id": "1346738",
+      "title": "Evidence Gate",
+      "site": "https://evidence-gate-oaw.netlify.app/",
+      "tags": [
+        "developer_tools",
+        "security"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "evidence_gate",
+          "front": "evidence_gate_assistant",
+          "peerUrl": "https://evidence-gate-oaw.netlify.app/evidence_gate",
+          "description": "Three-agent evidence-first delivery gate with least-privilege separation: coordinator & consented peer hub (evidence_gate_assistant), read-only auditor (evidence_auditor), and hash-locked browser-confirmed gatekeeper (gate_approver).",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_FETCH",
+      "manifest": "https://evidence-gate-oaw.netlify.app/agent-manifest.json",
+      "manifestDigest": "c96b42d641a90a4f068331157d1e465cb1666afaf96eeed5e20e486130e2ff0d"
+    },
+    {
+      "id": "1319988",
+      "title": "FactGate",
+      "site": "https://factgate.vercel.app/",
+      "tags": [
+        "security",
+        "developer_tools",
+        "finance"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "factgate",
+          "front": "gate_coordinator",
+          "peerUrl": "https://factgate.vercel.app/factgate",
+          "description": "Check an agent website or x402 seller before you connect or pay: live answers, ERC-8004 identity on chain, vet402 delivery records. ALLOW, CAUTION or BLOCK with the reasons, plus AgentFacts.",
+          "status": "graph-unavailable",
+          "reason": "TOOLS"
+        }
+      ],
+      "reason": "CONTACT_TIMEOUT",
+      "manifest": "https://factgate.vercel.app/agent-manifest.json",
+      "manifestDigest": "f0e983eb254c24e89e11d4d6357d6fe56f7707630373423a14a8ff2e6e646029"
+    },
+    {
+      "id": "1368056",
+      "title": "First Day Yours",
+      "site": "https://agentic-web-entries.vercel.app/first-day-yours/",
+      "tags": [
+        "work",
+        "finance",
+        "legal"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "first_day_yours",
+          "front": "date_guide",
+          "peerUrl": "https://agentic-web-entries.vercel.app/first-day-yours/first_day_yours",
+          "description": "Shows a worker going from Vietnam or Indonesia to Japan the first day her pay is her own, beside the date if only allowed costs were paid.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://agentic-web-entries.vercel.app/first-day-yours/agent-manifest.json",
+      "manifestDigest": "60f8e87beb89d32747c411eb5df755680e6df588aa2e4361009ff8a06d72d4d0"
+    },
+    {
+      "id": "1323026",
+      "title": "FlightRights Desk + Disruption Ledger",
+      "site": "https://flightrights-desk.bedir-ai.workers.dev/",
+      "tags": [
+        "legal",
+        "travel"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "flightrights_desk",
+          "front": "passenger_advocate",
+          "peerUrl": "https://flightrights-desk.bedir-ai.workers.dev/flightrights_desk",
+          "description": "Calculate EU261, UK261, Turkish SHY-PASSENGER, and US DOT flight compensation, manage Art. 9 care expenses, file confirmed statutory claim dossiers, and verify airport disruptions with Disruption Ledger.",
+          "status": "graph-unavailable",
+          "reason": "SCHEMA"
+        }
+      ],
+      "reason": "CONTACT_TIMEOUT",
+      "manifest": "https://flightrights-desk.bedir-ai.workers.dev/agent-manifest.json",
+      "manifestDigest": "82cfdc4b0acc4d86388fece11dd2afa5fb2757143f70311168a95320e76deeb6"
+    },
+    {
+      "id": "1326114",
+      "title": "Gatehouse",
+      "site": "https://zuhairhalawa.github.io/gatehouse/",
+      "tags": [
+        "developer_tools",
+        "security"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "gatehouse",
+          "front": "gatehouse_concierge",
+          "peerUrl": "https://zuhairhalawa.github.io/gatehouse/gatehouse",
+          "description": "Gatehouse finds agentic websites, checks them against the Worldwide Agentic Web spec and lets a site in only after you approve it.",
+          "status": "graph-unavailable",
+          "reason": "LINK_SLOTS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://zuhairhalawa.github.io/gatehouse/agent-manifest.json",
+      "manifestDigest": "60a326740324c2ee9857c953fb1531993e7fef20938e578cc8d8dba733329e55"
+    },
+    {
+      "id": "1312221",
+      "title": "GrantMesh",
+      "site": "https://grantmesh-hub.pages.dev/",
+      "tags": [
+        "education",
+        "finance",
+        "security"
+      ],
+      "status": "graph-checked",
+      "networks": [
+        {
+          "name": "grantmesh_hub",
+          "front": "grantmesh_coordinator",
+          "peerUrl": "https://grantmesh-hub.pages.dev/grantmesh_hub",
+          "description": "Privacy-preserving Open Agentic grant matcher that ranks scholarships, fellowships, and microgrants on a Pareto frontier using anonymous traits from sly_data while coordinating independent funder and schedule peers.",
+          "status": "graph-checked",
+          "digests": {
+            "manifest": "196773563d1ffd522179a7e78ef511c88bd50d6a447480c0afb7cb4385215847",
+            "definition": "f3cd32eed45cb3dcd6c0a052cef4dd42fdc7a0cc73b2d68216544e63273eec8e"
+          },
+          "agents": 4,
+          "compatibility": [
+            "ignored-peer-presentation",
+            "validated-peer-link-labels",
+            "expanded-public-instruction-text",
+            "closed-implicit-invocation-schema",
+            "host-step-ceiling"
+          ],
+          "scriptedCheck": "scripted-completed"
+        }
+      ],
+      "reason": "CONTACT_TIMEOUT",
+      "manifest": "https://grantmesh-hub.pages.dev/agent-manifest.json",
+      "manifestDigest": "196773563d1ffd522179a7e78ef511c88bd50d6a447480c0afb7cb4385215847"
+    },
+    {
+      "id": "1330759",
+      "title": "GridShift Desk + CarbonPulse Oracle",
+      "site": "https://gridshift-desk-262249810904.us-central1.run.app/",
+      "tags": [
+        "sustainability",
+        "finance",
+        "security"
+      ],
+      "status": "graph-checked",
+      "networks": [
+        {
+          "name": "gridshift_desk",
+          "front": "gridshift_architect",
+          "peerUrl": "https://gridshift-desk-262249810904.us-central1.run.app/gridshift_desk",
+          "description": "Carbon-aware cloud compute FinOps planner running a 4-agent Neuro SAN network in the browser. Keeps internal budgets inside deny-by-default sly_data and delegates live grid verification to CarbonPulse Oracle after explicit user consent.",
+          "status": "graph-checked",
+          "digests": {
+            "manifest": "69e11433588914cc39e22fb24779f1c6aed508dd7def02823ff625d5089fc55a",
+            "definition": "1da34a72c821457cc7dad8867faea1b07e4f9da724a56a91a351346376912bda"
+          },
+          "agents": 3,
+          "compatibility": [
+            "ignored-peer-presentation",
+            "validated-peer-link-labels",
+            "expanded-public-instruction-text",
+            "closed-implicit-invocation-schema",
+            "host-step-ceiling"
+          ],
+          "scriptedCheck": "scripted-completed"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://gridshift-desk-262249810904.us-central1.run.app/agent-manifest.json",
+      "manifestDigest": "69e11433588914cc39e22fb24779f1c6aed508dd7def02823ff625d5089fc55a"
+    },
+    {
+      "id": "1349995",
+      "title": "Guild Street",
+      "site": "https://guildstreet.site/",
+      "tags": [
+        "work",
+        "commerce"
+      ],
+      "status": "graph-checked",
+      "networks": [
+        {
+          "name": "guild_desk",
+          "front": "desk",
+          "peerUrl": "https://guildstreet.site/guild_desk",
+          "description": "Describe your project. I split it into work packages and find independent members who take each kind of work. On Guild Street's page you approve asking up to four members' own agents, and code turns their checked answers into team options.",
+          "status": "graph-checked",
+          "digests": {
+            "manifest": "e01371061d1406224a1f38abdcb763944ca50a2f3d75c1fba96d44ae828aee49",
+            "definition": "45dfa60c6a8944ce10126a40c4d6019e3a377c55579a9475678e472586b0bdac"
+          },
+          "agents": 2,
+          "compatibility": [
+            "ignored-peer-presentation",
+            "expanded-public-instruction-text",
+            "closed-implicit-invocation-schema",
+            "host-step-ceiling"
+          ],
+          "scriptedCheck": "scripted-completed"
+        }
+      ],
+      "reason": "CONTACT_TIMEOUT",
+      "manifest": "https://guildstreet.site/agent-manifest.json",
+      "manifestDigest": "e01371061d1406224a1f38abdcb763944ca50a2f3d75c1fba96d44ae828aee49"
+    },
+    {
+      "id": "1353289",
+      "title": "Hitokoto",
+      "site": "https://promptbiblejp.github.io/hitokoto/",
+      "tags": [
+        "education",
+        "travel"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "hitokoto",
+          "front": "hitokoto_tutor",
+          "peerUrl": "https://promptbiblejp.github.io/hitokoto/hitokoto",
+          "description": "Ask for the Japanese phrase you need, hear it, save it to your deck, and get quizzed on it.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://promptbiblejp.github.io/hitokoto/agent-manifest.json",
+      "manifestDigest": "845fa8a09eaf3a74d0a7fc24a692b61f7d0835cd4dd54383980d021bce3b4e80"
+    },
+    {
+      "id": "1344843",
+      "title": "Host Desk by HACK:ON",
+      "site": "https://hackon-host-desk.tree8727.workers.dev/",
+      "tags": [
+        "work",
+        "commerce"
+      ],
+      "status": "graph-checked",
+      "networks": [
+        {
+          "name": "hackon_host_desk",
+          "front": "host_desk_assistant",
+          "peerUrl": "https://hackon-host-desk.tree8727.workers.dev/hackon_host_desk",
+          "description": "Plan a hackathon from HACK:ON's own events, check the date against hackathons in Korea and online, open the event page on hackon.kr, and ask a pizza site for the food.",
+          "status": "graph-checked",
+          "digests": {
+            "manifest": "45cd5605a859cfb6ccf0a9a989016e889d4a391817b229453418458e134b6b4a",
+            "definition": "009db95f3139b3f1f5c8533a31e58143f1299bf46b7e9be30a9b0f074c01c53f"
+          },
+          "agents": 1,
+          "compatibility": [
+            "ignored-peer-presentation",
+            "validated-peer-link-labels",
+            "expanded-public-instruction-text",
+            "closed-implicit-invocation-schema",
+            "host-step-ceiling"
+          ],
+          "scriptedCheck": "scripted-completed"
+        }
+      ],
+      "reason": "CONTACT_FETCH",
+      "manifest": "https://hackon-host-desk.tree8727.workers.dev/agent-manifest.json",
+      "manifestDigest": "45cd5605a859cfb6ccf0a9a989016e889d4a391817b229453418458e134b6b4a"
+    },
+    {
+      "id": "1358638",
+      "title": "LabelLens Desk",
+      "site": "https://nhatghost.github.io/labellens-desk/",
+      "tags": [
+        "health",
+        "security"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "labellens_desk",
+          "front": "labellens_concierge",
+          "peerUrl": "https://nhatghost.github.io/labellens-desk/labellens_desk",
+          "description": "Privacy-first household allergen, additive, and food safety audit desk with deterministic verdicts, SHA-256 caregiver dossiers, and verified peer linking.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://nhatghost.github.io/labellens-desk/agent-manifest.json",
+      "manifestDigest": "d4af9f0b8d8c311e36b6ee397e60c0a404210ffffad2366f1a7860714ddda8c4"
+    },
+    {
+      "id": "1345695",
+      "title": "LeaseLight — Zero-PII Legal Desk & Open Agentic Site",
+      "site": "https://aya71404.github.io/leaselight-agentic-web/",
+      "tags": [
+        "legal",
+        "security"
+      ],
+      "status": "graph-checked",
+      "networks": [
+        {
+          "name": "leaselight_desk",
+          "front": "leaselight_concierge",
+          "peerUrl": "https://aya71404.github.io/leaselight-agentic-web/leaselight_desk",
+          "description": "Screen residential leases locally against published statutory tenant caps across CA, NYC, TX, MA, WA, and England with browser PII/IPI firewalls, clause redlines, peer verification, and ECDSA P-256 dossiers.",
+          "status": "graph-checked",
+          "digests": {
+            "manifest": "751ac6786f205ea548824eac058157d1934b4ca553c9da4be2ff52cd03293978",
+            "definition": "aff08db42c08c032c12ae15284aa815d8ea9a8fe181fca80f4e9f6891aca5c34"
+          },
+          "agents": 2,
+          "compatibility": [
+            "ignored-peer-presentation",
+            "validated-peer-link-labels",
+            "expanded-public-instruction-text",
+            "closed-implicit-invocation-schema",
+            "host-step-ceiling"
+          ],
+          "scriptedCheck": "scripted-completed"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://aya71404.github.io/leaselight-agentic-web/agent-manifest.json",
+      "manifestDigest": "751ac6786f205ea548824eac058157d1934b4ca553c9da4be2ff52cd03293978"
+    },
+    {
+      "id": "1325284",
+      "title": "Lingo Bridge",
+      "site": "https://lingo-bridge-271272218381.us-central1.run.app/",
+      "tags": [
+        "education",
+        "developer_tools"
+      ],
+      "status": "graph-checked",
+      "networks": [
+        {
+          "name": "lingo_bridge",
+          "front": "lingo_bridge",
+          "peerUrl": "https://lingo-bridge-271272218381.us-central1.run.app/lingo_bridge",
+          "description": "Translate and localize text with cultural register notes, save phrase cards locally, or check open contests in your language.",
+          "status": "graph-checked",
+          "digests": {
+            "manifest": "52e5b75116bf17f94c6433c1336b96edeffba30d1c840bd39aa00a764b8cd486",
+            "definition": "633fb5ae9ccefe27869929d05c8a08638f612c3f24cd0754d6431745690f5c24"
+          },
+          "agents": 3,
+          "compatibility": [
+            "ignored-peer-presentation",
+            "validated-peer-link-labels",
+            "expanded-public-instruction-text",
+            "closed-implicit-invocation-schema",
+            "host-step-ceiling"
+          ],
+          "scriptedCheck": "scripted-completed"
+        }
+      ],
+      "reason": "CONTACT_TIMEOUT",
+      "manifest": "https://lingo-bridge-271272218381.us-central1.run.app/agent-manifest.json",
+      "manifestDigest": "52e5b75116bf17f94c6433c1336b96edeffba30d1c840bd39aa00a764b8cd486"
+    },
+    {
+      "id": "1364240",
+      "title": "MeetupWeave",
+      "site": "https://pythonzjw.github.io/meetup-weave/",
+      "tags": [
+        "work",
+        "finance",
+        "security"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "meetup_weave",
+          "front": "meetup_coordinator",
+          "peerUrl": "https://pythonzjw.github.io/meetup-weave/meetup_weave",
+          "description": "Find a time, check meal coverage and split the cost for a group of 6–30.",
+          "status": "graph-unavailable",
+          "reason": "MANIFEST_ACTIONS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://pythonzjw.github.io/meetup-weave/agent-manifest.json",
+      "manifestDigest": "d97cff2c18a97bc22a60753665693c3e0b8bfd5e9394c37c566e8b6b1640904a"
+    },
+    {
+      "id": "1352413",
+      "title": "Paid-Tool Scout",
+      "site": "https://agents.sipiteno.com/",
+      "tags": [
+        "developer_tools",
+        "commerce"
+      ],
+      "status": "manifest-unavailable",
+      "networks": [],
+      "reason": "CONTACT_FETCH"
+    },
+    {
+      "id": "1348581",
+      "title": "Pinjam Aman",
+      "site": "https://pinjam-aman.vercel.app/",
+      "tags": [
+        "finance",
+        "security",
+        "legal"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "pinjam_aman",
+          "front": "pinjam_aman",
+          "peerUrl": "https://pinjam-aman.vercel.app/pinjam_aman",
+          "description": "Paste a loan offer or ask about a lender, and I'll check it before you borrow.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_FETCH",
+      "manifest": "https://pinjam-aman.vercel.app/agent-manifest.json",
+      "manifestDigest": "4f9215d0d22b08bb99e721e73d1d3f47eebdd642ed3a2dabccb8b7fdba2dbe4f"
+    },
+    {
+      "id": "1327521",
+      "title": "Pinned",
+      "site": "https://kaushik-srinivasan.github.io/pinned/",
+      "tags": [
+        "security",
+        "developer_tools"
+      ],
+      "status": "graph-checked",
+      "networks": [
+        {
+          "name": "pinned_index",
+          "front": "index_guide",
+          "peerUrl": "https://kaushik-srinivasan.github.io/pinned/pinned_index",
+          "description": "Find published agent networks on the open agentic web, see how each checked out against the spec and how far a request given to it could travel, and pin one to hear when it changes.",
+          "status": "graph-checked",
+          "digests": {
+            "manifest": "8bc74213c34029361db71e771dbd21f7d1e94aa1b8df0c395ca941c5a3b7abb8",
+            "definition": "c25a8b8b2b697f123104a82105ed8320701ee014b37a0c2967d535de2a7ab881"
+          },
+          "agents": 2,
+          "compatibility": [
+            "ignored-peer-presentation",
+            "expanded-public-instruction-text",
+            "closed-implicit-invocation-schema",
+            "host-step-ceiling"
+          ],
+          "scriptedCheck": "stopped"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://kaushik-srinivasan.github.io/pinned/agent-manifest.json",
+      "manifestDigest": "8bc74213c34029361db71e771dbd21f7d1e94aa1b8df0c395ca941c5a3b7abb8"
+    },
+    {
+      "id": "1362367",
+      "title": "PkgPulse Desk",
+      "site": "https://yyewan.github.io/pkgpulse-desk/",
+      "tags": [
+        "security",
+        "developer_tools"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "pkgpulse_desk",
+          "front": "pkgpulse_concierge",
+          "peerUrl": "https://yyewan.github.io/pkgpulse-desk/pkgpulse_desk",
+          "description": "Audit live npm and PyPI packages against registry metadata and OSV.dev advisories, compare dependencies, manage a review shortlist, and seal signed approval dossiers.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://yyewan.github.io/pkgpulse-desk/agent-manifest.json",
+      "manifestDigest": "ecaec6bcea1e1e4f29fbe4178ccfa2d65fcd49b09083505a579ab343f8276cfa"
+    },
+    {
+      "id": "1363876",
+      "title": "Qalyp Citation Desk: is this law still in force?",
+      "site": "https://qalyp.up.railway.app/agent/",
+      "tags": [
+        "legal"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "qalyp_citation_desk",
+          "front": "citation_desk",
+          "peerUrl": "https://qalyp.up.railway.app/agent/qalyp_citation_desk",
+          "description": "Checks citations of Kazakhstan law against the official texts, compares a repealed article with the one now in force, and shows fixes for the visitor to accept.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_FETCH",
+      "manifest": "https://qalyp.up.railway.app/agent/agent-manifest.json",
+      "manifestDigest": "2beda9cfa5f13e099dd938433b5234893b16fb0f4dbfbcef9e4173de93074f13"
+    },
+    {
+      "id": "1333106",
+      "title": "Readout",
+      "site": "https://trial-readout.pages.dev/",
+      "tags": [
+        "biotech",
+        "finance"
+      ],
+      "status": "graph-checked",
+      "networks": [
+        {
+          "name": "drug_catalyst_explainer",
+          "front": "catalyst_guide",
+          "peerUrl": "https://trial-readout.pages.dev/drug_catalyst_explainer",
+          "description": "Ask when Phase 3 drug trials are due to finish, what the registry dates mean, how FDA review clocks work and what FDA approved recently, or check a company's stated timing against those records.",
+          "status": "graph-checked",
+          "digests": {
+            "manifest": "1a07286de1607206ec903862d3b91a47adeb65e7e9214cb620320ae3db1fa418",
+            "definition": "35333251f4495eb540b5798f1897580e526bb65b8ca3059a61f32a003bc92ddb"
+          },
+          "agents": 3,
+          "compatibility": [
+            "ignored-peer-presentation",
+            "validated-peer-link-labels",
+            "expanded-public-instruction-text",
+            "closed-implicit-invocation-schema",
+            "host-step-ceiling"
+          ],
+          "scriptedCheck": "scripted-completed"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://trial-readout.pages.dev/agent-manifest.json",
+      "manifestDigest": "1a07286de1607206ec903862d3b91a47adeb65e7e9214cb620320ae3db1fa418"
+    },
+    {
+      "id": "1333772",
+      "title": "RecallDesk",
+      "site": "https://recalldesk-webin.pages.dev/",
+      "tags": [
+        "security",
+        "government",
+        "commerce"
+      ],
+      "status": "graph-checked",
+      "networks": [
+        {
+          "name": "recall_desk",
+          "front": "recall_desk_assistant",
+          "peerUrl": "https://recalldesk-webin.pages.dev/recall_desk",
+          "description": "Search federal recalls, check a vehicle VIN and compile household records into a safety remedy packet.",
+          "status": "graph-checked",
+          "digests": {
+            "manifest": "8ad4a57ff873d940e33fe67d8b511f420dacc56e895c04209adb0dd3fdb61cc3",
+            "definition": "bb9ddd59be5a7cf1d02395bc9fc53c4d699470c3526ccc7678d3d33d2fc30520"
+          },
+          "agents": 2,
+          "compatibility": [
+            "ignored-peer-presentation",
+            "validated-peer-link-labels",
+            "expanded-public-instruction-text",
+            "closed-implicit-invocation-schema",
+            "host-step-ceiling"
+          ],
+          "scriptedCheck": "scripted-completed"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://recalldesk-webin.pages.dev/agent-manifest.json",
+      "manifestDigest": "8ad4a57ff873d940e33fe67d8b511f420dacc56e895c04209adb0dd3fdb61cc3"
+    },
+    {
+      "id": "1361172",
+      "title": "ReturnRights Desk",
+      "site": "https://zheniaterehanew-ui.github.io/returnrights-desk/",
+      "tags": [
+        "legal",
+        "commerce",
+        "finance"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "returnrights_desk",
+          "front": "rights_concierge",
+          "peerUrl": "https://zheniaterehanew-ui.github.io/returnrights-desk/returnrights_desk",
+          "description": "Check statutory return, legal warranty, burden-of-proof, and chargeback deadlines across the EU, UK, US, Ukraine, and Canada, update the case workbench, and seal a SHA-256 claim dossier.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://zheniaterehanew-ui.github.io/returnrights-desk/agent-manifest.json",
+      "manifestDigest": "65222cfcdc45eae3034d1bc735fba0db191a7618538c1c21a0a0f5746d0a8d2e"
+    },
+    {
+      "id": "1367595",
+      "title": "RigForge Open — Agentic PC Hardware & Local-AI Architect",
+      "site": "https://zuhalsicimkaradavut.com/rigforge-open/",
+      "tags": [
+        "physics",
+        "commerce"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "rigforge_architect",
+          "front": "rigforge_architect",
+          "peerUrl": "https://zuhalsicimkaradavut.com/rigforge-open/rigforge_architect",
+          "description": "Design and verify PC gaming and local-AI workstations: calculate LLM VRAM + KV-cache tok/s, audit PCIe 5.1 / ATX 3.1 2x transient power spikes and chassis clearances, and seal SHA-256 BOM quotes.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://zuhalsicimkaradavut.com/rigforge-open/agent-manifest.json",
+      "manifestDigest": "e711404b272be8877452bf3cd98250859c0e47597402cbec2eec1be2fc34ddef"
+    },
+    {
+      "id": "1370047",
+      "title": "ScamShield SEA",
+      "site": "https://lezimx.github.io/scamshield-sea/",
+      "tags": [
+        "security",
+        "finance"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "scamshield_sea",
+          "front": "scamshield_coordinator",
+          "peerUrl": "https://lezimx.github.io/scamshield-sea/scamshield_sea",
+          "description": "Check a suspicious SMS, LINE message or call script against known Thai and Southeast Asian scam patterns, get the official reporting steps, draft an incident report in English and Thai, and seal a SHA-256 evidence receipt. Deterministic, zero-key, and the visitor's phone number, accounts and ID never leave the page.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://lezimx.github.io/scamshield-sea/agent-manifest.json",
+      "manifestDigest": "64640c6d5e969b6a5f2e3c66c62e3d11d01f791f0153136886fc01700b97aaae"
+    },
+    {
+      "id": "1344309",
+      "title": "ServiceBridge",
+      "site": "https://servicebridge-zeta.vercel.app/",
+      "tags": [
+        "commerce"
+      ],
+      "status": "graph-checked",
+      "networks": [
+        {
+          "name": "service_broker",
+          "front": "service_broker_front",
+          "peerUrl": "https://servicebridge-zeta.vercel.app/service_broker",
+          "description": "Bridges public business websites into verified service quotes with provenance and explicit peer consent.",
+          "status": "graph-checked",
+          "digests": {
+            "manifest": "9cd6c4922a2df0028a12712a3415daf972d4c42da079a2129d8a0ad69eae2cf3",
+            "definition": "19a4f50621e066470cb700fdd1f769afd3ea00b11ec18dac920b1ce6803df879"
+          },
+          "agents": 3,
+          "compatibility": [
+            "ignored-peer-presentation",
+            "validated-peer-link-labels",
+            "expanded-public-instruction-text",
+            "closed-implicit-invocation-schema",
+            "host-step-ceiling"
+          ],
+          "scriptedCheck": "scripted-completed"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://servicebridge-zeta.vercel.app/agent-manifest.json",
+      "manifestDigest": "9cd6c4922a2df0028a12712a3415daf972d4c42da079a2129d8a0ad69eae2cf3"
+    },
+    {
+      "id": "1365807",
+      "title": "SolScope Agentic",
+      "site": "https://luemeng520-ops.github.io/solscope-agentic/",
+      "tags": [
+        "security",
+        "finance"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "solscope_agentic",
+          "front": "solscope_analyst",
+          "peerUrl": "https://luemeng520-ops.github.io/solscope-agentic/solscope_agentic",
+          "description": "Audit Solana SPL & Token-2022 tokens live for security risks, compare liquidity, and manage your local watchlist right in the browser.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://luemeng520-ops.github.io/solscope-agentic/agent-manifest.json",
+      "manifestDigest": "aeba39fcb65f3620f6923782ffe5399b04ef83896f1a1ac12c1e8b6683ec0c9b"
+    },
+    {
+      "id": "1355246",
+      "title": "SpecDrift Desk",
+      "site": "https://letschatua-source.github.io/specdrift-desk/",
+      "tags": [
+        "developer_tools",
+        "security"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "specdrift",
+          "front": "drift_orchestrator",
+          "peerUrl": "https://letschatua-source.github.io/specdrift-desk/specdrift",
+          "description": "Audit OpenAPI 3.x and webhook contract drift in your browser while keeping secrets and PII strictly inside local sly_data.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://letschatua-source.github.io/specdrift-desk/agent-manifest.json",
+      "manifestDigest": "7b86965cc642db8fc05ef80dda934c64a8e8ee47b53c0e11887658a59c28ea4f"
+    },
+    {
+      "id": "1313914",
+      "title": "Three Numbers",
+      "site": "https://ledenti.github.io/trois-nombres/",
+      "tags": [
+        "security",
+        "finance",
+        "legal"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "three_numbers",
+          "front": "reader",
+          "peerUrl": "https://ledenti.github.io/trois-nombres/three_numbers",
+          "description": "Ask about any XRPL key's public track record: how many commitments it signed, kept and let expire, read live from the ledger.",
+          "status": "graph-unavailable",
+          "reason": "TOOLS"
+        }
+      ],
+      "reason": "CONTACT_TIMEOUT",
+      "manifest": "https://ledenti.github.io/trois-nombres/agent-manifest.json",
+      "manifestDigest": "5477e17ed47a51cdd22c9ffe48df7aeb7340cf7f9d025a68ad142edf8dbf7312"
+    },
+    {
+      "id": "1328133",
+      "title": "Upstream",
+      "site": "https://brandosabatini.github.io/upstream-agent/",
+      "tags": [
+        "developer_tools"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "upstream_status",
+          "front": "upstream_assistant",
+          "peerUrl": "https://brandosabatini.github.io/upstream-agent/upstream_status",
+          "description": "Is your AI provider or host down, or is it you? Live status of Anthropic, OpenAI, GitHub Pages, Cloudflare, Vercel and Netlify, and a verdict for any failed call.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://brandosabatini.github.io/upstream-agent/agent-manifest.json",
+      "manifestDigest": "faa551023d68d1ed2770629a70526c15df46a23005a17a9a8775b30d1eaf419c"
+    },
+    {
+      "id": "1364261",
+      "title": "VerdictSLA",
+      "site": "https://mrabhigyan.github.io/verdict-sla/",
+      "tags": [
+        "finance",
+        "legal",
+        "work"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "verdict_sla",
+          "front": "verdict_sla_assistant",
+          "peerUrl": "https://mrabhigyan.github.io/verdict-sla/verdict_sla",
+          "description": "Audit Cloud and AI outage SLA credits across 8 providers, merge overlapping incident windows, seal or withdraw SHA-256 claim dossiers, and query live status or failover pricing.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_TIMEOUT",
+      "manifest": "https://mrabhigyan.github.io/verdict-sla/agent-manifest.json",
+      "manifestDigest": "817da4211fffd644816f427ce21e43fc4e0b5300d2b1b60cfd329eaee57d0bfe"
+    },
+    {
+      "id": "1341052",
+      "title": "VeriWeb — Agentic Proof & Verification Workbench",
+      "site": "https://m1vj.github.io/agentic-proof-web/",
+      "tags": [
+        "security",
+        "developer_tools"
+      ],
+      "status": "graph-checked",
+      "networks": [
+        {
+          "name": "veriweb_verification",
+          "front": "verification_orchestrator",
+          "peerUrl": "https://m1vj.github.io/agentic-proof-web/veriweb_verification",
+          "description": "Check quotes against their sources and email authentication records, and get a SHA-256 receipt you can verify yourself.",
+          "status": "graph-checked",
+          "digests": {
+            "manifest": "7638f2133eb681bc73c227dc463c841533905ea2afdce77f823755d8de16e6a8",
+            "definition": "44e3e7107ff594d185ebdbe0b4c3da7426dd190f07f2b0415726fe5e61dce1fb"
+          },
+          "agents": 4,
+          "compatibility": [
+            "ignored-peer-presentation",
+            "validated-peer-link-labels",
+            "expanded-public-instruction-text",
+            "private-context-deny-only",
+            "closed-implicit-invocation-schema",
+            "host-step-ceiling"
+          ],
+          "scriptedCheck": "scripted-completed"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://m1vj.github.io/agentic-proof-web/agent-manifest.json",
+      "manifestDigest": "7638f2133eb681bc73c227dc463c841533905ea2afdce77f823755d8de16e6a8"
+    },
+    {
+      "id": "1322086",
+      "title": "VoiceLoom",
+      "site": "https://linhnguyen-gt.github.io/voiceloom/",
+      "tags": [
+        "developer_tools",
+        "security"
+      ],
+      "status": "graph-checked",
+      "networks": [
+        {
+          "name": "voiceloom",
+          "front": "voiceloom_conductor",
+          "peerUrl": "https://linhnguyen-gt.github.io/voiceloom/voiceloom",
+          "description": "Voice-first accessibility studio and Open Agentic Web voice-readiness auditor that adapts page layout, formats agent replies for speech, and guards private context.",
+          "status": "graph-checked",
+          "digests": {
+            "manifest": "aa258f9f8875b3ac3a3fafa4b5c3997c0c6174fcbc0560310aa447519cd0fc60",
+            "definition": "fdd6fa2b126ebc624d4cd284f09cacb6e3e2ba5272fec79b87004871789bbd99"
+          },
+          "agents": 1,
+          "compatibility": [
+            "ignored-peer-presentation",
+            "validated-peer-link-labels",
+            "expanded-public-instruction-text",
+            "closed-implicit-invocation-schema",
+            "host-step-ceiling"
+          ],
+          "scriptedCheck": "scripted-completed"
+        }
+      ],
+      "reason": "CONTACT_TIMEOUT",
+      "manifest": "https://linhnguyen-gt.github.io/voiceloom/agent-manifest.json",
+      "manifestDigest": "aa258f9f8875b3ac3a3fafa4b5c3997c0c6174fcbc0560310aa447519cd0fc60"
+    },
+    {
+      "id": "1366865",
+      "title": "Whisper Office Suite",
+      "site": "https://patrickkellyyoung-ai.github.io/whisper-office-agentic/",
+      "tags": [
+        "work"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "whisper_office",
+          "front": "office_concierge",
+          "peerUrl": "https://patrickkellyyoung-ai.github.io/whisper-office-agentic/whisper_office",
+          "description": "Browser-native Open Agentic Office Suite (Docs, Sheets with live formulas, and Slides) driven by a 4-agent specialist network with local-first privacy and real file export.",
+          "status": "graph-unavailable",
+          "reason": "INSTRUCTIONS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://patrickkellyyoung-ai.github.io/whisper-office-agentic/agent-manifest.json",
+      "manifestDigest": "df3a914f8cbb58715097f9ed5f1fe54d2c7564852f179b27c91cfc6eb0ea2b90"
+    },
+    {
+      "id": "1354967",
+      "title": "판독 데스크 — Reading Desk: an agentic desk for Korean documents",
+      "site": "https://changgi.github.io/reading-desk/",
+      "tags": [
+        "government",
+        "education",
+        "legal"
+      ],
+      "status": "manifest-checked",
+      "networks": [
+        {
+          "name": "reading_desk",
+          "front": "reading_desk_guide",
+          "peerUrl": "https://changgi.github.io/reading-desk/reading_desk",
+          "description": "고문서 한 장을 판독·번역과 나란히 읽고, 빈칸(□) 후보를 공개 MCP에서 받아 비교하고, 인용을 판독 카드로 묶어 해시로 봉인하는 데스크.",
+          "status": "graph-unavailable",
+          "reason": "TOOLS"
+        }
+      ],
+      "reason": "CONTACT_RESPONSE",
+      "manifest": "https://changgi.github.io/reading-desk/agent-manifest.json",
+      "manifestDigest": "ddb816beaa7b17aef2bec6f0624c65ea6dbb8adf420297bdefbe320d874fb7c4"
+    }
+  ]
+}

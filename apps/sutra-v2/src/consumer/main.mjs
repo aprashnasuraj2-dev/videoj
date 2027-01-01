@@ -14,6 +14,7 @@ import {createEvidenceLedger} from './evidence-ledger.mjs';
 import {mountMcpSelector} from './mcp.mjs';
 import {mountApprovalDialog} from './approval.mjs';
 import {createExecutionRecord} from './execution-record.mjs';
+import {mountOpenWeb} from './open-web.mjs';
 import {mountStudio} from './studio.mjs';
 import {mountTaskBrief,formatTaskBrief} from './task-brief.mjs';
 import {mountLivingOutcome} from './living-outcome.mjs';
@@ -141,6 +142,7 @@ const connections=mountConnections({onBusy:()=>!!active,requestApproval:approval
 void connections.finish();
 const peerSelector=mountPeerSelector({onBusy:()=>!!active,decide:approvals.decide,getQuestion:()=>$('question').value});
 const mcpSelector=mountMcpSelector({decide:approvals.decide});
+mountOpenWeb({selector:peerSelector,onBusy:()=>!!active,getQuestion:()=>$('question').value});
 const studio=mountStudio({onBusy:()=>!!active});
 const outcome=mountLivingOutcome({onBusy:()=>!!active,getCompleted:()=>completedTask,onUse:(text,brief)=>{clearReview();composerBrief=brief;$('question').value=text;refreshSuggestion();$('question').focus();status('Saved question copied for a new task. Nothing submitted.');},onEditBrief:brief=>{taskBrief.editFromOutcome(brief);$('task-brief-panel').open=true;$('brief-goal').focus();}});
 const taskBrief=mountTaskBrief({onBusy:()=>!!active,onUse:(text,brief)=>{clearReview();composerBrief=brief;$('question').value=text;refreshSuggestion();$('question').focus();status('Task brief copied to the composer. Nothing submitted.');},onRetain:brief=>{outcome.prepareLocal(brief);$('living-outcome').open=true;$('outcome-notes').focus();}});
@@ -156,7 +158,7 @@ function showFactReview(question,answer){
 function renderEvidenceLedger(value){
  const panel=$('evidence-ledger'),target=$('evidence-ledger-list');target.replaceChildren();panel.hidden=!value;
  if(!value)return;
- for(const row of value.entries){const card=document.createElement('article'),title=document.createElement('h4'),status=document.createElement('p'),body=document.createElement('p');title.textContent=row.label;status.className='muted';status.textContent=row.kind+' · '+row.status+(row.executionOutcome?' · '+row.executionOutcome:'')+(row.origin?' · '+row.origin:'')+(row.authorizationBoundary?' · '+row.authorizationBoundary:'')+(row.artifactDigest?' · artifact '+row.artifactDigest:'')+(row.resultDigest?' · '+(row.resultDigestKind==='peer-read-observation'?'peer read':row.resultDigestKind==='mcp-read-result'?'MCP read result':'result')+' '+row.resultDigest:'');body.textContent=row.detail;card.append(title,status,body);target.append(card);}
+ for(const row of value.entries){const card=document.createElement('article'),title=document.createElement('h4'),status=document.createElement('p'),body=document.createElement('p');title.textContent=row.label;status.className='muted';status.textContent=row.kind+' · '+row.status+(row.executionOutcome?' · '+row.executionOutcome:'')+(row.origin?' · '+row.origin:'')+(row.authorizationBoundary?' · '+row.authorizationBoundary:'')+(row.artifactDigest?' · artifact '+row.artifactDigest:'')+(row.resultDigest?' · '+(row.resultDigestKind==='peer-read-observation'?'peer read':row.resultDigestKind==='mcp-read-result'?'MCP read result':'result')+' '+row.resultDigest:'');body.textContent=row.detail;card.append(title,status,body);if(row.sourceReference){try{const url=new URL(row.sourceReference);if(url.protocol==='https:'&&!url.username&&!url.password&&!url.search&&!url.hash){const link=document.createElement('a');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open public source or artifact';card.append(link);}}catch{}}target.append(card);}
 }
 function refreshSuggestion(){
  suggestedCapability=suggestCapability($('question').value,CURATED_PEERS);

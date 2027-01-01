@@ -63,7 +63,8 @@ test('operational provider health distinguishes admitted, degraded and all-route
  const durableGroq={...proof('groq',modelG),checkedAt:now-4*86400000,expiresAt:now+27*86400000};
  const withGroq=record=>({...base,publicIntegrated:{...base.publicIntegrated,operationalHealth:health('closed','closed'),admissions:[proof('nvidia',modelN),record]}});
  assert.equal(publicAvailabilityFromStatus(withGroq(durableGroq),now),'admitted','honors valid durable Groq evidence only inside the verified NVIDIA-first free pool');
- assert.equal(admitPublicStatus(withGroq({...durableGroq,expiresAt:now+27*86400000+1}),now),false,'rejects an attestation window longer than the Worker allows');
+ assert.equal(admitPublicStatus(withGroq({...durableGroq,expiresAt:durableGroq.checkedAt+60*86400000+1}),now),false,'rejects an attestation window longer than the Worker allows');
+ assert.equal(admitPublicStatus(withGroq({...durableGroq,expiresAt:durableGroq.checkedAt+60*86400000}),now),true,'matches Worker 60-day boundary');
  assert.equal(admitPublicStatus(withGroq({...durableGroq,expiresAt:now}),now),false,'rejects expired evidence');
  assert.equal(admitPublicStatus(withGroq({...durableGroq,model:'another-model'}),now),false,'rejects evidence for a different route');
  const groqOnlyProviders=[providers[1]],groqOnly={...base,providers:groqOnlyProviders,publicIntegrated:{...base.publicIntegrated,providers:groqOnlyProviders,admissions:[proof('groq',modelG)],operationalHealth:[{provider:'groq',circuit:'closed',cooldownUntil:0,score:100}],comparisonRoute:undefined}};
