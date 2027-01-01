@@ -45,7 +45,7 @@ test('standalone Python verifier is byte-reproducible, inspectable and bound to 
  assert.equal(checked.status,0,checked.stderr||String(checked.error));assert.match(checked.stdout,/exact source manifest and deterministic rebuild verified/);
 });
 
-test('canonical consumer publication advertises only supported networks and public actions',async()=>{const manifest=JSON.parse(await readFile(resolve(app,'dist/agents/agent-manifest.json'),'utf8'));assert.deepEqual(manifest.networks.map(x=>x.name),['consumer','consumer_decision','sutra_verify','sutra_compute','sutra_opportunities']);assert.equal(manifest.networks[0].front_man,'planner');assert.equal(manifest.deployment.direct_byok,true);assert.equal(manifest.deployment.runtime,'/runtime.js');assert.equal(manifest.actions.bridge,'./bridge/action-bridge.html');assert.deepEqual(manifest.actions.agentTools.slice().sort(),['challenge_knowledge_link','execute_core','get_core_contract','get_sutra_capabilities','inspect_knowledge_link','list_knowledge_links','preview_knowledge_revision']);assert.equal(manifest.llm_router.configured,true);assert.equal(manifest.llm_router.availability,'runtime');assert.equal(manifest.llm_router.status_url,'/api/status');assert.equal(Object.hasOwn(manifest.llm_router,'available'),false);assert.equal(manifest.llm_router.base_url,'/api/v1');assert.equal(manifest.llm_router.mock,false);assert.equal(Object.hasOwn(manifest.llm_router,'model'),false);assert.deepEqual(manifest.allowed_peers,[]);assert.deepEqual(JSON.parse(await readFile(resolve(app,'dist/agents/links.json'),'utf8')),{version:1,networks:{}});for(const rel of ['agent-mcp.json','.well-known/nsdeploy-agent.json'])assert.deepEqual(JSON.parse(await readFile(resolve(app,'dist/agents',rel),'utf8')),manifest.agent_mcp);assert.deepEqual(JSON.parse(await readFile(resolve(app,'dist/agents/.well-known/nsdeploy.json'),'utf8')),manifest.linking);const bridge=JSON.parse(await readFile(resolve(app,'dist/agents/bridge/agent-manifest.json'),'utf8'));assert.equal(bridge.networks[0].name,'consumer');const runtime=await readFile(resolve(app,'dist/runtime.js'),'utf8');assert.ok(runtime.length>40);assert.match(runtime,/\.\/assets\//);});
+test('canonical consumer publication advertises only supported networks and public actions',async()=>{const manifest=JSON.parse(await readFile(resolve(app,'dist/agents/agent-manifest.json'),'utf8'));assert.deepEqual(manifest.networks.map(x=>x.name),['consumer','consumer_decision','sutra_verify','sutra_compute','sutra_opportunities']);assert.equal(manifest.networks[0].front_man,'planner');assert.equal(manifest.deployment.direct_byok,true);assert.equal(manifest.deployment.runtime,'/runtime.js');assert.equal(manifest.actions.bridge,'./bridge/action-bridge.html');assert.deepEqual(manifest.actions.agentTools.slice().sort(),['challenge_knowledge_link','execute_core','get_core_contract','get_sutra_capabilities','inspect_knowledge_link','list_knowledge_links','preview_knowledge_revision']);assert.equal(manifest.llm_router.configured,true);assert.equal(manifest.llm_router.availability,'runtime');assert.equal(manifest.llm_router.status_url,'/api/status');assert.equal(Object.hasOwn(manifest.llm_router,'available'),false);assert.equal(manifest.llm_router.base_url,'/api/v1');assert.equal(manifest.llm_router.mock,false);assert.equal(Object.hasOwn(manifest.llm_router,'model'),false);assert.deepEqual(manifest.allowed_peers,['https://deadline-desk-agent.pages.dev','https://grantmesh-hub.pages.dev','https://agenticsystemcore.com']);assert.deepEqual(JSON.parse(await readFile(resolve(app,'dist/agents/links.json'),'utf8')),{version:1,networks:{}});for(const rel of ['agent-mcp.json','.well-known/nsdeploy-agent.json'])assert.deepEqual(JSON.parse(await readFile(resolve(app,'dist/agents',rel),'utf8')),manifest.agent_mcp);assert.deepEqual(JSON.parse(await readFile(resolve(app,'dist/agents/.well-known/nsdeploy.json'),'utf8')),manifest.linking);const bridge=JSON.parse(await readFile(resolve(app,'dist/agents/bridge/agent-manifest.json'),'utf8'));assert.equal(bridge.networks[0].name,'consumer');const runtime=await readFile(resolve(app,'dist/runtime.js'),'utf8');assert.ok(runtime.length>40);assert.match(runtime,/\.\/assets\//);});
 
 test('consumer publication contains a compilable data-only three-role graph',async()=>{
  const {compileNetwork}=await import('../../../packages/sutra-runtime/index.js');
@@ -190,7 +190,7 @@ test('release pins the observed Open Agentic Web MVP 0.3 basis and required publ
  const manifest=JSON.parse(await readFile(resolve(app,'dist/agents/agent-manifest.json'),'utf8'));
  const network=manifest.networks.find(x=>x.name==='consumer');assert.equal(network.front_man,'planner');assert.equal(network.hocon,'./consumer.network.json');
  assert.equal(manifest.deployment.self_contained_runtime,true);assert.equal(manifest.deployment.browser_mock,false);assert.equal(manifest.deployment.direct_byok,true);
- assert.equal(manifest.peer_policy.mode,'closed');assert.deepEqual(manifest.allowed_peers,[]);assert.ok(manifest.actions.agentTools.includes('challenge_knowledge_link'));assert.ok(manifest.actions.agentTools.includes('preview_knowledge_revision'));
+ assert.equal(manifest.peer_policy.mode,'closed');assert.deepEqual(manifest.allowed_peers,['https://deadline-desk-agent.pages.dev','https://grantmesh-hub.pages.dev','https://agenticsystemcore.com']);assert.ok(manifest.actions.agentTools.includes('challenge_knowledge_link'));assert.ok(manifest.actions.agentTools.includes('preview_knowledge_revision'));
  for(const rel of ['runtime.js','knowledge-runtime.js','agents/knowledge-actions.js','agents/links.json','agents/bridge/action-bridge.html'])await access(resolve(app,'dist',rel));
 });
 
@@ -327,4 +327,19 @@ test('public navigation metadata and missing-route fallback are explicit',async(
  assert.match(notFound,/404 · Not found/);assert.match(notFound,/href="\.\/"/);
  assert.equal(robots.includes('\\n'),false);assert.deepEqual(robots.trim().split(/\r?\n/),['User-agent: *','Allow: /','','Sitemap: https://sutra-agentic-web.pages.dev/sitemap.xml']);
  assert.equal(sitemap.includes('\\n'),false);assert.equal(sitemap.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset'),true);assert.match(sitemap,/https:\/\/sutra-agentic-web\.pages\.dev\//);
+});
+
+
+test('declared opportunity connections have a closed exact origin allow-list; base graph stays local',async()=>{
+ const base=resolve(app,'dist/agents');
+ const manifest=JSON.parse(await readFile(resolve(base,'agent-manifest.json'),'utf8'));
+ const network=JSON.parse(await readFile(resolve(base,'sutra-opportunities.network.json'),'utf8'));
+ const targets=network.tools.flatMap(a=>a.tools.filter(t=>typeof t==='string'&&t.startsWith('https://')));
+ assert.equal(targets.length,3);
+ assert.deepEqual(targets.map(t=>new URL(t).origin),manifest.allowed_peers);
+ assert.equal(manifest.peer_policy.mode,'closed');
+ const consumer=JSON.parse(await readFile(resolve(base,'consumer.network.json'),'utf8'));
+ assert.ok(consumer.tools.every(a=>a.tools.every(t=>typeof t==='string'&&!/^https?:/.test(t))));
+ const html=await readFile(resolve(app,'dist/index.html'),'utf8');
+ assert.match(html,/<link rel="agent-manifest" href="[^"]*agents\/agent-manifest\.json">/);
 });

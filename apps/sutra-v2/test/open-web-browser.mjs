@@ -56,6 +56,18 @@ try{
  }
  await page.waitForFunction(()=>document.getElementById('portable-status').textContent.includes('ARTIFACT_CHANGED'));
  assert.equal(await page.locator('#peer-team-preview li').count(),3,'failed import must not replace previous team');
+ await page.locator('input[name=mode][value=local]').check();
+ assert.equal(await page.locator('#local-workbench').isVisible(),true);
+ await page.locator('#local-calc-example').click();
+ await page.waitForFunction(()=>document.getElementById('status').textContent==='Completed locally.');
+ assert.equal(await page.locator('#answer').textContent(),'1000.00');
+ assert.equal(await page.locator('#model-count').textContent(),'0');
+ await page.locator('#local-verify-open').click();
+ await page.locator('#local-verify-sample').click();
+ await page.locator('#local-verify-run').click();
+ assert.match(await page.locator('#local-verify-status').textContent(),/possible conflicts/);
+ assert.match(await page.locator('#local-verify-findings').textContent(),/2026-12-20/);
+ assert.match(await page.locator('#local-verify-findings').textContent(),/15 %/);
  assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
- console.log(JSON.stringify({fixture:'open-web-browser',threeSelected:true,recipeRestored:true,changedPinRefused:true,metadataContacts:contacts.length,externalModelCalls:0,pageErrors:errors.length}));
+ console.log(JSON.stringify({fixture:'open-web-browser',threeSelected:true,recipeRestored:true,localArithmetic:true,offlineDetailReview:true,changedPinRefused:true,metadataContacts:contacts.length,externalModelCalls:0,pageErrors:errors.length}));
 }finally{try{await browser?.close();}finally{await new Promise((resolve,reject)=>server.httpServer.close(e=>e?reject(e):resolve()));}}

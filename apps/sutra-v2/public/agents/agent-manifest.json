@@ -31,11 +31,15 @@
       "description": "Optional opportunity research team: deadline discovery, grants, and source critique. Caller must approve exact external destinations before any contact."
     }
   ],
-  "allowed_peers": [],
+  "allowed_peers": [
+    "https://deadline-desk-agent.pages.dev",
+    "https://grantmesh-hub.pages.dev",
+    "https://agenticsystemcore.com"
+  ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "The default consumer and decision graphs are closed. Optional sutra_opportunities declares exact external references; caller runtimes must separately admit, inspect, pin and obtain explicit contact consent. No automatic binding or permission follows from publication.",
+    "note": "The default consumer and decision graphs have no declared remote tools. The optional sutra_opportunities graph declares exactly the three allowed peer origins. Closed policy refuses undeclared origins; each contact still requires caller approval. SUTRA\u2019s separate visitor-selected workflow inspects and pins explicitly selected public graphs without granting a publisher automatic authority.",
     "verification": "release-bound-observed"
   },
   "deployment": {

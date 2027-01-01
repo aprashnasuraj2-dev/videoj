@@ -48,3 +48,25 @@ can select up to three external networks under unchanged 8-model-call,
 URLs and digest pins; restoration requires fresh explicit approval. This
 candidate does not change provider secrets, order, quota or free-only admission.
 Production claims require exact-head deployment and post-deployment checks.
+
+## Submission readiness (phase 10)
+
+The organizer's current [linking guidance](https://github.com/cognizant-ai-labs/agentic-web#connect-to-other-agent-networks)
+requires exact direct network URLs in agent tools and origin-level entries in
+`allowed_peers`. The optional opportunity graph now has exactly the three
+corresponding allow-list entries with closed policy; the default consumer graph
+still has no declared remote tools. The initial landing HTML advertises
+`rel=agent-manifest`.
+
+The official upstream `check_partner.mjs` at commit
+`e6dff3da8360aa374c775ca04c8e79b584e14475` returned OK for all three live peers
+on 2027-01-01, with warnings about bridge redirects, GrantMesh's invalid
+`links.json`, and Deadline Desk's own-origin MCP. SUTRA's separate runtime
+retains its stricter contact boundary. Map indexing and actual factual output
+are distinct observations; the organizer map snapshot was still dated
+2026-12-30.
+
+Local tools now expose actual arithmetic, plan comparison and deterministic text
+preservation actions without implying an offline LLM. A separate browser
+fixture checks three-site selection, recipe restoration, pin drift refusal,
+local arithmetic and source-detail review without real provider traffic.
