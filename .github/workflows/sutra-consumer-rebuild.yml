@@ -4,7 +4,7 @@ concurrency:
   cancel-in-progress: true
 on:
   push:
-    branches: [main]
+    branches: [main, sutra/open-web-expansion-20270101]
     paths: ['apps/sutra-v2/**','packages/sutra-runtime/**','packages/sutra-inference/**','packages/sutra-consent/**','packages/sutra-actions/**','packages/sutra-knowledge/**','packages/sutra-workspace/**','tools/sutra-open-kit/**','services/sutra-api/**','tools/sutra-neutral-consumer/**','docs/engineering/**','.github/workflows/sutra-consumer-rebuild.yml']
   pull_request:
     branches: [main]
@@ -62,6 +62,8 @@ jobs:
       - name: Install Chromium for the isolated consumer journey
         run: node apps/sutra-v2/node_modules/playwright/cli.js install --with-deps chromium
       - run: node apps/sutra-v2/test/consumer-browser.mjs
+      - name: Open Web team, digest drift and offline tools browser fixture
+        run: node apps/sutra-v2/test/open-web-browser.mjs
       - name: Independent consumer of exact published graph
         run: node tools/sutra-neutral-consumer/browser.cjs --v2-dist
       - name: Hosted connection and general-agent browser fixture

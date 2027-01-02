@@ -70,3 +70,15 @@ Local tools now expose actual arithmetic, plan comparison and deterministic text
 preservation actions without implying an offline LLM. A separate browser
 fixture checks three-site selection, recipe restoration, pin drift refusal,
 local arithmetic and source-detail review without real provider traffic.
+
+## Release-candidate qualification (2027-01-02)
+
+The latest organizer partner-check script independently accepted all five
+networks in the locally served candidate publication; the optional opportunities
+graph exposes exactly the three consent-gated partner tools. The decision graph
+warns that its own-origin MCP is not independently consent-gated by the reference
+caller. This is contract/transport evidence, not a production deployment.
+The existing consumer, browser-matrix and Cloudflare ingress CI workflows now
+also trigger on pushes to this candidate branch, retaining all original tests
+and adding the new three-network/digest/offline fixture and all five public
+network checks. This allows qualification even before a pull request exists.

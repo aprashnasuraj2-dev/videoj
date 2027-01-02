@@ -3,6 +3,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 on:
+  push:
+    branches: [sutra/open-web-expansion-20270101]
   pull_request:
     branches: [main]
     paths: ['apps/sutra-v2/**','packages/sutra-runtime/**','packages/sutra-inference/**','packages/sutra-consent/**','packages/sutra-knowledge/**','packages/sutra-workspace/**','deploy/sutra-pages/**','.github/workflows/sutra-browser-matrix.yml']
