@@ -47,6 +47,10 @@ try{
  await page.locator('#peer-panel summary').click();
  assert.deepEqual(external,[],'selection and discovery UI must not fetch before approval');
 
+ // Developer-provided AI is the landing default; local arithmetic requires explicit selection.
+ assert.equal(await page.locator('input[name=mode][value=public]').isChecked(),true);
+ await page.locator('input[name=mode][value=local]').check();
+ assert.equal(await page.locator('#local-workbench').isVisible(),true);
  await page.locator('#question').fill('125 * 8');await page.locator('#submit').click();
  await page.waitForFunction(()=>document.getElementById('status')?.textContent==='Completed locally.');
  assert.equal(await page.locator('#answer').textContent(),'1000.00');
