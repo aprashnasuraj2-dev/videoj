@@ -1,3 +1,4 @@
+import {reviewSourceDetails} from './verification-kit.mjs';
 import {admitKnowledgeLinkText,challengePortableKnowledge,previewPortableRevision,parseUniqueJson,coreContract,executeCore,readBoundedKnowledgeResponse,isFullJson} from '../knowledge-runtime.js';
 
 const MAX_LINK=32768,MAX_RESOURCE=262144,HASH=/^sha256:[a-f0-9]{64}$/;
@@ -59,7 +60,7 @@ export async function previewPublicKnowledgeRevision({id}={}, {signal}={}){
 // Same canonical public metadata handlers for the page and cross-origin bridge.
 export async function readPublicCapabilities(_args={}, {signal}={}){
  const manifest=await readPublicJson(new URL('./agent-manifest.json',import.meta.url),{signal});
- return {brand:String(manifest.brand||'SUTRA'),networks:(manifest.networks||[]).map(x=>String(x.name)).slice(0,16),runtime:String(manifest.deployment?.runtime||'/runtime.js'),directByok:manifest.deployment?.direct_byok===true,publicMcpFacade:manifest.deployment?.public_mcp_facade===true,knowledgeProfile:'sutra-knowledge-link/v1',knowledgeIndex:'/.well-known/sutra-knowledge.json',authority:'NONE'};
+ return {brand:String(manifest.brand||'SUTRA'),networks:(manifest.networks||[]).map(x=>String(x.name)).slice(0,16),runtime:String(manifest.deployment?.runtime||'/runtime.js'),directByok:manifest.deployment?.direct_byok===true,publicActions:(manifest.actions?.agentTools||[]).slice(0,32),publicMcpFacade:manifest.deployment?.public_mcp_facade===true,knowledgeProfile:'sutra-knowledge-link/v1',knowledgeIndex:'/.well-known/sutra-knowledge.json',authority:'NONE'};
 }
 export async function readKnowledgeIndex(_args={}, {signal}={}){
  const {value}=await index(signal);
@@ -77,5 +78,17 @@ export async function executePublicCore(args){
  if(!args||Object.keys(args).length!==1||typeof args.requestText!=='string'||encoder.encode(args.requestText).byteLength>12000)fail('CORE_REQUEST_LIMIT');
  const result=await executeCore(args.requestText);
  if(encoder.encode(JSON.stringify(result)).byteLength>48000)fail('CORE_RESPONSE_LIMIT');
+ return result;
+}
+
+
+// Pure text comparison, independent of provider admission and public artifact retrieval.
+export const sourceReviewSchema={type:'object',properties:{sourceText:{type:'string',minLength:1,maxLength:990},candidateText:{type:'string',minLength:1,maxLength:12000}},required:['sourceText','candidateText'],additionalProperties:false};
+export function reviewPublicSource(args){
+ const source=args&&Object.getOwnPropertyDescriptor(args,'sourceText'),candidate=args&&Object.getOwnPropertyDescriptor(args,'candidateText');
+ if(!args||Object.getPrototypeOf(args)!==Object.prototype||Reflect.ownKeys(args).length!==2||typeof source?.value!=='string'||typeof candidate?.value!=='string'||!source.value.trim()||!candidate.value.trim()||source.value.length>990||candidate.value.length>12000||encoder.encode(source.value).byteLength>3000||encoder.encode(candidate.value).byteLength>24000)fail('REVIEW_INPUT_LIMIT');
+ const review=reviewSourceDetails('Rewrite: '+source.value,candidate.value);
+ const result={profile:'sutra-public-source-review/v1',status:review?'reviewed':'not_applicable',authority:'NONE',qualification:'Literal normalized detail comparison only; no factual or semantic verification. No finding does not establish correctness.',review};
+ if(encoder.encode(JSON.stringify(result)).byteLength>48000)fail('REVIEW_RESPONSE_LIMIT');
  return result;
 }

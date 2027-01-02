@@ -2,7 +2,7 @@ const {createRequire}=require('node:module');
 const path=require('node:path'),fs=require('node:fs'),http=require('node:http'),assert=require('node:assert/strict');
 const {chromium}=createRequire(path.resolve(__dirname,'../package.json'))('playwright');
 const dist=path.resolve(__dirname,'../dist');
-const types={'.html':'text/html','.js':'text/javascript','.json':'application/json','.wasm':'application/wasm','.css':'text/css','.txt':'text/plain','.sha256':'text/plain'};
+const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.wasm':'application/wasm','.css':'text/css','.txt':'text/plain','.sha256':'text/plain'};
 (async()=>{
  const server=http.createServer((req,res)=>{try{
   const pathname=new URL(req.url,'http://localhost').pathname,file=pathname==='/'?path.join(dist,'index.html'):path.resolve(dist,'.'+decodeURIComponent(pathname));

@@ -342,7 +342,15 @@ export async function runNetwork({definition,name='learner',frontMan='learner',r
     if(publicToRaw.has(shown))fail('TOOL_NAME_COLLISION','Distinct capabilities cannot share one model-facing tool name.');
     rawToPublic.set(raw,shown);publicToRaw.set(shown,raw);
    }
-   for(const tool of offeredTools)tool.function.name=rawToPublic.get(tool.function.name)??tool.function.name;
+   for(const tool of offeredTools){
+    tool.function.name=rawToPublic.get(tool.function.name)??tool.function.name;
+    // The immutable reference runner generates generic remote handoff schemas
+    // without this explicit keyword, although validateData already rejects extra
+    // fields. Close the isolated provider-facing copy to match the relay's wire
+    // contract. This neither adds capabilities nor changes the pinned graph.
+    const schema=tool.function.parameters;
+    if(schema?.type==='object'&&!Object.hasOwn(schema,'additionalProperties'))schema.additionalProperties=false;
+   }
    for(const message of offeredMessages){
     if(Array.isArray(message.tool_calls))for(const call of message.tool_calls)if(call?.function?.name)call.function.name=rawToPublic.get(call.function.name)??call.function.name;
     if(typeof message.name==='string')message.name=rawToPublic.get(message.name)??message.name;

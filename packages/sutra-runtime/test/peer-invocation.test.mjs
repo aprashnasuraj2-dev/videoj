@@ -172,3 +172,21 @@ test('required peers must be exact pinned root references and cannot be duplicat
  await assert.rejects(drive({requiredPeerUrls:['https://peer.example/agents/not_selected'],peerRuntime}),e=>e.code==='REQUIRED_PEER_CONFIG');
  await assert.rejects(drive({requiredPeerUrls:[peerUrl]}),e=>e.code==='REQUIRED_PEER_CONFIG');
 });
+
+
+test('generic nested remote handoff schema is explicitly closed on the provider wire without contacting the nested site',async()=>{
+ const nestedUrl='https://nested.example/agents/specialist',peer=structuredClone(sourceGraph);peer.tools[0].tools=[nestedUrl];
+ const contacts=[];let seen=0;
+ const model={mode:'scripted-test',async chat(args){
+  if(args.origin==='https://peer.example'){
+   const tool=args.tools.find(t=>t.function.name==='agents_specialist');assert.ok(tool);
+   assert.equal(tool.function.parameters.type,'object');assert.equal(tool.function.parameters.additionalProperties,false);
+   assert.deepEqual(tool.function.parameters.required,['request']);assert.deepEqual(Object.keys(tool.function.parameters.properties),['request']);
+   seen++;
+  }
+  return {content:'Synthetic result.',toolCalls:[],finishReason:'stop'};
+ }};
+ const r=await drive({model,requiredPeerUrls:[peerUrl],peerRuntime:{inspector:approved(),fetchImpl:async url=>{contacts.push(url);assert.ok(url.startsWith('https://peer.example/'));return Response.json(url.endsWith('agent-manifest.json')?manifest():peer);}}});
+ assert.equal(seen,1);assert.equal(r.completedPeerInvocations.length,1);assert.equal(r.modelCalls,2);
+ assert.deepEqual(contacts,['https://peer.example/agents/agent-manifest.json','https://peer.example/agents/transit.network.json']);
+});

@@ -119,7 +119,8 @@
       "challenge_knowledge_link",
       "preview_knowledge_revision",
       "get_core_contract",
-      "execute_core"
+      "execute_core",
+      "review_source_details"
     ]
   },
   "knowledge": {

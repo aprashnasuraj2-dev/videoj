@@ -1,4 +1,4 @@
-import {challengePublicKnowledge,previewPublicKnowledgeRevision,readCoreContract,executePublicCore,coreRequestSchema,readPublicCapabilities,readKnowledgeIndex,inspectKnowledge} from './knowledge-actions.js';
+import {reviewPublicSource,sourceReviewSchema,challengePublicKnowledge,previewPublicKnowledgeRevision,readCoreContract,executePublicCore,coreRequestSchema,readPublicCapabilities,readKnowledgeIndex,inspectKnowledge} from './knowledge-actions.js';
 // Public read-only actions; no visitor workspace hook, credentials or persistent visitor data.
 const empty={type:'object',properties:{},additionalProperties:false};
 const knowledgeId={type:'object',properties:{id:{type:'string',pattern:'^[A-Za-z][A-Za-z0-9_-]{0,63}$'}},required:['id'],additionalProperties:false};
@@ -10,4 +10,5 @@ export function registerActions(actions){
  actions.register({name:'inspect_knowledge_link',description:'Inspect one exact public SUTRA knowledge-link descriptor by ID. Returns declared claim, dependencies, unresolved obligations and allowed operations; no source truth authority.',effect:'read',inputSchema:knowledgeId,execute:inspectKnowledge});
  actions.register({name:'challenge_knowledge_link',description:'Run a bounded deterministic semantic challenge over one exact pinned public SUTRA knowledge link. Public artifacts only; no model, workspace state or source-truth authority.',effect:'read',inputSchema:knowledgeId,execute:challengePublicKnowledge});
  actions.register({name:'preview_knowledge_revision',description:'Replay the exact pinned parent and published candidate revision for one public SUTRA knowledge link and return dependency impact without adopting the revision.',effect:'read',inputSchema:knowledgeId,execute:previewPublicKnowledgeRevision});
+ actions.register({name:'review_source_details',description:'Compare supplied public or synthetic source text and its rewrite for changes to explicit facts such as dates, amounts, units and identifiers. Deterministic read only; no inference, retrieval, storage or factual authority.',effect:'read',inputSchema:sourceReviewSchema,execute:reviewPublicSource});
 }
