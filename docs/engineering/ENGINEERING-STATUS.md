@@ -82,3 +82,10 @@ The existing consumer, browser-matrix and Cloudflare ingress CI workflows now
 also trigger on pushes to this candidate branch, retaining all original tests
 and adding the new three-network/digest/offline fixture and all five public
 network checks. This allows qualification even before a pull request exists.
+
+A bounded synthetic request through the existing production ingress on 2027-01-02
+returned `42` from NVIDIA (HTTP 200 SSE, 40 reported tokens, 6.8s end-to-end).
+The status read alone took 5.8s; the earlier 5s run-admission deadline stopped
+before model contact. The candidate now uses a shared 15s status window, with
+no change to exact route attestations, provider order, quotas, or run budgets.
+The Groq fallback was not deliberately forced against production.

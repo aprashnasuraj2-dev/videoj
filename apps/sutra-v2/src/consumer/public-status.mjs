@@ -3,6 +3,9 @@ import {parseUniqueJson} from '../../../../packages/sutra-runtime/strict-json.js
 // A status declaration is an operator attestation, not independent provider proof.
 const HOUR_MS=60*60*1000;
 const HOSTED_ATTESTATION_MS=60*24*HOUR_MS;
+// Match availability checks and actual run admission. Edge health may require a
+// cold quota-state read; a 5s run-only cap can reject an otherwise admitted route.
+export const PUBLIC_STATUS_TIMEOUT_MS=15000;
 export function admitPublicStatus(r,now){return admitStatus(r,now,false);}
 function admitStatus(r,now,poolMember){
  const p=r?.publicFree;
@@ -39,7 +42,7 @@ export function publicAvailabilityFromStatus(r,now=Date.now()){
  return open===h.length?'cooldown':open>0?'degraded':'admitted';
 }
 
-export async function readPublicStatus({origin,signal,fetchImpl=fetch,timeoutMs=5000}={}){
+export async function readPublicStatus({origin,signal,fetchImpl=fetch,timeoutMs=PUBLIC_STATUS_TIMEOUT_MS}={}){
  const controller=new AbortController(),abort=()=>controller.abort();signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();const timer=setTimeout(abort,timeoutMs);
  try{
   const {bytes}=await readBoundedResponse({url:origin+'/api/status',signal:controller.signal,fetchImpl,maxBytes:8192,init:{method:'GET',headers:{Accept:'application/json'}},inspect:r=>{if(!isFullJson(r))throw Error('PUBLIC_ROUTE_UNAVAILABLE');return true;}});

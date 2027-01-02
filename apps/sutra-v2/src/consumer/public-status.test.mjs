@@ -86,3 +86,15 @@ test('developer configuration issues give visitors safe next steps',()=>{
  }
  assert.equal(publicAvailabilityFromStatus({inference:'disabled',inferenceReason:'unknown'}),'disabled');
 });
+
+
+test('default run admission accepts a cold status read beyond 5s but fails closed at 15s',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const origin='https://sutra.example';let started;
+ const delayed=readPublicStatus({origin,fetchImpl:async()=>{started=true;await new Promise(resolve=>setTimeout(resolve,6000));return Response.json({inference:'configured'});}});
+ await Promise.resolve();assert.equal(started,true);t.mock.timers.tick(6000);
+ assert.deepEqual(await delayed,{inference:'configured'});
+ let signal;const stalled=readPublicStatus({origin,fetchImpl:async(_url,init)=>{signal=init.signal;return new Promise(()=>{});}});
+ await Promise.resolve();const rejection=assert.rejects(stalled,/PUBLIC_ROUTE_UNAVAILABLE/);
+ t.mock.timers.tick(14999);assert.equal(signal.aborted,false);t.mock.timers.tick(1);await rejection;assert.equal(signal.aborted,true);
+});
